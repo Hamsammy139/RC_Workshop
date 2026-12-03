@@ -1,0 +1,24 @@
+  <div id="so-dock">
+    <div id="so-plan"><canvas id="so-planc" width="368" height="368"></canvas></div>
+    <div id="so-spec">
+      <div id="so-grid">
+        <div class="m"><div class="k">Outside dimension</div><div class="v" id="so-mOD">—<span class="u">mm</span></div></div>
+        <div class="m"><div class="k">Bore diameter</div><div class="v" id="so-mBore">—<span class="u">mm</span></div></div>
+        <div class="m"><div class="k">Length</div><div class="v" id="so-mLen">—<span class="u">mm</span></div></div>
+        <div class="m"><div class="k">Wall stock</div><div class="v" id="so-mWall">—<span class="u">mm</span></div></div>
+        <div class="m"><div class="k">Volume</div><div class="v" id="so-mVol">—<span class="u">cm³</span></div></div>
+        <div class="m"><div class="k">Part count</div><div class="v" id="so-mParts">—</div></div>
+        <div class="m"><div class="k">Triangles</div><div class="v" id="so-mTri">—</div></div>
+      </div>
+      <div id="so-foot">
+        <div id="so-note">Set your bore, shape and length, then export. Preview updates as you change values.</div>
+        <button id="so-reset">Reset</button>
+        <button id="so-dl">Export STL</button>
+      </div>
+    
+      <div id="so-links"><button type="button" data-act="zip" title="The files, BOM.txt and the design file, in a ZIP">Export standoff (ZIP)</button></div>
+      <div id="so-io" class="ioRow"><button type="button" id="so-saveLink">Copy link to this build</button><button type="button" id="so-exportJson" title="Save these settings as a .json design file">Export JSON</button><button type="button" id="so-importJson" title="Load a .json design file (any tab's, or a whole set; you can also drop one anywhere on the page)">Import JSON…</button></div>
+      <div class="hint" id="so-ioMsg"></div>
+      <div class="hint" id="so-fileNames"></div>
+    </div>
+  </div>

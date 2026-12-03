@@ -1,0 +1,62 @@
+<div id="as-panel">
+  <div id="as-phead">
+    <h1>Assembly</h1>
+    <div class="sub">Skid + frame rail + sliders · screws · export set</div>
+  </div>
+  <div id="as-pbody">
+    <fieldset>
+      <legend>Parts in this set<button type="button" class="qtip" data-tip="The frame rail sits between the skid and each slider; every rail bolt goes through the slider, through the rail and ends in the skid. Untick a part to design the other one on its own: without the skid the slider builds standalone (no Match skid), and without the sliders the screw lengths fall back to the skid's own link-bolt figure.">?</button></legend>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-partSkid" checked> Skid</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-partSlider" checked> Rock sliders (left + right)</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-partBumper"> Front bumper (Front bumper tab)</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-partRearBumper"> Rear bumper (Rear bumper tab)</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-partAcc"> Add the accessory to the ZIP (Accessories tab; not in the set tag)</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-partBm"> Add the body mounts to the ZIP (Body mount tab; not in the set tag)</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-partBt"> Add the battery tray to the ZIP (Battery tray tab; not in the set tag)</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-part-standoff"> Add the standoff to the ZIP (Standoff tab; not in the set tag)</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-part-links"> Add the link to the ZIP (Links tab; not in the set tag)</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-part-geometry"> Add the link geometry's build sheet and drawing to the ZIP (Link geometry tab; not in the set tag)</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-part-plate"> Add the license plate to the ZIP (Plate tab; not in the set tag)</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-part-gear"> Add the gear to the ZIP (Gear tab; not in the set tag)</label></div>
+      <div class="row" id="as-partAdaptorRow" hidden><label class="sw"><input type="checkbox" id="as-partAdaptor" checked> Show the adaptor plate (Skid tab → Transmission pattern)</label></div>
+    </fieldset>
+    <fieldset>
+      <legend>View<button type="button" class="qtip" data-tip="Exploded view moves the sliders straight out along the rail-bolt axes; the skid stays put, so the screws stay visible through the rail.">?</button></legend>
+      <div class="row"><label for="as-explode">Exploded view</label><div class="ctl"><input type="range" id="as-explode" min="0" max="40" step="1" value="0"><span class="val" id="as-explodeV">0</span></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-showRails" checked> Ghost frame rails</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-showScrews" checked> Screws</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-ghosts" checked> Ghost the other part on the Skid / Slider tabs</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-smoothShade" checked> Smooth shading</label><button type="button" class="qtip" data-tip="Display only: neighbouring faces less than 30° apart are shaded as one curve, so the preview shows the shape rather than its facets. The exported STL is the same either way. Turn it off to see every facet.">?</button></div>
+    </fieldset>
+    <fieldset>
+      <legend>Screws<button type="button" class="qtip" data-tip="One screw per interface hole per side: grip in the slider (tab thickness minus counterbore) + rail thickness + travel through the skid (outer block and link pocket for a rail/link bolt) + thread engagement (Skid tab → Material &amp; printing). Stock lengths are the nearest standard length at or above the computed one.">?</button></legend>
+      <div id="as-screwTbl" class="holeTbl"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Export<button type="button" class="qtip" data-tip="Every file name carries the sizes that change how the part fits, plus a set tag (S + 6 hex) so a skid and its sliders sort together. Export set writes the skid, both sliders and BOM.txt into one ZIP.">?</button></legend>
+      <div class="row"><label for="as-nameDetail">Name detail</label><div class="ctl"><select id="as-nameDetail"><option value="short">Short</option><option value="standard">Standard</option><option value="full">Full (can pass 160 characters)</option></select></div></div>
+      <div class="btnGrid">
+        <button type="button" id="as-exSkid">Skid</button>
+        <button type="button" id="as-exAdaptor" hidden>Adaptor plate</button>
+        <button type="button" id="as-exL">Slider L</button>
+        <button type="button" id="as-exR">Slider R</button>
+        <button type="button" id="as-exPair">Sliders L+R</button>
+        <button type="button" id="as-exSet" class="primary">Export set (ZIP + BOM)</button>
+        <button type="button" id="as-exPreview" title="All parts in place, one file — for checking fit in a viewer, not for printing">Assembly preview</button>
+      </div>
+      <div id="as-fileNames"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Identify a file<button type="button" class="qtip" data-tip="Paste or drop an STL, ZIP or BOM file name from this app: it is read back into the sizes it stands for. Nothing is uploaded — only the name is read.">?</button></legend>
+      <input type="text" id="as-idName" placeholder="S3f9a1c_slider_L_230x38x11_…" spellcheck="false" aria-label="File name to identify">
+      <div id="as-idDrop" class="dropZone">or drop a file here (a .json design file is loaded)</div>
+      <div id="as-idOut" class="holeTbl idOut"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Import link<button type="button" class="qtip" data-tip="Paste a link copied from this app, or an old link from either standalone app (RC Skid Plate Designer or Tapered Rail Slider Designer). An old link fills its own half only. An old slider keeps its own frame mount and holes, so it builds exactly as it did.">?</button></legend>
+      <textarea id="as-importText" spellcheck="false" placeholder="https://…#cfg=…"></textarea>
+      <div style="display:flex;justify-content:flex-end;gap:6px;margin:8px 0 6px"><button type="button" id="as-importFileBtn" title="Load a .json design file">Choose file…</button><button type="button" id="as-importBtn">Import</button></div>
+      <div class="hint" id="as-importMsg"></div>
+    </fieldset>
+  </div>
+</div>

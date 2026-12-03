@@ -1,0 +1,15 @@
+  <div id="bp-dock">
+    <div id="bp-plan"><canvas id="bp-planCv" width="184" height="184" tabindex="0" aria-label="Mount plan. Click a hole, then drag it or use the arrow keys; Esc lets go."></canvas><div class="viewSw" id="bp-viewSw"><button type="button" data-v="plan" class="active">Mount</button><button type="button" data-v="side">Side</button><button type="button" data-v="bar">Bar</button><button type="button" data-v="front">Front</button></div><div class="cap" id="bp-planCap">Mount plate · one of 2</div></div>
+    <div id="bp-spec">
+      <div id="bp-grid"></div>
+      <div id="bp-foot">
+        <div id="bp-note" role="status"></div>
+        <button type="button" id="bp-resetBtn" title="Back to the fresh page's bumper (the measured bar stack). Undo brings your build back.">Reset</button>
+        <button type="button" id="bp-dl">Export bumper (ZIP)</button>
+      </div>
+      <div id="bp-links"><button type="button" data-act="mounts">Mounts STL (pair)</button><button type="button" data-act="bars">Bars STL</button><span id="bp-partBtns"></span><button type="button" data-act="svg">Mount SVG 1:1</button><button type="button" data-act="dxf">Mount DXF</button></div>
+      <div id="bp-io" class="ioRow"><button type="button" id="bp-saveLink">Copy link to this build</button><button type="button" data-act="json" title="Copy the bumper's mount and part dimensions as JSON (with its settings: Import JSON loads it back)">Copy bumper (JSON)</button><button type="button" id="bp-mountsFile" title="Save the bumper's mount and part dimensions as a .json file (with its settings: Import JSON loads it back)">Download mounts (.json)</button><button type="button" id="bp-exportJson" title="Save this bumper as a .json design file">Export JSON</button><button type="button" id="bp-importJson" title="Load a .json design file: a skid, slider, bumper, accessory or a whole set, or a bumper's bumper.json or mounts file (you can also drop one anywhere on the page)">Import JSON…</button></div>
+      <div class="hint" id="bp-ioMsg"></div>
+      <div class="hint" id="bp-fileNames"></div>
+    </div>
+  </div>

@@ -1,0 +1,26 @@
+  <div id="pl-dock">
+    <div id="pl-plan"><canvas id="pl-planc" width="440" height="300"></canvas></div>
+    <div id="pl-spec">
+      <div id="pl-grid">
+        <div class="m"><div class="k">Plate size</div><div class="v" id="pl-mSize">—<span class="u">mm</span></div></div>
+        <div class="m"><div class="k">Scale</div><div class="v" id="pl-mScale">—</div></div>
+        <div class="m"><div class="k">Thickness</div><div class="v" id="pl-mThick">—<span class="u">mm</span></div></div>
+        <div class="m" data-hidden="print"><div class="k">Est. mass</div><div class="v" id="pl-mMass">—<span class="u">g</span></div></div>
+        <div class="m"><div class="k">Min text size</div><div class="v" id="pl-mTextSize">—<span class="u">mm</span></div></div>
+        <div class="m"><div class="k">Rec. nozzle</div><div class="v" id="pl-mNozzle">—</div></div>
+        <div class="m"><div class="k">Holes</div><div class="v" id="pl-mHoles">—</div></div>
+        <div class="m"><div class="k">Triangles</div><div class="v" id="pl-mTri">—</div></div>
+      </div>
+      <div id="pl-foot">
+        <div id="pl-note">Set your plate up, then export. Preview updates as you change values.</div>
+        <button id="pl-reset">Reset</button>
+        <button id="pl-dl" title="One color, one mesh — works with any slicer, any printer.">Export STL</button>
+        <button id="pl-dl3mf" title="One pre-named, pre-colored object per part (background/border/ornament/text) — import into a multi-material slicer and assign each object a filament. No manual painting.">Export 3MF · multi-color</button>
+      </div>
+    
+      <div id="pl-links"><button type="button" data-act="zip" title="The files, BOM.txt and the design file, in a ZIP">Export license plate (ZIP)</button></div>
+      <div id="pl-io" class="ioRow"><button type="button" id="pl-saveLink">Copy link to this build</button><button type="button" id="pl-exportJson" title="Save these settings as a .json design file">Export JSON</button><button type="button" id="pl-importJson" title="Load a .json design file (any tab's, or a whole set; you can also drop one anywhere on the page)">Import JSON…</button></div>
+      <div class="hint" id="pl-ioMsg"></div>
+      <div class="hint" id="pl-fileNames"></div>
+    </div>
+  </div>

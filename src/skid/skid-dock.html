@@ -1,0 +1,13 @@
+  <div id="sk-dock">
+    <div id="sk-plan"><canvas id="sk-planCv" width="184" height="184" tabindex="0" aria-label="Plan view. Drag the amber cross or use arrow keys to move the transmission pattern."></canvas><div class="viewSw" id="sk-viewSw"><button type="button" data-v="plan" class="active">Plan</button><button type="button" data-v="side">Side</button></div><div class="cap" id="sk-planCap">Plan · from above</div></div>
+    <div id="sk-spec">
+      <div id="sk-grid"></div>
+      <div id="sk-foot">
+        <div id="sk-note" role="status"></div>
+        <button type="button" id="sk-resetBtn">Reset</button>
+        <button type="button" id="sk-dl">Export STL</button><span class="dlMenuWrap"><button type="button" id="sk-dlMenu" class="dlMenuBtn" aria-haspopup="true" aria-expanded="false" title="Export options" aria-label="Export options">▾</button><div class="dlMenu" id="sk-dlMenuBox" hidden><label for="sk-exportOrient">STL orientation</label><select id="sk-exportOrient"><option value="auto">Auto</option><option value="bellyup">Belly up</option><option value="mounted">As mounted</option></select><div class="dlMenuHint">As mounted lines the skid up with the other parts in CAD.</div></div></span>
+      </div>
+      <div id="sk-links"><button type="button" id="sk-saveLink">Copy link to this build</button><button type="button" id="sk-mountLink">Copy link mounts (JSON)</button><button type="button" id="sk-mountsFile" title="Save the link mounts as a .json file (for the 4-link calculator)">Download mounts (.json)</button><button type="button" id="sk-exportJson" title="Save this skid as a .json design file">Export JSON</button><button type="button" id="sk-importJson" title="Load a .json design file: a skid, slider, bumper, accessory or a whole set, or a bumper's bumper.json or mounts file (you can also drop one anywhere on the page)">Import JSON…</button></div>
+      <div class="hint" id="sk-ioMsg"></div>
+    </div>
+  </div>

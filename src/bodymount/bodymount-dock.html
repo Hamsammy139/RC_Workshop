@@ -1,0 +1,16 @@
+  <div id="bm-dock">
+    <div id="bm-plan"><canvas id="bm-planCv" width="184" height="184" aria-label="Drawing of the block or the post, dimensioned in mm"></canvas><div class="viewSw" id="bm-viewSw"><button type="button" data-v="block" class="active">Block</button><button type="button" data-v="post">Post</button><button type="button" data-v="fit">Fit</button></div><div class="cap" id="bm-planCap">Block · front</div></div>
+    <div id="bm-spec">
+      <div id="bm-grid"></div>
+      <div id="bm-checks"></div>
+      <div id="bm-foot">
+        <div id="bm-note" role="status"></div>
+        <button type="button" id="bm-resetBtn" title="Back to the fresh page's body mount (the measured block and the Medium 60 post). Undo brings your build back.">Reset</button>
+        <button type="button" id="bm-dl" title="The block and the post STLs, BOM.txt and the design file, in a ZIP">Export body mount (ZIP)</button>
+      </div>
+      <div id="bm-links"><button type="button" data-act="block">Block STL</button><button type="button" data-act="post">Post STL</button></div>
+      <div id="bm-io" class="ioRow"><button type="button" id="bm-saveLink">Copy link to this build</button><button type="button" id="bm-exportJson" title="Save this body mount as a .json design file">Export JSON</button><button type="button" id="bm-importJson" title="Load a .json design file: a skid, slider, bumper, accessory, body mount or a whole set (you can also drop one anywhere on the page)">Import JSON…</button></div>
+      <div class="hint" id="bm-ioMsg"></div>
+      <div class="hint" id="bm-fileNames"></div>
+    </div>
+  </div>

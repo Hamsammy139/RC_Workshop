@@ -1,0 +1,189 @@
+#!/usr/bin/env node
+/*
+ * One test runner for the whole app (Bumper_Foldin_and_Test_Speedup_Spec.md §2.3, T6/T8/T9 and the tiers).
+ *
+ *   node tests/run-all.js                 standard tier: every headless suite at full size + the browser suites
+ *   node tests/run-all.js --tier=quick    while editing: quick sizes, headless only, unchanged suites skipped
+ *   node tests/run-all.js --tier=release  standard + oracles rebuilt on both sides + the skid suite on the built page
+ *   options: --changed (skip suites whose inputs match the last green run) · --jobs=N · --only=id,id · --list
+ *            --no-build · --allow-fewer (accept a lower check count than the last green run) · --no-browser
+ *
+ * Suites run as separate Node processes, up to --jobs at a time (default: cores − 1); the link suite is split into
+ * section shards (run-link-tests.js --sections=…). Browser suites share one lane so their timing isn't starved.
+ * A suite passes when it exits 0. Its check count (when it prints one) must not drop below the last green run's.
+ * Green results are recorded in tests/.last-green.json (input hash, count, date); logs go to tests/.logs/.
+ */
+"use strict";
+const fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto"), { spawn, execFileSync } = require("child_process");
+const ROOT = path.join(__dirname, "..");
+const arg = (k, d) => { const a = process.argv.find(x => x.startsWith("--" + k + "=")); return a ? a.slice(k.length + 3) : d; };
+const flag = k => process.argv.includes("--" + k);
+const TIER = arg("tier", "standard");
+if (!["quick", "standard", "release"].includes(TIER)) { console.error("unknown tier " + TIER); process.exit(2); }
+const CHANGED = flag("changed") || TIER === "quick";
+const JOBS = Math.max(1, +arg("jobs", Math.max(1, os.cpus().length - 1)));
+const ONLY = arg("only", "") ? new Set(arg("only", "").split(",")) : null;
+const Q = TIER === "quick" ? ["--quick"] : [], V = TIER === "release" ? ["--verify-oracles"] : [];
+
+/* ---- inputs: a suite is re-run when any of these files changed ---- */
+const SKID = ["src/skid/skid-core.js"], SLIDER = ["src/slider/slider-core.js"], LINKSRC = ["src/link", "src/shell/names.js", "src/shell/zip.js"];
+const PAGE = ["src", "build.js"]; // everything that goes into the built page
+const HL = ["tests/link/load.js", "tests/link/mesh-utils.js"];
+const LINK_SHARDS = [["1-2"], ["3-11"], ["12"], ["13-16"], ["17"], ["18"], ["19"]];
+
+/* ---- the suites (id, script + args, inputs, tiers, browser lane) ---- */
+const SUITES = [
+  { id: "build-integrity", run: ["tests/build-integrity.js"], inputs: [...PAGE, "tests/build-integrity.js"], tiers: "qsr", always: true },
+  { id: "skid", run: ["tests/skid/run_tests.js", "src/skid/skid-core.js", ...Q, ...V], inputs: [...SKID, "tests/skid/run_tests.js", "tests/skid/golden", "tests/skid"], tiers: "qsr" },
+  { id: "skid-html", run: ["tests/skid/run_tests.js", "dist/rock_slider_skid_designer.html", "--verify-oracles"], inputs: [...PAGE, "tests/skid"], tiers: "r" },
+  { id: "adaptor", run: ["tests/skid/adaptor-tests.js", ...Q], inputs: [...SKID, "src/skid/adaptor-plate.js", "src/shell/names.js", "tests/skid/adaptor-tests.js", ...HL], tiers: "qsr" },
+  { id: "slider", run: ["tests/slider/run-tests.js"], inputs: [...SLIDER, "tests/slider"], tiers: "qsr" },
+  ...LINK_SHARDS.map(([s]) => ({ id: "link§" + s, group: "link", run: ["tests/link/run-link-tests.js", "--sections=" + s, ...Q, ...V],
+    inputs: [...SKID, ...SLIDER, ...LINKSRC, "tests/link", "tools/slider-core.pristine.js"], tiers: "qsr" })),
+  { id: "bumper", run: ["tests/bumper/bumper-tests.js", ...Q, ...V], inputs: ["src/bumper", ...SKID, "src/shell/names.js", "tests/bumper", "src/kernel", "tests/browser/fixtures/saved-bumper-2026-11-24.json", ...HL], tiers: "qsr", optional: true },
+  { id: "rear-bumper", run: ["tests/bumper/rear-tests.js", ...Q], inputs: ["src/bumper", ...SKID, "src/shell/names.js", "tests/bumper/rear-tests.js", "tests/bumper/load.js", "src/kernel"], tiers: "qsr", optional: true }, // v0.6.0
+  { id: "accessory", run: ["tests/accessory/run-accessory-tests.js", ...Q], inputs: ["src/accessory", "tests/accessory"], tiers: "qsr", optional: true },
+  // browser suites (one lane; they need Playwright + Chromium)
+  { id: "browser:combined", run: ["tests/browser/combined-smoke.js", ...(TIER === "release" ? [] : ["--quick"]), ...V], inputs: [...PAGE, "tests/browser/combined-smoke.js", "tests/browser/golden"], tiers: "sr", browser: true },
+  { id: "browser:slider", run: ["tests/slider/browser-smoke-combined.js"], inputs: [...PAGE, "tests/slider/browser-smoke-combined.js"], tiers: "sr", browser: true },
+  { id: "browser:slider-height-lip-json", run: ["tests/browser/slider-height-lip-json.js"], inputs: [...PAGE, "tests/browser/slider-height-lip-json.js", "tests/browser/fixtures"], tiers: "sr", browser: true },
+  { id: "browser:slider-pitch", run: ["tests/browser/slider-pitch.js"], inputs: [...PAGE, "tests/browser/slider-pitch.js", "tests/browser/fixtures"], tiers: "sr", browser: true },
+  { id: "browser:slider-smooth-copy", run: ["tests/browser/slider-smooth-copy.js"], inputs: [...PAGE, "tests/browser/slider-smooth-copy.js", "tests/browser/fixtures"], tiers: "sr", browser: true },
+  { id: "browser:skid-adaptor-plate", run: ["tests/browser/skid-adaptor-plate.js", ...V], inputs: [...PAGE, "tests/browser/skid-adaptor-plate.js", "tests/browser/fixtures", "tests/browser/golden"], tiers: "sr", browser: true },
+  { id: "browser:bumper-tab", run: ["tests/browser/bumper-tab.js"], inputs: [...PAGE, "tests/browser/bumper-tab.js"], tiers: "sr", browser: true, optional: true },
+  { id: "browser:accessories-tab", run: ["tests/browser/accessories-tab.js"], inputs: [...PAGE, "tests/browser/accessories-tab.js"], tiers: "sr", browser: true, optional: true },
+  { id: "browser:bumper-body-styles", run: ["tests/browser/bumper-body-styles.js"], inputs: [...PAGE, "tests/browser/bumper-body-styles.js"], tiers: "sr", browser: true, optional: true },
+  { id: "browser:tab-files-and-undo", run: ["tests/browser/tab-files-and-undo.js"], inputs: [...PAGE, "tests/browser/tab-files-and-undo.js"], tiers: "sr", browser: true, optional: true },
+  { id: "browser:slider-top-height", run: ["tests/browser/slider-top-height.js"], inputs: [...PAGE, "tests/browser/slider-top-height.js", "tests/browser/fixtures"], tiers: "sr", browser: true },
+  { id: "browser:bumper-gap-hook-bores", run: ["tests/browser/bumper-gap-hook-bores.js"], inputs: [...PAGE, "tests/browser/bumper-gap-hook-bores.js", "tests/browser/fixtures"], tiers: "sr", browser: true },
+  { id: "browser:bumper-rail-wings-plate", run: ["tests/browser/bumper-rail-wings-plate.js"], inputs: [...PAGE, "tests/browser/bumper-rail-wings-plate.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.5.4_pre-rail-wings-plate.html"], tiers: "sr", browser: true },
+  { id: "browser:rear-bumper-tab", run: ["tests/browser/rear-bumper-tab.js"], inputs: [...PAGE, "tests/browser/rear-bumper-tab.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.5.5_pre-rear-bumper.html"], tiers: "sr", browser: true },
+  { id: "browser:bumper-json-reload", run: ["tests/browser/bumper-json-reload.js"], inputs: [...PAGE, "tests/browser/bumper-json-reload.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.6.0_pre-bumper-json-reload.html"], tiers: "sr", browser: true },
+  { id: "bodymount", run: ["tests/bodymount/bodymount-tests.js"], inputs: ["src/kernel", "src/bodymount", "src/shell/names.js", "tests/bodymount"], tiers: "qsr" },
+  { id: "browser:body-mount-tab", run: ["tests/browser/body-mount-tab.js"], inputs: [...PAGE, "tests/browser/body-mount-tab.js", "backups/rock_slider_skid_designer_v0.7.0_pre-body-mount.html"], tiers: "sr", browser: true },
+  { id: "battery", run: ["tests/battery/battery-tests.js"], inputs: ["src/battery", "oracles/battery_tray_designer_frozen-2026-11-29.html", "tests/battery"], tiers: "qsr" }, // v0.9.0
+  { id: "foldin", run: ["tests/foldin/foldin-tests.js"], inputs: ["src/standoff", "src/links", "src/plate", "src/gear", "oracles/standoff_designer_frozen-2026-11-29.html", "oracles/link_designer_frozen-2026-11-29.html", "oracles/plate_designer_frozen-2026-11-29.html", "oracles/gear_designer_frozen-2026-11-29.html", "src/geometry", "oracles/link_geometry_frozen-2026-11-30.html", "tests/foldin"], tiers: "qsr" }, // v0.10.0 (v0.11.0: + Gear; v0.16.0: + Link geometry)
+  { id: "geometry", run: ["tests/geometry/geometry-tests.js"], inputs: ["src/geometry", "oracles/link_geometry_pre-fix_frozen-2026-11-30.html", "tests/geometry"], tiers: "qsr" }, // v0.16.0: the Link geometry tab's math
+  { id: "browser:gears-and-gate-dome", run: ["tests/browser/gears-and-gate-dome.js"], inputs: [...PAGE, "tests/browser/gears-and-gate-dome.js", "oracles/gear_designer_frozen-2026-11-29.html", "backups/rock_slider_skid_designer_v0.10.0_pre-gear-gate.html"], tiers: "sr", browser: true }, // v0.11.0: Gear tab + gate dome
+  { id: "browser:accessory-printed-size", run: ["tests/browser/accessory-printed-size.js"], inputs: [...PAGE, "tests/browser/accessory-printed-size.js", "backups/rock_slider_skid_designer_v0.11.0_pre-accessory-printsize.html"], tiers: "sr", browser: true }, // v0.11.1: accessory sizes in printed mm
+  { id: "browser:standoff-links-plate-tabs", run: ["tests/browser/standoff-links-plate-tabs.js"], inputs: [...PAGE, "tests/browser/standoff-links-plate-tabs.js", "oracles/standoff_designer_frozen-2026-11-29.html", "oracles/link_designer_frozen-2026-11-29.html", "oracles/plate_designer_frozen-2026-11-29.html", "backups/rock_slider_skid_designer_v0.9.0_pre-standoff-links-plate.html"], tiers: "sr", browser: true },
+  { id: "browser:battery-tray-tab", run: ["tests/browser/battery-tray-tab.js"], inputs: [...PAGE, "tests/browser/battery-tray-tab.js", "backups/rock_slider_skid_designer_v0.8.2_pre-battery-tray.html"], tiers: "sr", browser: true },
+  { id: "browser:speed-no-visible-change", run: ["tests/browser/speed-no-visible-change.js"], inputs: [...PAGE, "tests/browser/speed-no-visible-change.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.11.1_pre-speed.html", "backups/rock_slider_skid_designer_v0.12.0_pre-tabkit.html"], tiers: "sr", browser: true }, // v0.12.0 Release A
+  { id: "browser:tabkit-mode-dock", run: ["tests/browser/tabkit-mode-dock.js"], inputs: [...PAGE, "tests/browser/tabkit-mode-dock.js", "tests/browser/helpers.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.12.0_pre-tabkit.html", "backups/rock_slider_skid_designer_v0.13.0_pre-look-words.html"], tiers: "sr", browser: true }, // v0.13.0 Release B
+  { id: "browser:look-and-words", run: ["tests/browser/look-and-words.js"], inputs: [...PAGE, "tests/browser/look-and-words.js", "tests/browser/helpers.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.13.0_pre-look-words.html"], tiers: "sr", browser: true }, // v0.14.0 Release C
+  { id: "browser:truck-defaults-and-publish", run: ["tests/browser/truck-defaults-and-publish.js"], inputs: [...PAGE, "tests/browser/truck-defaults-and-publish.js", "tests/browser/helpers.js", "tests/browser/fixtures", "tools", "README.md", "LICENSE", "CHANGELOG.md", ".gitignore", "backups/rock_slider_skid_designer_v0.14.0_pre-truck-publish.html"], tiers: "sr", browser: true }, // v0.15.0 small Release D + Release E
+  { id: "browser:link-geometry-tab", run: ["tests/browser/link-geometry-tab.js"], inputs: [...PAGE, "tests/browser/link-geometry-tab.js", "tests/browser/helpers.js", "tests/browser/fixtures", "oracles/link_geometry_frozen-2026-11-30.html", "backups/rock_slider_skid_designer_v0.15.0_pre-link-geometry.html"], tiers: "sr", browser: true }, // v0.16.0: the Link geometry tab
+  { id: "browser:controls-and-files", run: ["tests/browser/controls-and-files.js", ...(TIER === "release" ? [] : ["--quick"])], inputs: [...PAGE, "tests/browser/controls-and-files.js", "tests/browser/helpers.js"], tiers: "sr", browser: true }, // v0.17.0: every control, every save / load
+  { id: "browser:print-check", run: ["tests/browser/print-check.js", ...(TIER === "release" ? [] : ["--quick"])], inputs: [...PAGE, "tests/browser/print-check.js", "tests/browser/helpers.js", "tests/browser/fixtures"], tiers: "sr", browser: true }, // v0.17.0: practice builds, checked as a slicer sees them
+  { id: "browser:ui-dimensions-themes", run: ["tests/browser/ui-dimensions-themes.js"], inputs: [...PAGE, "tests/browser/ui-dimensions-themes.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.6.1_pre-ui-pass.html"], tiers: "sr", browser: true },
+];
+const tierKey = { quick: "q", standard: "s", release: "r" }[TIER];
+
+/* ---- input hashing ---- */
+function files(rel) {
+  const p = path.join(ROOT, rel); if (!fs.existsSync(p)) return [];
+  if (fs.statSync(p).isFile()) return [rel];
+  return fs.readdirSync(p).filter(n => !n.startsWith(".") && n !== "out").flatMap(n => files(path.join(rel, n)));
+}
+function inputHash(s) {
+  const h = crypto.createHash("sha1"); h.update(s.run.join(" "));
+  [...new Set(s.inputs.flatMap(files))].sort().forEach(f => { h.update(f); h.update(fs.readFileSync(path.join(ROOT, f))); });
+  return h.digest("hex").slice(0, 16);
+}
+const GREEN = path.join(__dirname, ".last-green.json");
+const green = fs.existsSync(GREEN) ? JSON.parse(fs.readFileSync(GREEN, "utf8")) : {};
+const countOf = out => { // "N passed" (most suites) or "N / N" (older ones); null when a suite prints no count
+  let m = out.match(/(\d+) passed, (\d+) failed/g); if (m) return m.map(x => +x.match(/\d+/)[0]).reduce((a, b) => a + b, 0);
+  m = out.match(/(\d+) \/ (\d+)\s*$/m); return m ? +m[1] : null;
+};
+
+if (flag("list")) { SUITES.forEach(s => console.log(`${s.id.padEnd(18)} tiers ${s.tiers.padEnd(4)} ${s.run.join(" ")}`)); process.exit(0); }
+
+/* ---- build once, then pick the suites ---- */
+const t0 = Date.now();
+if (!flag("no-build")) { try { console.log(execFileSync(process.execPath, [path.join(ROOT, "build.js")], { cwd: ROOT }).toString().trim()); } catch (e) { console.error("build failed\n" + e.stdout + e.stderr); process.exit(1); } }
+let browserOk = !flag("no-browser");
+if (browserOk) { try { require.resolve("playwright"); } catch (e) { browserOk = false; console.log("Playwright not found: browser suites skipped"); } }
+const plan = SUITES.filter(s => s.tiers.includes(tierKey) && (!ONLY || ONLY.has(s.id) || (s.group && ONLY.has(s.group))) && (browserOk || !s.browser))
+  .filter(s => !s.optional || fs.existsSync(path.join(ROOT, s.run[0])))
+  .map(s => Object.assign(s, { hash: inputHash(s) }));
+/* ---- v0.15.0 (Release E): private oracles ----
+   The public repo leaves out the old pages (backups/) and the frozen standalone designers (oracles/, tests/skid/index_v*,
+   tests/bumper/standoff-designer_ref.html, tools/slider-core.pristine.js): they carry names that must not be published.
+   A suite that compares against one of them runs when it is here and is skipped, with the reason, when it isn't.
+   An old page can also come from a git tag: backups/rock_slider_skid_designer_vX.Y.Z_*.html is filled from tag vX.Y.Z. */
+const ORACLE_DIRS = [[/^rock_slider_skid_designer_v[\w.+-]+\.html$/, "backups"], [/_frozen[\w.+-]*\.html$/, "oracles"], [/^index_v[\d.]+\.html$/, "tests/skid"],
+  [/^standoff-designer_ref\.html$/, "tests/bumper"], [/^slider-core\.pristine\.js$/, "tools"]];
+function oracleNeeds(s) {
+  const seen = new Set(), names = new Set();
+  (function read(f, depth) {
+    if (seen.has(f) || !fs.existsSync(f) || !/\.js$/.test(f)) return; seen.add(f);
+    const t = fs.readFileSync(f, "utf8");
+    (t.match(/(?:[\w.+-]+_frozen[\w.+-]*\.html|rock_slider_skid_designer_v[\w.+-]+\.html|index_v[\d.]+\.html|standoff-designer_ref\.html|slider-core\.pristine\.js)/g) || []).forEach(n => names.add(n));
+    if (depth < 2) (t.match(/require\("(\.[^"]+)"\)/g) || []).forEach(r => read(path.resolve(path.dirname(f), r.slice(9, -2)), depth + 1));
+  })(path.join(ROOT, s.run[0]), 0);
+  return [...names].map(n => { const d = ORACLE_DIRS.find(([r]) => r.test(n)); return d ? path.join(d[1], n) : null; }).filter(Boolean);
+}
+function fromTag(rel) { // backups/rock_slider_skid_designer_v0.15.0_pre-x.html <- git tag v0.15.0
+  const m = /^backups\/rock_slider_skid_designer_(v\d+\.\d+\.\d+)_/.exec(rel); if (!m) return false;
+  try { const html = execFileSync("git", ["show", `${m[1]}:rock_slider_skid_designer.html`], { cwd: ROOT, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 << 20 });
+    fs.mkdirSync(path.join(ROOT, "backups"), { recursive: true }); fs.writeFileSync(path.join(ROOT, rel), html); return true; } catch (_) { return false; }
+}
+const noOracle = [];
+for (const s of plan.slice()) {
+  const missing = oracleNeeds(s).filter(rel => !fs.existsSync(path.join(ROOT, rel)) && !fromTag(rel));
+  if (missing.length) { plan.splice(plan.indexOf(s), 1); noOracle.push([s, missing]); }
+}
+
+const todo = [], skipped = [];
+plan.forEach(s => (CHANGED && !s.always && green[s.id] && green[s.id].hash === s.hash ? skipped : todo).push(s));
+fs.mkdirSync(path.join(__dirname, ".logs"), { recursive: true });
+console.log(`Tier ${TIER}: ${todo.length} to run, ${skipped.length} unchanged since their last green run · ${JOBS} parallel`);
+skipped.forEach(s => console.log(`  skipped ${s.id} (inputs unchanged since ${green[s.id].date})`));
+noOracle.forEach(([s, m]) => console.log(`  skipped ${s.id} (needs ${m.length === 1 ? m[0] : m.length + " private oracles, e.g. " + m[0]}, which isn't in this copy)`));
+
+/* ---- run: headless suites in parallel, browser suites in one lane ---- */
+const results = [];
+function runOne(s) {
+  return new Promise(res => {
+    const t = Date.now(), log = path.join(__dirname, ".logs", s.id.replace(/[^\w.-]/g, "_") + ".log");
+    const p = spawn(process.execPath, s.run, { cwd: ROOT, env: Object.assign({}, process.env, { RUN_ALL: "1" }) });
+    let out = ""; p.stdout.on("data", d => out += d); p.stderr.on("data", d => out += d);
+    p.on("close", code => {
+      fs.writeFileSync(log, out);
+      const r = { s, code, out, count: countOf(out), secs: (Date.now() - t) / 1000, log };
+      results.push(r); console.log(`  ${code === 0 ? "pass" : "FAIL"} ${s.id.padEnd(18)} ${r.secs.toFixed(1).padStart(6)} s${r.count != null ? "  " + r.count + " checks" : ""}`);
+      res(r);
+    });
+  });
+}
+async function lane(queue) { while (queue.length) await runOne(queue.shift()); }
+(async () => {
+  const head = todo.filter(s => !s.browser).sort((a, b) => (green[b.id] ? green[b.id].secs : 999) - (green[a.id] ? green[a.id].secs : 999)); // longest first
+  const brow = todo.filter(s => s.browser);
+  // one shared Chromium for the browser lane (T4): scripts connect to it through PW_WS instead of starting their own
+  let server = null;
+  if (brow.length) { try { const { chromium } = require("playwright"); server = await chromium.launchServer({ args: require("./browser/helpers.js").ARGS }); process.env.PW_WS = server.wsEndpoint(); } catch (e) { console.log("  (shared browser not started: " + e.message.split("\n")[0] + "; each script launches its own)"); } }
+  const lanes = []; const nHead = Math.max(1, JOBS - (brow.length ? 1 : 0));
+  for (let k = 0; k < nHead; k++) lanes.push(lane(head));
+  if (brow.length) lanes.push(lane(brow));
+  await Promise.all(lanes);
+  if (server) await server.close();
+
+  /* ---- verdict + guardrails ---- */
+  let bad = 0;
+  const groups = {}; // a link shard is green only as part of its whole group; counts are summed per group
+  for (const r of results) {
+    if (r.code !== 0) { bad++; console.log(`\n--- ${r.s.id} failed (log: ${path.relative(ROOT, r.log)}) ---\n` + r.out.split("\n").filter(l => /FAIL|Error|error/.test(l)).slice(0, 15).join("\n")); continue; }
+    const last = green[r.s.id];
+    if (r.count != null && last && last.count != null && r.count < last.count && last.tier === TIER && !flag("allow-fewer")) {
+      bad++; console.log(`\n--- ${r.s.id}: ${r.count} checks, fewer than the last green run's ${last.count} (pass --allow-fewer if that is intended) ---`); continue;
+    }
+    green[r.s.id] = { hash: r.s.hash, count: r.count, secs: r.secs, tier: TIER, date: new Date().toISOString().slice(0, 16).replace("T", " ") };
+    if (r.s.group) { groups[r.s.group] = (groups[r.s.group] || 0) + (r.count || 0); }
+  }
+  fs.writeFileSync(GREEN, JSON.stringify(green, null, 1));
+  Object.keys(groups).forEach(g => console.log(`  ${g}: ${groups[g]} checks across its shards`));
+  console.log(`\n${bad ? "FAILED" : "ALL GREEN"} — ${results.length - bad} of ${results.length} suites passed, ${skipped.length} unchanged${noOracle.length ? `, ${noOracle.length} skipped (private oracles not here)` : ""} · ${((Date.now() - t0) / 1000).toFixed(0)} s wall`);
+  process.exit(bad ? 1 : 0);
+})();

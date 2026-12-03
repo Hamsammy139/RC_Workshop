@@ -1,0 +1,26 @@
+{
+ "smooth": {
+  "file": "the reference smooth dome",
+  "tris": 43200,
+  "verts": 21602,
+  "vertexSetSha1": "646385c103c787abc3d3d3e9ffb66d3457deae2a",
+  "volume": 67020.42,
+  "height": 31.75
+ },
+ "geodesic": {
+  "file": "the reference geodesic dome",
+  "tris": 390,
+  "verts": 197,
+  "vertexSetSha1": "9d27092cfa725b5b4600e377878a6151a38cdca6",
+  "volume": 66010.92,
+  "height": 31.75
+ },
+ "swirl": {
+  "file": "the reference swirl dome",
+  "tris": 153600,
+  "verts": 76802,
+  "vertexSetSha1": "5b1d4c69a5cce7dcf953f8597032b10a43c568e0",
+  "volume": 69509.71,
+  "height": 31.75
+ }
+}

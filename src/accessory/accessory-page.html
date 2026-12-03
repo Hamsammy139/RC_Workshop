@@ -1,0 +1,139 @@
+<body>
+<aside id="panel">
+  <div id="phead">
+    <h1>HamSammy's Accessory Generator <span id="ver" class="ver"></span></h1>
+    <div class="sub">RC crawler · scale accessories · print-ready</div>
+    <div id="modTabs" class="tabs" aria-label="Accessory"></div>
+    <div id="hdrBar">
+      <button type="button" id="guideBtn" class="mini">Guide</button>
+      <button type="button" id="importBtn" class="mini">Import…</button>
+      <button type="button" id="saveRecipe" class="mini">Save recipe</button>
+      <button type="button" id="undoBtn" class="mini" hidden>Undo</button>
+    </div>
+    <input type="file" id="importInput" accept=".json" hidden>
+  </div>
+  <div id="pbody"></div>
+</aside>
+
+<main id="stage">
+  <div id="view">
+    <div id="viewTabs" class="tabs"><button type="button" class="tab active" data-tab="3d">3D</button><button type="button" class="tab" data-tab="drawing">Drawing</button></div>
+    <div id="view3d">
+      <canvas id="gl"></canvas>
+      <div id="labels"></div>
+      <div id="viewBtns">
+        <button type="button" data-v="iso" class="active">Iso</button><button type="button" data-v="side">Side</button><button type="button" data-v="top">Top</button><button type="button" data-v="front">Front</button><button type="button" id="orthoBtn">Persp</button>
+      </div>
+      <div id="toggles">
+        <label class="sw"><input type="checkbox" id="ly-pose">Print pose</label>
+        <label class="sw"><input type="checkbox" id="ly-dims">Dimensions</label>
+        <label class="sw"><input type="checkbox" id="ly-edges">Edges</label>
+        <label class="sw"><input type="checkbox" id="ly-mount">Mount</label>
+      </div>
+      <div id="legend"></div>
+      <div id="hint" class="vhint">Click a part to name it · drag to orbit · right-drag to pan</div>
+    </div>
+    <div id="viewDraw" hidden>
+      <div class="tabBar"><span class="hint">Front, side and top views at true model size, dimensioned in real units and model mm. Print at 100 % to check against calipers.</span><button type="button" id="printDrawBtn">Print 1:1</button><button type="button" id="dlSvgBtn">Download SVG</button></div>
+      <div id="drawHost"></div>
+    </div>
+    <div id="busy" hidden><span class="spin"></span>Building…</div>
+    <div id="drop" hidden>Drop a recipe (.json)</div>
+  </div>
+  <div id="dock">
+    <div id="grid"></div>
+    <div id="checks"></div>
+    <div id="foot">
+      <div id="note"></div>
+      <span id="buildTime" class="ft"></span>
+      <button type="button" id="saveLink" class="link">Copy link to this build</button>
+      <button type="button" id="reset">Reset</button>
+      <button type="button" id="dlSplit" title="One STL per color, all on the same origin, in a zip">Split STLs</button>
+      <button type="button" id="dl3mf" title="One object with a colored part per paint group">3MF</button>
+      <button type="button" id="dl" class="primary">Export STL</button>
+    </div>
+  </div>
+</main>
+
+<div id="qtipPop"></div>
+<div id="toast"></div>
+<div id="guide" class="modalWrap" hidden><div class="modal"><button type="button" id="guideClose" class="modalClose" aria-label="Close">×</button><h2>Accessory Generator guide</h2>
+<p>Builds scale accessories for a 1/10 crawler from real full-size construction, then scales them. Pick an item tab, pick a preset, set its overall size, choose a scale and print.</p>
+
+<h3>What's new in v0.7</h3>
+<ul>
+  <li><b>Five tabs:</b> Pallet, Extinguisher, Gas can, <b>Block</b> (cinder blocks, stacks and walls) and <b>Tools</b> (shovels and axes).</li>
+  <li><b>A short panel.</b> Every tab is now <b>Preset</b>, <b>Size</b>, a <b>Mount</b> section where the item has one (extinguisher, gas can), and <b>Scale &amp; print</b>. The construction detail lives in the presets.</li>
+  <li><b>X / Y / Z size</b> at full size. The built item measures exactly what you type.</li>
+  <li>Gas can colors are fixed by preset (red gasoline, yellow diesel and so on). Gas cans have a Mount section like the extinguisher.</li>
+  <li>Links and recipe files from v0.1 and v0.4 still open: they load as their preset at the size they described.</li>
+</ul>
+
+<h3>Size</h3>
+<ul>
+  <li>X, Y and Z are the item's overall size at full size, in inches or mm (the <b>Units</b> switch). The axis labels say what each one means for the item: a pallet's X runs along the stringers, an extinguisher's Z is overall height.</li>
+  <li><b>Keep proportions</b> is on by default: change one axis and the others follow by the same factor. Turn it off to stretch one axis on its own.</li>
+  <li>Round items (extinguisher cylinder, round gas can) link their two diameters, marked ⛓, so they stay round.</li>
+  <li>Each axis runs from half to twice the preset size. A field at its limit turns amber. <b>Reset to preset size</b> puts all three back.</li>
+  <li>Sizing is smart where it matters. A pallet re-solves its gaps, and its boards only get narrower when the pallet shrinks. An extinguisher's fittings follow its diameter. A block keeps its real shell and web thickness and resizes the cores. A tool's X (keep proportions off) lengthens the handle only.</li>
+</ul>
+
+<h3>Pallets</h3>
+<p>Presets: 48 × 40 in stringer pallet (notched 4-way, 2-way, plain deck, heavy with 4 stringers), 42 × 42 square, and a single-face skid. The default is the common North American 48 × 40:</p>
+<table>
+  <tr><th>Part</th><th>Qty</th><th>Size (in)</th></tr>
+  <tr><td>Top deck boards</td><td>7</td><td>2 lead × 5.5, 5 inner × 3.5, all 0.63 thick</td></tr>
+  <tr><td>Bottom deck boards</td><td>5</td><td>2 lead × 5.5, 3 inner × 3.5, 0.63 thick</td></tr>
+  <tr><td>Stringers</td><td>3</td><td>1.38 × 3.5 × 48, outer ones flush</td></tr>
+  <tr><td>Notches</td><td>2 per stringer</td><td>9 long × 1.38 deep, 6 from each end</td></tr>
+</table>
+<p>The bottom deck's wide 9.5 in openings sit right under the notches, so a fork tine passes through from the long side. Pallets print <b>on side</b> by default: the deck boards print as thin walls and the only bridges are the short spans between the decks.</p>
+
+<h3>Fire extinguishers</h3>
+<p>Presets from published spec sheets: <b>2.5 lb vehicle</b> (3⅜ in Ø × 14¾ in), <b>5 lb</b> (4¼ × 16⅜ in), <b>10 lb</b> (5⅛ × 21 in), <b>5 lb CO2</b> with a horn and no gauge (5¼ × 17 in), and a <b>vintage brass pump</b> (estimated). They print <b>on their back</b> on a small hidden flat, so the handle and lever stand up as thin walls with no supports.</p>
+<p>Mounts print as a separate piece laid flat beside the item: <b>strap bracket</b>, <b>wall hook</b> or <b>cage tube clamp</b> (pinch screw, sized to your cage tube in model mm), and a <b>cradle</b> for the vintage pump. Brackets take real M2 or M3 screws.</p>
+
+<h3>Gas cans</h3>
+<table>
+  <tr><th>Preset</th><th>Reference</th></tr>
+  <tr><td>20 L military steel</td><td>470 × 345 × 165 mm: X recesses, three handles, cam cap</td></tr>
+  <tr><td>Modern 20 L steel</td><td>The 20 L body with a fitted flex spout</td></tr>
+  <tr><td>Round safety can</td><td>5 gal, 12.5 in Ø, or 2.5 gal (estimated) with a bail</td></tr>
+  <tr><td>Vintage utility can</td><td>12 × 8 × 7.25 in with a flex spout</td></tr>
+  <tr><td>Plastic spill-proof</td><td>5 gal (15 × 10 × 15 in) or 2 gal (estimated)</td></tr>
+  <tr><td>Flat pack</td><td>2 gal (18 × 14 × 3 in) or 1 gal (estimated)</td></tr>
+</table>
+<p>Z is overall height (handles included) for every can. Mounts: a <b>holder with strap</b> for the 20 L cans, a <b>tray with strap slots</b> for the others, and a <b>mount plate and post</b> for flat packs (1–3 packs on the post). Shrinking a can below its preset size gives an info note on how much it would really hold.</p>
+
+<h3>Cinder blocks</h3>
+<p>Blocks are named by nominal size (width × height × length) and built at the specified size, ⅜ in smaller each way for the mortar joint: an 8 × 8 × 16 block is 7⅝ × 7⅝ × 15⅝ in. Face shells are 1¼ in at the bottom and 1½ in at the top (the cores taper, as from the mold) and the webs are 1 in.</p>
+<ul>
+  <li>Presets: 8 in stretcher, corner (one flat end), half block, 6 in and 12 in stretchers, 4 in solid cap.</li>
+  <li><b>Stack of 3</b> and a <b>wall</b> (3 blocks × 2 courses, running bond with corner and half blocks) print as one piece, joined by ⅜ in mortar joints raked back ⅛ in. In the 3MF, mortar is its own color.</li>
+  <li>Upright (cores vertical) prints with no supports. Squeeze a block small enough and the cores drop under 1 in: an amber check says so.</li>
+</ul>
+
+<h3>Tools</h3>
+<ul>
+  <li><b>Shovels:</b> long-handle round point (48 in handle, 8¾ × 11 in blade), D-handle and square point (estimated). They print <b>upright on the grip end</b>, the blade at the top, so the dished blade needs no supports. A brim helps a tall one stay put.</li>
+  <li><b>Axes:</b> 3½ lb felling axe on a 36 in handle, a 26 in short axe and a 14 in hatchet (estimated). They print flat on a flattened side.</li>
+  <li>The blade and the axe edge print at the min wall: true-scale steel is far thinner than a nozzle can lay down.</li>
+</ul>
+
+<h3>Exports and drawing</h3>
+<ul>
+  <li><b>Export STL</b>: one file to paint by hand. <b>3MF</b>: one object with a colored part per paint. <b>Split STLs</b>: a zip with one STL per paint.</li>
+  <li><b>Drawing</b> tab: front, side and top views at true model size, dimensioned in real units and mm. <b>Print 1:1</b> to check with calipers.</li>
+</ul>
+
+<h3>Checks</h3>
+<ul>
+  <li>Red: a part thinner than the nozzle, a print that doesn't fit the bed, screws that don't fit the mount.</li>
+  <li>Amber: under the min wall, long bridges or overhangs, ASA/ABS on an open-frame printer, a size at its limit.</li>
+  <li>Most checks have a one-click fix. At small scales, <b>Thicken thin parts</b> grows thin parts inward to the min wall so the outside size stays true.</li>
+</ul>
+
+<h3>Scale</h3>
+<p>The scale is true scale. Crawler tires run about 1.4× scale, so a true 1/10 accessory can look small beside them. 1/8 is a common compromise for bed cargo.</p>
+</div></div>
+

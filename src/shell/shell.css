@@ -1,0 +1,147 @@
+:root{
+  --ink:#0C1216;--panel:#131C22;--panel2:#0F171C;--rule:#22323C;--text:#DEE9EF;--muted:#7A929E;--dim:#43555F;
+  --signal:#35A7E0;--amber:#E9A13B;--bad:#E0604B;--slider:#C98A3A;--ok:#5FAF7A;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --disp:"Space Grotesk",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--ink);color:var(--text);font-family:var(--disp);font-size:14px;height:100vh;overflow:hidden}
+#appRoot{display:grid;grid-template-columns:360px minmax(0,1fr);height:100vh}
+#shellPanel{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--panel);border-right:1px solid var(--rule)}
+#shellHead{padding:12px 18px 12px;border-bottom:1px solid var(--rule);background:#101920}
+#shellHead h1{font-size:15px;font-weight:700;letter-spacing:-.01em;margin:0}
+#shellHead .sub{font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
+#tabBar{display:flex;margin-top:10px;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+#tabBar button{flex:1;border:0;border-radius:0;padding:8px 6px;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;background:transparent;color:var(--muted);cursor:pointer}
+#tabBar button+button{border-left:1px solid var(--rule)}
+#tabBar button:hover{color:var(--signal)}
+#tabBar button.active{background:var(--signal);color:#06222E}
+#tabBar button[data-tab=slider].active{background:var(--slider);color:#1A1206}
+#tabBar button[data-tab=assembly].active{background:var(--ok);color:#06180C}
+#tabBar button[data-tab=bumper].active{background:#D9734E;color:#1E0C06}
+#tabBar button[data-tab=accessories].active{background:#B58AD6;color:#160C1E}
+#tabBar{flex-wrap:nowrap} #tabBar button{flex:1 1 auto;padding:8px 5px;letter-spacing:.04em;min-width:0;font-size:10.5px}
+/* v0.6.0: six tabs (Front bumper / Rear bumper): two rows of three */
+#tabBar{display:grid;grid-template-columns:repeat(3,1fr)} #tabBar button+button{border-left:0} #tabBar button{border-top:1px solid var(--rule);border-left:1px solid var(--rule);white-space:nowrap}
+#tabBar button:nth-child(3n+1){border-left:0} #tabBar button:nth-child(-n+3){border-top:0}
+#tabBar button[data-tab=rearBumper].active{background:#C9A13B;color:#1E1606}
+/* v0.8.0: seven tabs: two rows of three, and Assembly across the third */
+#tabBar button[data-tab=assembly]{grid-column:1 / -1}
+#tabBar button[data-tab=bodyMount].active{background:#5FB3A1;color:#06201B}
+/* v0.9.0: eight tabs: two rows of three, then Battery tray and Assembly (two columns) */
+#tabBar button[data-tab=assembly]{grid-column:2 / -1;border-left:1px solid var(--rule)}
+#tabBar button[data-tab=batteryTray].active{background:#6FA8DC;color:#08182A}
+/* v0.10.0: eleven tabs: rows of three, then Plate and Assembly (two columns) */
+#tabBar button[data-tab=standoff].active{background:#9BC53D;color:#14200A}
+#tabBar button[data-tab=links].active{background:#E07A5F;color:#200C06}
+#tabBar button[data-tab=plate].active{background:#F2CC8F;color:#201806}
+/* v0.11.0: the Gear tab makes twelve: four full rows of three, Assembly the last cell */
+#tabBar button[data-tab=gear].active{background:#C77DDB;color:#1C0A22}
+#tabBar button[data-tab=assembly]{grid-column:auto}
+#tabBar button:focus-visible{outline:2px solid var(--signal);outline-offset:-2px}
+.appPane{flex:1;min-height:0;display:flex;flex-direction:column}
+.appPane[hidden],.dockPane[hidden],.hud[hidden]{display:none!important}
+.appPane>[id$="-panel"]{flex:1;min-height:0;border-right:0!important;background:transparent!important}
+#shellStage{display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0}
+#view{position:relative;min-height:0;background:radial-gradient(120% 100% at 50% 0%,#16222A 0%,var(--ink) 68%)}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;top:14px;left:16px;right:16px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);pointer-events:none}
+.hud b{color:var(--signal);font-weight:600}
+#glFail{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;padding:24px;line-height:1.6}
+.dockPane{min-width:0}
+/* Match skid additions inside the slider panel */
+.sl-scope .steer{font-family:var(--mono);font-size:10.5px;line-height:1.5;color:var(--amber);border:1px solid rgba(233,161,59,.45);border-radius:6px;padding:8px 9px;margin:-2px 0 12px}
+.sl-scope .steer button{margin-top:6px;padding:5px 10px;font-size:10px;letter-spacing:.06em;display:block}
+.sl-scope .steer label.sw{color:var(--muted);font-size:10.5px}
+.sl-scope .steer[hidden],.sl-scope #sl-skidTabBox[hidden],.sl-scope fieldset[hidden]{display:none!important}
+.bp-scope .row[hidden],.bp-scope .quick[hidden],.bp-scope .hint[hidden]{display:none!important} /* v0.5.4 */
+.rb-scope .row[hidden],.rb-scope .quick[hidden],.rb-scope .hint[hidden],.rb-scope fieldset[hidden],.bp-scope fieldset[hidden]{display:none!important} /* v0.6.0: the rear bumper tab */
+.sl-scope .skidHoleTbl{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin:0 0 12px}
+.sl-scope .skidHoleTbl table{border-collapse:collapse;width:100%}
+.sl-scope .skidHoleTbl th{font-weight:500;text-align:right;padding:2px 3px;border-bottom:1px solid var(--rule)}
+.sl-scope .skidHoleTbl td{text-align:right;padding:2px 3px;color:var(--text)}
+.sl-scope .skidHoleTbl th:first-child,.sl-scope .skidHoleTbl td:first-child{text-align:left;color:var(--slider)}
+.sl-scope .skidHoleTbl input.cell{width:52px;padding:2px 3px;font:inherit;text-align:right}
+.sl-scope .row.flash{outline:1px solid var(--signal);outline-offset:3px;border-radius:3px}
+.sl-scope .hint .warnTxt,.warnTxt{color:var(--amber)}
+.badTxt{color:var(--bad);font-weight:600}
+.okTxt{color:var(--ok)}
+/* v0.5.2: the Undo link in every tab's message line, the same look as the Copy link buttons */
+a.undoImport{color:var(--signal);text-decoration:underline;margin-left:4px;cursor:pointer} a.undoImport:hover{color:var(--text)}
+/* ---------------- Assembly tab ---------------- */
+.as-scope #as-panel{display:flex;flex-direction:column;min-height:0}
+.as-scope #as-phead{padding:16px 18px 14px;border-bottom:1px solid var(--rule)}
+.as-scope h1{font-size:15px;font-weight:700;margin:0}
+.as-scope .sub{font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
+.as-scope #as-pbody{overflow-y:auto;overflow-x:hidden;padding:4px 18px 20px;flex:1;min-height:0}
+.as-scope fieldset{border:0;margin:0;padding:18px 0 6px;min-width:0}
+.as-scope fieldset+fieldset{border-top:1px solid var(--rule)}
+.as-scope legend{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ok);padding:0;margin-bottom:12px;display:flex;align-items:center;width:100%}
+.as-scope .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
+.as-scope .row label{color:var(--muted);font-size:12.5px;line-height:1.3;min-width:0}
+.as-scope .row .ctl{display:flex;align-items:center;gap:8px;flex:0 1 auto;min-width:0}
+.as-scope .sw{display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+.as-scope .sw input{accent-color:var(--ok);width:15px;height:15px;margin:0;cursor:pointer}
+.as-scope input[type=range]{width:96px;accent-color:var(--ok)}
+.as-scope .val{font-family:var(--mono);font-size:12px;min-width:30px;text-align:right}
+.as-scope select,.as-scope input[type=text],.as-scope textarea{background:var(--panel2);border:1px solid var(--rule);color:var(--text);font-family:var(--mono);font-size:11.5px;padding:5px 6px;border-radius:4px;width:100%;max-width:100%}
+.as-scope .row .ctl select{width:auto;max-width:190px}
+.as-scope textarea{min-height:64px;resize:vertical}
+.as-scope .hint{font-family:var(--mono);font-size:10.5px;color:var(--muted);line-height:1.5;margin:0 0 8px}
+.as-scope button{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--rule);background:var(--panel);color:var(--text);padding:9px 12px;border-radius:5px;cursor:pointer;white-space:nowrap}
+.as-scope button:hover{border-color:var(--ok);color:var(--ok)}
+.as-scope button.primary{background:var(--amber);border-color:var(--amber);color:#1A1206}
+.as-scope button.primary:hover{background:#F2B355;color:#1A1206}
+.as-scope button:focus-visible,.as-scope input:focus-visible,.as-scope select:focus-visible,.as-scope textarea:focus-visible{outline:2px solid var(--signal);outline-offset:1px}
+.as-scope .btnGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 10px}
+.as-scope .btnGrid .primary{grid-column:1 / -1}
+.as-scope #as-fileNames .fname{font-family:var(--mono);font-size:10px;color:var(--muted);word-break:break-all;line-height:1.45;margin:0 0 5px;display:flex;gap:8px;justify-content:space-between}
+.as-scope #as-fileNames .fname i{font-style:normal;color:var(--dim);flex:0 0 auto}
+.as-scope .holeTbl{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.as-scope .holeTbl table{border-collapse:collapse;width:100%}
+.as-scope .holeTbl th{font-weight:500;text-align:right;padding:3px 4px;border-bottom:1px solid var(--rule)}
+.as-scope .holeTbl td{text-align:right;padding:3px 4px;color:var(--text)}
+.as-scope .holeTbl th:first-child,.as-scope .holeTbl td:first-child{text-align:left;color:var(--ok)}
+.as-scope .holeTbl td.warn{color:var(--amber)}
+.as-scope .idOut td:last-child{text-align:left}
+.as-scope .idOut button{margin-top:8px}
+.as-scope .dropZone{border:1px dashed var(--rule);border-radius:6px;padding:9px;text-align:center;font-family:var(--mono);font-size:10.5px;color:var(--dim);margin:8px 0}
+.as-scope .dropZone.over{border-color:var(--ok);color:var(--ok)}
+.as-scope .qtip{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;border:1px solid var(--muted);background:transparent;color:var(--muted);font-family:var(--mono);font-size:9px;line-height:1;cursor:help;margin-left:8px;padding:0;letter-spacing:0;text-transform:none}
+.as-scope .qtip:hover,.as-scope .qtip:focus-visible{border-color:var(--ok);color:var(--ok);outline:none}
+#as-qtipPop{position:fixed;max-width:280px;background:#0F1B22;border:1px solid var(--rule);border-radius:6px;padding:9px 11px;font-family:var(--mono);font-size:10.5px;color:var(--muted);line-height:1.5;z-index:200;opacity:0;pointer-events:none;transition:opacity .1s ease;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+#as-qtipPop.show{opacity:1}
+.as-scope #as-dock{border-top:1px solid var(--rule);background:var(--panel2);display:flex;align-items:stretch;min-width:0}
+.as-scope #as-railBox{padding:12px 14px;border-right:1px solid var(--rule);flex:0 0 46%;min-width:0;display:flex;flex-direction:column;gap:6px}
+.as-scope #as-railView{display:block;width:100%;height:170px;border-radius:4px}
+.as-scope .swrow{display:flex;border:1px solid var(--rule);border-radius:5px;overflow:hidden;width:fit-content}
+.as-scope .swrow button{border:0;border-radius:0;padding:5px 11px;font-size:10px;background:transparent;color:var(--muted)}
+.as-scope .swrow button.active{background:var(--ok);color:#06180C}
+.as-scope #as-spec{flex:1;padding:14px 18px;display:flex;flex-direction:column;min-width:0}
+.as-scope #as-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:12px 16px}
+.as-scope .m .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.as-scope .m .v{font-family:var(--mono);font-size:17px;font-weight:600;margin-top:3px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-scope .m .u{font-size:11px;color:var(--muted);font-weight:400;margin-left:2px}
+.as-scope .m.warn .v{color:var(--amber)} .as-scope .m.bad .v{color:var(--bad)}
+.as-scope #as-foot{display:flex;align-items:center;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--rule)}
+.as-scope #as-note{font-family:var(--mono);font-size:10.5px;color:var(--muted);line-height:1.5;flex:1;min-width:0}
+.as-scope #as-note.warn{color:var(--amber)} .as-scope #as-note.bad{color:var(--bad)}
+.as-scope #as-note.link{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.as-scope #as-statusList{margin:6px 0 0;padding-left:16px;font-family:var(--mono);font-size:10px;color:var(--muted);line-height:1.5}
+.as-scope #as-statusList li.bad{color:var(--bad)} .as-scope #as-statusList li.warn{color:#C9A262} .as-scope #as-statusList li.info{color:var(--muted)}
+.as-scope #as-links{margin-top:8px}
+.as-scope #as-saveLink{font-family:var(--mono);font-size:10.5px;color:var(--signal);background:none;border:0;padding:0;text-decoration:underline;letter-spacing:0;text-transform:none;font-weight:400}
+@media (max-width:900px){
+  body{overflow:auto;height:auto}
+  #appRoot{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;height:auto}
+  #shellPanel{max-height:none;border-right:0;border-bottom:1px solid var(--rule)}
+  .appPane{max-height:52vh}
+  #shellStage{grid-template-rows:minmax(280px,46vh) auto}
+  .as-scope #as-dock{flex-direction:column}
+  .as-scope #as-railBox{flex:none;border-right:0;border-bottom:1px solid var(--rule)}
+  #shellStage .sk-scope #sk-foot,#shellStage .sl-scope #sl-foot,#shellStage .as-scope #as-foot{flex-wrap:wrap}
+  #shellStage .sk-scope #sk-note,#shellStage .sl-scope #sl-note,#shellStage .as-scope #as-note{flex:1 1 100%}
+}
+/* v0.6.0: a long caption must not widen the Rear bumper's plan column (it squeezes the readouts and the 3D view) */
+.rb-scope #rb-plan .cap{max-width:184px}

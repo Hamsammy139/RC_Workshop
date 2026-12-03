@@ -1,0 +1,353 @@
+<div id="bp-panel">
+  <div id="bp-phead">
+    <h1><span data-end="front">Front bumper</span><span data-end="rear">Rear bumper</span></h1>
+    <div class="sub">Two mount plates on the <span data-end="front">front</span><span data-end="rear">rear</span> rails · crossing bars or a span part · <span id="bp-verTag"></span></div>
+    <div id="bp-modeSw" role="group" aria-label="Control detail"><button type="button" id="bp-modeBasic">Basic</button><button type="button" id="bp-modeAdv">Advanced</button></div>
+    <div id="bp-fsAll"><button type="button" id="bp-expandAll">Expand all</button><button type="button" id="bp-collapseAll">Collapse all</button></div>
+  </div>
+  <div id="bp-pbody">
+
+<fieldset data-fs="bumper">
+  <legend>Bumper<button type="button" class="qtip" data-tip="Quick builds set only the keys they list. Include in the set: the bumper's parts go in the set's ZIP, BOM and design link, it shows on the Assembly tab, and it counts in the set tag. Off: the bumper is designed here but left out of the set (and the set tag stays as it was).">?</button></legend>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-inSet"> Include the bumper in the set</label></div>
+  <div class="row"><label for="bp-quick">Quick build</label><div class="ctl"><select id="bp-quick" style="width:auto"></select></div></div>
+  <div class="quick"><button type="button" id="bp-quickGo">Apply</button><button type="button" id="bp-bpBack">Back to measured layout</button></div>
+  <div class="hint" id="bp-quickInfo"></div>
+  <div class="quick" data-end="rear"><button type="button" id="bp-copyFront" title="Copy every mount, bar, style, body, shackle and guard setting from the Front bumper tab (placement, rear details and the hitch stay). Undo brings this bumper back.">Copy from the front bumper</button></div>
+  <div class="hint" id="bp-sameInfo" data-end="rear"></div>
+</fieldset>
+
+<fieldset data-fs="width">
+  <legend>Frame rails<button type="button" class="qtip" data-tip="The width of the truck's frame across the outside of its two front rails. The mount plates bolt to the outside faces of the rails, so this is the gap between the mounts: the length of the crossing bars, and where a body's mount bosses sit. Pick a frame from the list, type the width, or tick Follow the Skid tab's rails to keep it equal to the skid's rails (inside spacing + 2 × rail thickness).">?</button></legend>
+  <div class="row"><label for="bp-bbFrameW">Frame width (outside of the rails)</label><div class="ctl"><input type="number" id="bp-bbFrameW" step="0.5" min="20" max="300"></div></div>
+  <div class="row"><label for="bp-railPreset">Rails</label><div class="ctl"><select id="bp-railPreset" style="width:auto;max-width:190px"><option value="">Custom</option></select></div></div>
+  <div class="row" data-end="rear"><label class="sw"><input type="checkbox" id="bp-followFront"> Same as the Front bumper tab</label></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-followSkid"> Follow the Skid tab's rails</label></div>
+  <div class="hint" id="bp-followNote" hidden></div>
+  <div class="row adv"><label for="bp-bbSpacer">Spacer per side</label><div class="ctl"><input type="number" id="bp-bbSpacer" step="0.1" min="0" max="20"></div></div>
+  <div class="row" id="bp-typedRow" hidden><label for="bp-bbLen">Bar length (typed, older links)</label><div class="ctl"><input type="number" id="bp-bbLen" step="0.1" min="5" max="400"></div></div>
+  <div class="quick" id="bp-typedFix" hidden><button type="button" id="bp-useFrame">Use the frame width instead</button></div>
+  <div class="row" hidden><label for="bp-bbLenMode">Width from</label><div class="ctl"><select id="bp-bbLenMode" style="width:auto"><option value="frame">Frame width + spacers</option><option value="rail">The rails (skid tab)</option><option value="typed">Typed bar length</option><option value="front" data-end="rear">Same as the Front bumper tab</option></select></div></div>
+  <div class="hint" id="bp-widthInfo"></div>
+</fieldset>
+
+<fieldset data-fs="style">
+  <legend>Style<button type="button" class="qtip" data-tip="Bars: a crossing bar in every bar hole (the original bumper). Full-width body: a full bumper across the front, on the same mounts (Body, Shackle tabs and Guard below). Beam, prerunner tube or plate: one span part across the front, held by two holes on each mount (Anchors), with an M3 through the plate into a self-tapping bore in the part, so it can't pivot. The other holes can still take bars.">?</button></legend>
+  <div class="row"><label for="bp-bsStyle">Span</label><div class="ctl"><select id="bp-bsStyle" style="width:auto"><option value="bars">Bars only</option><option value="body">Full-width body</option><option value="beam">Beam</option><option value="tube">Prerunner tube</option><option value="plate">Plate (winch / bash)</option></select></div></div>
+  <div class="row"><label for="bp-bsA">Anchors (two hole numbers)</label><div class="ctl"><input type="text" id="bp-bsA" style="width:70px"></div></div>
+  <div class="row"><label for="bp-bsBeamD">Beam depth (front to back)</label><div class="ctl"><input type="number" id="bp-bsBeamD" step="0.5" min="3" max="30"></div></div>
+  <div class="row"><label for="bp-bsBeamH">Beam height (0 = auto)</label><div class="ctl"><input type="number" id="bp-bsBeamH" step="0.5" min="0" max="60"></div></div>
+  <div class="row adv"><label for="bp-bsBeamOff">Beam face offset</label><div class="ctl"><input type="number" id="bp-bsBeamOff" step="0.5" min="-10" max="10"></div></div>
+  <div class="row adv"><label for="bp-bsBeamCh">Front chamfer</label><div class="ctl"><input type="number" id="bp-bsBeamCh" step="0.25" min="0" max="5"></div></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-bsHoop"> Hoop (bull bar) on the beam</label></div>
+  <div class="row"><label for="bp-bsHoopOD">Hoop tube Ø</label><div class="ctl"><input type="number" id="bp-bsHoopOD" step="0.5" min="3" max="12"></div></div>
+  <div class="row"><label for="bp-bsHoopRise">Hoop rise above the beam</label><div class="ctl"><input type="number" id="bp-bsHoopRise" step="0.5" min="5" max="60"></div></div>
+  <div class="row adv"><label for="bp-bsHoopS">Hoop leg spacing (0 = auto)</label><div class="ctl"><input type="number" id="bp-bsHoopS" step="1" min="0" max="300"></div></div>
+  <div class="row adv"><label for="bp-bsHoopR">Hoop bend radius</label><div class="ctl"><input type="number" id="bp-bsHoopR" step="0.5" min="2" max="20"></div></div>
+  <div class="row"><label for="bp-bsTubeOD">Tube Ø</label><div class="ctl"><input type="number" id="bp-bsTubeOD" step="0.5" min="4" max="16"></div></div>
+  <div class="row"><label for="bp-bsTubeF">Tube set forward</label><div class="ctl"><input type="number" id="bp-bsTubeF" step="0.5" min="0" max="40"></div></div>
+  <div class="row"><label for="bp-bsTubeAng">Tube leg angle</label><div class="ctl"><input type="number" id="bp-bsTubeAng" step="1" min="0" max="60"></div></div>
+  <div class="row adv"><label for="bp-bsTubeR">Tube bend radius</label><div class="ctl"><input type="number" id="bp-bsTubeR" step="0.5" min="2" max="30"></div></div>
+  <div class="row adv"><label for="bp-bsTubeFlat">Flat on the underside</label><div class="ctl"><input type="number" id="bp-bsTubeFlat" step="0.1" min="0" max="3"></div></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-bsTube2"> Second tube at the upper anchor</label></div>
+  <div class="row"><label for="bp-bsPlAng">Plate angle (+ forward, − bash)</label><div class="ctl"><input type="number" id="bp-bsPlAng" step="1" min="-45" max="30"></div></div>
+  <div class="row"><label for="bp-bsPlL">Plate length</label><div class="ctl"><input type="number" id="bp-bsPlL" step="1" min="5" max="120"></div></div>
+  <div class="row"><label for="bp-bsPlT">Plate thickness</label><div class="ctl"><input type="number" id="bp-bsPlT" step="0.1" min="1.5" max="8"></div></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-bsWinch"> Winch hole pattern (level plate)</label></div>
+  <div class="row"><label for="bp-bsWa">Winch holes across</label><div class="ctl"><input type="number" id="bp-bsWa" step="0.5" min="10" max="120"></div></div>
+  <div class="row"><label for="bp-bsWb">Winch holes front–back</label><div class="ctl"><input type="number" id="bp-bsWb" step="0.5" min="0" max="60"></div></div>
+  <div class="row adv"><label for="bp-bsWd">Winch hole Ø</label><div class="ctl"><input type="number" id="bp-bsWd" step="0.1" min="1.5" max="6"></div></div>
+  <div class="row adv"><label for="bp-bsWEx">Winch size: across</label><div class="ctl"><input type="number" id="bp-bsWEx" step="1" min="10" max="200"></div></div>
+  <div class="row adv"><label for="bp-bsWEy">Winch size: front–back</label><div class="ctl"><input type="number" id="bp-bsWEy" step="1" min="10" max="100"></div></div>
+  <div class="row adv"><label for="bp-bsWEz">Winch size: height</label><div class="ctl"><input type="number" id="bp-bsWEz" step="1" min="10" max="100"></div></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-bsLip"> Fairlead lip at the plate's front</label></div>
+</fieldset>
+
+<fieldset data-fs="body">
+  <legend>Body<button type="button" class="qtip" data-tip="The full-width body: one solid across the front, on the measured mounts (they never change). Two mount bosses between the plates take M3 screws through the anchor holes. Width: overall, and the straight centre (wider than the mounts). Height: Top above B1 moves the whole body up or down; Height stretch scales its profile (face, chamfers, wing lift, lower wings) from the edge you pick. Wrap: the ends swing back toward the tyres. Wing lift: the bottom rises toward the tips (tyre clearance). Lower wings: the ends' top steps down (needs supports when printed upside down). Print pose Auto puts a flat face on the bed: the top (printed upside down) or, for a lowered bumper, the bottom. Body-panel gap: a slot through both mount bosses, right behind the body, so a body panel (1–2 mm) can drop in between the bumper and the mounts; under its floor the bosses stay joined to the body (the bridge). Auto puts the floor as low as the bridge, the bores and the hook ear allow. Depth: back to front at the centre; Depth stretch scales it with the chamfers' back sizes; only the front face moves (the back face, mounts, bosses and gap stay). Tip depth: how deep the tips are, in mm. Lift shape Auto keeps every line straight: a straight ramp upside down, a 45° bevel right way up; Smooth curve is the older lift. License-plate recess: a flush pocket in the front face sized like the RC plate generator's plates (glue the plate in).">?</button></legend>
+  <div class="row" data-end="rear"><label for="bp-bfFace">Face</label><div class="ctl"><select id="bp-bfFace" style="width:auto"><option value="plain">Plain</option><option value="pipe">Pipe (round top edge)</option><option value="channel">Channel (a groove along the face)</option></select></div></div>
+  <div class="row" data-end="rear"><label for="bp-bfPipeD">Pipe Ø</label><div class="ctl"><input type="number" id="bp-bfPipeD" step="0.1" min="4" max="20"></div></div>
+  <div class="row adv" data-end="rear"><label for="bp-bfPipeP">Pipe stands proud of the face</label><div class="ctl"><input type="number" id="bp-bfPipeP" step="0.5" min="0" max="6"></div></div>
+  <div class="row" data-end="rear"><label for="bp-bfChanD">Channel depth</label><div class="ctl"><input type="number" id="bp-bfChanD" step="0.1" min="0.4" max="4"></div></div>
+  <div class="row adv" data-end="rear"><label for="bp-bfChanLip">Channel lips</label><div class="ctl"><input type="number" id="bp-bfChanLip" step="0.5" min="1" max="10"></div></div>
+  <div class="row"><label for="bp-bfW">Overall width</label><div class="ctl"><input type="number" id="bp-bfW" step="1" min="60" max="300"></div></div>
+  <div class="row"><label for="bp-bfWc">Centre width (straight)</label><div class="ctl"><input type="number" id="bp-bfWc" step="1" min="40" max="300"></div></div>
+  <div class="row"><label for="bp-bfTop">Top above B1 (move)</label><div class="ctl"><input type="number" id="bp-bfTop" step="0.5" min="-60" max="80"></div></div>
+  <div class="row"><label for="bp-bfStretch">Height stretch (%)</label><div class="ctl"><input type="number" id="bp-bfStretch" step="5" min="30" max="300"></div></div>
+  <div class="row"><label for="bp-bfAnchor">Stretch from</label><div class="ctl"><select id="bp-bfAnchor" style="width:auto"><option value="top">the top (bottom moves)</option><option value="bottom">the bottom (top moves)</option><option value="centre">the centre</option></select></div></div>
+  <div class="row"><label for="bp-bfH">Face height (at 100 %)</label><div class="ctl"><input type="number" id="bp-bfH" step="0.5" min="6" max="80"></div></div>
+  <div class="row"><label for="bp-bfD">Depth (back to front)</label><div class="ctl"><input type="number" id="bp-bfD" step="0.5" min="6" max="60"></div></div>
+  <div class="row"><label for="bp-bfDStretch">Depth stretch (%)</label><div class="ctl"><input type="number" id="bp-bfDStretch" step="5" min="30" max="300"></div></div>
+  <div class="row"><label for="bp-tipMm">Tip depth (mm)</label><div class="ctl"><input type="number" id="bp-tipMm" step="0.5" min="1" max="60"><span id="bp-tipShare" style="margin-left:6px;color:var(--muted);font-family:var(--mono);font-size:11px;white-space:nowrap"></span></div></div>
+  <div class="quick" id="bp-depthQuick"><button type="button" id="bp-depthSlim">Slimmer (−2)</button><button type="button" id="bp-depthDeep">Deeper (+2)</button><button type="button" id="bp-depthSame">Same depth to the tips</button></div>
+  <div class="hint" id="bp-depthInfo"></div>
+  <div class="row"><label for="bp-bfSweep">Wrap back (°)</label><div class="ctl"><input type="number" id="bp-bfSweep" step="1" min="0" max="50"></div></div>
+  <div class="row"><label for="bp-bfKick">Wing lift (tyre clearance)</label><div class="ctl"><input type="number" id="bp-bfKick" step="0.5" min="0" max="40"></div></div>
+  <div class="row"><label for="bp-bfKickMode">Lift shape</label><div class="ctl"><select id="bp-bfKickMode" style="width:auto"><option value="auto">Auto (straight upside down, 45° bevel right way up)</option><option value="straight">Straight ramp</option><option value="bevel">45° bevel at the tips</option><option value="smooth">Smooth curve (older)</option></select></div></div>
+  <div class="hint" id="bp-liftInfo"></div>
+  <div class="row"><label for="bp-bfDrop">Lower wings (top steps down)</label><div class="ctl"><input type="number" id="bp-bfDrop" step="0.5" min="0" max="30"></div></div>
+  <div class="row" data-hidden="print"><label for="bp-bfPose">Print pose</label><div class="ctl"><select id="bp-bfPose" style="width:auto"><option value="auto">Auto</option><option value="top">Upside down (top on the bed)</option><option value="bottom">Right way up (bottom on the bed)</option></select></div></div>
+  <div class="row adv"><label for="bp-bfX">Back face (ahead of B1)</label><div class="ctl"><input type="number" id="bp-bfX" step="0.5" min="0" max="40"></div></div>
+  <div class="row adv"><label for="bp-bfCtX">Top chamfer: back</label><div class="ctl"><input type="number" id="bp-bfCtX" step="0.5" min="0" max="20"></div></div>
+  <div class="row adv"><label for="bp-bfCtZ">Top chamfer: down</label><div class="ctl"><input type="number" id="bp-bfCtZ" step="0.5" min="0" max="20"></div></div>
+  <div class="row adv"><label for="bp-bfCbX">Approach chamfer: back</label><div class="ctl"><input type="number" id="bp-bfCbX" step="0.5" min="0" max="30"></div></div>
+  <div class="row adv"><label for="bp-bfCbZ">Approach chamfer: up</label><div class="ctl"><input type="number" id="bp-bfCbZ" step="0.5" min="0" max="30"></div></div>
+  <div class="row adv"><label for="bp-bfKickFrom">Lift starts (share of the end)</label><div class="ctl"><input type="number" id="bp-bfKickFrom" step="0.05" min="0" max="0.9"></div></div>
+  <div class="row adv"><label for="bp-bfTipD">Tip depth (share of the depth)</label><div class="ctl"><input type="number" id="bp-bfTipD" step="0.05" min="0.3" max="1"></div></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-bfBossSolid"> Solid mount block (plate to plate)</label></div>
+  <div class="row adv"><label for="bp-bfBoss">Mount boss width</label><div class="ctl"><input type="number" id="bp-bfBoss" step="0.5" min="4" max="30"></div></div>
+  <div class="quick" id="bp-bodyFix" data-hidden="print" hidden><button type="button" id="bp-bodyUp"></button><button type="button" id="bp-bodyDn"></button></div>
+  <div class="quick" id="bp-widenFix" hidden><button type="button" id="bp-bodyWiden"></button></div>
+  <div class="quick" id="bp-hookFixB" hidden><button type="button" id="bp-hookNoneB">Remove the hook ear (the body covers it)</button></div>
+  <div class="hint" id="bp-bodyInfo"></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-bfGapOn"> Body-panel gap (a slot behind the body)</label></div>
+  <div class="row"><label for="bp-bfGapW">Gap width (front to back)</label><div class="ctl"><input type="number" id="bp-bfGapW" step="0.5" min="2" max="8"></div></div>
+  <div class="row"><label for="bp-bfGapZ">Gap floor above B1 (blank = Auto)</label><div class="ctl"><input type="number" id="bp-bfGapZ" step="0.5" min="-60" max="80" placeholder="Auto"></div></div>
+  <div class="row adv"><label for="bp-bfGapBridge">Bridge under the gap (min)</label><div class="ctl"><input type="number" id="bp-bfGapBridge" step="0.5" min="0" max="30"></div></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-gapShow" checked> Show the panel slot (3D)</label></div>
+  <div class="quick" id="bp-gapFix" hidden><button type="button" id="bp-gapRoom"></button><button type="button" id="bp-gapAuto">Auto floor</button></div>
+  <div class="hint" id="bp-gapInfo"></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-bfPlateOn"> License-plate recess</label></div>
+  <div class="row"><label for="bp-bfPlateScale">Plate size</label><div class="ctl"><select id="bp-bfPlateScale" style="width:auto"><option value="8">1/8 (38.1 × 19.05)</option><option value="10">1/10 (30.48 × 15.24)</option><option value="12">1/12 (25.4 × 12.7)</option><option value="16">1/16 (19.05 × 9.53)</option><option value="18">1/18 (16.93 × 8.47)</option><option value="24">1/24 (12.7 × 6.35)</option><option value="custom">Custom size</option></select></div></div>
+  <div class="row" data-plate="custom"><label for="bp-bfPlateW">Plate width (custom)</label><div class="ctl"><input type="number" id="bp-bfPlateW" step="0.1" min="2" max="120"></div></div>
+  <div class="row" data-plate="custom"><label for="bp-bfPlateH">Plate height (custom)</label><div class="ctl"><input type="number" id="bp-bfPlateH" step="0.1" min="2" max="60"></div></div>
+  <div class="row adv"><label for="bp-bfPlateR">Corner radius (blank = the generator's)</label><div class="ctl"><input type="number" id="bp-bfPlateR" step="0.05" min="0" max="10" placeholder="Auto"></div></div>
+  <div class="row"><label for="bp-bfPlateT">Plate thickness</label><div class="ctl"><input type="number" id="bp-bfPlateT" step="0.1" min="0.4" max="4"></div></div>
+  <div class="row"><label for="bp-bfPlateDepth">Recess depth (blank = flush)</label><div class="ctl"><input type="number" id="bp-bfPlateDepth" step="0.1" min="0.1" max="10" placeholder="flush"></div></div>
+  <div class="row adv"><label for="bp-bfPlateFit">Fit (each side)</label><div class="ctl"><input type="number" id="bp-bfPlateFit" step="0.05" min="0" max="1"></div></div>
+  <div class="row"><label for="bp-bfPlatePos">Position</label><div class="ctl"><select id="bp-bfPlatePos" style="width:auto"><option value="centre">Centred</option><option value="offset">Offset</option></select></div></div>
+  <div class="row" data-plate="offset"><label for="bp-bfPlateY">Offset across (+ right, − left)</label><div class="ctl"><input type="number" id="bp-bfPlateY" step="0.5" min="-120" max="120"></div></div>
+  <div class="row"><label for="bp-bfPlateZ">Height: centre above B1 (blank = Auto)</label><div class="ctl"><input type="number" id="bp-bfPlateZ" step="0.25" min="-60" max="80" placeholder="Auto"></div></div>
+  <div class="row"><label for="bp-bfPlateHoles">Mounting holes (optional)</label><div class="ctl"><select id="bp-bfPlateHoles" style="width:auto"><option value="none">None (glue it in)</option><option value="2">2 (top)</option><option value="4">4 (corners)</option></select></div></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-plateShow" checked> Show the plate (3D, Front view)</label></div>
+  <div class="hint" id="bp-plateInfo"></div>
+</fieldset>
+
+<fieldset data-fs="shackle">
+  <legend>Shackle tabs<button type="button" class="qtip" data-tip="Recovery points on the body (it covers the mounts' hook ear): two tabs through the face, each with a hole for a scale shackle. Spacing 0 lines them up with the mount plates. They are flush with the face that prints on the bed.">?</button></legend>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-bkOn"> Shackle tabs</label></div>
+  <div class="row"><label for="bp-bkS">Spacing (0 = in line with the mounts)</label><div class="ctl"><input type="number" id="bp-bkS" step="1" min="0" max="250"></div></div>
+  <div class="row"><label for="bp-bkP">Stick-out past the face</label><div class="ctl"><input type="number" id="bp-bkP" step="0.5" min="2" max="20"></div></div>
+  <div class="row"><label for="bp-bkHole">Shackle hole Ø</label><div class="ctl"><input type="number" id="bp-bkHole" step="0.1" min="1" max="8"></div></div>
+  <div class="row adv"><label for="bp-bkT">Tab thickness</label><div class="ctl"><input type="number" id="bp-bkT" step="0.1" min="1.5" max="8"></div></div>
+  <div class="row adv"><label for="bp-bkH">Tab height (0 = the face)</label><div class="ctl"><input type="number" id="bp-bkH" step="0.5" min="0" max="60"></div></div>
+</fieldset>
+
+<fieldset data-fs="guard">
+  <legend>Guard<button type="button" class="qtip" data-tip="A tube guard on the body's top: its own part, one or more flat tube frames that print lying flat. Each leg is a pin in a socket in the body's top, held by a cross screw from the front (M2 or M3, self-tapping) or glued: every socket has a small gap and a countersunk inset for glue. Hoop: a U. Prerunner: legs leaning in to a narrower top bar. Bull bar: a centre hoop and a light loop each side. Grille guard: a tall frame with inner uprights and a middle bar.">?</button></legend>
+  <div class="row"><label for="bp-bgKind">Guard</label><div class="ctl"><select id="bp-bgKind" style="width:auto"><option value="none">None</option><option value="hoop">Hoop</option><option value="prerunner">Prerunner frame</option><option value="bull">Bull bar + light loops</option><option value="ranch">Grille guard (ranch)</option><option value="corners" data-end="rear">Corner tubes (one per wing)</option></select></div></div>
+  <div class="row"><label for="bp-bgOD">Tube Ø</label><div class="ctl"><input type="number" id="bp-bgOD" step="0.1" min="3" max="10"></div></div>
+  <div class="row"><label for="bp-bgH">Rise above the top</label><div class="ctl"><input type="number" id="bp-bgH" step="0.5" min="5" max="90"></div></div>
+  <div class="row"><label for="bp-bgSpan">Legs apart</label><div class="ctl"><input type="number" id="bp-bgSpan" step="1" min="10" max="250"></div></div>
+  <div class="row"><label for="bp-bgSpanTop">Top bar length (prerunner)</label><div class="ctl"><input type="number" id="bp-bgSpanTop" step="1" min="4" max="250"></div></div>
+  <div class="row"><label for="bp-bgInner">Inner uprights apart (grille guard)</label><div class="ctl"><input type="number" id="bp-bgInner" step="1" min="4" max="250"></div></div>
+  <div class="row"><label for="bp-bgMid">Middle bar (share of the rise, 0 = none)</label><div class="ctl"><input type="number" id="bp-bgMid" step="0.05" min="0" max="0.9"></div></div>
+  <div class="row"><label for="bp-bgSide1"><span data-end="front">Light loops</span><span data-end="rear">Light loops / corner tubes</span>: inner leg from the centre</label><div class="ctl"><input type="number" id="bp-bgSide1" step="1" min="10" max="130"></div></div>
+  <div class="row"><label for="bp-bgSide2"><span data-end="front">Light loops</span><span data-end="rear">Light loops / corner tubes</span>: outer leg from the centre</label><div class="ctl"><input type="number" id="bp-bgSide2" step="1" min="10" max="130"></div></div>
+  <div class="row"><label for="bp-bgSideH">Light loop height</label><div class="ctl"><input type="number" id="bp-bgSideH" step="0.5" min="4" max="60"></div></div>
+  <div class="row"><label for="bp-bgLean">Lean back (°)</label><div class="ctl"><input type="number" id="bp-bgLean" step="1" min="-10" max="40"></div></div>
+  <div class="row"><label for="bp-bgFix">Fixing</label><div class="ctl"><select id="bp-bgFix" style="width:auto"><option value="m2">M2 cross screw (+ glue inset)</option><option value="m3">M3 cross screw (+ glue inset)</option><option value="glue">Glue only</option></select></div></div>
+  <div class="row adv"><label for="bp-bgR">Bend radius</label><div class="ctl"><input type="number" id="bp-bgR" step="0.5" min="0" max="20"></div></div>
+  <div class="row adv"><label for="bp-bgPin">Socket depth (leg pin)</label><div class="ctl"><input type="number" id="bp-bgPin" step="0.5" min="4" max="20"></div></div>
+  <div class="hint" id="bp-guardInfo"></div>
+</fieldset>
+
+<fieldset data-fs="details" data-end="rear">
+  <legend>Rear details<button type="button" class="qtip" data-tip="Built into the full-width body. Step top: a flat top (no top chamfer) to stand on. Diamond plate: raised diamonds (pitch 3, 0.4 high) on the step and the corner steps; they must face up in the print, so the body prints right way up (its bottom 4.5 below the lower anchor), else the texture is left out. Light pockets and plate lights: each has a Ø2 wire channel to the back face. Sensor dimples: 0.6 deep. Tape band: a shallow groove for reflective tape.">?</button></legend>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-rsStep"> Step top (flat, no top chamfer)</label></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-rsTex"> Diamond plate on the step</label></div>
+  <div class="quick" id="bp-texFix" hidden><button type="button" id="bp-texLower"></button></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-rsCorner"> Corner steps (landings in the wings)</label></div>
+  <div class="row adv"><label for="bp-rsCornerW">Corner step width</label><div class="ctl"><input type="number" id="bp-rsCornerW" step="0.5" min="4" max="60"></div></div>
+  <div class="row adv"><label for="bp-rsCornerD">Corner step depth (from the face)</label><div class="ctl"><input type="number" id="bp-rsCornerD" step="0.5" min="3" max="40"></div></div>
+  <div class="row adv"><label for="bp-rsCornerH">Corner step drop</label><div class="ctl"><input type="number" id="bp-rsCornerH" step="0.5" min="1" max="20"></div></div>
+  <div class="row"><label for="bp-rpLights">Plate lights</label><div class="ctl"><select id="bp-rpLights" style="width:auto"><option value="none">None</option><option value="1.6">2 × Ø1.6 (fibre / tiny LED)</option><option value="3.1">2 × Ø3.1 (3 mm LED)</option></select></div></div>
+  <div class="row"><label for="bp-rlKind">Light pockets (a pair)</label><div class="ctl"><select id="bp-rlKind" style="width:auto"><option value="none">None</option><option value="oval">Oval tail 16.5 × 5.7</option><option value="round">Round tail Ø10.2</option><option value="led3">3 mm LED</option><option value="led5">5 mm LED</option><option value="rect17">Rectangular 17 × 5</option><option value="rect22">Rectangular 22 × 5</option><option value="cube">Cube 7.6</option></select></div></div>
+  <div class="row"><label for="bp-rlX">Lights from the centre</label><div class="ctl"><input type="number" id="bp-rlX" step="0.5" min="0" max="140"></div></div>
+  <div class="row"><label for="bp-rlZ">Lights' height above B1 (blank = Auto)</label><div class="ctl"><input type="number" id="bp-rlZ" step="0.25" min="-60" max="80" placeholder="Auto"></div></div>
+  <div class="row adv"><label for="bp-rlDepth">Pocket depth</label><div class="ctl"><input type="number" id="bp-rlDepth" step="0.1" min="0.6" max="8"></div></div>
+  <div class="row"><label for="bp-rsSensors">Sensor dimples</label><div class="ctl"><select id="bp-rsSensors" style="width:auto"><option value="0">None</option><option value="2">2</option><option value="4">4</option></select></div></div>
+  <div class="row"><label for="bp-rsSensorD">Dimple Ø</label><div class="ctl"><input type="number" id="bp-rsSensorD" step="0.1" min="0.8" max="6"></div></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-rsTape"> Reflective-tape band</label></div>
+  <div class="row adv"><label for="bp-rsTapeW">Tape width</label><div class="ctl"><input type="number" id="bp-rsTapeW" step="0.5" min="1" max="15"></div></div>
+  <div class="hint" id="bp-detailsInfo"></div>
+</fieldset>
+
+<fieldset data-fs="hitch" data-end="rear">
+  <legend>Hitch<button type="button" class="qtip" data-tip="A decorative receiver in the body's centre: for looks, sized like a 2 in receiver at 1/10 (opening 5.1 square, collar 7.5, pin hole Ø1.6 at 6.4 from the mouth), the same as the flatbed generator's. No hitch bar, no ball mount and no load or towing claims. Low: under the plate recess. Set back under the plate: in a notch under the face (the high-clearance look).">?</button></legend>
+  <div class="row"><label for="bp-rhPos">Receiver</label><div class="ctl"><select id="bp-rhPos" style="width:auto"><option value="low">Low, under the plate</option><option value="plate">Set back under the plate</option><option value="off">Off</option></select></div></div>
+  <div class="row"><label for="bp-rhZ">Height: centre above B1 (blank = Auto)</label><div class="ctl"><input type="number" id="bp-rhZ" step="0.25" min="-60" max="80" placeholder="Auto"></div></div>
+  <div class="row adv"><label for="bp-rhIn">Opening (square)</label><div class="ctl"><input type="number" id="bp-rhIn" step="0.1" min="2" max="12"></div></div>
+  <div class="row adv"><label for="bp-rhLen">Depth</label><div class="ctl"><input type="number" id="bp-rhLen" step="0.5" min="2" max="30"></div></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-rhCollar"> Collar on the face</label></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-rhPin"> Pin hole</label></div>
+  <div class="quick" id="bp-hitchFix" hidden><button type="button" id="bp-hitchShort"></button></div>
+  <div class="hint" id="bp-hitchInfo"></div>
+</fieldset>
+
+<fieldset data-fs="face">
+  <legend>Face details<button type="button" class="qtip" data-tip="Details cut into or added to the beam: a fairlead slot through its middle, two D-ring (shackle) tabs on top, a pocket for a light bar with a wire hole.">?</button></legend>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-bsFair"> Fairlead slot</label></div>
+  <div class="row"><label for="bp-bsFairW">Slot width</label><div class="ctl"><input type="number" id="bp-bsFairW" step="0.5" min="4" max="60"></div></div>
+  <div class="row"><label for="bp-bsFairH">Slot height</label><div class="ctl"><input type="number" id="bp-bsFairH" step="0.25" min="1" max="20"></div></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-bsDring"> D-ring tabs</label></div>
+  <div class="row"><label for="bp-bsDrS">Tab spacing</label><div class="ctl"><input type="number" id="bp-bsDrS" step="1" min="4" max="200"></div></div>
+  <div class="row adv"><label for="bp-bsDrHole">Tab hole Ø</label><div class="ctl"><input type="number" id="bp-bsDrHole" step="0.1" min="1" max="8"></div></div>
+  <div class="row adv"><label for="bp-bsDrT">Tab thickness</label><div class="ctl"><input type="number" id="bp-bsDrT" step="0.1" min="1" max="8"></div></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-bsLight"> Light pocket</label></div>
+  <div class="row"><label for="bp-bsLightW">Pocket width</label><div class="ctl"><input type="number" id="bp-bsLightW" step="0.5" min="4" max="120"></div></div>
+  <div class="row"><label for="bp-bsLightH">Pocket height</label><div class="ctl"><input type="number" id="bp-bsLightH" step="0.5" min="2" max="30"></div></div>
+  <div class="row adv"><label for="bp-bsLightD">Pocket depth</label><div class="ctl"><input type="number" id="bp-bsLightD" step="0.25" min="0.5" max="10"></div></div>
+</fieldset>
+
+<fieldset data-fs="wings">
+  <legend>Wings<button type="button" class="qtip" data-tip="Wings reach outboard of the mounts, swept back toward the tyres. Each wing is held by the same two screws as the span part (or the first two holes), through its boss and the mount plate into the part or bar.">?</button></legend>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-bsWing"> Wings</label></div>
+  <div class="row"><label for="bp-bsWingW">Overall width</label><div class="ctl"><input type="number" id="bp-bsWingW" step="1" min="40" max="400"></div></div>
+  <div class="row"><label for="bp-bsWingS">Sweep back</label><div class="ctl"><input type="number" id="bp-bsWingS" step="1" min="0" max="60"></div></div>
+  <div class="row adv"><label for="bp-bsWingBoss">Boss thickness</label><div class="ctl"><input type="number" id="bp-bsWingBoss" step="0.5" min="2" max="20"></div></div>
+  <div class="row adv"><label for="bp-bsWingD">Wing depth</label><div class="ctl"><input type="number" id="bp-bsWingD" step="0.5" min="2" max="20"></div></div>
+</fieldset>
+
+<fieldset data-fs="bars">
+  <legend>Crossing bars<button type="button" class="qtip" data-tip="The bars are standoffs: a rod with a bore at each end; an M3 comes through the plate hole into it.">?</button></legend>
+  <div class="row"><label for="bp-bbShape">Bar shape</label><div class="ctl"><select id="bp-bbShape" style="width:auto"><option value="round">Round</option><option value="square">Square</option><option value="hex">Hex (across flats)</option><option value="rect">Rectangle</option><option value="fluted">Fluted round</option><option value="dflat">D-flat round</option><option value="knurled">Knurled round</option></select></div></div>
+  <div class="row"><label for="bp-bbOD">Bar size (Ø or across flats)</label><div class="ctl"><input type="number" id="bp-bbOD" step="0.1" min="3" max="40"></div></div>
+  <div class="row"><label for="bp-bbRectW">Rectangle width</label><div class="ctl"><input type="number" id="bp-bbRectW" step="0.1" min="3" max="40"></div></div>
+  <div class="row"><label for="bp-bbRectD">Rectangle depth</label><div class="ctl"><input type="number" id="bp-bbRectD" step="0.1" min="3" max="40"></div></div>
+  <div class="row adv"><label for="bp-bbEngage">Screw engagement</label><div class="ctl"><input type="number" id="bp-bbEngage" step="0.5" min="3" max="20"></div></div>
+  <div class="row adv" data-hidden="print"><label for="bp-bbGutter">Gap between bars on the bed</label><div class="ctl"><input type="number" id="bp-bbGutter" step="0.5" min="0.5" max="20"></div></div>
+  <div class="hint" id="bp-bbInfo"></div>
+</fieldset>
+
+<fieldset data-fs="barshape" class="adv">
+  <legend>Bar shape<button type="button" class="qtip" data-tip="Outer-shape options: square fillet, flutes, D-flats, knurl, stepped or tapered round bars, and a rim chamfer.">?</button></legend>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-bbFilletOn"> Square corner fillet</label></div>
+  <div class="row"><label for="bp-bbFilletR">Fillet radius</label><div class="ctl"><input type="number" id="bp-bbFilletR" step="0.1" min="0.2" max="8"></div></div>
+  <div class="row"><label for="bp-bbFluteCount">Flute count</label><div class="ctl"><input type="number" id="bp-bbFluteCount" step="1" min="3" max="24"></div></div>
+  <div class="row"><label for="bp-bbFluteDepth">Flute depth</label><div class="ctl"><input type="number" id="bp-bbFluteDepth" step="0.1" min="0.1" max="5"></div></div>
+  <div class="row"><label for="bp-bbFlatCount">Flats</label><div class="ctl"><select id="bp-bbFlatCount" style="width:auto"><option value="1">One (D-shape)</option><option value="2">Two (opposite)</option></select></div></div>
+  <div class="row"><label for="bp-bbFlatDepth">Flat depth</label><div class="ctl"><input type="number" id="bp-bbFlatDepth" step="0.1" min="0.1" max="10"></div></div>
+  <div class="row"><label for="bp-bbKnurlCount">Knurl bumps</label><div class="ctl"><input type="number" id="bp-bbKnurlCount" step="1" min="20" max="90"></div></div>
+  <div class="row"><label for="bp-bbKnurlDepth">Knurl depth</label><div class="ctl"><input type="number" id="bp-bbKnurlDepth" step="0.05" min="0.05" max="0.6"></div></div>
+  <div class="row"><label for="bp-bbOdMode">Round profile</label><div class="ctl"><select id="bp-bbOdMode" style="width:auto"><option value="constant">Constant</option><option value="stepped">Stepped (two zones)</option><option value="tapered">Tapered (linear)</option></select></div></div>
+  <div class="row"><label for="bp-bbStepD1">Step Ø 1</label><div class="ctl"><input type="number" id="bp-bbStepD1" step="0.1" min="1" max="40"></div></div>
+  <div class="row"><label for="bp-bbStepL1">Step length 1</label><div class="ctl"><input type="number" id="bp-bbStepL1" step="0.5" min="0.5" max="100"></div></div>
+  <div class="row"><label for="bp-bbStepD2">Step Ø 2</label><div class="ctl"><input type="number" id="bp-bbStepD2" step="0.1" min="1" max="40"></div></div>
+  <div class="row"><label for="bp-bbTaperD0">Taper Ø at start</label><div class="ctl"><input type="number" id="bp-bbTaperD0" step="0.1" min="1" max="40"></div></div>
+  <div class="row"><label for="bp-bbTaperD1">Taper Ø at end</label><div class="ctl"><input type="number" id="bp-bbTaperD1" step="0.1" min="1" max="40"></div></div>
+  <div class="row"><label for="bp-bbChMode">Rim chamfer</label><div class="ctl"><select id="bp-bbChMode" style="width:auto"><option value="off">Off</option><option value="bottom">Bottom</option><option value="top">Top</option><option value="both">Both ends</option></select></div></div>
+  <div class="row"><label for="bp-bbChSize">Rim chamfer size</label><div class="ctl"><input type="number" id="bp-bbChSize" step="0.1" min="0.1" max="10"></div></div>
+</fieldset>
+
+<fieldset data-fs="bore">
+  <legend>Bar bore<button type="button" class="qtip" data-tip="Default: custom Ø2.75 through, so an M3 self-taps into each end of a bar. Span parts use the custom bore Ø for their anchor bores.">?</button></legend>
+  <div class="row"><label for="bp-bbInterior">Bar interior</label><div class="ctl"><select id="bp-bbInterior" style="width:auto"><option value="standoff">Bore (standoff)</option><option value="solid">Solid</option></select></div></div>
+  <div class="row"><label for="bp-bbBorePreset">Bore preset</label><div class="ctl"><select id="bp-bbBorePreset" style="width:auto"><option value="2">M2</option><option value="2.5">M2.5</option><option value="3">M3</option><option value="4">M4</option><option value="5">M5</option><option value="6">M6</option><option value="custom">Custom</option></select></div></div>
+  <div class="row adv"><label for="bp-bbClear">Clearance allowance</label><div class="ctl"><input type="number" id="bp-bbClear" step="0.05" min="0.1" max="1"></div></div>
+  <div class="row"><label for="bp-bbBoreCustom">Custom bore Ø</label><div class="ctl"><input type="number" id="bp-bbBoreCustom" step="0.05" min="0.5" max="30"></div></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-bbThrough"> Bore runs through</label></div>
+  <div class="row"><label for="bp-bbBlindDepth">Blind bore depth</label><div class="ctl"><input type="number" id="bp-bbBlindDepth" step="0.5" min="1" max="100"></div></div>
+  <div class="row adv"><label for="bp-bbBoreShape">Bore shape</label><div class="ctl"><select id="bp-bbBoreShape" style="width:auto"><option value="round">Round</option><option value="hex">Hex</option><option value="dflat">D-flat</option></select></div></div>
+  <div class="row adv"><label for="bp-bbBoreFlat">Bore flat depth</label><div class="ctl"><input type="number" id="bp-bbBoreFlat" step="0.05" min="0.05" max="5"></div></div>
+  <div class="row adv"><label for="bp-bbCbMode">Counterbore</label><div class="ctl"><select id="bp-bbCbMode" style="width:auto"><option value="off">Off</option><option value="bottom">Bottom</option><option value="top">Top</option><option value="both">Both ends</option></select></div></div>
+  <div class="row adv"><label for="bp-bbCbDia">Counterbore Ø (across flats for hex)</label><div class="ctl"><input type="number" id="bp-bbCbDia" step="0.1" min="1" max="40"></div></div>
+  <div class="row adv"><label for="bp-bbCbDepth">Counterbore depth</label><div class="ctl"><input type="number" id="bp-bbCbDepth" step="0.1" min="0.2" max="20"></div></div>
+  <div class="row adv"><label for="bp-bbCbShape">Counterbore shape</label><div class="ctl"><select id="bp-bbCbShape" style="width:auto"><option value="round">Round</option><option value="hex">Hex (nut pocket)</option></select></div></div>
+  <div class="row adv"><label for="bp-bbBoreChMode">Bore entry chamfer</label><div class="ctl"><select id="bp-bbBoreChMode" style="width:auto"><option value="off">Off</option><option value="bottom">Bottom</option><option value="top">Top</option><option value="both">Both ends</option></select></div></div>
+  <div class="row adv"><label for="bp-bbBoreChSize">Bore chamfer size</label><div class="ctl"><input type="number" id="bp-bbBoreChSize" step="0.1" min="0.1" max="5"></div></div>
+</fieldset>
+
+<fieldset data-fs="place">
+  <legend>Placement<button type="button" class="qtip" data-tip="Where the bumper sits on the Assembly tab. Auto: B1 at half the wheelbase + the reach in front of the skid's centre (behind it on the Rear bumper tab), toward the skid's front end (its rear end), and the rail slot at the height of the skid's rail bolts. On the Rear bumper tab the bumper is turned 180° and the wheelbase is the Front bumper tab's. Placement is for the 3D view and the set; it never changes a part.">?</button></legend>
+  <div class="row"><label for="bp-bpPlace">Position</label><div class="ctl"><select id="bp-bpPlace" style="width:auto"><option value="auto">Auto (from the skid)</option><option value="typed">Typed</option></select></div></div>
+  <div class="row"><label for="bp-bpWheelbase">Wheelbase<span data-end="rear"> (the Front bumper tab's)</span></label><div class="ctl"><input type="number" id="bp-bpWheelbase" step="1" min="100" max="700"></div></div>
+  <div class="row"><label for="bp-bpReach"><span data-end="front">Reach in front of the axle</span><span data-end="rear">Rear reach (rear axle → B1)</span></label><div class="ctl"><input type="number" id="bp-bpReach" step="1" min="-50" max="150"></div></div>
+  <div class="row"><label for="bp-bpFrontX">B1 <span data-end="front">ahead of</span><span data-end="rear">behind</span> the skid centre</label><div class="ctl"><input type="number" id="bp-bpFrontX" step="0.5" min="0" max="500"></div></div>
+  <div class="row"><label for="bp-bpZ">Slot height above the skid belly</label><div class="ctl"><input type="number" id="bp-bpZ" step="0.25" min="-50" max="150"></div></div>
+  <div class="hint" id="bp-placeInfo"></div>
+</fieldset>
+
+<fieldset data-fs="ground" data-end="rear">
+  <legend>Ground<button type="button" class="qtip" data-tip="The two numbers the departure readout needs: how high the rail slot sits above the ground at ride height, and the rear tyre's diameter. Readout only: no target and no warnings. A vehicle profile (rc-vehicle-profile, the flatbed generator's shared file) can fill them: slot height = frame top − rail height / 2; typed values always win.">?</button></legend>
+  <div class="row"><label for="bp-rbGroundZ">Slot above the ground</label><div class="ctl"><input type="number" id="bp-rbGroundZ" step="0.5" min="10" max="150"></div></div>
+  <div class="row"><label for="bp-rbTireD">Tyre Ø</label><div class="ctl"><input type="number" id="bp-rbTireD" step="0.1" min="40" max="250"></div></div>
+  <div class="quick"><button type="button" id="bp-profileBtn">Import vehicle profile…</button><input type="file" id="bp-profileFile" accept=".json,application/json" hidden></div>
+  <div class="hint" id="bp-groundInfo"></div>
+</fieldset>
+
+<fieldset data-fs="above" data-end="rear">
+  <legend>Above the bumper<button type="button" class="qtip" data-tip="A hard body's tail or a bed above the bumper (not a flatbed: a flatbed's rear end is part of its deck, in the flatbed generator). The keep-out is everything behind the bed's rear end and above its underside; the body's top, the guard and the corner tubes are checked against it. A vehicle profile's keep-outs (e.g. a shock hoop) are checked too.">?</button></legend>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-rkOn"> Bed or body above</label></div>
+  <div class="row"><label for="bp-rkZ">Bed underside above B1</label><div class="ctl"><input type="number" id="bp-rkZ" step="0.5" min="-20" max="150"></div></div>
+  <div class="row"><label for="bp-rkX">Bed rear behind B1</label><div class="ctl"><input type="number" id="bp-rkX" step="0.5" min="-60" max="120"></div></div>
+  <div class="row" hidden><label for="bp-rkKeep">Profile keep-outs</label><div class="ctl"><input type="text" id="bp-rkKeep"></div></div>
+  <div class="quick" id="bp-keepFix" hidden><button type="button" id="bp-keepLower"></button><button type="button" id="bp-keepClear">Forget the profile's keep-outs</button></div>
+  <div class="hint" id="bp-keepInfo"></div>
+</fieldset>
+
+<div class="fsGroup" title="Measured from the metal mount: these change least, so they sit here, collapsed.">Mounts (measured)</div>
+<fieldset data-fs="mount">
+  <legend>Mount plate<button type="button" class="qtip" data-tip="The bumper mount bolts to the outside of a front frame rail through the long slot. The bar arm follows the bar holes; the rail arm runs back along the rail. The defaults are measured from a 2.8 mm metal mount. The other side's mount is the same plate turned over.">?</button></legend>
+  <div class="row"><label for="bp-bpT">Thickness</label><div class="ctl"><input type="number" id="bp-bpT" step="0.1" min="1" max="8"></div></div>
+  <div class="row"><label for="bp-bpArmDir">Bar arm</label><div class="ctl"><select id="bp-bpArmDir" style="width:auto"><option value="up">Up from the rail (standard)</option><option value="down">Down from the rail (lowered)</option></select></div></div>
+  <div class="row"><label for="bp-bpRailL">Rail arm length (from B1)</label><div class="ctl"><input type="number" id="bp-bpRailL" step="0.05" min="10" max="120"></div></div>
+  <div class="row"><label for="bp-bpRailH">Rail arm height</label><div class="ctl"><input type="number" id="bp-bpRailH" step="0.05" min="4" max="30"></div></div>
+  <div class="row adv"><label for="bp-bpRailY">Rail arm offset Y</label><div class="ctl"><input type="number" id="bp-bpRailY" step="0.05" min="-10" max="10"></div></div>
+  <div class="row"><label for="bp-bpArmW0">Bar arm width (bottom)</label><div class="ctl"><input type="number" id="bp-bpArmW0" step="0.05" min="4" max="30"></div></div>
+  <div class="row"><label for="bp-bpArmW1">Bar arm width (top)</label><div class="ctl"><input type="number" id="bp-bpArmW1" step="0.05" min="4" max="30"></div></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-bpArmSame"> Same width top and bottom</label></div>
+  <div class="row"><label for="bp-bpTopM">Top margin above the top hole</label><div class="ctl"><input type="number" id="bp-bpTopM" step="0.05" min="1" max="20"></div></div>
+  <div class="row adv"><label for="bp-bpArmShape">Arm shape</label><div class="ctl"><select id="bp-bpArmShape" style="width:auto"><option value="follow">Follow the holes</option><option value="straight">Straight</option></select></div></div>
+  <div class="row"><label for="bp-bpR">Corner radius</label><div class="ctl"><input type="number" id="bp-bpR" step="0.25" min="0" max="10"></div></div>
+  <div class="row"><label for="bp-bpFillet">Inside fillet</label><div class="ctl"><input type="number" id="bp-bpFillet" step="0.25" min="0" max="10"></div></div>
+  <div class="row" data-hidden="print"><label for="bp-bpMat">Material</label><div class="ctl"><select id="bp-bpMat" style="width:auto"><option value="PETG">PETG</option><option value="PACF">PA-CF</option><option value="PC">PC</option><option value="PLA">PLA</option><option value="ASA">ABS / ASA</option></select></div></div>
+  <div class="row" data-hidden="print"><label for="bp-bpLineW">Line width</label><div class="ctl"><input type="number" id="bp-bpLineW" step="0.05" min="0.2" max="1.2"></div></div>
+  <div class="hint" id="bp-bpInfo"></div>
+</fieldset>
+
+<fieldset data-fs="holes">
+  <legend>Bar holes<button type="button" class="qtip" data-tip="One hole per crossing bar, bottom (B1, the corner hole) to top. Use: Auto takes a bar unless the hole anchors a span part or is a ladder hole; Spare leaves the hole empty (a height option). Ladder holes continue the arm line at their own pitch, for fitting the bumper higher or lower later. Edit the table, drag a hole on the plan, or type in the box (Advanced).">?</button></legend>
+  <div class="row"><label for="bp-bbCount">Number of bar holes</label><div class="ctl"><input type="number" id="bp-bbCount" step="1" min="1" max="6"></div></div>
+  <div class="row"><label for="bp-bpHoleD">Bar hole Ø</label><div class="ctl"><input type="number" id="bp-bpHoleD" step="0.05" min="2" max="8"></div></div>
+  <div class="row adv"><label for="bp-bbPitch">Added-hole pitch</label><div class="ctl"><input type="number" id="bp-bbPitch" step="0.05" min="8" max="40"></div></div>
+  <div class="row"><label for="bp-bpLadderN">Ladder holes (spare)</label><div class="ctl"><input type="number" id="bp-bpLadderN" step="1" min="0" max="4"></div></div>
+  <div class="row"><label for="bp-bpLadderP">Ladder pitch</label><div class="ctl"><input type="number" id="bp-bpLadderP" step="0.1" min="4" max="20"></div></div>
+  <div class="quick"><button type="button" id="bp-spread">Spread evenly</button></div>
+  <div id="bp-holeTbl" class="holeTbl"></div>
+  <div class="row adv"><label for="bp-bpBars">Holes: x, y [, hole Ø] [, bar OD]</label></div>
+  <textarea id="bp-bpBars" class="adv" spellcheck="false" placeholder="0, 0&#10;1.15, 16.46&#10;-0.94, 32.22"></textarea>
+  <input type="hidden" id="bp-bpUse">
+  <div style="height:12px"></div>
+</fieldset>
+
+<fieldset data-fs="hook">
+  <legend>Rail fixing &amp; hook<button type="button" class="qtip" data-tip="The rail arm bolts the mount to the frame rail: through the long slot (as measured), or through round holes when the truck's rail wants them (any count and spacing, or typed positions). Bolt size fills the slot width or the hole Ø with the bolt's clearance size. Keep this end: a typed slot length grows from that end. The small hole on the ear takes a recovery hook; Auto makes the ear the hook Ø + 4 (a 2 mm wall). Recovery hook: Ear + hole (the measured mount), Hole only (a hook hole in the plate, no ear), or None (no ear and no hook hole, for a body or span part that covers it).">?</button></legend>
+  <div class="row"><label for="bp-bpRailFix">Rail fixing</label><div class="ctl"><select id="bp-bpRailFix" style="width:auto"><option value="slot">Slot</option><option value="holes">Round holes</option></select></div></div>
+  <div class="row"><label for="bp-railBolt">Bolt size</label><div class="ctl"><select id="bp-railBolt" style="width:auto"><option value="2.4">M2 (2.4)</option><option value="2.9">M2.5 (2.9)</option><option value="3.4">M3 (3.4)</option><option value="4.5">M4 (4.5)</option><option value="custom">Custom</option></select></div></div>
+  <div class="row" data-rail="slot"><label for="bp-bpSlotL">Slot length (end to end)</label><div class="ctl"><input type="number" id="bp-bpSlotL" step="0.05" min="4" max="80"></div></div>
+  <div class="row" data-rail="slot"><label for="bp-bpSlotW">Slot width</label><div class="ctl"><input type="number" id="bp-bpSlotW" step="0.05" min="2" max="8"></div></div>
+  <div class="row" data-rail="slot"><label for="bp-railKeep">Keep this end when resizing</label><div class="ctl"><select id="bp-railKeep" style="width:auto"><option value="front">Front end</option><option value="centre">Centre</option><option value="rear">Rear end</option></select></div></div>
+  <div class="row" data-rail="holes"><label for="bp-bpRailN">Holes: count</label><div class="ctl"><input type="number" id="bp-bpRailN" step="1" min="1" max="6"></div></div>
+  <div class="row" data-rail="holes"><label for="bp-bpRailD">Hole Ø</label><div class="ctl"><input type="number" id="bp-bpRailD" step="0.05" min="1.5" max="8"></div></div>
+  <div class="row" data-rail="holes"><label for="bp-bpRailP">Pitch (centre to centre)</label><div class="ctl"><input type="number" id="bp-bpRailP" step="0.05" min="0" max="80"></div></div>
+  <div class="row adv" data-rail="holes"><label for="bp-bpRailXs">Custom positions (x, blank = even pitch)</label><div class="ctl"><input type="text" id="bp-bpRailXs" style="width:120px" placeholder="-40, -30, -12"></div></div>
+  <div class="row adv"><label for="bp-bpSlotX" id="bp-slotXLbl">Slot centre X</label><div class="ctl"><input type="number" id="bp-bpSlotX" step="0.05" min="-80" max="0"></div></div>
+  <div class="row adv"><label for="bp-bpSlotY" id="bp-slotYLbl">Slot centre Y</label><div class="ctl"><input type="number" id="bp-bpSlotY" step="0.05" min="-10" max="10"></div></div>
+  <div class="quick" id="bp-slotFit"><button type="button" id="bp-slotLongest">Longest slot that fits</button></div>
+  <div class="hint" id="bp-railInfo"></div>
+  <div class="row"><label for="bp-hookMode">Recovery hook</label><div class="ctl"><select id="bp-hookMode" style="width:auto"><option value="ear">Ear + hole</option><option value="hole">Hole only (no ear)</option><option value="none">None (no ear, no hole)</option></select></div></div>
+  <input type="checkbox" id="bp-bpEarOn" hidden><input type="checkbox" id="bp-bpHookOn" hidden>
+  <div class="row"><label for="bp-bpHookX">Hook hole X</label><div class="ctl"><input type="number" id="bp-bpHookX" step="0.05" min="0" max="40"></div></div>
+  <div class="row"><label for="bp-bpHookY">Hook hole Y</label><div class="ctl"><input type="number" id="bp-bpHookY" step="0.05" min="-10" max="40"></div></div>
+  <div class="row"><label for="bp-bpHookD">Hook hole Ø</label><div class="ctl"><input type="number" id="bp-bpHookD" step="0.05" min="2" max="8"></div></div>
+  <div class="row"><label for="bp-bpEarMode">Ear size</label><div class="ctl"><select id="bp-bpEarMode" style="width:auto"><option value="auto">Auto (hook Ø + 4)</option><option value="typed">Typed</option></select></div></div>
+  <div class="row"><label for="bp-bpEarD">Ear outer Ø (typed)</label><div class="ctl"><input type="number" id="bp-bpEarD" step="0.05" min="3" max="20"></div></div>
+  <div class="row adv"><label for="bp-bpEarFillet">Ear neck fillet</label><div class="ctl"><input type="number" id="bp-bpEarFillet" step="0.25" min="0" max="5"></div></div>
+  <div class="quick"><button type="button" id="bp-photoEar" title="The metal mount's ear: Ø5.8">Metal-mount ear</button></div>
+  <div class="quick" id="bp-hookFixA" hidden><button type="button" id="bp-hookNoneA">Remove the hook (None)</button></div>
+  <div class="hint" id="bp-hookInfo"></div>
+</fieldset>
+
+  </div>
+</div>

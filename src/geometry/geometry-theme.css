@@ -1,0 +1,8 @@
+/* src/geometry/geometry-theme.css — v0.16.0: the Link geometry tab's drawing colours for each theme (not scoped by
+   build.js: it reads the page's theme on :root). The link colours stay told apart in every theme: uppers blue, lowers
+   red, the roll axis purple, the anti-squat line green. */
+.ge-scope{--g-bg:var(--panel2);--g-sheet:var(--panel);--g-ink:var(--text);--g-muted:var(--muted);--g-line:var(--rule);
+  --g-grid:color-mix(in srgb,var(--rule) 55%,transparent);--g-tire:color-mix(in srgb,var(--text) 9%,var(--panel));--g-chassis:color-mix(in srgb,var(--text) 15%,var(--panel));
+  --g-field:var(--ink);--g-upper:#4A90EA;--g-lower:#EA5D40;--g-axis:#C760BF;--g-warn:var(--amber);--g-as:#2FB089}
+:root[data-theme=light] .ge-scope{--g-upper:#1D6FD0;--g-lower:#C93E25;--g-axis:#9A3690;--g-as:#11806A;--g-field:var(--raise,#FFFFFF)}
+:root[data-theme=contrast] .ge-scope{--g-upper:#6FB0FF;--g-lower:#FF6F52;--g-axis:#F08BE8;--g-as:#45FF85}

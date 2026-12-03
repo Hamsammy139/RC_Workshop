@@ -1,0 +1,117 @@
+/* ---- v0.7.0 UI pass: shared layer (ui.js, dims.js, guide.js, theme.js); not scoped ---- */
+/* §3 print settings: hidden (?print=1 shows them, for debugging only) */
+[data-hidden="print"]{display:none!important}
+[data-hidden="empty"]{display:none!important}
+.fsGroup{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding:14px 18px 4px;border-top:1px solid var(--rule)}
+html.showPrint [data-hidden="print"]{display:revert!important;outline:1px dashed var(--muted)}
+/* the tabs' own pop-ups are replaced by the one #qtipPop */
+#sk-qtipPop,#sl-qtipPop,#as-qtipPop{display:none!important}
+/* §4 slider + typed box */
+.appPane .nrPair{display:inline-flex;align-items:center;gap:6px;position:relative;min-width:0;max-width:100%}
+.appPane input[type=range].nrRange{width:84px;min-width:44px;flex:0 1 84px;accent-color:var(--signal);background:transparent;margin:0;cursor:pointer}
+.appPane input[type=range].nrRange:disabled{opacity:.35;cursor:default}
+.appPane .nrPair.past::after{content:"›";position:absolute;left:84px;top:50%;transform:translate(-4px,-55%);color:var(--amber);font-family:var(--mono);font-size:12px;pointer-events:none}
+.appPane .nrPair.auto input[type=range].nrRange{opacity:.55}
+.appPane input[type=number].nrBox{width:60px;background:var(--panel2);border:1px solid var(--rule);color:var(--text);font-family:var(--mono);font-size:12px;padding:4px 5px;border-radius:4px;text-align:right}
+.appPane input[type=number].nrBox:focus{outline:2px solid var(--signal);outline-offset:1px}
+.appPane .nrHidden{display:none!important}
+.appPane .nrCount input[type=number]{width:46px}
+.appPane .nrStep{width:20px;height:22px;padding:0;border:1px solid var(--rule);background:var(--panel2);color:var(--muted);border-radius:4px;font-family:var(--mono);font-size:12px;line-height:1;cursor:pointer}
+.appPane .nrStep:hover:not(:disabled){color:var(--signal);border-color:var(--signal)}
+.appPane .nrStep:disabled{opacity:.35;cursor:default}
+.appPane .row .ctl{flex-wrap:nowrap;min-width:0}
+/* §6 one pop-up */
+.qtip{cursor:help}
+#qtipPop.uiTip{position:fixed;z-index:400;max-width:300px;background:var(--raise,#0F1B22);border:1px solid var(--rule);border-radius:6px;padding:9px 11px;font-family:var(--mono);font-size:10.5px;line-height:1.55;color:var(--muted);opacity:0;pointer-events:none;transition:opacity .1s;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+#qtipPop.uiTip.show{opacity:1;pointer-events:auto}
+#qtipPop .tipTx{color:var(--text)}
+#qtipPop .tipMeta{margin-top:6px;padding-top:6px;border-top:1px solid var(--rule);color:var(--muted)}
+#qtipPop .tipGrid{display:grid;grid-template-columns:auto 1fr;gap:3px 10px}
+#qtipPop .tipGrid b{color:var(--text);font-weight:500}
+#qtipPop .tipLive{margin-top:6px;color:var(--signal)}
+#qtipPop .tipOff{margin-top:6px;color:var(--amber)}
+#qtipPop .tipAbout{margin-top:6px}
+.appPane .row.uiFlash{outline:1px solid var(--signal);outline-offset:3px;border-radius:3px}
+/* export menu (Skid: STL orientation) */
+.dlMenuWrap{position:relative;display:inline-flex}
+.dlMenuBtn{padding-left:7px!important;padding-right:7px!important;margin-left:-4px}
+.dlMenu{position:absolute;right:0;bottom:calc(100% + 6px);z-index:300;min-width:220px;background:var(--raise,#0F1B22);border:1px solid var(--rule);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:6px;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+.dlMenu[hidden]{display:none}
+.dlMenu label{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.dlMenu select{width:100%}
+.dlMenuHint{font-family:var(--mono);font-size:10px;color:var(--muted);line-height:1.45}
+/* §5 dimensions: the control (top right of the 3D view) and the labels */
+#dimCtl{position:absolute;top:40px;right:14px;z-index:20;font-family:var(--mono);font-size:10.5px}
+#dimCtl[hidden]{display:none}
+#dimBtn{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--rule);border-radius:5px;background:color-mix(in srgb,var(--panel2) 88%,transparent);color:var(--muted);font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+#dimBtn:hover{color:var(--signal);border-color:var(--signal)}
+#dimBtn .dimDot{width:8px;height:8px;border-radius:50%;border:1px solid var(--muted)}
+#dimBtn.on .dimDot{background:var(--signal);border-color:var(--signal)}
+#dimPanel{position:absolute;right:0;top:calc(100% + 6px);width:232px;background:var(--raise,#0F1B22);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 22px rgba(0,0,0,.45);color:var(--text)}
+#dimPanel[hidden]{display:none}
+#dimPanel label.sw{display:flex;align-items:center;gap:7px;color:var(--text);font-size:11px;cursor:pointer}
+#dimPanel label[hidden]{display:none}
+#dimPanel .dimCats{display:flex;flex-direction:column;gap:5px;padding:6px 0 6px 10px;border-left:1px solid var(--rule)}
+#dimPanel .kbd{margin-left:auto;border:1px solid var(--rule);border-radius:3px;padding:0 4px;color:var(--muted);font-size:9.5px}
+#dimPanel .dimSeg{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted)}
+#dimPanel .dimSeg span{margin-right:auto}
+#dimPanel .dimSeg button{padding:3px 6px;font-size:9.5px;border:1px solid var(--rule);border-radius:4px;background:transparent;color:var(--muted);cursor:pointer;font-family:var(--mono)}
+#dimPanel .dimSeg button.active{background:var(--signal);border-color:var(--signal);color:var(--on-accent,#06222E)}
+#dimPanel #dimCsv{padding:5px 8px;font-size:10px;border:1px solid var(--rule);border-radius:4px;background:transparent;color:var(--text);cursor:pointer;font-family:var(--mono)}
+#dimPanel #dimCsv:hover{border-color:var(--signal);color:var(--signal)}
+#dimPanel .dimMsg{font-size:10px;color:var(--muted);min-height:1em}
+#dimLabels{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.dimLbl{position:absolute;transform:translate(-50%,-50%);font-family:var(--mono);font-size:10.5px;color:var(--dim-text,var(--text));background:color-mix(in srgb,var(--ink) 84%,transparent);border:1px solid var(--rule);padding:1px 6px;border-radius:4px;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:auto;cursor:default}
+.dimLbl.has{cursor:pointer}
+.dimLbl.key{color:var(--signal);border-color:color-mix(in srgb,var(--signal) 45%,var(--rule))}
+.dimLbl.warn{color:var(--amber)} .dimLbl.bad{color:var(--bad)}
+.dimLbl.hot{color:var(--ink);background:var(--text);border-color:var(--text)}
+/* §7 the Guide (and the header tools) */
+#shellTools{display:flex;gap:6px;margin:8px 0 10px}
+.shellBtn{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--rule);background:transparent;color:var(--muted);padding:5px 10px;border-radius:5px;cursor:pointer}
+.shellBtn:hover,.shellBtn[aria-expanded="true"]{color:var(--signal);border-color:var(--signal)}
+.gModalWrap{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:24px}
+.gModalWrap[hidden]{display:none}
+.gModal{position:relative;width:min(820px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--rule);border-radius:8px;box-shadow:0 18px 48px rgba(0,0,0,.55)}
+#guideBody{overflow:auto;padding:22px 28px 28px;font-family:var(--disp);font-size:14px;line-height:1.6;color:var(--text)}
+#guideBody h2{font-size:20px;margin:0 0 10px}
+#guideBody h3{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--signal);margin:26px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+#guideBody h4{font-size:14px;margin:12px 0 4px}
+#guideBody p,#guideBody li{color:var(--text)}
+#guideBody ul,#guideBody ol{padding-left:20px;margin:6px 0}
+#guideBody code{font-family:var(--mono);font-size:12px;color:var(--muted)}
+#guideBody .gNav{display:flex;flex-wrap:wrap;gap:6px 12px;font-family:var(--mono);font-size:10.5px;margin-bottom:6px}
+#guideBody .gNav a{color:var(--muted);text-decoration:none}
+#guideBody .gNav a:hover{color:var(--signal)}
+#guideBody .gOk{color:var(--ok)} #guideBody .gWarn{color:var(--amber)} #guideBody .gBad{color:var(--bad)}
+#guideBody button.mini{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--rule);background:transparent;color:var(--text);padding:5px 10px;border-radius:4px;cursor:pointer}
+.gClose{position:absolute;top:8px;right:10px;width:30px;height:30px;border:1px solid var(--rule);border-radius:5px;background:var(--panel2);color:var(--muted);font-size:18px;line-height:1;cursor:pointer}
+.gClose:hover{color:var(--signal);border-color:var(--signal)}
+/* ---- v0.13.0 (Release B) TabKit: one Basic / Advanced switch, one dock layout, the status chip ---- */
+[id$="-modeSw"]{display:none!important}
+.tkModeSw{display:inline-flex;border:1px solid var(--rule);border-radius:5px;overflow:hidden}
+.tkModeSw button{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;border:0;border-radius:0;background:transparent;color:var(--muted);padding:5px 10px;cursor:pointer}
+.tkModeSw button+button{border-left:1px solid var(--rule)}
+.tkModeSw button.active{background:var(--signal);color:var(--ink)}
+.tkFoot{flex-wrap:wrap;row-gap:8px}
+.tkChip{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;border:1px solid var(--rule);border-radius:999px;padding:3px 10px 3px 7px;background:transparent;color:var(--ok);font-family:var(--mono);font-size:10.5px;cursor:pointer;white-space:nowrap}
+.tkChip .tkIc{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--ok);color:var(--ink);font-size:9.5px;font-weight:700}
+.tkChip.warn{color:var(--amber);border-color:var(--amber)}.tkChip.warn .tkIc{background:var(--amber)}
+.tkChip.bad{color:var(--bad);border-color:var(--bad)}.tkChip.bad .tkIc{background:var(--bad)}
+.tkChip:hover{border-color:currentColor}
+button.tkQuiet{background:transparent!important;border-color:transparent!important;color:var(--muted)!important;text-decoration:underline;text-underline-offset:3px;padding-left:4px!important;padding-right:4px!important}
+button.tkQuiet:hover{color:var(--text)!important}
+.tkMenuWrap .tkMenuBtn{white-space:nowrap}
+.tkMenu{min-width:230px}
+.tkMenu button,.tkMenu>span>button,.dlMenu>button{display:block;width:100%;text-align:left;margin:0}
+.tkMenu>span{display:flex;flex-direction:column;gap:6px}
+.tkMenu>span:empty{display:none}
+.tkMenuHead{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+/* v0.13.0: a whole row moved into a dock menu stacks its buttons (its own inline row layout is overridden) */
+.dlMenu>.tkRow{display:flex!important;flex-direction:column!important;gap:6px!important;margin:0!important;text-align:left!important;justify-content:flex-start!important;align-items:stretch!important}
+.dlMenu>.tkRow>span{display:flex;flex-direction:column;gap:6px}
+.dlMenu>.tkRow>span:empty,.dlMenu>.tkRow:not(:has(button:not([hidden]):not(.hide))){display:none!important}
+.dlMenu>.tkRow button{display:block;width:100%;text-align:left;margin:0}
+/* the "Copy link" / "Copy link mounts" text links read as menu items once they are in File ▾ */
+.dlMenu button[id$="-saveLink"],.dlMenu button[id$="-mountLink"]{font-family:var(--mono)!important;font-size:11.5px!important;font-weight:600!important;letter-spacing:.1em!important;text-transform:uppercase!important;text-decoration:none!important;border:1px solid var(--rule)!important;background:var(--panel)!important;color:var(--text)!important;padding:10px 15px!important;border-radius:5px!important}
+.dlMenu button[id$="-saveLink"]:hover,.dlMenu button[id$="-mountLink"]:hover{border-color:var(--signal)!important;color:var(--signal)!important}

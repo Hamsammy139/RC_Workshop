@@ -1,0 +1,102 @@
+<div id="sk-qtipPop" role="tooltip"></div>
+
+<div class="modalWrap" id="sk-guideWrap" hidden>
+  <div class="modalBox" role="dialog" aria-modal="true" aria-labelledby="sk-guideTitle">
+    <div class="modalHead"><h2 id="sk-guideTitle">Skid Plate Designer — Guide</h2><button type="button" class="modalClose" id="sk-guideClose" aria-label="Close guide">×</button></div>
+    <div class="modalBody" id="sk-guideBody"></div>
+  </div>
+</div>
+<template id="sk-guideTpl">
+<nav id="sk-guideNav"><a href="#sk-g-start">Quick start</a><a href="#sk-g-frame">Frame</a><a href="#sk-g-pattern">Pattern</a><a href="#sk-g-links">Bolts &amp; pockets</a><a href="#sk-g-rail">Rail holes</a><a href="#sk-g-curves">Curves</a><a href="#sk-g-angle">Seat &amp; belly</a><a href="#sk-g-tower">Tower</a><a href="#sk-g-read">Readouts</a><a data-hidden="print" href="#sk-g-print">Printing</a><a data-hidden="print" href="#sk-g-slicer">Slicer check</a><a href="#sk-g-limits">Limits</a></nav>
+
+<h2 id="sk-g-start">Quick start</h2>
+<ol>
+<li>Start from the <b>Standard skid</b> body or choose <b>Custom</b> and set your own values.</li>
+<li>Pick a <b>Transmission pattern</b>, then move it as a set: drag the amber cross on the plan, type X/Y, rotate, or mirror. The spacing between its holes is locked.</li>
+<li>Adjust the link pockets and the rail/link bolt holes if your truck needs it.</li>
+<li>Read the status line under the readouts. Red means fix it before printing; click the line to jump to the control.</li>
+<li><b>Export STL</b>. The filename records the design. <b>Copy link to this build</b> saves every setting in a URL.</li>
+</ol>
+<blockquote>Hard-reload (Ctrl+Shift+R) before exporting if you have just updated the app; a cached copy has caused "geometry bugs" before.</blockquote>
+
+<h2 id="sk-g-frame">Coordinate frame</h2>
+<table><tr><th>Axis</th><th>Meaning</th></tr>
+<tr><td>X</td><td>Fore-aft. The +X end is <b>End A</b>, the −X end <b>End B</b>. "Front of truck" only relabels the views.</td></tr>
+<tr><td>Y</td><td>Across the frame. The rails sit against the ±Y faces; width = inside rail spacing.</td></tr>
+<tr><td>Z</td><td>Up as mounted. Z = 0 is the belly (ground side). Origin = centre of the top face.</td></tr></table>
+<p>The plan view looks down from above (transmission side) with +X to the right and +Y up.</p>
+
+<h2 id="sk-g-pattern">Transmission pattern</h2>
+<p>A pattern is a list of hole offsets about its own origin. Only the transform is editable: <b>X</b>, <b>Y</b>, <b>Rotate</b>, <b>Mirror L/R</b> (flips across the pattern's lateral axis) and <b>Mirror F/R</b>. The hole table under the controls shows the holes in plate coordinates and the locked spacings.</p>
+<table><tr><th>Pattern</th><th>Source</th><th>Holes</th></tr>
+<tr><td>Standard 4-hole</td><td>built in</td><td>pairs 11.0 and 16.5 apart, rows 21.75 apart; Ø2.6/2.5 with belly countersinks Ø7.1/6.86 × 3.05</td></tr>
+<tr><td>Custom</td><td>you</td><td>one hole per line: <code>x, y, Ø</code> or <code>x, y, Ø, recessØ, depth</code>. The set is centred on its own bounding box.</td></tr></table>
+<p><b>Hole size</b>: "As measured" keeps the pattern's own diameters. They are tap size, so the screw also cuts threads in the skid. "Clearance Ø3.3" lets the screw pass freely into the transmission. <b>Belly recess</b>: as measured (≈73° cone), standard 90° flat-head, or a counterbore. Cones are built as steps of <b>Step height</b>; at 0.2 mm they print the same as a true cone. <b>Slot travel</b> stretches every hole into a slot centred on its locked position, so you can slide the transmission to tune driveshaft angles. The line under it shows the longest travel that still passes every check where the pattern is now. <b>Slot direction</b> (Advanced): Auto keeps fore-aft slots unless the pattern sets its own axis; Fore-aft / Across turn with the pattern.</p>
+<p><b>Custom and Unlock</b>: choosing <b>Custom table…</b> from Standard (or pressing <b>Unlock (edit holes)</b> under a pattern's hole table) copies that pattern into the table exactly — positions, hole sizes, cone recesses and the slot direction — and keeps your slot travel, recess and hole-size settings, so the part does not change at the moment you switch. The table it replaced can be put back with <b>Restore previous table</b>. In Custom every hole is unlocked: edit X, Y, Ø, its own slot travel and direction in the hole table, or click a hole on the plan (it turns white) and drag it or nudge it with the arrow keys (Shift = 0.05 mm); Esc lets go. Pattern X/Y, Rotate and the mirrors still move the whole set. A line can carry its own slot: <code>x, y, Ø [, recess Ø, depth] [, travel, X|Y|angle°]</code>, for example <code>-6, 14.4, 3.3, 4.5, Y</code>. Lines without one follow <b>Slot travel</b> and <b>Slot direction</b> (shown in Basic while the pattern is Custom; Angle… in Advanced).</p>
+<p><b>Slotted holes</b>: in a Custom table a line can end with a slot travel and an axis (<code>x, y, Ø, recessØ, depth, travel, X|Y|angle°</code>); the slot follows the pattern as you move, rotate and mirror it.</p>
+
+<h2 id="sk-g-links">Rail / link bolts and link pockets</h2>
+<p>Each end can have one horizontal bolt hole running the full width (rail face → outer block → pocket → centre block → pocket → rail face). The same long M3 holds the frame rail and the lower-link rod end. <b>Inset</b> is measured from the end of the top face; <b>height</b> from the belly. The standard skid uses 7.0 / 5.75 with Ø2.8.</p>
+<p>Pockets are notches through the full height. <b>Centre from centreline</b> sets link spacing (×2). Width = rod-end width plus clearance; Rod ends differ in width from make to make, so caliper yours. Lead-in chamfers let splayed links swing without binding.</p>
+<p><b>Wall angles</b> splay the pocket walls out toward the end face, so a triangulated or splayed link can swing. Both walls use the outboard angle unless you untick "Both walls the same angle". In Advanced, <b>Flare starts at</b> picks the pocket floor (the whole depth), the bolt axis (the pocket stays straight behind the bolt, so the rod end is still held side to side) or a custom length, and the <b>bend radius</b> rounds the corner where the wall turns. An angle replaces the 45° chamfer on that wall. The line under the controls gives the mouth width, the centre web and the pocket width at the bolt; the link-bolt tile uses the pocket width at the bolt.</p>
+<blockquote>Moving the bolt height or the pocket spacing moves the lower-link mount and changes your link geometry (anti-squat, wheelbase). Use <b>Copy link mounts</b> to paste the new pivot coordinates into a link calculator.</blockquote>
+
+<h2 id="sk-g-rail">Rail-side holes</h2>
+<p>Turn on <b>Extra rail-side holes</b> and type one hole per line: <code>x, z, Ø [, depth | thru] [, side] [, nut] [, count, pitch]</code>. Positions are measured from the <b>front-end rail/link bolt</b> by default (change it with "Measure rail points from"). +x points toward End A and +z points up, so a caliper reading off the rail goes straight in.</p>
+<table><tr><th>Field</th><th>Meaning</th></tr>
+<tr><td>depth</td><td>blind depth in from the rail face. Lines without one use "Default depth"</td></tr>
+<tr><td>thru</td><td>runs rail face to rail face, like the link bolts</td></tr>
+<tr><td>side</td><td><code>+Y</code>, <code>-Y</code> or <code>both</code> (blind holes)</td></tr>
+<tr><td>nut</td><td><code>nut</code>, <code>nut+Y</code> or <code>nut-Y</code>: a hex nut trap on that rail face (thru holes only; size under Advanced)</td></tr>
+<tr><td>count, pitch</td><td>repeat the hole every <i>pitch</i> mm toward End A</td></tr></table>
+<p>The table under the box shows each hole in plate coordinates with its wall thickness. A blind hole that reaches a link pocket gets a warning. A hole that hits a transmission hole is red.</p>
+
+<h2 id="sk-g-curves">Curves to match curved rails</h2>
+<ul>
+<li><b>Ramp bend radius</b> rounds the flat belly into the ramp. Set ramp height/angle to the rail's kick and this to the rail's bend radius to follow a kicked-up rail.</li>
+<li><b>Top rise</b> lifts the top face near an end (height, angle, bend radius), so rail holes that ride up a kicked rail still land in skid material.</li>
+<li><b>Side inset</b> pulls the rail faces in (or out) toward an end, seen from above, for rails that converge. A straight taper or a bend radius.</li>
+<li><b>Match rail (points)</b> (Advanced): paste caliper points of the rail's lower edge (and optionally its upper edge), measured from the same rail bolt. By default only the <b>front end</b> follows them, through a smooth curve that never overshoots.</li>
+</ul>
+
+<h2 id="sk-g-angle">Seat &amp; belly angle</h2>
+<p><b>Seat</b> tilts the top face, so the transmission and motor tilt together to line up the driveshafts. Use <b>End offsets</b> (thicker or thinner at each end) or <b>Angle + pivot</b> (±15°). The default pivot is the pattern origin, so the output shafts stay at the same height. With "Square to seat", transmission holes and countersinks run perpendicular to the tilted seat, so the screws go in straight.</p>
+<p><b>Belly</b> tilts the bottom instead (an angled skid for break-over) and can be combined with the seat. Neither one moves the rail/link bolts, the rail-side holes or the pocket layout. Pocket depth holds at bolt height; the pocket floor leans with the tilt.</p>
+<blockquote>Full-size driveline rule of thumb: keep the transmission and pinion angles parallel, so the u-joint angles are equal and opposite. Read the angles in the Side view (Plan | Side under the plan canvas).</blockquote>
+
+<h2 id="sk-g-tower">Sideways tower</h2>
+<p>The tower is a wall on one side of the top face that carries the same rigid pattern, so the transmission bolts on sideways . Pattern rows map onto the wall with inboard rows going up. Floor holes are off unless "Keep floor pattern too" is on. A tall tower with a sharp root is the obvious crack point: use a <b>root fillet</b> of 3 mm or more. With the tower on, Auto export prints it as mounted (tower up), so use more walls.</p>
+
+<h2 id="sk-g-read">Readouts and status</h2>
+<table><tr><th>Tile</th><th>Meaning</th></tr>
+<tr><td>Min bolt wall</td><td>thinnest plastic round any horizontal hole (red below max(1.6, 4 × line width))</td></tr>
+<tr><td>Min hole land</td><td>flat land between a transmission hole (its belly recess) and an edge, pocket or other hole (red below 2 line widths)</td></tr>
+<tr><td>Link bolt</td><td>rail + outer block + pocket + engagement, rounded to stock M3 lengths</td></tr>
+<tr><td>Loose pieces</td><td>separate bodies in the mesh; must be 0</td></tr></table>
+<p>The status line lists the first problem in priority order: hole outside the plate → hole hits a bolt → pocket/bolt mismatch → thin walls → land → loose pieces → warnings → a one-line summary.</p>
+
+<div data-hidden="print">
+<h2 id="sk-g-print">Printing a skid (not the TPU insert guide)</h2>
+<ul>
+<li><b>Material</b>: PETG, ABS/ASA or nylon (CF-nylon is stiffest). PLA only for gentle driving.</li>
+<li><b>Orientation</b>: Auto exports belly-up, so the flat transmission face is on the bed and the ramps print as 40° chamfers with no supports. With a tower on, it exports as mounted.</li>
+<li><b>Walls</b>: 4–6 perimeters so every bolt hole is surrounded by solid walls, 40–60 % gyroid infill (or 100 % for a small skid), 0.2 mm layers.</li>
+<li><b>Holes</b>: horizontal bolt holes print slightly tall and narrow; run an M3 through before assembly. Ø2.8 is a self-tap fit in PETG; switch to clearance holes plus nuts for nylon.</li>
+<li>Use elephant-foot compensation (~0.1–0.15) so the transmission face stays flat.</li>
+</ul>
+
+<h2 id="sk-g-slicer">Check it in the slicer</h2>
+<p>Use the slicer's <b>Preview</b>, not the model view. Step through the layers with the arrow keys, check the first and last layers, and look at every bolt hole and countersink cross-section. The model view can make a broken part look fine.</p>
+
+</div>
+
+<h2 id="sk-g-limits">Known limits</h2>
+<ul>
+<li>Countersinks and the tower fillet are stepped at <b>Step height</b>; everything else is exact. Holes are faceted polygons that are 0.03 mm at most inside the true circle.</li>
+<li>Link bolts run the full width; blind holes and nut traps are available through the rail-side hole table. There are no transmission spacers, driveshaft reliefs, lightening pockets or slider recesses yet.</li>
+<li>With the seat tilted, rail-face tapers and corner reliefs are placed at mid-thickness (error ≤ about 0.1 mm at 5°), and pocket floors lean with the tilt. The seat tilt is off while the sideways tower is on.</li>
+<li>Rod-end widths and hole patterns have not yet been confirmed on a truck; measure yours before printing.</li>
+<li>Slots are not put on the sideways tower: the tower holes stay round, at the slot centres. With a seat tilt, angled pocket walls are exact at bolt height and lean slightly elsewhere.</li>
+</ul>
+<p>Geometry: exact slab mesher (no CSG library). Blind holes use y-bands; a tilted seat is meshed square to the seat and rotated back. Every export is a single closed, outward-wound solid.</p>
+</template>

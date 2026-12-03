@@ -1,0 +1,80 @@
+{
+  "app": "Rock Slider + Skid Designer v0.5.4",
+  "part": "front bumper",
+  "tag": "Sa6a399",
+  "frame": "mount plate: origin = B1 (corner bar hole), +X toward the hook ear, +Y up the bar arm (down for a lowered arm); mm",
+  "plateThickness": 4,
+  "armDirection": "up",
+  "barHoles": [
+    {
+      "id": "B1",
+      "x": 0,
+      "y": 0,
+      "d": 3.4,
+      "use": "anchor",
+      "barOD": null
+    },
+    {
+      "id": "B2",
+      "x": 1.154,
+      "y": 16.46,
+      "d": 3.4,
+      "use": "anchor",
+      "barOD": null
+    }
+  ],
+  "widthBetweenMounts": 83,
+  "style": "body",
+  "anchors": "1,2",
+  "parts": [
+    "Bumper body",
+    "Grille guard"
+  ],
+  "body": {
+    "overallWidth": 200,
+    "centreWidth": 170,
+    "topAboveB1": 23,
+    "bottomAboveB1": -7,
+    "faceHeight": 30,
+    "stretchPct": 100,
+    "depth": 24,
+    "wrapDeg": 14,
+    "wingLift": 5,
+    "wingLiftShape": "smooth",
+    "lowerWings": 0,
+    "printPose": "upside down",
+    "supports": [],
+    "shackleTabs": null,
+    "gap": {
+      "x0": 9.5,
+      "x1": 15,
+      "floor": 7.5,
+      "depth": 15.5,
+      "bridge": 14.5
+    },
+    "guard": {
+      "kind": "ranch",
+      "tube": 5,
+      "legs": 4,
+      "fixing": "glue"
+    }
+  },
+  "wings": null,
+  "slot": {
+    "x": -24.55,
+    "y": 0,
+    "length": 29.25,
+    "width": 3.4
+  },
+  "hook": null,
+  "bores": [],
+  "frameWidth": 83,
+  "mount": {
+    "width": 66.814,
+    "height": 28.17
+  },
+  "assembly": {
+    "b1AheadOfSkidCentre": 191,
+    "slotAboveBelly": 15.65
+  }
+}

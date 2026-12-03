@@ -1,0 +1,63 @@
+<div id="ge-panel">
+  <div id="ge-phead">
+    <h1>Link geometry <span id="ge-tag" class="atag" hidden title="This tab's tag: it leads these file names. It is not part of the truck set, so the set tag is never changed here."></span></h1>
+    <div class="sub">4-link · 3-link + panhard · roll steer, roll center, anti-squat · <span id="ge-ver"></span></div>
+    <div id="ge-modeSw">
+      <button type="button" id="ge-modeBasicBtn">Basic</button>
+      <button type="button" id="ge-modeAdvBtn" class="active">Advanced</button>
+    </div>
+  </div>
+  <div id="ge-pbody">
+
+    <fieldset>
+      <legend>Link geometry<button type="button" class="qtip" data-tip="The 4-link geometry page, folded in: top, side and end views of a 4-link or a front 3-link with a panhard bar, the roll axis and roll center, roll steer, anti-squat, and what limits the flex. Measure the truck at ride height, enter the rod ends, then drag the articulation slider. It prints nothing: it has its own tag and never changes the set tag.">?</button></legend>
+      <div class="row"><label class="sw"><input type="checkbox" id="ge-inZip"> Add the build sheet and drawing to the set's ZIP</label></div>
+      <p class="geLede">Put the truck on a flat surface at ride height (on its wheels, battery and body on) and measure each rod end: inboard of the axle, out from the middle, and height. Click into any link field and the figure shows what it measures.</p>
+    </fieldset>
+
+    <fieldset class="simple-only">
+      <legend>Truck and links<button type="button" class="qtip" data-tip="Basic: five numbers per pair of links, the same front and rear unless you untick it. Advanced has 3-link and uneven links, shocks, bump and droop, the charts, saved setups and the A vs B comparison.">?</button></legend>
+      <div id="ge-simplePanel"></div>
+    </fieldset>
+
+    <fieldset class="full-only">
+      <legend>Truck<button type="button" class="qtip" data-tip="The truck's own numbers. The wheelbase places the two axles; the tire diameter sets the axle center height; the CG height is only used for anti-squat and the CG comparisons.">?</button></legend>
+      <div class="globals geTruck" id="ge-truckRows"></div>
+      <div class="geBtns"><button type="button" id="ge-useWb" title="Copies the Front bumper tab's wheelbase here (with Undo). The tabs don't share it on their own.">Use the Front bumper tab's wheelbase</button><button type="button" id="ge-useTire" title="Copies the Rear bumper tab's tire diameter here (with Undo).">Use the Rear bumper tab's tire Ø</button></div>
+    </fieldset>
+
+    <fieldset class="full-only">
+      <legend>Links<button type="button" class="qtip" data-tip="Every rod end needs three numbers: how far it sits from the axle along the truck (inboard), how far out from the middle of the truck (half-spacing, or offset for a single upper or the panhard), and how high it is. Enter the front, then the rear; Copy front to rear if they match.">?</button></legend>
+      <div class="geAxTabs" role="tablist" aria-label="Axle">
+        <button role="tab" type="button" data-tab="front" aria-selected="true">Front</button>
+        <button role="tab" type="button" data-tab="rear" aria-selected="false">Rear</button>
+      </div>
+      <figure class="measure" aria-label="How link points are measured">
+        <div id="ge-measureFig"></div>
+        <figcaption id="ge-measureCap"></figcaption>
+      </figure>
+      <div id="ge-fields" role="tabpanel"></div>
+      <div class="geBtns"><button type="button" id="ge-copy">Copy front to rear</button></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Saved setups<button type="button" class="qtip" data-tip="Setups are kept in this browser only (the same list the standalone page uses). A setup code moves one to another device or another person; Copy link to this build puts the whole set in a link.">?</button></legend>
+      <div class="saverow">
+        <input type="text" id="ge-setupName" placeholder="Name this setup" aria-label="Setup name" maxlength="40">
+        <button type="button" id="ge-saveSetup">Save</button>
+      </div>
+      <ul class="setups" id="ge-setupList"></ul>
+      <p class="hint" id="ge-setupStatus" role="status">Setups are saved in this browser only. Use a setup code to move one to another device or share it.</p>
+      <div class="geBtns">
+        <button type="button" id="ge-copyCode">Copy setup code</button>
+        <button type="button" id="ge-showImport">Paste a setup code…</button>
+      </div>
+      <textarea id="ge-codeBox" class="codebox" rows="3" readonly hidden aria-label="Setup code"></textarea>
+      <div id="ge-importRow" hidden>
+        <textarea id="ge-importBox" class="codebox" rows="3" placeholder="LG1:…" aria-label="Paste a setup code"></textarea>
+        <div class="geBtns"><button type="button" id="ge-doImport">Load the code</button></div>
+      </div>
+    </fieldset>
+
+  </div>
+</div>

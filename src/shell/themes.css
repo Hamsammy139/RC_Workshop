@@ -1,0 +1,29 @@
+/* ---- v0.7.0 themes (themes.js sets the tokens on <html>; Classic sets none) ---- */
+body{font-stretch:var(--disp-stretch,normal)}
+/* motif: behind the header and the 3D view only, ≤ 5 % (§9.2) */
+#shellHead{background-image:var(--motif,none)}
+#view{isolation:isolate}
+#view::before{content:"";position:absolute;inset:0;background-image:var(--motif,none);pointer-events:none;z-index:-1}
+/* numbers never jump while a slider drags */
+.appPane input[type=number],.dimLbl,.m .v{font-variant-numeric:tabular-nums}
+/* Heat Tint: the accent gradient on the active tab and the slider fill; "?" buttons are hex nuts */
+html[data-theme="heattint"] #tabBar button.active{background:var(--accent-grad,var(--signal))!important;color:var(--on-accent,#140E2E)!important}
+html.hexTips .qtip{clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%);border-radius:0!important;border-color:transparent!important;background:var(--muted)!important;color:var(--panel)!important;font-style:normal!important}
+html.hexTips .qtip:hover,html.hexTips .qtip[aria-expanded="true"]{background:var(--signal)!important}
+/* Night Draft: chalk dimension labels on the drafting table */
+html[data-theme="nightdraft"] .dimLbl{border-color:color-mix(in srgb,var(--dim-line) 35%,transparent)}
+/* the picker */
+#themePop{position:fixed;z-index:450;width:328px;max-height:calc(100vh - 80px);overflow:auto;background:var(--raise,#0F1B22);border:1px solid var(--rule);border-radius:8px;padding:12px;box-shadow:0 12px 32px rgba(0,0,0,.55);font-family:var(--mono);color:var(--text)}
+#themePop[hidden]{display:none}
+#themePop .thHead{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:2px 0 8px}
+#themePop .thGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+#themePop .thCard{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:9px 10px;border-radius:6px;border:1px solid var(--tc-panel);background-color:var(--tc-ink);color:var(--tc-text);cursor:pointer;font-family:var(--mono);text-transform:none;letter-spacing:0;white-space:normal}
+#themePop .thCard:hover,#themePop .thCard:focus-visible{border-color:var(--tc-acc);outline:none}
+#themePop .thCard.active{border-color:var(--tc-acc);box-shadow:0 0 0 1px var(--tc-acc)}
+#themePop .thName{font-size:11.5px;font-weight:600;color:var(--tc-text)}
+#themePop .thName em{font-style:normal;font-weight:400;font-size:9px;color:var(--tc-acc);margin-left:4px;text-transform:uppercase;letter-spacing:.1em}
+#themePop .thNote{font-size:9.5px;color:var(--tc-muted);line-height:1.35}
+#themePop .thChips{display:flex;gap:3px;margin-top:4px}
+#themePop .thChips i{width:14px;height:10px;border-radius:2px;border:1px solid rgba(255,255,255,.08)}
+#themePop select{width:100%;background:var(--panel2);border:1px solid var(--rule);color:var(--text);font-family:var(--mono);font-size:11px;padding:6px;border-radius:4px}
+#themePop .thHint{font-size:9.5px;color:var(--muted);margin-top:8px}

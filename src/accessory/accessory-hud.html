@@ -1,0 +1,11 @@
+<div id="ac-hud" class="hud" hidden>
+  <div id="ac-viewSw" class="tabs"><button type="button" class="tab active" data-v="3d">3D</button><button type="button" class="tab" data-v="pose" data-hidden="print">Print pose</button><button type="button" class="tab" data-v="drawing">Drawing</button></div>
+  <label class="sw" id="ac-lyWrap"><input type="checkbox" id="ac-lyMount" checked> Mount</label>
+  <div id="ac-legend"></div>
+  <div id="ac-busy" hidden><span class="spin"></span>Building…</div>
+  <div id="ac-drawWrap" hidden>
+    <div class="tabBar"><span class="hint">Front, side and top views at true model size, dimensioned in real units and model mm. Print at 100 % to check against calipers.</span><button type="button" id="ac-printDrawBtn">Print 1:1</button><button type="button" id="ac-dlSvgBtn">Download SVG</button></div>
+    <div id="ac-drawHost"></div>
+  </div>
+</div>
+<div id="ac-toast"></div>

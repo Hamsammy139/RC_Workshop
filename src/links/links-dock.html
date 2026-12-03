@@ -1,0 +1,24 @@
+  <div id="lk-dock">
+    <div id="lk-plan"><canvas id="lk-planc" width="460" height="368"></canvas><div id="lk-planlabel">Bend &amp; length chart — schematic, not to spatial scale</div></div>
+    <div id="lk-spec">
+      <div id="lk-grid">
+        <div class="m"><div class="k">Overall length</div><div class="v" id="lk-mLen">—<span class="u">mm</span></div></div>
+        <div class="m"><div class="k">Tip-to-tip</div><div class="v" id="lk-mChord">—<span class="u">mm</span></div></div>
+        <div class="m" data-hidden="print"><div class="k">Est. mass / pc</div><div class="v" id="lk-mMass">—<span class="u">g</span></div></div>
+        <div class="m" data-hidden="print"><div class="k">Est. filament / pc</div><div class="v" id="lk-mFila">—<span class="u">m</span></div></div>
+        <div class="m"><div class="k">Min bore wall</div><div class="v" id="lk-mWall">—<span class="u">mm</span></div></div>
+        <div class="m"><div class="k">Bend clearance</div><div class="v" id="lk-mBend">—</div></div>
+        <div class="m"><div class="k">Triangles / pc</div><div class="v" id="lk-mTri">—</div></div>
+      </div>
+      <div id="lk-foot">
+        <div id="lk-note">Set your dimensions, then export. Preview updates as you change values.</div>
+        <button id="lk-reset">Reset</button>
+        <button id="lk-dl">Export STL</button>
+      </div>
+    
+      <div id="lk-links"><button type="button" data-act="zip" title="The files, BOM.txt and the design file, in a ZIP">Export link (ZIP)</button></div>
+      <div id="lk-io" class="ioRow"><button type="button" id="lk-saveLink">Copy link to this build</button><button type="button" id="lk-exportJson" title="Save these settings as a .json design file">Export JSON</button><button type="button" id="lk-importJson" title="Load a .json design file (any tab's, or a whole set; you can also drop one anywhere on the page)">Import JSON…</button></div>
+      <div class="hint" id="lk-ioMsg"></div>
+      <div class="hint" id="lk-fileNames"></div>
+    </div>
+  </div>

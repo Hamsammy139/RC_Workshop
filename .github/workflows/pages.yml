@@ -1,0 +1,52 @@
+# Builds the page from src/ and publishes it as the web link (GitHub Pages), on every push to main.
+# A version tag (v0.17.0, …) also attaches the built page to that tag's GitHub Release, as a file to download and open offline.
+name: Publish the web page
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # the release file
+  pages: write      # the web page
+  id-token: write   # the web page
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # the build needs no packages; it stops if the publish check finds a name, a brand or a reference file
+      - run: node build.js
+      - run: node tests/build-integrity.js
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - name: Attach the page to the release (version tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp dist/index.html "ham-sammys-rc-workshop-${GITHUB_REF_NAME}.html"
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md. Download the .html file and open it in a desktop browser; it works offline."
+          gh release upload "$GITHUB_REF_NAME" "ham-sammys-rc-workshop-${GITHUB_REF_NAME}.html" --clobber
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

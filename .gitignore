@@ -1,0 +1,23 @@
+# build output and test output
+dist/
+node_modules/
+tests/browser/out/
+tests/link/.cache/
+tests/.cache/
+tests/.logs/
+tests/.last-green.json
+
+# kept out of the public repo (see tools/publish-check.js): the owner's working folders, the old pages (an old page now
+# comes from its git tag) and the frozen standalone designers the regression suites compare against
+backups/
+oracles/
+Creations/
+Claude outputs/
+docs/
+_to_delete/
+cleanup.ps1
+tests/skid/index_v*.html
+tests/bumper/standoff-designer_ref.html
+tests/golden/browser-legacy-links.json
+tests/accessory/fixtures/make-gate-fixture.js
+tools/slider-core.pristine.js

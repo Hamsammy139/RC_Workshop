@@ -1,0 +1,26 @@
+<div id="as-dock">
+  <div id="as-railBox">
+    <div class="swrow" id="as-railSideSw"><button type="button" data-side="L">Left rail</button><button type="button" data-side="R">Right rail</button></div>
+    <canvas id="as-railView" aria-label="Rail elevation: the skid's rail-contact outline and the slider tab outline overlaid"></canvas>
+  </div>
+  <div id="as-spec">
+    <div id="as-grid">
+      <div class="m" id="as-tTag"><div class="k">Set tag</div><div class="v"></div></div>
+      <div class="m" id="as-tScrews"><div class="k">Screws</div><div class="v"></div></div>
+      <div class="m" id="as-tRailBolts"><div class="k">Rail bolts</div><div class="v"></div></div>
+      <div class="m" id="as-tMassSkid" data-hidden="print"><div class="k">Skid mass</div><div class="v"></div></div>
+      <div class="m" id="as-tMassSlider" data-hidden="print"><div class="k">Slider mass</div><div class="v"></div></div>
+      <div class="m" id="as-tBond"><div class="k">Tab on body</div><div class="v"></div></div>
+      <div class="m" id="as-tMatch"><div class="k">Interface</div><div class="v"></div></div>
+      <div class="m" id="as-tBottom" title="The slider's bottom against the skid's where they meet (Slider height offset included): flush, or how far below / above"><div class="k">Bottom</div><div class="v"></div></div>
+    </div>
+    <div id="as-foot">
+      <div id="as-note" role="status"></div>
+      <button type="button" id="as-exSetDock" class="primary">Export set</button>
+    </div>
+    <ul id="as-statusList"></ul>
+    <div id="as-links" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button type="button" id="as-saveLink">Copy link to this set</button><button type="button" id="as-exportJson" title="Save the whole set as a .json design file">Export set JSON</button><button type="button" id="as-importJson" title="Load a .json design file: a skid, slider, bumper, accessory or a whole set, or a bumper's bumper.json or mounts file (you can also drop one anywhere on the page)">Import JSON…</button><span style="display:inline-flex;gap:4px;align-items:center"><button type="button" id="as-mountsFile" title="Save the mount positions as a .json file (for the 4-link calculator and for marking out rails)">Download mounts (.json)</button><select id="as-mountsWhich" aria-label="Which mounts"><option value="both" selected>Both</option><option value="skid">Skid</option><option value="slider">Slider</option><option value="bumper">Front bumper</option><option value="rearBumper">Rear bumper</option></select></span></div>
+    <div class="hint" id="as-ioMsg"></div>
+    <input type="file" id="as-jsonFile" accept=".json,application/json" hidden>
+  </div>
+</div>

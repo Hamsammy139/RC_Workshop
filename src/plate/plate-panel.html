@@ -1,0 +1,199 @@
+<div id="pl-panel">
+  <div id="pl-phead">
+    <h1>Plate <span id="pl-tag" class="atag" hidden title="This tab's tag: it leads these file names. It is not part of the truck set, so the set tag is never changed here."></span></h1>
+    <div class="sub">Scale license plates · STL or multi-colour 3MF · <span id="pl-ver"></span></div>
+    <div id="pl-modeSw">
+      <button type="button" id="pl-modeBasicBtn">Basic</button>
+      <button type="button" id="pl-modeAdvBtn" class="active">Advanced</button>
+    </div>
+  </div>
+  <div id="pl-pbody">
+
+    <fieldset>
+      <legend>License plate<button type="button" class="qtip" data-tip="HamSammy's RC Plate Generator, folded in: scale license plates with fitted text, a border and an ornament, as one STL or a 3MF with one coloured object per part. It has its own tag and never changes the set tag.">?</button></legend>
+      <div class="row"><label class="sw"><input type="checkbox" id="pl-inZip"> Add the license plate to the set's ZIP</label></div>
+    </fieldset>
+
+
+    <fieldset>
+      <legend>Presets</legend>
+      <div class="row"><label>Scale<button type="button" class="qtip" data-tip="Sizes the plate from a real 12&quot; × 6&quot; US plate divided by the scale ratio. Pick Custom size to enter width/height directly.">?</button></label></div>
+      <select id="pl-scalePreset"></select>
+      <div style="height:10px"></div>
+      <div class="row"><label>Style<button type="button" class="qtip" data-tip="Loads a full look — colors, font, border, ornament and placeholder text — inspired by a region's plate style. Nothing here is an exact reproduction of any official design; retype the text for your own build.">?</button></label></div>
+      <select id="pl-stylePreset"></select>
+    </fieldset>
+
+    <fieldset class="adv">
+      <legend>Plate size &amp; shape</legend>
+      <div class="row"><label>Width</label>
+        <div class="ctl"><input type="number" id="pl-plateW" value="30.5" step="0.1" min="8" max="400"></div></div>
+      <div class="row"><label>Height</label>
+        <div class="ctl"><input type="number" id="pl-plateH" value="15.2" step="0.1" min="4" max="200"></div></div>
+      <div class="row"><label>Corner radius</label>
+        <div class="ctl"><input type="range" id="pl-cornerR" min="0" max="4" step="0.05" value="1"><span class="val" id="pl-cornerRV">1.00</span></div></div>
+      <div class="row"><label>Thickness</label>
+        <div class="ctl"><input type="range" id="pl-thickness" min="0.6" max="3" step="0.1" value="1.2"><span class="val" id="pl-thicknessV">1.2</span></div></div>
+    </fieldset>
+
+    <fieldset class="adv">
+      <legend>Mounting holes<button type="button" class="qtip" data-tip="Real through-holes cut in the plate. At small scale these are tiny — most builders just glue the plate on instead, so this defaults off.">?</button></legend>
+      <div class="row"><label>Count</label>
+        <div class="ctl"><select id="pl-holeCount" style="width:90px">
+          <option value="0" selected>None</option><option value="2">2 (top)</option><option value="4">4 (corners)</option>
+        </select></div></div>
+      <div class="row"><label>Diameter</label>
+        <div class="ctl"><input type="range" id="pl-holeD" min="0.3" max="3" step="0.05" value="0.55" disabled><span class="val" id="pl-holeDV">0.55</span></div></div>
+      <div class="row"><label>Inset from top</label>
+        <div class="ctl"><input type="range" id="pl-holeInsetTop" min="0.5" max="20" step="0.1" value="0.9" disabled><span class="val" id="pl-holeInsetTopV">0.9</span></div></div>
+      <div class="row"><label>Inset from side</label>
+        <div class="ctl"><input type="range" id="pl-holeInsetSide" min="0.5" max="40" step="0.1" value="4" disabled><span class="val" id="pl-holeInsetSideV">4.0</span></div></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Plate text<button type="button" class="qtip" data-tip="Kept short on purpose: more characters means smaller auto-fit text, and small text at RC scale is exactly what prints blurry. Shorter is crisper.">?</button></legend>
+      <div class="row"><label>Top line</label>
+        <div class="ctl"><input type="text" id="pl-topText" value="CALIFORNIA" maxlength="16"></div></div>
+      <div class="row"><label>Main plate no.</label>
+        <div class="ctl"><input type="text" id="pl-midText" value="8 CRWLR 1" maxlength="11"></div></div>
+      <div class="row"><label>Bottom line</label>
+        <div class="ctl"><input type="text" id="pl-bottomText" value="CRAWL COAST" maxlength="20"></div></div>
+      <div class="row"><label>Font</label></div>
+      <select id="pl-font"></select>
+      <div style="height:10px"></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="pl-topFontOn"> Different font on top line</label></div>
+      <div class="row" id="pl-rowTopFont" style="display:none"><label>Top line font</label></div>
+      <select id="pl-topFont" style="display:none" disabled></select>
+      <div style="height:12px" class="adv"></div>
+      <div class="row adv"><label>Letter spacing</label>
+        <div class="ctl"><input type="range" id="pl-letterSpace" min="-0.04" max="0.35" step="0.01" value="0.06"><span class="val" id="pl-letterSpaceV">0.06</span></div></div>
+      <div class="row adv"><label>Top line size<button type="button" class="qtip" data-tip="Font size as a percentage of the top band's max fit. Lower this if letters feel cramped against the border, raise it for bigger text.">?</button></label>
+        <div class="ctl"><input type="range" id="pl-topTextScale" min="40" max="100" step="1" value="100"><span class="val" id="pl-topTextScaleV">100%</span></div></div>
+      <div class="row adv"><label>Main text size</label>
+        <div class="ctl"><input type="range" id="pl-midTextScale" min="40" max="100" step="1" value="100"><span class="val" id="pl-midTextScaleV">100%</span></div></div>
+      <div class="row adv"><label>Bottom line size</label>
+        <div class="ctl"><input type="range" id="pl-bottomTextScale" min="40" max="100" step="1" value="100"><span class="val" id="pl-bottomTextScaleV">100%</span></div></div>
+    </fieldset>
+
+    <fieldset class="adv">
+      <legend>Text relief</legend>
+      <div class="row"><label>Mode</label>
+        <div class="ctl"><select id="pl-textMode" style="width:120px">
+          <option value="emboss" selected>Emboss — raised</option>
+          <option value="engrave">Engrave — recessed</option>
+        </select></div></div>
+      <div class="row"><label>Height</label>
+        <div class="ctl"><input type="range" id="pl-textHeight" min="0.1" max="1.5" step="0.05" value="0.4"><span class="val" id="pl-textHeightV">0.40</span></div></div>
+    </fieldset>
+
+    <fieldset class="adv">
+      <legend>Border / frame</legend>
+      <div class="row"><label class="sw"><input type="checkbox" id="pl-borderOn" checked> Show border</label></div>
+      <div class="row"><label>Frame style</label>
+        <div class="ctl"><select id="pl-borderStyle" style="width:130px">
+          <option value="solid" selected>Solid band</option>
+          <option value="double">Double line</option>
+          <option value="dashed">Dashed</option>
+          <option value="brackets">Corner brackets</option>
+        </select></div></div>
+      <div class="row"><label>Inset from edge</label>
+        <div class="ctl"><input type="range" id="pl-borderInset" min="0" max="4" step="0.05" value="1"><span class="val" id="pl-borderInsetV">1.00</span></div></div>
+      <div class="row"><label>Frame width</label>
+        <div class="ctl"><input type="range" id="pl-borderWidth" min="0.2" max="3" step="0.05" value="1"><span class="val" id="pl-borderWidthV">1.00</span></div></div>
+      <div class="row"><label>Mode</label>
+        <div class="ctl"><select id="pl-borderMode" style="width:120px">
+          <option value="emboss" selected>Emboss</option>
+          <option value="engrave">Engrave</option>
+          <option value="flush">Flush (color only)</option>
+        </select></div></div>
+      <div class="row"><label>Height</label>
+        <div class="ctl"><input type="range" id="pl-borderHeight" min="0.1" max="1.2" step="0.05" value="0.3"><span class="val" id="pl-borderHeightV">0.30</span></div></div>
+    </fieldset>
+
+    <fieldset class="adv">
+      <legend>Ornament<button type="button" class="qtip" data-tip="Icons use the same Placement/Size controls as the abstract shapes. To use one as a centerpiece instead of text, clear the middle text line, set Placement to Center, and raise Size.">?</button></legend>
+      <div class="row"><label>Shape</label></div>
+      <select id="pl-ornament">
+        <option value="none">None</option>
+        <optgroup label="Abstract">
+          <option value="sunburst">Sunburst</option>
+          <option value="star">Star</option>
+          <option value="wave">Wave band</option>
+          <option value="diamondstrip">Diamond strip</option>
+          <option value="ridge">Mountain ridge</option>
+        </optgroup>
+        <optgroup label="Icons">
+          <option value="skull">Skull &amp; crossbones</option>
+          <option value="checkerflag">Checkered flag</option>
+          <option value="football">Football</option>
+          <option value="basketball">Basketball</option>
+          <option value="car">Car silhouette</option>
+          <option value="crawler">Crawler / monster truck</option>
+          <option value="flame">Flame</option>
+          <option value="wrench">Wrench</option>
+          <option value="pawprint">Paw print</option>
+          <option value="bolt">Lightning bolt</option>
+          <option value="anchor">Anchor</option>
+        </optgroup>
+      </select>
+      <div style="height:10px"></div>
+      <div class="row"><label>Placement</label>
+        <div class="ctl"><select id="pl-ornamentPos" style="width:130px">
+          <option value="corners">Corners</option>
+          <option value="top">Top band</option>
+          <option value="center">Center</option>
+          <option value="bottom" selected>Bottom band</option>
+        </select></div></div>
+      <div class="row"><label>Size</label>
+        <div class="ctl"><input type="range" id="pl-ornamentSize" min="1" max="20" step="0.25" value="4" disabled><span class="val" id="pl-ornamentSizeV">4.0</span></div></div>
+      <div class="row"><label>Mode</label>
+        <div class="ctl"><select id="pl-ornamentMode" style="width:120px" disabled>
+          <option value="emboss" selected>Emboss</option>
+          <option value="engrave">Engrave</option>
+          <option value="flush">Flush (color only)</option>
+        </select></div></div>
+      <div class="row"><label>Height</label>
+        <div class="ctl"><input type="range" id="pl-ornamentHeight" min="0.1" max="1.2" step="0.05" value="0.3" disabled><span class="val" id="pl-ornamentHeightV">0.30</span></div></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Colors<button type="button" class="qtip" data-tip="Preview-only — a single-material FDM print comes out one color, raised/recessed by relief instead. Handy as a hand-painting guide.">?</button></legend>
+      <div class="row"><label>Plate</label><div class="ctl"><input type="color" id="pl-plateColor" value="#1b3a6b"></div></div>
+      <div class="row"><label>Text</label><div class="ctl"><input type="color" id="pl-textColor" value="#f4c430"></div></div>
+      <div class="row"><label>Border</label><div class="ctl"><input type="color" id="pl-borderColor" value="#f4c430"></div></div>
+      <div class="row"><label>Ornament</label><div class="ctl"><input type="color" id="pl-ornamentColor" value="#f4c430"></div></div>
+    </fieldset>
+
+    <fieldset data-hidden="print">
+      <legend>Material &amp; printing</legend>
+      <div class="row"><label>Material</label>
+        <div class="ctl"><select id="pl-material" style="width:108px">
+          <option value="PLA" selected>PLA</option><option value="PETG">PETG</option>
+          <option value="ABS">ABS</option><option value="TPU">TPU</option>
+        </select></div></div>
+      <div class="row"><label>Nozzle diameter<button type="button" class="qtip" data-tip="Used to flag plate/border/icon features thinner than your nozzle can lay down cleanly, and to compute the Rec. nozzle metric — the largest nozzle that can resolve the finest wall or gap in your current border and ornament icon. Detailed icons (skull, football, basketball, wrench, anchor, flame) often need a 0.2mm nozzle at small scales; simpler ones (car, bolt, paw print) don't.">?</button></label>
+        <div class="ctl"><select id="pl-nozzle" style="width:108px">
+          <option value="0.2" selected>0.2 mm</option><option value="0.4">0.4 mm</option>
+          <option value="0.6">0.6 mm</option><option value="0.8">0.8 mm</option>
+        </select></div></div>
+    </fieldset>
+
+    <fieldset class="adv">
+      <legend>Detail &amp; performance<button type="button" class="qtip" data-tip="Text and the border are built from a fine raster, decomposed into rectangles and extruded — like a tiny voxel relief. Higher detail = smoother curves and letter edges, more triangles.">?</button></legend>
+      <div class="row"><label>Preview detail</label>
+        <div class="ctl"><input type="range" id="pl-previewRes" min="3" max="10" step="1" value="6"><span class="val" id="pl-previewResV">6</span></div></div>
+      <div class="row"><label>Export detail</label>
+        <div class="ctl"><input type="range" id="pl-exportRes" min="6" max="20" step="1" value="12"><span class="val" id="pl-exportResV">12</span></div></div>
+    </fieldset>
+
+    <fieldset class="adv">
+      <legend>Unit converter<button type="button" class="qtip" data-tip="Type in either field. 1.9&quot; wheel = 48.26 mm · 2.2&quot; = 55.88 mm · 1&quot; = 25.4 mm">?</button></legend>
+      <div id="pl-conv">
+        <input type="number" id="pl-cvMM" value="25.4" step="0.1"><span>mm</span>
+        <span style="color:var(--signal)">=</span>
+        <input type="number" id="pl-cvIN" value="1" step="0.001"><span>in</span>
+      </div>
+    </fieldset>
+
+  </div>
+</div>

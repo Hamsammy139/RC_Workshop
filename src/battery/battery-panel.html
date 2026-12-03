@@ -1,0 +1,75 @@
+<div id="bt-panel">
+  <div id="bt-phead">
+    <h1>Battery tray <span id="bt-ttag" class="atag" hidden title="The battery-tray tag: it leads these file names. Battery trays are not part of the truck set, so the set tag is never changed here."></span></h1>
+    <div class="sub">Strap-mount battery tray for the chassis rails · <span id="bt-ver"></span></div>
+    <div id="bt-modeSw" role="group" aria-label="Control detail"><button type="button" id="bt-modeBasic">Basic</button><button type="button" id="bt-modeAdv">Advanced</button></div>
+    <div id="bt-fsAll"><button type="button" id="bt-expandAll">Expand all</button><button type="button" id="bt-collapseAll">Collapse all</button></div>
+  </div>
+  <div id="bt-pbody">
+
+<fieldset data-fs="set">
+  <legend>Battery tray<button type="button" class="qtip" data-tip="A printed tray for the battery pack: a floor that bolts to the chassis on standoff bosses, walls round the pack, and slots for a strap (or a lid). Like the accessories and the body mounts, it has its own tag and never changes the set tag.">?</button></legend>
+  <div class="row"><label class="sw"><input type="checkbox" id="bt-inZip"> Add the battery tray to the set's ZIP</label></div>
+  <div class="row"><label for="bt-batteryPreset">Battery preset</label><div class="ctl"><select id="bt-batteryPreset" style="width:auto;max-width:200px"></select></div></div>
+  <div class="row"><label for="bt-quickBuild">Quick build</label><div class="ctl"><select id="bt-quickBuild" style="width:auto;max-width:200px"></select></div></div>
+  <div class="hint" id="bt-setInfo"></div>
+</fieldset>
+
+<fieldset data-fs="pack">
+  <legend>Battery<button type="button" class="qtip" data-tip="The pack's own size. The pocket is cut this size plus the clearance all round; the walls stand round it. Typical sizes are in Battery preset: check them against your own pack before printing.">?</button></legend>
+  <div class="row"><label for="bt-battLength">Length</label><div class="ctl"><input type="number" id="bt-battLength" step="1" min="20" max="250"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bt-battWidth">Width</label><div class="ctl"><input type="number" id="bt-battWidth" step="1" min="10" max="120"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bt-battHeight">Height</label><div class="ctl"><input type="number" id="bt-battHeight" step="1" min="3" max="100"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bt-clearance">Pack clearance</label><div class="ctl"><input type="number" id="bt-clearance" step="0.1" min="0.5" max="3"><span class="unit">mm</span></div></div>
+  <div class="row adv"><label class="sw"><input type="checkbox" id="bt-saddleOn"> Saddle pack (twin-cell)</label></div>
+  <div class="row adv"><label for="bt-dividerGap">Divider</label><div class="ctl"><input type="number" id="bt-dividerGap" step="0.5" min="2" max="14"><span class="unit">mm</span></div></div>
+</fieldset>
+
+<fieldset data-fs="fit">
+  <legend>Chassis fit<button type="button" class="qtip" data-tip="The mount holes: pairs of holes Rail spacing apart, in columns along the tray, each on a standoff boss that lifts the floor off the rails.">?</button></legend>
+  <div class="row"><label for="bt-railSpacing">Rail spacing (hole C-C)</label><div class="ctl"><input type="number" id="bt-railSpacing" step="0.5" min="4" max="150"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bt-railOOTO">Outside to outside</label><div class="ctl"><input type="number" id="bt-railOOTO" step="0.5" min="5" max="160"><span class="unit">mm</span></div></div>
+  <div class="row adv"><label for="bt-holeAxis">Hole axis</label><div class="ctl"><select id="bt-holeAxis" style="width:auto"><option value="x">Along length (X)</option><option value="y">Along width (Y)</option></select></div></div>
+  <div class="row adv"><label for="bt-holeCount">Mount holes</label><div class="ctl"><input type="number" id="bt-holeCount" step="1" min="2" max="6"></div></div>
+  <div class="row adv"><label for="bt-holeDia">Mount hole Ø</label><div class="ctl"><input type="number" id="bt-holeDia" step="0.1" min="1.5" max="8"><span class="unit">mm</span></div></div>
+  <div class="row adv"><label for="bt-holeInset">Hole inset</label><div class="ctl"><input type="number" id="bt-holeInset" step="0.5" min="0.5" max="20"><span class="unit">mm</span></div></div>
+  <div class="row adv"><label for="bt-holeOffX">X offset</label><div class="ctl"><input type="number" id="bt-holeOffX" step="0.5" min="-60" max="60"><span class="unit">mm</span></div></div>
+  <div class="row adv"><label for="bt-holeOffY">Y offset</label><div class="ctl"><input type="number" id="bt-holeOffY" step="0.5" min="-40" max="40"><span class="unit">mm</span></div></div>
+  <div class="row adv"><label for="bt-riser">Floor above the rail</label><div class="ctl"><input type="number" id="bt-riser" step="0.5" min="0" max="15"><span class="unit">mm</span></div></div>
+  <div class="hint" id="bt-fitInfo"></div>
+</fieldset>
+
+<fieldset data-fs="strap">
+  <legend>Strap &amp; retention<button type="button" class="qtip" data-tip="How the pack is held: a strap through slots in the walls (velcro or zip ties), a lid that drops on and friction-fits, or open rails with no top.">?</button></legend>
+  <div class="row"><label for="bt-strapStyle">Strap style</label><div class="ctl"><select id="bt-strapStyle" style="width:auto"><option value="velcro">Velcro loop-through slots</option><option value="ziptie">Zip-tie slots</option><option value="lid" id="bt-lidOpt">Lid &amp; latch (no strap)</option><option value="open">Open rails (no top)</option></select></div></div>
+  <div class="row adv"><label for="bt-strapSlotWidth">Strap slot width</label><div class="ctl"><input type="number" id="bt-strapSlotWidth" step="0.5" min="10" max="30"><span class="unit">mm</span></div></div>
+  <div class="row adv"><label for="bt-strapSlotCount">Slot count</label><div class="ctl"><input type="number" id="bt-strapSlotCount" step="1" min="1" max="4"></div></div>
+  <div class="row adv"><label for="bt-strapSlotPosition">Slot position</label><div class="ctl"><select id="bt-strapSlotPosition" style="width:auto"><option value="sides">Sides</option><option value="front-rear">Front / rear</option></select></div></div>
+</fieldset>
+
+<fieldset data-fs="bottom" class="adv">
+  <legend>Bottom strap holes<button type="button" class="qtip" data-tip="Strap slots through the floor, for a strap that loops under the tray and over the pack. They work with any strap style above.">?</button></legend>
+  <div class="row"><label class="sw"><input type="checkbox" id="bt-bottomStrapOn"> Bottom strap holes</label></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bt-bottomStrapX"> Along length (X)</label></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bt-bottomStrapY"> Along width (Y)</label></div>
+  <div class="row"><label for="bt-bottomSlotWidth">Bottom slot width</label><div class="ctl"><input type="number" id="bt-bottomSlotWidth" step="0.5" min="8" max="30"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bt-bottomSlotLength">Bottom slot length</label><div class="ctl"><input type="number" id="bt-bottomSlotLength" step="0.5" min="4" max="20"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bt-bottomSlotInset">Bottom slot inset</label><div class="ctl"><input type="number" id="bt-bottomSlotInset" step="0.5" min="3" max="25"><span class="unit">mm</span></div></div>
+</fieldset>
+
+<fieldset data-fs="walls">
+  <legend>Walls &amp; floor<button type="button" class="qtip" data-tip="The walls round the pocket and the floor under it. Wall height 0 makes a flat plate: no walls, no wall slots and no lid.">?</button></legend>
+  <div class="row"><label for="bt-wallHeight">Wall height</label><div class="ctl"><input type="number" id="bt-wallHeight" step="0.5" min="0" max="45"><span class="unit">mm</span></div></div>
+  <div class="row adv"><label for="bt-wallThickness">Wall thickness</label><div class="ctl"><input type="number" id="bt-wallThickness" step="0.1" min="1.5" max="6"><span class="unit">mm</span></div></div>
+  <div class="row adv"><label for="bt-floorThickness">Floor thickness</label><div class="ctl"><input type="number" id="bt-floorThickness" step="0.1" min="1.5" max="6"><span class="unit">mm</span></div></div>
+  <div class="row adv"><label class="sw"><input type="checkbox" id="bt-chamferOn"> Corner chamfer</label></div>
+  <div class="row adv"><label for="bt-chamferSize">Chamfer size</label><div class="ctl"><input type="number" id="bt-chamferSize" step="0.5" min="1" max="8"><span class="unit">mm</span></div></div>
+</fieldset>
+
+<fieldset data-fs="print" data-hidden="print">
+  <legend>Printing<button type="button" class="qtip" data-tip="Print settings are hidden (UI pass): the nozzle only sets how much the pieces overlap so the slicer fuses them.">?</button></legend>
+  <div class="row" data-hidden="print"><label for="bt-nozzle">Nozzle</label><div class="ctl"><select id="bt-nozzle" style="width:auto"><option value="0.4">0.4 mm</option><option value="0.6">0.6 mm</option><option value="0.8">0.8 mm</option><option value="1">1.0 mm</option></select></div></div>
+</fieldset>
+
+  </div>
+</div>

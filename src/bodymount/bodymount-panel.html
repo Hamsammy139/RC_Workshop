@@ -1,0 +1,82 @@
+<div id="bm-panel">
+  <div id="bm-phead">
+    <h1>Body mount <span id="bm-mtag" class="atag" hidden title="The body-mount tag: it leads these file names. Body mounts are not part of the truck set, so the set tag is never changed here."></span></h1>
+    <div class="sub">Mount block + adjustable body post · <span id="bm-ver"></span></div>
+    <div id="bm-modeSw" role="group" aria-label="Control detail"><button type="button" id="bm-modeBasic">Basic</button><button type="button" id="bm-modeAdv">Advanced</button></div>
+    <div id="bm-fsAll"><button type="button" id="bm-expandAll">Expand all</button><button type="button" id="bm-collapseAll">Collapse all</button></div>
+  </div>
+  <div id="bm-pbody">
+
+<fieldset data-fs="set">
+  <legend>Body mounts<button type="button" class="qtip" data-tip="A block that bolts to the chassis body-mount tab with two M3s, and a body post that slides through it. A screw through the block's side goes into one of the post's cross holes, so the body height moves in steps of the hole pitch. The body sits on the post's collar and a body clip goes through the pin on top.">?</button></legend>
+  <div class="row"><label class="sw"><input type="checkbox" id="bm-inZip"> Add the body mounts to the set's ZIP</label></div>
+  <div class="row"><label for="bm-count">Sets (block + post)</label><div class="ctl"><input type="number" id="bm-count" step="1" min="1" max="8"></div></div>
+  <div class="hint" id="bm-setInfo"></div>
+</fieldset>
+
+<fieldset data-fs="length">
+  <legend>Post length<button type="button" class="qtip" data-tip="Pick a length or type the overall length (bottom end to the top of the dome). Only the shaft below the collar changes: the collar, pin and dome stay, and the cross holes are counted down from the collar, so the height steps are the same on every length.">?</button></legend>
+  <div class="row"><label for="bm-postPreset">Length</label><div class="ctl"><select id="bm-postPreset" style="width:auto"></select></div></div>
+  <div class="row"><label for="bm-overall">Overall length</label><div class="ctl"><input type="number" id="bm-overall" step="0.05" min="25" max="200" data-smin="30" data-smax="130"><span class="unit">mm</span></div></div>
+  <div class="hint" id="bm-lenInfo"></div>
+</fieldset>
+
+<fieldset data-fs="fit">
+  <legend>Body height<button type="button" class="qtip" data-tip="Which cross hole the side screw goes into, counted from the collar (1 = the hole nearest the collar). The readout is the collar's height above the block's top face; the body sits on the collar. The first hole is only usable if the collar clears the block.">?</button></legend>
+  <div class="row"><label for="bm-fitK">Screw in hole</label><div class="ctl"><input type="number" id="bm-fitK" step="1" min="1" max="60"></div></div>
+  <div class="hint" id="bm-fitInfo"></div>
+</fieldset>
+
+<fieldset data-fs="post">
+  <legend>Post<button type="button" class="qtip" data-tip="The post's sizes. The defaults are a 60 mm body post, measured: Ø5.59 shaft, Ø2.8 cross holes 3.875 apart, Ø11.8 × 3 collar, Ø5.8 pin with a dome and a Ø1.5 clip hole.">?</button></legend>
+  <div class="row"><label for="bm-postD">Shaft Ø</label><div class="ctl"><input type="number" id="bm-postD" step="0.01" min="3" max="12"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bm-holeD">Cross hole Ø</label><div class="ctl"><input type="number" id="bm-holeD" step="0.05" min="1" max="5"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bm-holePitch">Hole pitch</label><div class="ctl"><input type="number" id="bm-holePitch" step="0.005" min="2" max="15"><span class="unit">mm</span></div></div>
+  <div class="row adv"><label for="bm-holeTopGap">Collar → first hole</label><div class="ctl"><input type="number" id="bm-holeTopGap" step="0.05" min="0.5" max="15"><span class="unit">mm</span></div></div>
+  <div class="row adv"><label for="bm-holeEndMin">Last hole → end, at least</label><div class="ctl"><input type="number" id="bm-holeEndMin" step="0.05" min="0.8" max="15"><span class="unit">mm</span></div></div>
+  <div class="row adv"><label for="bm-holeAxis">Hole rows</label><div class="ctl"><select id="bm-holeAxis" style="width:auto"><option value="x">One row (as the original)</option><option value="xy">Two rows at 90° (half steps; slow to build)</option></select></div></div>
+  <div class="row"><label for="bm-collarD">Collar Ø</label><div class="ctl"><input type="number" id="bm-collarD" step="0.1" min="4" max="30"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bm-collarT">Collar thickness</label><div class="ctl"><input type="number" id="bm-collarT" step="0.1" min="0.8" max="10"><span class="unit">mm</span></div></div>
+  <div class="row adv"><label for="bm-collarRound">Collar edge round</label><div class="ctl"><input type="number" id="bm-collarRound" step="0.05" min="0" max="2"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bm-pinD">Pin Ø</label><div class="ctl"><input type="number" id="bm-pinD" step="0.05" min="2" max="12"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bm-pinLen">Pin length (to the dome)</label><div class="ctl"><input type="number" id="bm-pinLen" step="0.1" min="1" max="30"><span class="unit">mm</span></div></div>
+  <div class="row adv"><label for="bm-domeH">Dome height</label><div class="ctl"><input type="number" id="bm-domeH" step="0.1" min="0.2" max="10"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bm-clipD">Clip hole Ø (0 = none)</label><div class="ctl"><input type="number" id="bm-clipD" step="0.05" min="0" max="4"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bm-clipZ">Clip hole above the collar</label><div class="ctl"><input type="number" id="bm-clipZ" step="0.1" min="0.5" max="30"><span class="unit">mm</span></div></div>
+  <div class="quick"><button type="button" id="bm-postDefaults">Back to the Medium 60's sizes</button></div>
+</fieldset>
+
+<fieldset data-fs="block">
+  <legend>Block<button type="button" class="qtip" data-tip="The mount block: a flat plate with a half-round end, measured from the four aluminium blocks (16 long, 12 wide, about 6.5 thick). The post bore goes through the thickness at the centre of the round end. It prints on its round-end face, as exported.">?</button></legend>
+  <div class="row"><label for="bm-W">Width (= round-end Ø)</label><div class="ctl"><input type="number" id="bm-W" step="0.1" min="6" max="40"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bm-L">Length (base → round end)</label><div class="ctl"><input type="number" id="bm-L" step="0.1" min="6" max="60"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bm-T">Thickness</label><div class="ctl"><input type="number" id="bm-T" step="0.1" min="2" max="30"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bm-boreD">Post bore Ø</label><div class="ctl"><input type="number" id="bm-boreD" step="0.05" min="2" max="30"><span class="unit">mm</span></div></div>
+  <div class="quick"><button type="button" id="bm-matchBore">Match the bore to the post (+0.4)</button></div>
+  <div class="row adv"><label for="bm-boreCh">Bore chamfer</label><div class="ctl"><input type="number" id="bm-boreCh" step="0.05" min="0" max="2"><span class="unit">mm</span></div></div>
+  <div class="row adv"><label for="bm-edgeCh">Edge chamfer</label><div class="ctl"><input type="number" id="bm-edgeCh" step="0.05" min="0" max="1"><span class="unit">mm</span></div></div>
+  <div class="quick"><button type="button" id="bm-blockDefaults">Back to the measured block</button></div>
+</fieldset>
+
+<fieldset data-fs="base">
+  <legend>Base screws<button type="button" class="qtip" data-tip="The holes in the flat end that bolt the block to the chassis body-mount tab: M3s up through the tab into the block. Their depth can't reach the post bore; Deepest that fits leaves 0.8 mm of wall. The tab thickness only sets the screw length in the readout and BOM.">?</button></legend>
+  <div class="row"><label for="bm-baseN">Holes</label><div class="ctl"><select id="bm-baseN" style="width:auto"><option value="2">2</option><option value="1">1 (centre)</option><option value="0">None</option></select></div></div>
+  <div class="row"><label for="bm-baseS">Spacing (centre to centre)</label><div class="ctl"><input type="number" id="bm-baseS" step="0.1" min="3" max="30"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bm-baseDepth">Depth</label><div class="ctl"><input type="number" id="bm-baseDepth" step="0.1" min="2" max="30"><span class="unit">mm</span></div></div>
+  <div class="quick"><button type="button" id="bm-deepest">Deepest that fits</button></div>
+  <div class="row"><label for="bm-baseMode">Hole</label><div class="ctl"><select id="bm-baseMode" style="width:auto"><option value="tap">M3 threads into the plastic (Ø2.5)</option><option value="insert">M3 heat-set insert (Ø4.0)</option><option value="clear">M3 clearance (Ø3.3)</option></select></div></div>
+  <div class="row adv"><label for="bm-baseZ">Height in the thickness (blank = middle)</label><div class="ctl"><input type="number" id="bm-baseZ" step="0.1" min="0.5" max="30" placeholder="auto"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bm-tabT">Body-mount tab thickness</label><div class="ctl"><input type="number" id="bm-tabT" step="0.1" min="0.5" max="10"><span class="unit">mm</span></div></div>
+  <div class="hint" id="bm-baseInfo"></div>
+</fieldset>
+
+<fieldset data-fs="side">
+  <legend>Side screw<button type="button" class="qtip" data-tip="An ordinary M3 screw (a set screw works too) through the block's side wall into the bore; its tip goes into one of the post's cross holes and locks the height. Threads into the plastic by default.">?</button></legend>
+  <div class="row"><label for="bm-side">Side</label><div class="ctl"><select id="bm-side" style="width:auto"><option value="right">Right</option><option value="left">Left</option><option value="both">Both</option></select></div></div>
+  <div class="row"><label for="bm-sideMode">Hole</label><div class="ctl"><select id="bm-sideMode" style="width:auto"><option value="tap">M3 threads into the plastic (Ø2.5)</option><option value="insert">M3 heat-set insert (Ø4.0)</option><option value="clear">M3 clearance (Ø3.3)</option></select></div></div>
+  <div class="row adv"><label for="bm-sideZ">Height in the thickness (blank = middle)</label><div class="ctl"><input type="number" id="bm-sideZ" step="0.1" min="0.5" max="30" placeholder="auto"><span class="unit">mm</span></div></div>
+  <div class="hint" id="bm-sideInfo"></div>
+</fieldset>
+
+  </div>
+</div>

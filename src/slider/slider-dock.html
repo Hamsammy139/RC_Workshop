@@ -1,0 +1,23 @@
+  <div id="sl-dock">
+    <div id="sl-plan"><canvas id="sl-planc" width="368" height="368"></canvas><div id="sl-planlabel">Cross-section</div></div>
+    <div id="sl-spec">
+      <div id="sl-grid">
+        <div class="m" data-hidden="print"><div class="k">Mass (ea)</div><div class="v" id="sl-mMass">—<span class="u">g</span></div></div>
+        <div class="m" data-hidden="print"><div class="k">Cost (pair)</div><div class="v" id="sl-mCost">—<span class="u">$</span></div></div>
+        <div class="m" data-hidden="print"><div class="k">Print time (ea)</div><div class="v" id="sl-mTime">—<span class="u">min</span></div></div>
+        <div class="m" data-hidden="print"><div class="k">Section lines</div><div class="v" id="sl-mLines">—</div></div>
+        <div class="m"><div class="k">Boss wall</div><div class="v" id="sl-mBoss">—<span class="u">mm</span></div></div>
+        <div class="m" data-hidden="print"><div class="k">Strength index</div><div class="v" id="sl-mStrength">—</div></div>
+        <div class="m"><div class="k">Triangles</div><div class="v" id="sl-mTri">—</div></div>
+        <div class="m" id="sl-mSmoothBox" title="Steepest slope and tightest curve along the rock face (its lowest line along the slider), tips and end cuts excluded."><div class="k">Smoothness</div><div class="v" id="sl-mSmooth">—</div></div>
+      </div>
+      <div id="sl-foot">
+        <div id="sl-note">Set your dimensions, then export. Preview updates as you change values.</div>
+        <label class="sw" style="margin-right:2px"><input type="checkbox" id="sl-exportPair" checked><span style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">Pair (L+R)</span></label>
+        <button id="sl-reset">Reset</button>
+        <button id="sl-dl">Export STL</button><span class="dlMenuWrap"><button type="button" id="sl-dlMenu" class="dlMenuBtn" aria-haspopup="true" aria-expanded="false" title="Export options" aria-label="Export options">▾</button><div class="dlMenu" id="sl-dlMenuBox" hidden><label for="sl-exportPose">STL on the bed</label><select id="sl-exportPose"><option value="print">Ready to print</option><option value="truck">As before (rock face down)</option></select><div class="dlMenuHint">Ready to print lays each slider on the face that puts the most of it on the bed (its rail side when the tab rises from the flat face), so it prints without supports. Kept in this browser; the shape and the set tag don't change.</div></div></span>
+      </div>
+      <div id="sl-io" style="text-align:right;margin-top:6px;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap"><button id="sl-saveLink" type="button">Copy link to this build</button><button type="button" id="sl-mountsFile" title="Save the slider's frame-mount holes as a .json file">Download mounts (.json)</button><button type="button" id="sl-exportJson" title="Save this slider (with its placement on the skid) as a .json design file">Export JSON</button><button type="button" id="sl-importJson" title="Load a .json design file: a skid, slider, bumper, accessory or a whole set, or a bumper's bumper.json or mounts file (you can also drop one anywhere on the page)">Import JSON…</button></div>
+      <div class="hint" id="sl-ioMsg" style="text-align:right"></div>
+    </div>
+  </div>

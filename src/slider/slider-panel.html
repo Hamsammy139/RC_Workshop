@@ -1,0 +1,542 @@
+<div id="sl-panel">
+  <div id="sl-phead">
+    <h1>Tapered Rail Slider Designer</h1>
+    <div class="sub">Tapered Boat Rail + frame-mount tab · chassis or body fit</div>
+    <div id="sl-modeSw">
+      <button type="button" id="sl-modeBasicBtn">Basic</button>
+      <button type="button" id="sl-modeAdvBtn" class="active">Advanced</button>
+    </div>
+    <div id="sl-fsAll"><button type="button" id="sl-expandAll">Expand all</button><button type="button" id="sl-collapseAll">Collapse all</button></div>
+  </div>
+  <div id="sl-pbody">
+    <div class="hint" style="margin:10px 0 2px">All dimensions in mm unless a tooltip says otherwise. Diameters are diameters, not radii. Each tooltip gives the arrow-key/drag step — typing a number is always in the stated unit.</div>
+
+    <fieldset id="sl-secPresets" class="sec"><legend><button type="button" class="secbtn" aria-expanded="true" aria-controls="sl-secPresetsBody"><span class="caret"></span>Presets</button><button type="button" class="qtip" data-tip="Vehicle scale sets rough starting dimensions for a class of RC crawler -- not any specific kit. Always confirm chassis width, wheelbase and mounting-hole positions against your own truck before printing.">?</button><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secPresetsBody">
+      <div class="row"><label>Vehicle scale</label></div>
+      <select id="sl-vehiclePreset"></select>
+      <div style="height:12px"></div>
+      <div class="row"><label>Quick build<button type="button" class="qtip" data-tip="Bundles a slider style with matching shape settings. Changes style + shape-detail fields; leaves your chassis/body dimensions alone.">?</button></label></div>
+      <select id="sl-quickBuild"></select>
+      <div style="height:14px"></div>
+      <div class="row"><label>Fit around<button type="button" class="qtip" data-tip="Chassis: the slider's inboard face sits at the outer edge of the chassis rail and builds outward -- protects the rails, classic scale look. Body: the slider's OUTBOARD face is planted at the body's outer rocker edge and builds inward toward the chassis -- keeps the slider flush with the body line and hides it under the rocker panel instead of poking out past it.">?</button></label></div>
+      <div class="swrow">
+        <button type="button" id="sl-refChassisBtn" class="active">Chassis</button>
+        <button type="button" id="sl-refBodyBtn">Body</button>
+      </div>
+    </div>
+    </fieldset>
+
+    <fieldset id="sl-secSkidPlace" class="sec"><legend><button type="button" class="secbtn" aria-expanded="true" aria-controls="sl-secSkidPlaceBody"><span class="caret"></span>Placement on the skid</button><button type="button" class="qtip" data-tip="Where the slider sits relative to the skid it bolts to (Skid tab). The frame rail is between them: chassis width is derived as rail spacing + 2 × rail thickness, so the slider's frame-side face sits on the rail's outside face.">?</button><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secSkidPlaceBody">
+      <div class="row"><label><span id="sl-bottomZLbl">Slider height</span><button type="button" class="qtip" data-tip="mm · step 0.5 (Shift: 0.1) · the slider's LOWEST point compared with the skid's lowest point where they meet. 0 = flush with the skid (the default); + raises the slider, - lowers it below the skid. The connection follows: a Match-skid tab's web stretches to the body, through-body bolt heights reset so the bolts stay on the rail holes (and the body thickens when a bolt runs out of wall), a standoff tab's holes follow.">?</button></label>
+        <div class="ctl" style="display:flex;gap:6px;align-items:center"><input type="range" id="sl-bottomZR" min="-20" max="30" step="0.5" value="0" style="flex:1"><input type="number" id="sl-bottomZ" step="0.5" placeholder="older rule" style="width:92px"></div></div>
+      <div class="listbtns" style="display:flex;gap:6px;margin:2px 0 6px"><button type="button" id="sl-bottomDown" title="Lower 0.5 mm (Shift: 0.1)" style="flex:0 0 38px">▼</button><button type="button" id="sl-bottomUp" title="Raise 0.5 mm (Shift: 0.1)" style="flex:0 0 38px">▲</button><button type="button" id="sl-bottomFlush" style="flex:1" title="Flush with the skid: the slider's lowest point level with the skid's">Flush</button><button type="button" id="sl-bottomTop" style="flex:1" title="Level with the skid top: the slider's top (its flat face) level with the top of the skid's rail face">Skid top</button></div>
+      <div id="sl-topBox">
+      <div class="row"><label>Top above the belly<button type="button" class="qtip" data-tip="mm · step 0.5 (Shift: 0.1) · Smooth copy only · the height of the slider's TOP (its flat face) above the skid's lowest point, measured above the skid centre (after the pitch) -- the z in the file name. Set it and the bottom stays where Bottom vs the skid puts it: the slider between them is solved for you, so lowering the top makes the frame side shorter while the bottom keeps the skid's shape. The outboard edge keeps its own thickness. Blank = Auto: the bottom + the slider's own depth (the older rule). Lowest: the lowest top the through-body bolts and a 1.5 mm wall allow.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-topZ" step="0.5" placeholder="auto" style="width:92px"></div></div>
+      <div class="listbtns" style="display:flex;gap:6px;margin:2px 0 6px"><button type="button" id="sl-topDown" title="Lower the top 0.5 mm (Shift: 0.1)" style="flex:0 0 38px">▼</button><button type="button" id="sl-topUp" title="Raise the top 0.5 mm (Shift: 0.1)" style="flex:0 0 38px">▲</button><button type="button" id="sl-topAuto" style="flex:1" title="Auto: the top follows the bottom + the slider's own depth (the older rule)">Auto</button><button type="button" id="sl-topLowest" style="flex:1" title="The lowest top the through-body bolts (their bore and head pocket keep a wall above them) and a 1.5 mm wall over the skid allow">Lowest</button></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-copyFloor"> Keep the whole slider above the skid</label><button type="button" class="qtip" data-tip="No part of the slider goes below the skid: under the skid it never goes below the skid's line, and beyond the skid's ends never below the skid's belly, carried on level (a pitched end that would drop below it is thinned instead, and said so). A through-body bolt that needs more body than the skid leaves still wins, and the status says where. Turned on when you set the Top.">?</button></div>
+      <div class="listbtns" style="display:flex;gap:6px;margin:2px 0 6px"><button type="button" id="sl-keepOnSkid" style="flex:1" hidden title="Keep the top where it is and bring the bottom up to the skid (Bottom vs the skid 0, Top set, Keep the whole slider above the skid on)">Keep the bottom on the skid</button></div>
+      </div>
+      <div class="hint" id="sl-heightInfo" style="margin:0 0 10px">—</div>
+      <div class="subhead">Pitch against the skid</div>
+      <div class="row"><label>Pitch (front up)<button type="button" class="qtip" data-tip="degrees · step 0.1 (Shift: 0.05 on the arrows) · tilts the slider fore-aft against the skid, so the slider can follow the body when the body doesn't sit parallel to the frame rail. + lifts the slider's front end (the end toward the truck's front), - lowers it. The tab still mirrors the skid's rail face exactly, so it is printed at the matching angle to the plate. 0 = level with the skid (the default).">?</button></label>
+        <div class="ctl" style="display:flex;gap:6px;align-items:center"><input type="range" id="sl-pitchR" min="-10" max="10" step="0.1" value="0" style="flex:1"><input type="number" id="sl-pitch" step="0.1" min="-30" max="30" value="0" style="width:72px"></div></div>
+      <div class="row"><label>Turn about<button type="button" class="qtip" data-tip="The point on the slider's flat face that stays where it is when you change the pitch. Skid centre (default): the slider see-saws about the skid, so the tab, its screws and the slider's height at the skid don't move -- the front goes up as the rear goes down. Rear end: the rear stays put and the whole slider forward of it lifts, the skid area too (watch the tab's screw heads). Front end: the front stays put and the rear moves. Slider height is set first (level); the pitch then turns the slider about this point.">?</button></label>
+        <div class="ctl"><select id="sl-pitchPivot"><option value="skid">Skid centre (the tab stays put)</option><option value="rear">Rear end (rear stays put)</option><option value="front">Front end (front stays put)</option></select></div></div>
+      <div class="row"><label>Lift the front end by<button type="button" class="qtip" data-tip="mm · step 0.5 · another way to set the pitch: how far the front end of the flat face should move up (- = down), measured on the truck. Measure the gap you want to close at the front of the slider and type it here; the pitch angle is worked out for you about the Turn about point. Not available when turning about the front end.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-pitchFrontRise" step="0.5" placeholder="0"></div></div>
+      <div class="listbtns" style="display:flex;gap:6px;margin:2px 0 6px"><button type="button" id="sl-pitchDown" title="Front down 0.1° (Shift: 0.05°)" style="flex:0 0 38px">▼</button><button type="button" id="sl-pitchUp" title="Front up 0.1° (Shift: 0.05°)" style="flex:0 0 38px">▲</button><button type="button" id="sl-pitchLevel" style="flex:1" title="Pitch 0: the slider level with the skid">Level with the skid</button></div>
+      <div class="hint" id="sl-pitchInfo" style="margin:0 0 10px">—</div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-copySkidBottom"> Copy the skid's bottom</label><button type="button" class="qtip" data-tip="Off (default): the slider keeps its own shape. On: where the slider and the skid meet, the slider's thickness is reshaped so its lowest point follows the skid's bottom line (its belly and end ramps), offset by Slider height, so the skid stays the bottom. Outside that stretch the slider keeps its own shape, so it can be longer than the skid.">?</button></div>
+      <div id="sl-copyBox" hidden>
+      <div class="row"><label>Copy style<button type="button" class="qtip" data-tip="Smooth (what ticking the copy gives): the slider's lowest line is one smooth curve, flush on the skid's belly and never below it, with every bend rounded to at least Round corners to and one smooth rise out to each tip. Exact (older): the earlier copy, kept so links saved with it build exactly as before; it copies the skid's sharp corners and can wave between the skid and the tips.">?</button></label>
+        <div class="ctl"><select id="sl-copyMode"><option value="smooth">Smooth</option><option value="exact">Exact (older)</option></select></div></div>
+      <div id="sl-copySmoothBox">
+      <div class="swrow" id="sl-copyPresets" style="margin:2px 0 6px"><button type="button" data-preset="close" title="R 6 · ramps 100 %: follows the skid's ramps closely, tight bends">Follow closely</button><button type="button" data-preset="smooth" title="R 15 · ramps 100 %: the ramps copied, corners rounded">Smooth</button><button type="button" data-preset="ultra" title="R 30 · ramps 40 % (default): the smoothest; the belly stays flush, the ramps only loosely followed">Ultra smooth</button></div>
+      <div class="row"><label>Round corners to<button type="button" class="qtip" data-tip="R mm · step 1 · every bend of the rock face's lowest line is at least this radius. Bigger = smoother; a corner of the skid is then bridged a little above it (the slider never goes below the skid). Default 30 (Ultra smooth).">?</button></label>
+        <div class="ctl"><input type="number" id="sl-copyRadius" value="30" step="1" min="2" max="100"></div></div>
+      <div class="row"><label>Hug the ramps<button type="button" class="qtip" data-tip="% · step 5 · how closely the line follows the skid's end ramps. 100 = as close as the radius allows; 0 = the ramps only have to stay at or under the slider. The belly is always flush. Default 40 (Ultra smooth).">?</button></label>
+        <div class="ctl"><input type="number" id="sl-copyHug" value="40" step="5" min="0" max="100"></div></div>
+      <div class="row"><label>Outside the skid<button type="button" class="qtip" data-tip="Taper to the tips (default): from the skid out to each tip the slider rises in one smooth curve -- no dip -- and keeps its own tip thickness and length. Keep the slider's own shape: the older rule; the line eases back into the slider's own taper over Copy blend, which can leave a dip between the skid and the tip.">?</button></label>
+        <div class="ctl"><select id="sl-copyOutside"><option value="taper">Taper to the tips</option><option value="own">Keep the slider's own shape</option></select></div></div>
+      <div class="listbtns" style="display:flex;gap:6px;margin:2px 0 4px"><button type="button" id="sl-copyLower" style="flex:1" title="Find the highest Slider height at which every bend reaches Round corners to (a through-body bolt's head pocket can force a tight bend when the slider sits high). About 2 s.">Lower until smooth</button><button type="button" id="sl-copyLowerUndo" style="flex:0 0 auto" disabled>Undo</button></div>
+      </div>
+      <div class="row" id="sl-copyBlendRow"><label>Copy blend<button type="button" class="qtip" data-tip="mm · step 1 · how far past each end of the shared stretch the copy eases back into the slider's own shape, so there is no step in the rock face. Used by Exact and by Outside the skid: Keep the slider's own shape.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-copyBlend" value="6" step="1" min="0" max="40"></div></div>
+      <div class="hint" id="sl-copyInfo" style="margin:0 0 10px"></div>
+      </div>
+      <div class="listbtns" style="display:flex;gap:6px;margin:2px 0 4px"><button type="button" id="sl-fitBottom" style="flex:1" title="Search the slider's own taper controls so its bottom follows the skid's where they meet as closely as it can without going below it">Fit slider shape to skid</button><button type="button" id="sl-fitBottomUndo" style="flex:0 0 auto" disabled>Undo fit</button></div>
+      <div class="hint" id="sl-fitBottomMsg" style="margin:0 0 10px"></div>
+      <div class="row"><label>Skid centre on the slider (X)<button type="button" class="qtip" data-tip="mm from the slider's FRONT (x = 0) · step 0.5 · where the skid's centre falls along the slider. Blank = half the slider length.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-skidAtX" step="0.5" placeholder="auto"></div></div>
+      <div class="row adv"><label>Flat face height vs skid belly<button type="button" class="qtip" data-tip="mm · step 0.25 · height of the slider's flat face above the skid's belly datum (Z = 0). On the truck the flat face is always up and the rock face down, whichever face carries the taper. Blank = automatic: with Match skid or the standoff tab, level with the skid's belly (the lowest point of its rail-contact outline, so the tab's lower edge meets the body along the skid's flat belly); with Through-body, the highest rail hole plus the slider's Bolt height, so every bolt goes through the body at its designed depth.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-bodyTopZ" step="0.25" placeholder="auto"></div></div>
+      <div class="listbtns" style="display:flex;gap:8px;margin:2px 0 12px"><button type="button" id="sl-levelBelly" style="flex:1" title="Auto height: the slider's lowest point flush with the skid's (Slider height 0)">Auto height</button><button type="button" id="sl-centreSkid" style="flex:1">Centre the skid</button></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-skidFlip"> Mirror front/rear</label><button type="button" class="qtip" data-tip="Off: the slider's front (x = 0) points the same way as the skid's Front of truck. On: the slider is fitted the other way round.">?</button></div>
+      <div class="swrow" id="sl-railSideSw" style="margin:4px 0 6px"><button type="button" data-side="L" class="active">Left rail</button><button type="button" data-side="R">Right rail</button></div>
+      <canvas id="sl-skidRailView" height="150" style="width:100%;height:150px;display:block;margin:4px 0 4px;border-radius:6px"></canvas>
+      <div class="hint" id="sl-skidPlaceInfo">—</div>
+      </div>
+    </fieldset>
+
+    <fieldset id="sl-secPlacement" class="sec"><legend><button type="button" class="secbtn" aria-expanded="true" aria-controls="sl-secPlacementBody"><span class="caret"></span>Size &amp; mounting points</button><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secPlacementBody">
+      <div class="row"><label>Slider length<button type="button" class="qtip" data-tip="mm · step 1 · overall length of one slider, front to rear.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-sliderLength" value="230" step="1"></div></div>
+      <div class="row"><label>Slider width<button type="button" class="qtip" data-tip="mm · step 0.5 · inboard edge to outboard edge; +1 mm widens the part by 1 mm · How far the slider reaches outboard from the inboard fit line (chassis or body, per Fit around). This is the depth/reach of the armor, not its length.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-sliderWidth" value="38" step="0.5"></div></div>
+      <div class="row"><label>Ground-clearance gap<button type="button" class="qtip" data-tip="mm · step 0.5 · boss/bracket standoff height above the local top surface — not ride height · Vertical drop from the chassis rail's bottom face down to the TOP of the slider body -- this is the height of the mounting bosses that bridge rail to slider. Small = tucked up tight against the rail (less snag, less absolute protection). Larger = the slider hangs lower for more coverage, at the cost of true ground clearance.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-groundClearanceGap" value="8" step="0.5"></div></div>
+      <div class="row"><label>Mounting-hole diameter<button type="button" class="qtip" data-tip="mm DIAMETER · step 0.1 · +1 mm takes 0.5 mm of wall off each side; shared by body and tab holes.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-mountHoleDia" value="3.2" step="0.1"></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-bodyMountHolesEnabled"> Body mount holes</label><button type="button" class="qtip" data-tip="Turn off to make the main slider body a plain, hole-free bar -- no bosses, pads, through-holes or L-brackets on the body itself. Matches real bolt-on sliders (like the reference part) that carry every bolt hole on a separate frame-mount tab instead of down the body's own bottom row. Independent of, and fully compatible with, the Frame-mount tab below -- turn this off and the tab on to reproduce that setup. Mounting-hole diameter and the mounting-point list stay active either way since the tab reuses both.">?</button></div>
+      <div class="row"><label>Mount hole style<button type="button" class="qtip" data-tip="Surface boss: the bolt seats in a raised boss standing proud of the top surface. Through-bolt: bores a real hole straight through the plate material for a flush outer face with nothing proud to snag on rocks -- available on every style, boring through whatever the local material cross-section actually is there. Only applies to the main body's own mount holes -- greyed out when Body mount holes is off.">?</button></label>
+        <div class="ctl"><select id="sl-mountStyle"><option value="boss" selected>Surface boss</option><option value="through">Through-bolt (flush)</option></select></div></div>
+      <div class="row"><label>Mount hole axis<button type="button" class="qtip" data-tip="Vertical: the bolt goes straight down through the top surface, the standard setup. Horizontal: the bolt goes in sideways past the outboard edge instead, so the hole points at the frame rail directly -- disables L-brackets, since a horizontal bolt doesn't need one.">?</button></label>
+        <div class="ctl"><select id="sl-mountAxis"><option value="v" selected>Vertical (top)</option><option value="u">Horizontal (side)</option></select></div></div>
+      <div class="row"><label>Hole offset (inboard→outboard)<button type="button" class="qtip" data-tip="mm · step 0.5 · measured from the INBOARD edge, auto-clamped to keep the hole inside the local material · Where the bolt-hole line sits across the slider's width, measured from the inboard edge. Real slider STLs we measured put this well outboard of center, in its own reinforced landing -- not on the width centerline.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-holeOffset" value="12" step="0.5"></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-counterboreEnabled"> Counterbore screw heads</label><button type="button" class="qtip" data-tip="Recesses a wider, shallower bore into the top face around every through-bolt hole, so a screw head (and driver, socket-head style) sits flush or below the surface instead of proud. Applies wherever a through-bolt hole exists -- the main body's own mount holes on every style (only with Mount hole style set to Through-bolt above) and the frame-mount tab's own holes. Clamps to the local material's own thickness if it's thinner than the requested depth.">?</button></div>
+      <div class="row"><label>Screw size preset<button type="button" class="qtip" data-tip="Fills in Mounting-hole diameter, Counterbore diameter and Counterbore depth from a standard clearance-hole/counterbore fit for the chosen screw. Pick Custom to set all three by hand.">?</button></label>
+        <div class="ctl"><select id="sl-counterboreScrewPreset" disabled>
+          <option value="custom" selected>Custom</option>
+          <option value="m3">M3 socket-head cap screw</option>
+          <option value="m4">M4 socket-head cap screw</option>
+          <option value="m5">M5 socket-head cap screw</option>
+          <option value="m6">M6 socket-head cap screw</option>
+          <option value="4-40">#4-40 SAE socket-head cap screw</option>
+          <option value="6-32">#6-32 SAE socket-head cap screw</option>
+          <option value="8-32">#8-32 SAE socket-head cap screw</option>
+        </select></div></div>
+      <div class="row"><label>Counterbore diameter<button type="button" class="qtip" data-tip="mm DIAMETER · step 0.1 · +1 mm = 0.5 mm wider recess all round · Outer diameter of the recessed counterbore -- should comfortably clear the screw head. Set automatically by Screw size preset, or dial in by hand with Custom selected.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-counterboreDiameter" value="6.2" step="0.1" disabled></div></div>
+      <div class="row"><label>Counterbore depth<button type="button" class="qtip" data-tip="mm · step 0.1 · clamped at each hole to leave a safe wall below · How deep the wide recess cuts down from the top face before stepping down to the narrower through-bore. Clamped automatically if the local material is too thin for the requested depth plus a minimum wall below it.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-counterboreDepth" value="3.4" step="0.1" disabled></div></div>
+      <div class="row" data-gate="addMount"><label>Mounting points<button type="button" class="qtip" data-tip="mm from the slider's FRONT (x = 0) · step 1 · exact X position of each frame mounting hole, measured from the slider's front (x=0) end -- type in whatever matches your chassis's actual hard points, or use Even-space as a starting layout to then nudge by hand.">?</button></label></div>
+      <div id="sl-mountList" class="listbox"></div>
+      <div class="listbtns" style="display:flex;gap:8px;margin:2px 0 12px">
+        <button type="button" id="sl-addMount" style="flex:1">+ Add mount</button>
+        <button type="button" id="sl-evenMounts" style="flex:1">Even-space</button>
+      </div>
+    </div>
+    </fieldset>
+
+    <fieldset id="sl-secBodyType" class="sec collapsed"><legend><button type="button" class="secbtn" aria-expanded="false" aria-controls="sl-secBodyTypeBody"><span class="caret"></span>Body type</button><button type="button" class="qtip" data-tip="Flat slider: one thickness everywhere, no smoothing on the rock face -- for designs that don't need a contoured bottom. Switch it off to go back to the contoured Tapered Boat Rail shape.">?</button><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secBodyTypeBody">
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-flatBody"> Flat slider (uniform thickness)</label><button type="button" class="qtip" data-tip="Sets every thickness (front, rear, peak, outboard, inboard) to the one value below and turns off the rock-face shaping, so the rock face is a flat plate. Lip, frame tabs, holes, end shape, rounded corners and fitment cuts all still work. The thickness sliders above are greyed out while this is on and keep their values for when you switch it off.">?</button></div>
+      <div class="row"><label>Flat thickness<button type="button" class="qtip" data-tip="mm · step 0.5 · the plate thickness everywhere · only used while Flat slider is on.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-flatThickness" value="3.5" step="0.5" min="2" max="12"></div></div>
+    </div>
+    </fieldset>
+
+    <fieldset id="sl-secShapeDetail" class="adv sec collapsed"><legend><button type="button" class="secbtn" aria-expanded="false" aria-controls="sl-secShapeDetailBody"><span class="caret"></span>Shape detail</button><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secShapeDetailBody">
+      <div class="hint" id="sl-topShapeNote" hidden style="margin:0 0 8px">With Top set (Placement on the skid), the height comes from Placement → Top: Peak, Inboard and the taper settings set the shape of the cross-section and the tips; Outboard thickness is kept along the outer edge; Mount pad boost has no effect on the copied shape.</div>
+      <div class="row"><label>Taper side<button type="button" class="qtip" data-tip="Which face the shaping hangs off. Underside (default) puts the flat face UP — the way the part installs, flat against the chassis with the contoured face down and outboard where the rocks are — and makes the body's top a single flat plane, which is the datum the frame hardware pattern measures hole heights from. Top face is the original behaviour: flat belly at the bottom, contour rising above it. Thickness is identical either way; the part just references from the other side.">?</button></label>
+        <div class="ctl"><select id="sl-taperSide"><option value="under" selected>Underside (flat face up)</option><option value="top">Top face (original)</option></select></div></div>
+      <div class="row"><label>Tip thickness (front)<button type="button" class="qtip" data-tip="mm · step 0.5 · exact thickness at the front tip · Plate thickness right at the front tip. Ramps up smoothly toward Peak thickness, no crease.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-thicknessFront" min="1.5" max="10" step="0.5" value="4"><span class="val" id="sl-thicknessFrontV">4.0</span></div></div>
+      <div class="row"><label>Tip thickness (rear)<button type="button" class="qtip" data-tip="mm · step 0.5 · exact thickness at the rear tip · Tapered Boat Rail only -- plate thickness right at the rear tip. Ramps up smoothly toward Peak thickness, no crease.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-thicknessRear" min="1.5" max="10" step="0.5" value="4"><span class="val" id="sl-thicknessRearV">4.0</span></div></div>
+      <div class="row"><label>Peak thickness<button type="button" class="qtip" data-tip="mm · step 0.5 · thickness at the Peak position; the tips keep their own values · Tapered Boat Rail only -- the maximum plate thickness, reached at Peak position along the length and at the inboard (frame) edge across the width.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-thicknessPeak" min="4" max="24" step="0.5" value="11"><span class="val" id="sl-thicknessPeakV">11.0</span></div></div>
+      <div class="row"><label>Peak position<button type="button" class="qtip" data-tip="fraction of slider length, 0 = front, 1 = rear · step 0.05 · one step = 5% of length (11.5 mm on a 230 mm slider) · Tapered Boat Rail only -- where along the length the thickest point sits, as a fraction of slider length (0 = front tip, 1 = rear tip, 0.5 = centered).">?</button></label>
+        <div class="ctl"><input type="range" id="sl-taperPeakPosition" min="0" max="1" step="0.05" value="0.5"><span class="val" id="sl-taperPeakPositionV">0.50</span></div></div>
+      <div class="row"><label>Taper smoothness<button type="button" class="qtip" data-tip="unitless 0.2–1 · step 0.05 · ramp shape only, no dimension changes · Tapered Boat Rail only -- how gradual vs. pronounced the ramp to Peak thickness is. Lower = stays thin most of the length then rises sharply near the peak. Higher = a more even, gradual ramp. Always smooth -- no visible crease either way.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-taperSharpness" min="0.2" max="1" step="0.05" value="0.5"><span class="val" id="sl-taperSharpnessV">0.50</span></div></div>
+      <div class="row"><label>Outboard thickness<button type="button" class="qtip" data-tip="mm · step 0.5 · exact thickness along the outer edge · Tapered Boat Rail only -- plate thickness along the outer (outboard) edge, for any x position.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-thicknessOutboard" min="1.5" max="10" step="0.5" value="4"><span class="val" id="sl-thicknessOutboardV">4.0</span></div></div>
+      <div class="row"><label>Inboard thickness<button type="button" class="qtip" data-tip="mm · step 0.5 · the value AT the peak station; thins toward both tips, so +1 mm here is less than +1 mm at the ends · Tapered Boat Rail only -- plate thickness along the inboard (frame) edge at the Peak position -- the load-bearing spot where the frame-mount tab attaches. Should usually match or exceed Peak thickness.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-thicknessInboard" min="4" max="40" step="0.5" value="12"><span class="val" id="sl-thicknessInboardV">12.0</span></div></div>
+      <div class="row"><label>Taper/curve orientation<button type="button" class="qtip" data-tip="Flips which side of the slider the outboard/inboard thickness gradient points toward. Away from rocks (default) reproduces the shipped geometry unchanged -- full material stays inboard/mid-length, thin at the outboard edge. Toward rocks flips that gradient to keep full material at the outboard (rock-facing) edge instead. Note: this does not affect the front/rear tip thinning, only the outboard/inboard gradient.">?</button></label>
+        <div class="ctl"><select id="sl-taperOrientation"><option value="away" selected>Away from rocks (default)</option><option value="toward">Toward rocks</option></select></div></div>
+      <div class="row"><label>Curve<button type="button" class="qtip" data-tip="Standard: today's taper curve. Extra smooth (C2): no curvature jump at the peak, the tips or the pad edges, and the surface is sampled about 3x more finely, so long curves don't show facets (more triangles).">?</button></label>
+        <div class="ctl"><select id="sl-taperCurve"><option value="std" selected>Standard</option><option value="c2">Extra smooth (C2)</option></select></div></div>
+      <div class="row"><label>Boss diameter<button type="button" class="qtip" data-tip="mm DIAMETER · step 0.5 · wall around the hole = (boss dia − hole dia) / 2, the Boss wall readout · Outer diameter of the round mounting bosses that bridge from the slider body up to the chassis rail. Deliberately oversized to overlap the slider body itself -- your slicer fuses the overlap into one solid part, no boolean union needed.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-bossOD" min="7" max="20" step="0.5" value="12"><span class="val" id="sl-bossODV">12.0</span></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-insertMode"> Heat-set insert bore</label><button type="button" class="qtip" data-tip="Sizes the mounting hole for a press-in brass heat-set insert instead of a plain screw-clearance hole -- much stronger threads in printed plastic. Common M3 inserts want a ~4.0-4.2mm bore; check your specific insert's datasheet.">?</button></div>
+      <div class="row"><label>Insert bore diameter<button type="button" class="qtip" data-tip="mm DIAMETER · step 0.1 · replaces the mounting-hole diameter when insert bores are on.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-insertHoleDia" value="4.0" step="0.1" disabled></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-bracketEnabled"> Add frame L-brackets</label><button type="button" class="qtip" data-tip="Models a small 90-degree bracket at each mount: a horizontal leg that shares the slider's own bolt hole, and a vertical leg reaching up to the chassis rail with its own hole for a screw into the frame -- the perpendicular-slider-plus-bracket setup our reference designs use.">?</button></div>
+      <div class="row"><label>Bracket leg size<button type="button" class="qtip" data-tip="mm · step 1 · length of each 90° leg.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-bracketLeg" min="8" max="26" step="1" value="14"><span class="val" id="sl-bracketLegV">14</span></div></div>
+      <div class="row"><label>Bracket thickness<button type="button" class="qtip" data-tip="mm · step 0.5.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-bracketThick" min="2" max="8" step="0.5" value="4"><span class="val" id="sl-bracketThickV">4.0</span></div></div>
+      <div class="row"><label>Frame-screw hole diameter<button type="button" class="qtip" data-tip="mm DIAMETER · step 0.1.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-frameHoleDia" value="3.2" step="0.1"></div></div>
+    </div>
+    </fieldset>
+
+    <fieldset id="sl-secRockFace" class="sec collapsed"><legend><button type="button" class="secbtn" aria-expanded="false" aria-controls="sl-secRockFaceBody"><span class="caret"></span>Rock-face shape</button><button type="button" class="qtip" data-tip="Beefs up the contoured side of the slider -- the face that takes the rock hits. All three at 0 reproduce the original Tapered Boat Rail shape exactly.">?</button><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secRockFaceBody">
+      <div class="row"><label>Extra rock-face thickness<button type="button" class="qtip" data-tip="mm · step 0.5 · added to the contoured face everywhere; the flat face doesn't move · Adds this much material uniformly over the whole contoured (rock-facing) surface -- tips, outboard edge and frame side alike. The flat opposite face doesn't move.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-rockFaceExtra" min="0" max="10" step="0.5" value="0.0"><span class="val" id="sl-rockFaceExtraV">0.0</span></div></div>
+      <div class="row"><label>Frame shoulder width<button type="button" class="qtip" data-tip="mm · step 0.5 · width of the full-thickness band at the frame edge · A band next to the frame edge that holds the full inboard thickness before the contour starts to fall away -- a fuller, squarer shoulder where the part bolts to the frame rail. 0 = the contour starts falling right at the frame edge.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-shoulderWidth" min="0" max="15" step="0.5" value="0.0"><span class="val" id="sl-shoulderWidthV">0.0</span></div></div>
+      <div class="row"><label>Contour fullness<button type="button" class="qtip" data-tip="unitless 0–1 · step 0.05 · shape blend only, no dimension changes · Reshapes the drop from the frame side to the outboard edge. 0 = the original concave S-curve (thins out quickly). 1 = a full, convex sweep that stays thick most of the way out and only rolls off near the outboard edge.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-contourFullness" min="0" max="1" step="0.05" value="0.0"><span class="val" id="sl-contourFullnessV">0.00</span></div></div>
+    </div>
+    </fieldset>
+
+    <fieldset id="sl-secEndShape" class="sec collapsed"><legend><button type="button" class="secbtn" aria-expanded="false" aria-controls="sl-secEndShapeBody"><span class="caret"></span>End shape</button><button type="button" class="qtip" data-tip="A flat plane cut across each end at a dialed angle, so the nose presents a ramp to an oncoming rock instead of the square wall the loft otherwise ends in. The soft edge blends the plane into the contoured face. Note the cut only bites where the part is tall -- the tips are already thinned by Tip thickness, so a front cut often does very little while the same angle at the rear takes a real bite out of the hump.">?</button><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secEndShapeBody">
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-endShapeEnabled"> Add end shaping</label><button type="button" class="qtip" data-tip="Off (default) reproduces the original square-ended geometry exactly.">?</button></div>
+      <div class="row"><label>Front cut angle<button type="button" class="qtip" data-tip="DEGREES from the flat face · step 1 · 0 = no cut on this end. The plane rises at this angle from the tip, and stops mattering where it leaves the material, so there is no separate length to set.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-endCutAngleFront" min="0" max="60" step="1" value="0"><span class="val" id="sl-endCutAngleFrontV">0</span></div></div>
+      <div class="row"><label>Front tip height<button type="button" class="qtip" data-tip="mm above the FLAT face · step 0.5 · how much material is left at the extreme tip. Floored at two extrusion widths -- below that the tip prints as an unusable feather edge.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-endCutTipFront" min="0" max="20" step="0.5" value="2"><span class="val" id="sl-endCutTipFrontV">2.0</span></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-endMirror" checked> Mirror ends</label><button type="button" class="qtip" data-tip="On: the rear end uses the front's angle and tip height. Off reveals the two rear controls below.">?</button></div>
+      <div class="row"><label>Rear cut angle<button type="button" class="qtip" data-tip="DEGREES from the flat face · step 1 · only live with Mirror ends off.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-endCutAngleRear" min="0" max="60" step="1" value="0"><span class="val" id="sl-endCutAngleRearV">0</span></div></div>
+      <div class="row"><label>Rear tip height<button type="button" class="qtip" data-tip="mm above the FLAT face · step 0.5 · only live with Mirror ends off.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-endCutTipRear" min="0" max="20" step="0.5" value="2"><span class="val" id="sl-endCutTipRearV">2.0</span></div></div>
+      <div class="row"><label>Soft edge<button type="button" class="qtip" data-tip="mm blend radius · step 0.5 · 0 = a crisp machined edge where the plane meets the contour. Larger values round that transition; the blend only reaches this far from the intersection, so it never touches the rest of the shape. The sharp corner at the very tip is rounded by Body corner radius instead.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-endCutSoft" min="0" max="10" step="0.5" value="3"><span class="val" id="sl-endCutSoftV">3.0</span></div></div>
+        <div class="row adv"><label>Thinnest end tip<button type="button" class="qtip" data-tip="The thinnest the slider's end tips and tab gussets may get. A tip typed thinner than this is raised to it; Auto tab gussets are at least this thick.">?</button></label>
+          <div class="ctl"><select id="sl-nozzle" style="width:108px">
+          <option value="0.4">0.8 mm</option><option value="0.6" selected>1.2 mm</option>
+          <option value="0.8">1.6 mm</option><option value="1.0">2.0 mm</option><option value="1.2">2.4 mm</option>
+        </select></div></div>
+      <div class="hint" id="sl-endCutHint">—</div>
+      </div>
+    </fieldset>
+
+    <fieldset id="sl-secFrameMount" class="sec"><legend><button type="button" class="secbtn" aria-expanded="true" aria-controls="sl-secFrameMountBody"><span class="caret"></span>Frame mount style</button><button type="button" class="qtip" data-tip="Standoff tab: the separate wall/tab from the Frame-mount tab section below, standing off the slider body. Through-body: no tab at all -- the frame bolts run sideways straight through the thick frame-side shoulder of the slider itself, so the slider sits level with the bottom of the frame rail. Where the rock-facing contour drops below the bolt, the bore opens into a recessed oval pocket that seats the screw head and gives driver access from the rock side.">?</button><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secFrameMountBody">
+      <div class="row"><label>Frame mount</label>
+        <div class="ctl"><select id="sl-frameMountStyle"><option value="skid">Match skid (mirrored tab)</option><option value="tab" selected>Standoff tab (separate wall)</option><option value="integrated">Through-body</option></select></div></div>
+      <div class="steer" id="sl-steerNote" hidden><span id="sl-steerText">Through-body can't mirror the skid's outline — holes match, outline doesn't.</span> <button type="button" id="sl-switchSkid">Switch to Match skid</button>
+        <label class="sw" style="margin-top:6px"><input type="checkbox" id="sl-matchHoles" checked> <span>Take hole positions from the skid</span></label></div>
+      <div id="sl-skidTabBox">
+      <div class="subhead">Match skid — the tab mirrors the skid's rail face</div>
+      <div class="hint" id="sl-skidTabInfo">—</div>
+      <div class="row"><label>Slider hole Ø (clearance)<button type="button" class="qtip" data-tip="mm DIAMETER · step 0.1 · the pass-through side of every rail bolt. The skid holds the thread (or the nut); the slider hole is always a clearance hole. 3.4 = M3 clearance. A skid hole of another screw size (M4, M5…) takes that size's clearance automatically; override single holes in the table below (Advanced).">?</button></label>
+        <div class="ctl"><input type="number" id="sl-skidTabBoltDia" value="3.4" step="0.1" min="1.5" max="8"></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-skidTabCbore" checked> Counterbore on the outboard face</label><button type="button" class="qtip" data-tip="Sinks each socket-head cap screw into the tab's outboard face (the side away from the rail). Off = plain through-holes, for button heads or washers.">?</button></div>
+      <div class="row"><label>Screw size preset<button type="button" class="qtip" data-tip="Fills in the hole Ø, counterbore Ø and counterbore depth for a socket-head cap screw. Custom keeps whatever you typed.">?</button></label>
+        <div class="ctl"><select id="sl-skidTabScrew"><option value="custom">Custom</option><option value="m3" selected>M3 socket-head cap screw</option><option value="m4">M4 socket-head cap screw</option><option value="m5">M5 socket-head cap screw</option></select></div></div>
+      <div class="row"><label>Counterbore Ø<button type="button" class="qtip" data-tip="mm DIAMETER · step 0.1 · 6.0 clears an M3 socket head (5.5).">?</button></label>
+        <div class="ctl"><input type="number" id="sl-skidTabCbDia" value="6.0" step="0.1" min="2" max="16"></div></div>
+      <div class="row"><label>Counterbore depth<button type="button" class="qtip" data-tip="mm · step 0.1 · clamped so at least max(0.6, 0.3 × hole radius) of tab is left under the head. The screw's grip in the slider is tab thickness minus this.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-skidTabCbDepth" value="2.0" step="0.1" min="0.2" max="10"></div></div>
+      <div class="row adv"><label>Bearing margin<button type="button" class="qtip" data-tip="mm · step 0.25 · 0 = strict mirror (default). Grows the tab outline evenly beyond the skid's face for extra bearing area on the rail. Holes never move.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-skidTabMargin" value="0" step="0.25" min="0" max="5"></div></div>
+      <div class="row adv"><label>Bond web set-back<button type="button" class="qtip" data-tip="mm · step 0.1 · where the skid's outline lifts off the slider body (under the end ramps, a raised belly, or a lowered body) a web fills down to the body. It stays this far back from the rail face, so only the mirrored outline touches the rail.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-skidWebRelief" value="0.6" step="0.1" min="0" max="3"></div></div>
+      <div id="sl-skidHoleTbl" class="skidHoleTbl adv"></div>
+      </div>
+      <div class="row"><label>Frame side<button type="button" class="qtip" data-tip="Which width-wise edge of the slider bolts against the frame rail. Inboard (default) matches the normal thick-at-the-frame contour. Pick Outboard together with Taper/curve orientation = Toward rocks if your thick side is the outboard edge.">?</button></label>
+        <div class="ctl"><select id="sl-intFrameSide"><option value="inboard" selected>Inboard edge (default)</option><option value="outboard">Outboard edge</option></select></div></div>
+      <div class="row"><label>Frame bolt diameter<button type="button" class="qtip" data-tip="mm DIAMETER · step 0.1 · +1 mm = 0.5 mm less material each side of the bore · Clearance-hole diameter for the screw that passes through the slider into the frame rail (3.2mm for M3).">?</button></label>
+        <div class="ctl"><input type="number" id="sl-intBoltDia" value="3.2" step="0.1" min="1.5" max="6"></div></div>
+      <div class="row"><label>Head pocket diameter<button type="button" class="qtip" data-tip="mm DIAMETER · step 0.1 · at or below the bolt diameter there's no pocket at all · Diameter of the wider bore that swallows the screw head. It starts Seat wall thickness in from the frame face and runs out the rock side, so the head sits recessed and the pocket shows as an oval opening in the contour. 0 (or anything not bigger than the bolt) = a plain straight bore.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-intHeadDia" value="6.2" step="0.1" min="0" max="14"></div></div>
+      <div class="row"><label>Bore style<button type="button" class="qtip" data-tip="Seated head pocket: a narrow bore through the seat wall on the frame side, then the wider head pocket out to the rock face -- both ends open, the screw only crosses the seat wall, and a driver reaches the head from the rock side. Plain through bore: one straight full-width hole at the bolt diameter, edge to edge. Use plain only for a short bolt run; across a wide slider a plain bore means no screw can reach through it.">?</button></label>
+        <div class="ctl"><select id="sl-intBoreStyle"><option value="pocket" selected>Seated head pocket</option><option value="plain">Plain through bore</option></select></div></div>
+      <div class="row"><label>Bolt height (default)<button type="button" class="qtip" data-tip="Applies to every frame bolt whose own height box is blank — set a row's height to override just that bolt. mm · step 0.5 · centreline above the FLAT face, auto-clamped into local material · Height of the bolt centerline measured from the slider's flat (non-rock) face. Match this to where the holes sit on your frame rail. Clamped automatically so the bore stays inside the local frame-side material.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-intBoltHeight" min="2" max="30" step="0.5" value="6.0"><span class="val" id="sl-intBoltHeightV">6.0</span></div></div>
+      <div class="row"><label>Seat wall thickness<button type="button" class="qtip" data-tip="mm · step 0.5 · solid clamp length before the head pocket opens · How much solid material the screw clamps between the frame face and the bottom of the head pocket. Thicker = stronger clamp, but the head sits further out.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-intSeatWall" min="1" max="15" step="0.5" value="4.0"><span class="val" id="sl-intSeatWallV">4.0</span></div></div>
+      <div class="row"><label>Mount pad boost<button type="button" class="qtip" data-tip="mm · step 0.5 · extra height added at each bolt · Extra local thickness added at each frame bolt -- full at the frame edge, blending to nothing at the far edge and along the length -- so a bolt near a thin tip still gets real material. 0 = off.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-intPadBoost" min="0" max="15" step="0.5" value="4.0"><span class="val" id="sl-intPadBoostV">4.0</span></div></div>
+      <div class="row"><label>Mount pad length<button type="button" class="qtip" data-tip="mm · step 1 · pad length along the slider · Total length (along the slider) of each pad. Can be longer than the bolt spacing so pads overlap -- see Overlapping pads.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-intPadLength" min="8" max="300" step="1" value="30"><span class="val" id="sl-intPadLengthV">30</span></div></div>
+      <div class="row"><label>Pad shape<button type="button" class="qtip" data-tip="Smooth: short flat top at the bolt head with a long S-curve blend. Plateau: long flat top with short smooth ramps. Linear: straight ramps to a peak at the bolt. Dome: circular arc. Step: a near-square block with ~1mm ramps.">?</button></label>
+        <div class="ctl"><select id="sl-intPadShape"><option value="smooth" selected>Smooth blend</option><option value="plateau">Plateau (flat top)</option><option value="linear">Linear ramp</option><option value="dome">Dome (arc)</option><option value="step">Step (block)</option><option value="long">Long blend (one curve over all bolts)</option></select></div></div>
+      <div class="row"><label>Pad ramp<button type="button" class="qtip" data-tip="Long blend only · mm, or auto · how far each end of the long pad blends back into the taper. Auto = all the room to that tip, the gentlest slope there is. Shorter = more of the slider at full pad height.">?</button></label>
+        <div class="ctl"><input type="text" id="sl-intPadRamp" value="auto" placeholder="auto" style="width:70px"></div></div>
+      <div class="row"><label>Overlapping pads<button type="button" class="qtip" data-tip="When a long Mount pad length makes neighbouring pads overlap. Merge: they fuse into one continuous raised section at the pad height. Stack: overlapping parts add together (up to 3x the boost), so the area between close bolts ends up thicker.">?</button></label>
+        <div class="ctl"><select id="sl-intPadBlend"><option value="merge" selected>Merge (same height)</option><option value="add">Stack (add together)</option><option value="smax">Smooth max (blend into the taper)</option></select></div></div>
+      <div class="row"><label>Pocket rim flare<button type="button" class="qtip" data-tip="mm · step 0.25 · 0 = off · the head pocket widens by this much toward the rock face, so its oval rim meets the surface at a softer angle and is less likely to catch.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-intPocketChamfer" value="0" step="0.25" min="0" max="3"></div></div>
+      <div class="row"><button type="button" id="sl-fitTaperBolts" style="flex:1" title="One hump, no pad: puts the taper's peak at the bolts and makes it just thick enough for them, then sets Mount pad boost to 0">Fit taper to bolts</button><button type="button" id="sl-fitTaperUndo" style="flex:0 0 auto;margin-left:6px" disabled>Undo</button></div>
+      <div class="hint" id="sl-fitTaperMsg"></div>
+      <div class="row" data-gate="addIntMount"><label>Frame bolt positions<button type="button" class="qtip" data-tip="mm from the slider's FRONT (x = 0) · step 1 · X position of each through-body frame bolt, in mm from the slider's front (x=0). Independent of the body mount holes above.">?</button></label></div>
+      <div id="sl-intMountList" class="listbox"></div>
+      <div class="listbtns" style="display:flex;gap:8px;margin:2px 0 12px">
+        <button type="button" id="sl-addIntMount" style="flex:1">+ Add bolt</button>
+        <button type="button" id="sl-evenIntMounts" style="flex:1">Even-space</button>
+        <button type="button" id="sl-clearIntHeights" title="Blank every per-bolt height so they all follow the default above">Reset h</button>
+      </div>
+    </div>
+    </fieldset>
+
+    <fieldset id="sl-secTab" class="adv sec collapsed"><legend><button type="button" class="secbtn" aria-expanded="false" aria-controls="sl-secTabBody"><span class="caret"></span>Frame-mount tab</button><button type="button" class="qtip" data-tip="A separate, independently-sized rectangular tab running along the slider's inboard edge, standing at Tab angle to the slider body -- an alternative to (or on top of) the small per-mount L-brackets above. Grows out of the slider's actual local material at each mount, not a uniform slab bolted onto a taper.">?</button><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secTabBody">
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-mountTabEnabled" checked> Add frame-mount tab</label></div>
+      <div class="row"><label>Wall position<button type="button" class="qtip" data-tip="Which edge of the plate the frame-mount tab (the vertical wall) is built on. Inboard edge (default) tucks the wall on the frame side -- matches how most 1/10 sliders bolt up, and keeps the plate's own smooth face pointing outboard toward the rocks. Outboard edge mirrors the wall, and its holes, to the other side instead -- the same mirror technique used for the L+R export pair, applied to just this part.">?</button></label>
+        <div class="ctl"><select id="sl-wallPosition"><option value="inboard" selected>Inboard edge (default)</option><option value="outboard">Outboard edge</option></select></div></div>
+      <div class="row"><label>Tab vertical drop<button type="button" class="qtip" data-tip="mm · step 0.5 · straight down, holes included · Moves the entire frame-mount tab straight down, below the slider body, instead of out to the side at the same height. 0 (default) reproduces today's behavior exactly, including every saved/URL-hash build.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-mountTabDropZ" min="0" max="40" step="0.5" value="0"><span class="val" id="sl-mountTabDropZV">0.0</span></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-mountTabBridgeGap"> Bridge drop gap</label><button type="button" class="qtip" data-tip="When Tab vertical drop pulls the tab far enough away that it would otherwise disconnect from the slider body, adds a thin web bridging the gap so the printed part stays one connected solid. Below a small drop this is unnecessary -- the normal overlap already fuses the two, same as when the drop is 0.">?</button></div>
+      <div class="row"><label>Mount hole style<button type="button" class="qtip" data-tip="Surface boss: the bolt seats in a raised boss/collar standing proud of the tab's own thickness. Through-bolt (flush): no collar -- a plain bolt hole straight through the wall, nothing proud to snag. Independent of the main body's own Mount hole style above -- any combination is valid. Every tab hole is always a genuine full-depth bore through the tab's material either way; this only controls the extra reinforcing collar.">?</button></label>
+        <div class="ctl"><select id="sl-tabMountStyle"><option value="boss">Surface boss</option><option value="through" selected>Through-bolt (flush)</option></select></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-tabCounterboreEnabled"> Counterbore screw heads</label><button type="button" class="qtip" data-tip="Recesses a wider, shallower bore into the tab's frame-facing face around every hole, so a screw head (and driver, socket-head style) sits flush or below the surface. Independent of the main body's own Counterbore screw heads above -- the tab can use a different screw size, or have counterbore on/off separately from the body. Only available with Mount hole style set to Through-bolt (flush). Clamps to the tab's own thickness if it's thinner than the requested depth.">?</button></div>
+      <div class="row"><label>Tab screw size preset<button type="button" class="qtip" data-tip="Fills in Mounting-hole diameter, Tab counterbore diameter and Tab counterbore depth from a standard clearance-hole/counterbore fit for the chosen screw. Pick Custom to set the two counterbore fields by hand.">?</button></label>
+        <div class="ctl"><select id="sl-tabCounterboreScrewPreset" disabled>
+          <option value="custom" selected>Custom</option>
+          <option value="m3">M3 socket-head cap screw</option>
+          <option value="m4">M4 socket-head cap screw</option>
+          <option value="m5">M5 socket-head cap screw</option>
+          <option value="m6">M6 socket-head cap screw</option>
+          <option value="4-40">#4-40 SAE socket-head cap screw</option>
+          <option value="6-32">#6-32 SAE socket-head cap screw</option>
+          <option value="8-32">#8-32 SAE socket-head cap screw</option>
+        </select></div></div>
+      <div class="row"><label>Tab counterbore diameter<button type="button" class="qtip" data-tip="mm DIAMETER · step 0.1 · Outer diameter of the tab's recessed counterbore -- should comfortably clear the screw head. Set automatically by Tab screw size preset, or dial in by hand with Custom selected. Independent of the main body's own Counterbore diameter.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-tabCounterboreDiameter" value="6.2" step="0.1" disabled></div></div>
+      <div class="row"><label>Tab counterbore depth<button type="button" class="qtip" data-tip="mm · step 0.1 · clamped to leave a safe wall in the tab · How deep the wide recess cuts down from the tab's frame-facing face before stepping down to the narrower through-bore. Clamped automatically against the tab's OWN thickness (Tab thickness above), independent of the main body's own clamp.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-tabCounterboreDepth" value="3.4" step="0.1" disabled></div></div>
+      <div class="row"><label>Tab length</label>
+        <div class="ctl"><select id="sl-mountTabLengthMode"><option value="full" selected>Full slider length</option><option value="custom">Custom span</option><option value="pattern">Fit the hardware pattern</option></select></div></div>
+      <div class="row"><label>Tab length (custom)<button type="button" class="qtip" data-tip="mm · step 1 · Length of the tab along the slider's X-axis when Tab length = Custom span. Centered by default -- nudge with Tab offset below.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-mountTabLength" min="20" max="300" step="1" value="150"><span class="val" id="sl-mountTabLengthV">150</span></div></div>
+      <div class="row"><label>Tab offset (X)<button type="button" class="qtip" data-tip="mm · step 1 · shifts the custom span along the slider · Shifts the custom-length tab's center forward/back from the slider's own center, in mm.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-mountTabOffsetX" value="0" step="1"></div></div>
+      <div class="row"><label>Tab reach (width)<button type="button" class="qtip" data-tip="mm · step 0.5 · measured ALONG the tab; sideways reach = this × sin(Tab angle) · How far the tab extends from the slider's inboard edge up to its free edge, where it bolts to the frame rail.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-mountTabWidth" min="6" max="35" step="0.5" value="16"><span class="val" id="sl-mountTabWidthV">16.0</span></div></div>
+      <div class="row"><label>Tab thickness<button type="button" class="qtip" data-tip="mm · step 0.5 · Plate thickness of the tab itself, independent of the slider body's own thickness.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-mountTabThickness" min="2" max="10" step="0.5" value="5"><span class="val" id="sl-mountTabThicknessV">5.0</span></div></div>
+      <div class="row"><label>Tab angle<button type="button" class="qtip" data-tip="DEGREES · step 1 · at 16 mm reach, 1° ≈ 0.28 mm of sideways travel · Degrees from perpendicular (90) to the slider's inboard face. Adjust for a relief angle if the frame rail isn't a perfect right angle from the slider.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-mountTabAngle" min="60" max="120" step="1" value="90"><span class="val" id="sl-mountTabAngleV">90</span></div></div>
+      <div class="row"><label>Tab hole inset (default)<button type="button" class="qtip" data-tip="Applies to every tab hole whose own inset box is blank — set a row's inset to override just that hole. mm · step 0.5 · measured in from the FREE edge · Distance from the tab's free edge (the edge that bolts to the frame rail) to the hole centerline -- keeps holes clear of the edge regardless of Tab reach. Applies to the tab's own Mounting points list below, using the shared Mounting-hole diameter and this section's own Mount hole style/counterbore controls.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-mountTabHoleInset" min="2" max="20" step="0.5" value="6"><span class="val" id="sl-mountTabHoleInsetV">6.0</span></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-mountTabFlattenTop"> Flatten attach edge</label><button type="button" class="qtip" data-tip="Stops the tab's attach edge (where it meets the body) from following the body's own taper/curve along its length -- instead it runs at one constant height, picked as the lowest point the body's real edge reaches across the tab's span so the flat line always stays embedded in material. Off (default) reproduces today's behavior exactly.">?</button></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-mountTabFlattenBottom"> Flatten free edge</label><button type="button" class="qtip" data-tip="Stops the tab's free/frame edge (where the mounting holes sit) from tracking the body's taper/curve -- instead it runs level along the whole tab length, frozen at its own mid-length value. Off (default) reproduces today's behavior exactly. Combine with Flatten attach edge for a true constant-height rectangular tab.">?</button></div>
+      <div class="row"><label>Attach edge tilt (front/back)<button type="button" class="qtip" data-tip="DEGREES ±15 · step 0.5 · rise/fall across the tab's length · Shears the tab's attach edge along the slider's length, pivoting about the tab's own mid-length station -- positive raises it toward the front and lowers it toward the rear. Changes the wall's vertical reach front-to-back, not the tab's material thickness (Tab thickness, above, is unaffected). Automatically softened if it would pinch the tab's vertical extent below a safe minimum. 0 (default) reproduces today's behavior exactly.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-mountTabTopTilt" min="-15" max="15" step="0.5" value="0"><span class="val" id="sl-mountTabTopTiltV">0.0</span></div></div>
+      <div class="row"><label>Free edge tilt (front/back)<button type="button" class="qtip" data-tip="DEGREES ±15 · step 0.5 · rise/fall across the tab's length · Shears the tab's free/frame edge along the slider's length, pivoting about the tab's own mid-length station -- positive raises it toward the front and lowers it toward the rear. Tilting both edges by the same amount shifts the whole wall without changing its vertical reach; tilting them differently changes how thick the wall's reach is at the front vs. the rear. 0 (default) reproduces today's behavior exactly.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-mountTabBottomTilt" min="-15" max="15" step="0.5" value="0"><span class="val" id="sl-mountTabBottomTiltV">0.0</span></div></div>
+      <div class="row" data-gate="addTabMount"><label>Tab mounting points<button type="button" class="qtip" data-tip="mm from the TAB'S OWN start, not the slider's front · step 1 · exact position of each tab bolt hole, in mm from the TAB'S OWN front edge (not the slider's global front) -- fully independent of the main Mounting points list above, so the tab can have a different hole count and spacing than the body. Empty (default) falls back to the body's own mount list, scoped to whatever falls inside the tab's current span -- add a point here to start building the tab's own independent list instead.">?</button></label></div>
+      <div id="sl-tabMountList" class="listbox"></div>
+      <div class="listbtns" style="display:flex;gap:8px;margin:2px 0 12px">
+        <button type="button" id="sl-addTabMount" style="flex:1">+ Add mount</button>
+        <button type="button" id="sl-evenTabMounts" style="flex:1">Even-space</button>
+        <button type="button" id="sl-clearTabInsets" title="Blank every per-hole inset so they all follow the default above">Reset in</button>
+      </div>
+      <div class="subhead">Tab reinforcement</div>
+      <div class="row"><label>Reinforcement<button type="button" class="qtip" data-tip="Extra material where the tab meets the slider body, on the plate side of the wall (the face against the rail is never touched): a concave fillet along the joint, triangular gussets between the screw holes, and a deeper foot. Off = today's plain butt joint. Auto picks sensible sizes from the tab; Custom shows every size. Worth turning on for flat or thin sliders, where that joint is the weakest place in the part. Needs Tab angle 90° and no Tab drop. Frame tabs only: the lip, end wall and end tab hold the body, so they are never reinforced, and every piece stops 3 mm short of them so the body still drops in.">?</button></label>
+        <div class="ctl"><select id="sl-tabReinfMode"><option value="off" selected>Off</option><option value="auto">Auto</option><option value="custom">Custom</option></select></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-tabFilletOn" checked> Joint fillet</label><button type="button" class="qtip" data-tip="A concave rounded strip along the whole joint between the tab wall and the plate. It is shortened automatically so it never reaches a screw-hole counterbore.">?</button></div>
+      <div class="row"><label>Fillet radius<button type="button" class="qtip" data-tip="mm · step 0.5 · 0.5 to 6.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-tabFilletRadius" value="2" step="0.5" min="0.5" max="6"></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-tabGussetOn" checked> Gussets</label><button type="button" class="qtip" data-tip="Small triangular ribs standing on the plate and leaning on the tab wall. They are spaced along the tab and slide (or are dropped, with a note) when a screw hole is in the way.">?</button></div>
+      <div class="row"><label>Gusset thickness<button type="button" class="qtip" data-tip="mm · step 0.2 · 1.2 to 6, measured along the slider.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-tabGussetThickness" value="2.4" step="0.2" min="1.2" max="6"></div></div>
+      <div class="row"><label>Gusset height<button type="button" class="qtip" data-tip="mm · step 0.5 · 2 to 30 · how far up the tab wall the rib reaches (never more than three quarters of the tab's height).">?</button></label>
+        <div class="ctl"><input type="number" id="sl-tabGussetHeight" value="10" step="0.5" min="2" max="30"></div></div>
+      <div class="row"><label>Gusset length<button type="button" class="qtip" data-tip="mm · step 0.5 · 2 to 30 · how far the rib reaches out over the plate (kept inside the plate's edge, and 3 mm clear of a lip on that edge).">?</button></label>
+        <div class="ctl"><input type="number" id="sl-tabGussetLength" value="10" step="0.5" min="2" max="30"></div></div>
+      <div class="row"><label>Gusset spacing<button type="button" class="qtip" data-tip="mm · step 5 · 10 to 80 · target spacing between ribs along the tab.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-tabGussetPitch" value="30" step="5" min="10" max="80"></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-tabGussetEnds" checked> Gusset near each end</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-tabEmbedDeep" checked> Deeper foot in the plate</label><button type="button" class="qtip" data-tip="Sinks the tab wall's foot further into the plate (up to 3 mm, always leaving 0.6 mm of skin), which wraps more of the plate's inboard edge and gives the joint more bonded area. Adds no visible geometry.">?</button></div>
+    </div>
+    </fieldset>
+
+
+    <fieldset id="sl-secRailPattern" class="sec" data-hidden="empty"><legend><button type="button" class="secbtn" aria-expanded="true" aria-controls="sl-secRailPatternBody"><span class="caret"></span>Frame hardware pattern</button><button type="button" class="qtip" data-tip="A fixed hole pattern taken off a real chassis. Picking one takes over the frame bolt list (through-body) or the tab hole list (standoff tab) and holds every hole at its measured position -- spacing and heights stop responding to slider length, thickness, tab reach or vehicle scale, because they have to match hardware that already exists on the truck. Use Copy to editable list when you want to hand-tune it instead.">?</button><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secRailPatternBody">
+      <div class="row"><label>Pattern</label>
+        <div class="ctl"><select id="sl-railPattern"></select></div></div>
+      <div class="row"><label>Holes used<button type="button" class="qtip" data-tip="All holes needs a tab tall enough to climb past the rail's lower edge. Bracket holes only stops at the holes that exist in the bolt-on bracket. Skid / lower-link screws only is the small two-screw subset a through-body slider can reach without standing tall up the side of the chassis.">?</button></label>
+        <div class="ctl"><select id="sl-railPatternSet"></select></div></div>
+      <div class="row"><label>Align along slider<button type="button" class="qtip" data-tip="Where the group sits along the slider. Front / Centre / Rear are policies — they re-place the pattern whenever the slider's length changes, so shortening the slider never strands the tab somewhere it no longer fits. Fixed position holds the exact X below instead.">?</button></label>
+        <div class="ctl"><select id="sl-railPatternAlign"><option value="fixed" selected>Fixed position (X below)</option><option value="front">Front</option><option value="centre">Centre</option><option value="rear">Rear</option></select></div></div>
+      <div class="row"><label>Pattern position (X)<button type="button" class="qtip" data-tip="mm from the slider's FRONT (x = 0) · step 0.5 · where the pattern's own front-most hole lands · Slides the whole pattern along the slider as one rigid group. This is the only control that moves pattern holes; everything else about them is fixed. Only live with Align set to Fixed position.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-railPatternAnchorX" value="79" step="0.5" min="0"></div></div>
+      <div class="row"><label>Body rise above rail<button type="button" class="qtip" data-tip="mm · step 0.25 · how far the slider body's top face stands above the frame rail's lower edge · At 0 the body tucks under the rail and every hole is in the tab. Raise it and the low holes end up inside the body, where they are bored sideways as through-bolts instead — that is how the skid/lower-link screws pass through the body while the upper-link screws stay in the tab. The body's top is one plane, so it has to land in a gap between holes: Sink skid screws does the arithmetic.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-railPatternBodyRise" value="0" step="0.25" min="0" max="40"></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-railPatternFlip"> Mirror front/rear</label><button type="button" class="qtip" data-tip="Reverses the pattern along the slider, for the opposite end of the chassis or a rear-facing install. Heights are unchanged.">?</button></div>
+      <div class="row"><label>Material above top hole<button type="button" class="qtip" data-tip="mm · step 0.1 · sets how far the tab's free edge (or the body's own top face) stands above the pattern's highest hole · The only vertical freedom a pattern has. Raising it lifts the tab's top edge and the body's top face together; every hole keeps its position relative to the others.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-railPatternMargin" value="3.13" step="0.1" min="1.5" max="20"></div></div>
+      <canvas id="sl-railPatternView" height="150" style="width:100%;height:150px;display:block;margin:6px 0 4px;border-radius:6px"></canvas>
+      <div class="hint" id="sl-railPatternInfo">—</div>
+      <div class="listbtns" style="display:flex;gap:8px;margin:6px 0 4px">
+        <button type="button" id="sl-railPatternSink" style="flex:1" title="Find the body rise and inboard thickness that put the skid/lower-link screws through the body itself, with the upper-link screws left in the tab">Sink skid screws into body</button>
+        <button type="button" id="sl-railPatternFitBody" style="flex:1" title="Raise Inboard thickness to the least that puts every selected hole inside real material (through-body only)">Fit body to pattern</button>
+      </div>
+      <div class="listbtns" style="display:flex;gap:8px;margin:0 0 12px">
+        <button type="button" id="sl-railPatternUnlock" style="flex:1" title="Write the pattern's holes into the ordinary editable list and switch the pattern off, so you can hand-tune them">Copy to editable list</button>
+      </div>
+      </div>
+    </fieldset>
+
+    <fieldset id="sl-secCorners" class="sec collapsed"><legend><button type="button" class="secbtn" aria-expanded="false" aria-controls="sl-secCornersBody"><span class="caret"></span>Rounded corners</button><button type="button" class="qtip" data-tip="Softens the sharp corners of the slider body and the frame-mount tab, in each part's own length-wise side silhouette (front/rear x top/bottom). 0 = sharp, today's default shape. Per-corner overrides (Advanced, below) each default to the matching global radius here when left blank.">?</button><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secCornersBody">
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-roundCornersEnabled" checked> Round corners</label></div>
+      <div class="row"><label>Body corner radius<button type="button" class="qtip" data-tip="mm RADIUS · step 0.5 · auto-clamped against nearby holes · Default radius for all four corners of the slider body's own length-wise silhouette (front/rear ends x top/bottom edges).">?</button></label>
+        <div class="ctl"><input type="range" id="sl-cornerRadiusBody" min="0" max="15" step="0.5" value="3"><span class="val" id="sl-cornerRadiusBodyV">3.0</span></div></div>
+      <div class="row"><label>Tab corner radius<button type="button" class="qtip" data-tip="mm RADIUS · step 0.5 · auto-clamped against nearby holes · Default radius for all four corners of the frame-mount tab's own length-wise silhouette (front/rear ends x top=attach edge/bottom=free edge).">?</button></label>
+        <div class="ctl"><input type="range" id="sl-cornerRadiusTab" min="0" max="15" step="0.5" value="3"><span class="val" id="sl-cornerRadiusTabV">3.0</span></div></div>
+      <div class="row adv"><label>Body: top-front override<button type="button" class="qtip" data-tip="mm RADIUS · step 0.5 · blank = use the global body radius · Overrides Body corner radius for just this one corner (x=0/front end, top edge). Blank = inherit the global Body corner radius above.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-cornerRadiusBodyTopFront" min="0" max="15" step="0.5" placeholder="auto"></div></div>
+      <div class="row adv"><label>Body: top-rear override<button type="button" class="qtip" data-tip="mm RADIUS · step 0.5 · blank = use the global body radius · Overrides Body corner radius for just this one corner (x=length/rear end, top edge). Blank = inherit the global Body corner radius above.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-cornerRadiusBodyTopRear" min="0" max="15" step="0.5" placeholder="auto"></div></div>
+      <div class="row adv"><label>Body: bottom-front override<button type="button" class="qtip" data-tip="mm RADIUS · step 0.5 · blank = use the global body radius · Overrides Body corner radius for just this one corner (x=0/front end, bottom edge). Blank = inherit the global Body corner radius above.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-cornerRadiusBodyBottomFront" min="0" max="15" step="0.5" placeholder="auto"></div></div>
+      <div class="row adv"><label>Body: bottom-rear override<button type="button" class="qtip" data-tip="mm RADIUS · step 0.5 · blank = use the global body radius · Overrides Body corner radius for just this one corner (x=length/rear end, bottom edge). Blank = inherit the global Body corner radius above.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-cornerRadiusBodyBottomRear" min="0" max="15" step="0.5" placeholder="auto"></div></div>
+      <div class="row adv"><label>Tab: top-front override<button type="button" class="qtip" data-tip="mm RADIUS · step 0.5 · blank = use the global tab radius · Overrides Tab corner radius for just this one corner (tab's own front end, attach edge). Blank = inherit the global Tab corner radius above.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-cornerRadiusTabTopFront" min="0" max="15" step="0.5" placeholder="auto"></div></div>
+      <div class="row adv"><label>Tab: top-rear override<button type="button" class="qtip" data-tip="mm RADIUS · step 0.5 · blank = use the global tab radius · Overrides Tab corner radius for just this one corner (tab's own rear end, attach edge). Blank = inherit the global Tab corner radius above.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-cornerRadiusTabTopRear" min="0" max="15" step="0.5" placeholder="auto"></div></div>
+      <div class="row adv"><label>Tab: bottom-front override<button type="button" class="qtip" data-tip="mm RADIUS · step 0.5 · blank = use the global tab radius · Overrides Tab corner radius for just this one corner (tab's own front end, free/hole edge). Blank = inherit the global Tab corner radius above.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-cornerRadiusTabBottomFront" min="0" max="15" step="0.5" placeholder="auto"></div></div>
+      <div class="row adv"><label>Tab: bottom-rear override<button type="button" class="qtip" data-tip="mm RADIUS · step 0.5 · blank = use the global tab radius · Overrides Tab corner radius for just this one corner (tab's own rear end, free/hole edge). Blank = inherit the global Tab corner radius above.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-cornerRadiusTabBottomRear" min="0" max="15" step="0.5" placeholder="auto"></div></div>
+    </div>
+    </fieldset>
+
+    <fieldset id="sl-secLip" class="sec collapsed"><legend><button type="button" class="secbtn" aria-expanded="false" aria-controls="sl-secLipBody"><span class="caret"></span>Raised edge / lip</button><button type="button" class="qtip" data-tip="Adds a separate raised wall along one width-wise edge of the panel's flat (up-facing) side, bonded to the main body -- e.g. to keep a battery pack or body panel from sliding off the side. Per the Part Orientation notes: the flat face installs facing up, opposite the contoured/rock-facing face.">?</button><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secLipBody">
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-lipEnabled"> Add lip</label></div>
+      <div class="row"><label>Lip side<button type="button" class="qtip" data-tip="Which printed part(s) get the lip.">?</button></label>
+        <div class="ctl"><select id="sl-lipSide"><option value="both" selected>Both</option><option value="left">Left only</option><option value="right">Right only</option></select></div></div>
+      <div class="row"><label>Lip edge<button type="button" class="qtip" data-tip="Which width-wise edge of the panel the lip runs along. Outboard (default) is the edge away from the frame -- the side something resting on top would slide off, per the lip's stated purpose. If it comes out on the wrong side once printed/previewed, switch this rather than anything else.">?</button></label>
+        <div class="ctl"><select id="sl-lipEdge"><option value="outboard" selected>Outboard (away from frame)</option><option value="inboard">Inboard (frame side)</option></select></div></div>
+      <div class="row"><label>Lip direction<button type="button" class="qtip" data-tip="Up (default): the lip stands above the flat face, toward the body. Down: the same lip hangs from the rock face, toward the ground, so the plate rides higher with the lip below it. Its height is measured from the rock face at the lip. An end wall follows the lip. A down lip on the outboard edge replaces the rock-face chamfer there.">?</button></label>
+        <div class="ctl"><select id="sl-lipDir"><option value="up" selected>Up (toward the body)</option><option value="down">Down (toward the ground)</option></select></div></div>
+      <div class="row"><label><span id="sl-lipHeightLbl">Lip height</span><button type="button" class="qtip" data-tip="mm · step 0.5 · how far the lip stands above the flat face · With a Lip angle set, this is the height AT THE PIVOT; the rest of the top edge slopes from there.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-lipHeight" min="1" max="20" step="0.5" value="5"><span class="val" id="sl-lipHeightV">5.0</span></div></div>
+      <div class="row"><label>Lip thickness<button type="button" class="qtip" data-tip="mm · step 0.5 · Wall thickness of the lip itself.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-lipThickness" min="1" max="6" step="0.5" value="2"><span class="val" id="sl-lipThicknessV">2.0</span></div></div>
+      <div class="row"><label>Lip top edge<button type="button" class="qtip" data-tip="How the lip's top edge is set, so it can follow a body that doesn't sit level on the slider. Level: the same height everywhere. Angle: tilt it by degrees about a pivot. Front &amp; rear heights: type the height you measured at each end and the angle is worked out for you. Only the top edge ever moves -- the base stays on the flat face and never runs down the curved, rock-facing side.">?</button></label>
+        <div class="ctl"><select id="sl-lipAngleMode"><option value="angle" selected>Level / angle</option><option value="heights">Front &amp; rear heights</option></select></div></div>
+      <div class="row"><label>Lip angle<button type="button" class="qtip" data-tip="DEGREES from the flat face · step 0.25 · + raises the REAR end, - raises the FRONT end · 0 = level. Tilts only the lip's top edge about the pivot below; the base stays on the flat face. The top edge never drops below 1 mm, so a steep angle flattens out at the low end rather than digging into the slider.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-lipAngle" min="-15" max="15" step="0.25" value="0"><span class="val" id="sl-lipAngleV">0.00°</span></div></div>
+      <div class="row"><label>Angle pivot<button type="button" class="qtip" data-tip="The point whose height stays at Lip height while the angle changes. Rear end + a negative angle raises only the front; Front end + a positive angle raises only the rear; Center tilts about the middle. No effect at 0°.">?</button></label>
+        <div class="ctl"><select id="sl-lipPivot"><option value="front">Front end</option><option value="center" selected>Center</option><option value="rear">Rear end</option><option value="custom">Custom position</option></select></div></div>
+      <div class="row"><label>Pivot position<button type="button" class="qtip" data-tip="mm from the slider's FRONT (x = 0) · step 1 · only live with Angle pivot = Custom position, e.g. the body mount the lip should hold its height at.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-lipPivotX" min="0" max="400" step="1" value="115"></div></div>
+      <div class="row"><label>Front height<button type="button" class="qtip" data-tip="mm above the FLAT face · step 0.5 · the lip's height at the very front of the slider (x = 0). Measure the gap between the slider's top and the body at the front and type it here.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-lipHeightFront" min="1" max="40" step="0.5" value="5"><span class="val" id="sl-lipHeightFrontV">5.0</span></div></div>
+      <div class="row"><label>Rear height<button type="button" class="qtip" data-tip="mm above the FLAT face · step 0.5 · the lip's height at the very rear of the slider. The top edge runs in a straight line from Front height to this.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-lipHeightRear" min="1" max="40" step="0.5" value="5"><span class="val" id="sl-lipHeightRearV">5.0</span></div></div>
+      <div class="hint" id="sl-lipAngleHint">—</div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-lipAutoClearHoles"> Auto-clear mounting holes</label><button type="button" class="qtip" data-tip="Off by default. Only applies when Body mount holes are on: automatically drops the lip to nothing near each drilled body mounting hole so it never blocks bolt access. Manual cutout zones below override this wherever they overlap.">?</button></div>
+      <div class="row" data-gate="addLipZone"><label>Lip cutout zones<button type="button" class="qtip" data-tip="Extra manual zones, in mm from the slider's front (x=0), where the lip is fully removed or lowered -- e.g. to clear a body mount, servo horn or linkage. Each zone overrides the automatic hole clearance wherever the two overlap.">?</button></label></div>
+      <div id="sl-lipZoneList" class="listbox"></div>
+      <div class="listbtns" style="display:flex;gap:8px;margin:2px 0 12px">
+        <button type="button" id="sl-addLipZone" style="flex:1">+ Add cutout zone</button>
+      </div>
+    </div>
+    </fieldset>
+
+    <fieldset id="sl-secRim" class="sec collapsed"><legend><button type="button" class="secbtn" aria-expanded="false" aria-controls="sl-secRimBody"><span class="caret"></span>Rim &amp; end features</button><button type="button" class="qtip" data-tip="Extra rim pieces on the flat (up-facing) side: an end wall across one end, an upright end tab with a cross hole, a constant-thickness lip around curves, and a chamfer on the rock-face edge. All off by default. They follow the Lip side setting (Both / Left only / Right only).">?</button><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secRimBody">
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-lipConstWall"> Even lip wall around curves</label><button type="button" class="qtip" data-tip="Keeps the lip's wall the same thickness measured across the edge, so it doesn't thin out where the slider's edge slants (a taper or a rounded plan corner). Needs a lip.">?</button></div>
+      <div class="row"><label>Edge chamfer<button type="button" class="qtip" data-tip="mm · step 0.5 · 0 = none · a 45° chamfer along the outboard edge of the ROCK face (the exposed face), so the edge doesn't catch. It never takes more than 60% of the local thickness, and it follows a tapered or rounded plan edge. The two end faces are not chamfered.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-edgeChamfer" value="0" step="0.5" min="0" max="6"></div></div>
+      <div class="subhead">End wall</div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-endWallOn"> Add end wall</label><button type="button" class="qtip" data-tip="A thin wall across the whole width at one end, standing on the flat face and following the plan outline (so it follows a rounded corner). Where the lip runs into it, they fuse.">?</button></div>
+      <div class="row"><label>Wall at<button type="button" class="qtip" data-tip="Which end of the slider gets the end wall (and the end tab).">?</button></label>
+        <div class="ctl"><select id="sl-endWallEnd"><option value="front">Front end</option><option value="rear" selected>Rear end</option></select></div></div>
+      <div class="row"><label>Wall thickness<button type="button" class="qtip" data-tip="mm · step 0.1 · 0.8 to 12 · measured along the slider.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-endWallThickness" value="2.5" step="0.1" min="0.8" max="12"></div></div>
+      <div class="row"><label>Wall height<button type="button" class="qtip" data-tip="mm above the flat face · step 0.5 · leave blank to match the lip height.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-endWallHeight" value="" placeholder="= lip height" step="0.5" min="0.5" max="40"></div></div>
+      <div class="subhead">End tab</div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-endTabOn"> Add end tab</label><button type="button" class="qtip" data-tip="A small upright tab with a cross hole (the hole runs along the slider's length), standing on the end wall and reaching partly past the slider's end. It holds the body, so it is never reinforced: no fillet or gussets are added around it.">?</button></div>
+      <div class="row"><label>Tab width<button type="button" class="qtip" data-tip="mm · step 0.5 · 4 to 30 · across the slider.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-endTabWidth" value="9" step="0.5" min="4" max="30"></div></div>
+      <div class="row"><label>Tab height<button type="button" class="qtip" data-tip="mm above the flat face · step 0.5 · 6 to 40 · the top is rounded.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-endTabHeight" value="14.5" step="0.5" min="6" max="40"></div></div>
+      <div class="row"><label>Tab thickness<button type="button" class="qtip" data-tip="mm · step 0.5 · 2 to 10 · along the slider.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-endTabThickness" value="5" step="0.5" min="2" max="10"></div></div>
+      <div class="row"><label>Tab overhang<button type="button" class="qtip" data-tip="mm · step 0.5 · 0 to 6 · how far the tab reaches past the slider's end face.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-endTabProtrude" value="2" step="0.5" min="0" max="6"></div></div>
+      <div class="row"><label>Tab position<button type="button" class="qtip" data-tip="mm from the INBOARD edge to the tab's centre · step 0.5 · moved inboard automatically if it would hang off the plate.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-endTabOffsetU" value="20" step="0.5" min="0" max="200"></div></div>
+      <div class="row"><label>Cross hole<button type="button" class="qtip" data-tip="mm · step 0.1 · 0 = no hole · diameter of the hole through the tab along the slider's length.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-endTabHoleDia" value="3.2" step="0.1" min="0" max="10"></div></div>
+      <div class="row"><label>Hole height<button type="button" class="qtip" data-tip="mm above the flat face, to the hole's centre · step 0.5 · kept at least a hole radius + 2 mm from the base and the top of the tab.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-endTabHoleHeight" value="10" step="0.5" min="2" max="38"></div></div>
+    </div>
+    </fieldset>
+
+    <fieldset id="sl-secFitment" class="sec collapsed"><legend><button type="button" class="secbtn" aria-expanded="false" aria-controls="sl-secFitmentBody"><span class="caret"></span>Body fitment shaping</button><button type="button" class="qtip" data-tip="Shapes the slider's outline, seen looking down at the flat (non-rock) face, so it clears a body: curved cuts along either edge plus rounded plan corners. Through cuts move the edge itself; Relief cuts only pocket down from the flat face (e.g. to clear a body lip while keeping full material on the rock side). Use the Plan view under the 3D preview to see the outline.">?</button><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secFitmentBody">
+      <div class="row"><label>Corner: front-inboard<button type="button" class="qtip" data-tip="mm RADIUS · step 0.5 · in the plan (top-down) outline · Plan-view corner radius at the front (x=0) end, frame-side edge. 0 = square.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-planCornerFrontInboard" value="0" step="0.5" min="0"></div></div>
+      <div class="row"><label>Corner: front-outboard<button type="button" class="qtip" data-tip="mm RADIUS · step 0.5 · in the plan (top-down) outline.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-planCornerFrontOutboard" value="0" step="0.5" min="0"></div></div>
+      <div class="row"><label>Corner: rear-inboard<button type="button" class="qtip" data-tip="mm RADIUS · step 0.5 · in the plan (top-down) outline.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-planCornerRearInboard" value="0" step="0.5" min="0"></div></div>
+      <div class="row"><label>Corner: rear-outboard<button type="button" class="qtip" data-tip="mm RADIUS · step 0.5 · in the plan (top-down) outline.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-planCornerRearOutboard" value="0" step="0.5" min="0"></div></div>
+      <div class="row" data-gate="addFitCut"><label>Edge cuts<button type="button" class="qtip" data-tip="Each cut: which edge, shape, Through (moves the edge) or Relief (pocket from the flat face), start/end along the slider (mm from front), depth into the width, a radius, and relief depth. Arc = a smooth circular scoop. Notch = flat-bottomed cut whose ends blend over Radius mm. Ramp in = gets deeper toward End, then blends back out over Radius. Ramp out = deepest at Start, blending in over Radius before it. Relief shapes use a rounded rectangle / triangle / exact arc footprint.">?</button></label></div>
+      <div id="sl-fitCutList" class="listbox"></div>
+      <div class="listbtns" style="display:flex;gap:8px;margin:2px 0 12px">
+        <button type="button" id="sl-addFitCut" style="flex:1">+ Add cut</button>
+      </div>
+    </div>
+    </fieldset>
+
+    <fieldset id="sl-secStraps" class="sec collapsed"><legend><button type="button" class="secbtn" aria-expanded="false" aria-controls="sl-secStrapsBody"><span class="caret"></span>Battery strap slots</button><button type="button" class="qtip" data-tip="Punches slots straight through the slider (flat face to rock face) for a hook-and-loop battery strap, the strap goes down through one slot, under, and back up through the other.">?</button><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secStrapsBody">
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-strapSlotsEnabled"> Add strap slots</label></div>
+      <div class="row"><label>Slot layout<button type="button" class="qtip" data-tip="Pair: one slot near each width-wise edge (strap wraps across the width). Inboard / Outboard only: a single slot near that edge. Center: a single slot on the centerline.">?</button></label>
+        <div class="ctl"><select id="sl-strapLayout"><option value="pair" selected>Pair (both edges)</option><option value="inboard">Inboard edge only</option><option value="outboard">Outboard edge only</option><option value="center">Center only</option></select></div></div>
+      <div class="row"><label>Number of straps<button type="button" class="qtip" data-tip="COUNT 1–4 · step 1 · each strap is 2 slots on a pair layout.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-strapCount" value="1" step="1" min="1" max="4"></div></div>
+      <div class="row"><label>Strap spacing<button type="button" class="qtip" data-tip="mm · step 1 · centre-to-centre; inert with a single strap · Center-to-center distance along the slider between straps, when Number of straps is more than 1.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-strapSpacing" value="60" step="1"></div></div>
+      <div class="row"><label>Strap offset (X)<button type="button" class="qtip" data-tip="mm · step 1 · shifts the slots along the slider · Shifts the strap group forward (-) or back (+) from the slider's mid-length, in mm.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-strapOffsetX" value="0" step="1"></div></div>
+      <div class="row"><label>Slot length<button type="button" class="qtip" data-tip="mm · step 0.5 · Slot length along the slider -- a little wider than the strap (a 15-20mm strap wants ~18-22mm).">?</button></label>
+        <div class="ctl"><input type="number" id="sl-strapSlotLength" value="22" step="0.5"></div></div>
+      <div class="row"><label>Slot width<button type="button" class="qtip" data-tip="mm · step 0.1 · match your strap's webbing plus a little · Slot width across the slider -- a bit more than the strap's folded thickness.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-strapSlotWidth" value="3" step="0.1"></div></div>
+      <div class="row"><label>Slot edge inset<button type="button" class="qtip" data-tip="mm · step 0.1 · from the edge · Distance from the slider's width-wise edge to the slot centerline (Pair / Inboard / Outboard layouts).">?</button></label>
+        <div class="ctl"><input type="number" id="sl-strapSlotInset" value="3.5" step="0.1"></div></div>
+    </div>
+    </fieldset>
+
+    <fieldset id="sl-secChassis" class="sec collapsed"><legend><button type="button" class="secbtn" aria-expanded="false" aria-controls="sl-secChassisBody"><span class="caret"></span>Chassis &amp; body (without a skid)</button><label class="sw secmaster" title="Optional reference dimensions"><input type="checkbox" id="sl-chassisGeoEnabled"> <span>edit</span></label><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secChassisBody">
+      <div class="hint" id="sl-chassisGeoHint">Optional. Off by default — the defaults already place the part correctly; tick <b>edit</b> to match your own truck. Values stay in effect either way.</div>
+      <div class="row"><label>Chassis width<button type="button" class="qtip" data-tip="mm · step 0.5 · +1 mm pushes each slider 1 mm further out from centre. Outer-edge-to-outer-edge width of the chassis rails. Used only when Fit around = Chassis: the slider's inboard face is planted here and builds outward.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-chassisWidth" value="70" step="0.5"></div></div>
+      <div class="row"><label>Body width<button type="button" class="qtip" data-tip="mm · step 0.5 · +1 mm pushes each slider 0.5 mm further out from centre. Widest point of the body at the rocker line. Used only when Fit around = Body: the slider's OUTBOARD face is planted here and builds inward.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-bodyWidth" value="150" step="0.5"></div></div>
+      <div class="subhead">Reference — not used by the part</div>
+      <div class="hint">Saved with the build so a shared link still describes the truck it was drawn for. Changing these never moves geometry.</div>
+      <div class="row"><label>Chassis rail spacing<button type="button" class="qtip" data-tip="mm · step 0.5 · reference only — nothing in the generated part reads this. Inner-to-inner spacing between the two chassis rails.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-railSpacing" value="56" step="0.5"></div></div>
+      <div class="row"><label>Wheelbase<button type="button" class="qtip" data-tip="mm · step 1 · reference only — nothing in the generated part reads this. Front-axle to rear-axle centre distance.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-wheelbase" value="313" step="1"></div></div>
+      <div class="row"><label>Body rocker height<button type="button" class="qtip" data-tip="mm · step 0.5 · reference only — nothing in the generated part reads this. Height of the body's rocker line above the ground.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-bodyRockerHeight" value="45" step="0.5"></div></div>
+      <div class="row adv"><label>Front overhang<button type="button" class="qtip" data-tip="mm · step 1 · reference only — nothing in the generated part reads this. Distance from the front axle centreline to the front of the body.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-frontOverhang" value="40" step="1"></div></div>
+      <div class="row adv"><label>Rear overhang<button type="button" class="qtip" data-tip="mm · step 1 · reference only — nothing in the generated part reads this. Distance from the rear axle centreline to the back of the body.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-rearOverhang" value="40" step="1"></div></div>
+      </div>
+    </fieldset>
+
+
+    <fieldset id="sl-secMaterial" class="sec" data-hidden="print"><legend><button type="button" class="secbtn" aria-expanded="true" aria-controls="sl-secMaterialBody"><span class="caret"></span>Material &amp; printing</button><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secMaterialBody">
+      <div class="row"><label>Filament</label></div>
+      <select id="sl-material"></select>
+      <div class="hint" id="sl-matHint">—</div>
+      <div class="row"><label>Filament price<button type="button" class="qtip" data-tip="$/kg · step 1 · Just for the cost estimate below -- your price per kilogram of filament.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-filamentPrice" value="28" step="1"><span class="val" style="min-width:20px">$/kg</span></div></div>
+    </div>
+    </fieldset>
+
+    <fieldset id="sl-secConv" class="adv sec collapsed"><legend><button type="button" class="secbtn" aria-expanded="false" aria-controls="sl-secConvBody"><span class="caret"></span>Unit converter</button><button type="button" class="qtip" data-tip="Type in either field. 1&quot; = 25.4 mm">?</button><span class="secsum"></span></legend>
+      <div class="secbody" id="sl-secConvBody">
+      <div id="sl-conv">
+        <input type="number" id="sl-cvMM" value="25.4" step="0.1"><span>mm</span>
+        <span style="color:var(--signal)">=</span>
+        <input type="number" id="sl-cvIN" value="1" step="0.001"><span>in</span>
+      </div>
+    </div>
+    </fieldset>
+
+  </div>
+</div>

@@ -1,0 +1,16 @@
+  <div id="bt-dock">
+    <div id="bt-plan"><canvas id="bt-planCv" width="184" height="184" aria-label="Top-down plan of the tray, dimensioned in mm"></canvas><div class="cap" id="bt-planCap">Top-down plan</div></div>
+    <div id="bt-spec">
+      <div id="bt-grid"></div>
+      <div id="bt-checks"></div>
+      <div id="bt-foot">
+        <div id="bt-note" role="status"></div>
+        <button type="button" id="bt-resetBtn" title="Back to the fresh page's battery tray (2S standard pack, velcro slots). Undo brings your build back.">Reset</button>
+        <button type="button" id="bt-dl" title="The tray (and its lid, with Lid &amp; latch) as one STL">Export STL</button>
+      </div>
+      <div id="bt-links"><button type="button" data-act="lid" id="bt-lidBtn" hidden>Lid STL</button><button type="button" data-act="zip" title="The STL, BOM.txt and the design file, in a ZIP">Export battery tray (ZIP)</button></div>
+      <div id="bt-io" class="ioRow"><button type="button" id="bt-saveLink">Copy link to this build</button><button type="button" id="bt-exportJson" title="Save this battery tray as a .json design file">Export JSON</button><button type="button" id="bt-importJson" title="Load a .json design file: a skid, slider, bumper, accessory, body mount, battery tray or a whole set (you can also drop one anywhere on the page)">Import JSON…</button></div>
+      <div class="hint" id="bt-ioMsg"></div>
+      <div class="hint" id="bt-fileNames"></div>
+    </div>
+  </div>

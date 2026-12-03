@@ -1,0 +1,7 @@
+[
+  { "thicknessFront": 4, "thicknessRear": 4, "thicknessPeak": 11, "thicknessOutboard": 4, "thicknessInboard": 12, "taperPeakPosition": 0.5, "taperSharpness": 0.5 },
+  { "thicknessFront": 2, "thicknessRear": 6, "thicknessPeak": 14, "thicknessOutboard": 3, "thicknessInboard": 20, "taperPeakPosition": 0.3, "taperSharpness": 0.2 },
+  { "thicknessFront": 8, "thicknessRear": 2, "thicknessPeak": 9, "thicknessOutboard": 5, "thicknessInboard": 9, "taperPeakPosition": 0.75, "taperSharpness": 1.0 },
+  { "thicknessFront": 3, "thicknessRear": 3, "thicknessPeak": 24, "thicknessOutboard": 1.5, "thicknessInboard": 24, "taperPeakPosition": 0.0, "taperSharpness": 0.6 },
+  { "thicknessFront": 3, "thicknessRear": 3, "thicknessPeak": 24, "thicknessOutboard": 1.5, "thicknessInboard": 24, "taperPeakPosition": 1.0, "taperSharpness": 0.6 }
+]

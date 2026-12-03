@@ -1,0 +1,17 @@
+[
+  { "name": "tab + bracket together", "P": { "style": "flat", "mountTabEnabled": true, "bracketEnabled": true } },
+  { "name": "tab + pad together", "P": { "style": "flat", "mountTabEnabled": true, "padEnabled": true } },
+  { "name": "tab on angled", "P": { "style": "angled", "mountTabEnabled": true } },
+  { "name": "tab on boatside", "P": { "style": "boatside", "mountTabEnabled": true } },
+  { "name": "tab on stepwing", "P": { "style": "stepwing", "mountTabEnabled": true } },
+  { "name": "tab on tapered-rail", "P": { "style": "tapered-rail", "mountTabEnabled": true } },
+  { "name": "horizontal mount axis", "P": { "style": "flat", "mountAxis": "u" } },
+  { "name": "body-reference mode", "P": { "style": "flat", "refMode": "body" } },
+  { "name": "custom-offset tab span", "P": { "style": "flat", "mountTabEnabled": true, "mountTabLengthMode": "custom", "mountTabLength": 60, "mountTabOffsetX": -30 } },
+  { "name": "tab + through-bolt on flat", "P": { "style": "flat", "mountTabEnabled": true, "mountStyle": "through" } },
+  { "name": "tab, wall boss cylinders on", "P": { "style": "flat", "mountTabEnabled": true, "wallBossCylinders": true } },
+  { "name": "tab, wall position outboard", "P": { "style": "flat", "mountTabEnabled": true, "wallPosition": "outboard" } },
+  { "name": "tab, wall position outboard + boss cylinders on", "P": { "style": "flat", "mountTabEnabled": true, "wallPosition": "outboard", "wallBossCylinders": true } },
+  { "name": "tab on tapered-rail, wall position outboard", "P": { "style": "tapered-rail", "mountTabEnabled": true, "wallPosition": "outboard" } },
+  { "name": "tab + bracket + wall position outboard", "P": { "style": "flat", "mountTabEnabled": true, "bracketEnabled": true, "wallPosition": "outboard" } }
+]

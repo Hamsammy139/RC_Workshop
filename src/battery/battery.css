@@ -1,0 +1,12 @@
+/* The Battery tray tab (v0.9.0): the skid tab's look (skid.css, scoped "bt") plus these pieces */
+[hidden]{display:none!important}
+.atag{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--signal);margin-left:8px;letter-spacing:.04em}
+#busy{position:absolute;left:50%;top:0;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(15,23,28,.92);border:1px solid var(--rule);border-radius:20px;padding:7px 14px;font-family:var(--mono);font-size:10.5px;color:var(--muted);text-transform:none;letter-spacing:0}
+.spin{width:12px;height:12px;border:2px solid var(--rule);border-top-color:var(--signal);border-radius:50%;animation:btsp .8s linear infinite}
+@keyframes btsp{to{transform:rotate(360deg)}}
+#checks{display:flex;flex-direction:column;gap:3px;margin-top:10px;max-height:118px;overflow-y:auto}
+.chk{font-family:var(--mono);font-size:10.5px;color:var(--muted);line-height:1.45;display:flex;gap:7px;align-items:baseline}
+.chk .ic{flex:0 0 14px;text-align:center;font-weight:600}
+.chk .tx{flex:1}
+.chk.info .ic{color:var(--signal)} .chk.warn .ic,.chk.warn{color:var(--amber)} .chk.bad .ic,.chk.bad{color:var(--bad)}
+.m .v{font-size:16px}

@@ -1,0 +1,215 @@
+<div id="so-panel">
+  <div id="so-phead">
+    <h1>Standoff <span id="so-tag" class="atag" hidden title="This tab's tag: it leads these file names. It is not part of the truck set, so the set tag is never changed here."></span></h1>
+    <div class="sub">Standoffs, spacers, shims &amp; washers · <span id="so-ver"></span></div>
+    <div id="so-modeSw">
+      <button type="button" id="so-modeBasicBtn">Basic</button>
+      <button type="button" id="so-modeAdvBtn" class="active">Advanced</button>
+    </div>
+  </div>
+  <div id="so-pbody">
+
+    <fieldset>
+      <legend>Standoff<button type="button" class="qtip" data-tip="HamSammy's Standoff Designer, folded in: round, square, hex and shaped standoffs, spacers, shims and washers, one part or an array in one STL. It has its own tag and never changes the set tag.">?</button></legend>
+      <div class="row"><label class="sw"><input type="checkbox" id="so-inZip"> Add the standoff to the set's ZIP</label></div>
+    </fieldset>
+
+
+    <fieldset>
+      <legend>Outside profile</legend>
+      <div class="row"><label>Shape</label></div>
+      <select id="so-shape">
+        <option value="round" selected>Round</option>
+        <option value="square">Square</option>
+        <option value="hex">Hex (across-flats)</option>
+        <option value="rect">Rectangle</option>
+        <option value="fluted">Fluted round</option>
+        <option value="dflat">D-flat round</option>
+        <option value="knurled">Knurled round</option>
+      </select>
+      <div style="height:12px"></div>
+      <div class="row" id="so-rowOuterSize"><label id="so-sizeLabel">Outer diameter<button type="button" class="qtip" data-tip="Round/Fluted/D-flat/Knurled: outer diameter of the round base. Square/Hex: across-flats size (the wrench-flats dimension, same convention as a hex bolt head or nut). Free entry, 0.1-1000mm.">?</button></label>
+        <div class="ctl"><input type="number" id="so-outerSize" value="8" step="0.1" min="0.1" max="1000"></div></div>
+
+      <div id="so-rectWrap" style="display:none">
+        <div class="row"><label>Width<button type="button" class="qtip" data-tip="Rectangular body's X dimension, entered directly (not derived from a diameter). Free entry, 0.1-1000mm.">?</button></label>
+          <div class="ctl"><input type="number" id="so-rectW" value="12" step="0.1" min="0.1" max="1000"></div></div>
+        <div class="row"><label>Depth<button type="button" class="qtip" data-tip="Rectangular body's Y dimension (front-to-back), entered directly. Free entry, 0.1-1000mm. Independent of Width, and independent of the axial Length field below.">?</button></label>
+          <div class="ctl"><input type="number" id="so-rectD" value="8" step="0.1" min="0.1" max="1000"></div></div>
+      </div>
+
+      <div class="row adv" id="so-rowFilletOn"><label class="sw"><input type="checkbox" id="so-filletOn"> Round the corners</label><button type="button" class="qtip" data-tip="Square only. A small fillet is easier on the hands and prints a touch cleaner than a sharp corner; sharp is the default and matches a plain hardware-store square standoff.">?</button></div>
+      <div class="row adv" id="so-rowFilletR"><label>Corner fillet radius</label>
+        <div class="ctl"><input type="range" id="so-filletR" min="0.2" max="8" step="0.1" value="1.2" disabled><span class="val" id="so-filletV">1.2</span></div></div>
+
+      <div id="so-fluteWrap" style="display:none">
+        <div class="row"><label>Flute count<button type="button" class="qtip" data-tip="Number of glue-relief flutes evenly spaced around the circumference -- like a fluted wood dowel. 3-24.">?</button></label>
+          <div class="ctl"><input type="range" id="so-fluteCountR" min="3" max="24" step="1" value="8"><span class="val" id="so-fluteCountV">8</span></div></div>
+        <div class="row"><label>Flute depth</label>
+          <div class="ctl"><input type="range" id="so-fluteDepthR" min="0.1" max="5" step="0.1" value="0.6"><span class="val" id="so-fluteDepthV">0.6</span></div></div>
+      </div>
+
+      <div id="so-dflatWrap" style="display:none">
+        <div class="row"><label>Number of flats</label></div>
+        <select id="so-flatCount">
+          <option value="1" selected>One (D-shape)</option>
+          <option value="2">Two (opposite)</option>
+        </select>
+        <div style="height:12px"></div>
+        <div class="row"><label>Flat depth</label>
+          <div class="ctl"><input type="range" id="so-flatDepthR" min="0.1" max="10" step="0.1" value="1.5"><span class="val" id="so-flatDepthV">1.5</span></div></div>
+      </div>
+
+      <div id="so-knurlWrap" style="display:none">
+        <div class="row"><label>Bump count<button type="button" class="qtip" data-tip="Many shallow bumps around the circumference for a hand-grip texture -- same mechanism as flutes but higher count, shallow depth.">?</button></label>
+          <div class="ctl"><input type="range" id="so-knurlCountR" min="20" max="90" step="1" value="40"><span class="val" id="so-knurlCountV">40</span></div></div>
+        <div class="row"><label>Bump depth</label>
+          <div class="ctl"><input type="range" id="so-knurlDepthR" min="0.05" max="0.6" step="0.05" value="0.25"><span class="val" id="so-knurlDepthV">0.25</span></div></div>
+      </div>
+
+      <div id="so-odProfileWrap">
+        <div class="row adv"><label>OD along length<button type="button" class="qtip" data-tip="Round shape only. Constant (default): plain cylinder. Stepped: two diameter zones with a shoulder, for a shouldered standoff. Tapered: a continuous linear taper (frustum/cone). Not combined with the rim chamfer below or with fluted/D-flat/knurled/square/hex in this revision.">?</button></label></div>
+        <select id="so-odProfileMode" class="adv">
+          <option value="constant" selected>Constant</option>
+          <option value="stepped">Stepped (two zones)</option>
+          <option value="tapered">Tapered (linear)</option>
+        </select>
+        <div style="height:12px" class="adv"></div>
+        <div class="row adv" id="so-rowStep1"><label>Zone 1 diameter (from bottom)</label>
+          <div class="ctl"><input type="number" id="so-odStepD1" value="10" step="0.1" min="0.1" max="1000"></div></div>
+        <div class="row adv" id="so-rowStep1L"><label>Zone 1 length</label>
+          <div class="ctl"><input type="range" id="so-odStepL1R" min="0.5" max="100" step="0.5" value="8"><span class="val" id="so-odStepL1V">8.0</span></div></div>
+        <div class="row adv" id="so-rowStep2"><label>Zone 2 diameter (remainder)</label>
+          <div class="ctl"><input type="number" id="so-odStepD2" value="6" step="0.1" min="0.1" max="1000"></div></div>
+        <div class="row adv" id="so-rowTaper0"><label>Start diameter (Z=0)</label>
+          <div class="ctl"><input type="number" id="so-odTaperD0" value="10" step="0.1" min="0.1" max="1000"></div></div>
+        <div class="row adv" id="so-rowTaper1"><label>End diameter (Z=length)</label>
+          <div class="ctl"><input type="number" id="so-odTaperD1" value="6" step="0.1" min="0.1" max="1000"></div></div>
+      </div>
+
+      <div class="row adv"><label>Outer rim chamfer<button type="button" class="qtip" data-tip="A 45 deg bevel on the outer top/bottom edge -- less overhang at the rim and a cleaner deburred edge. Depth is clamped so it can't exceed roughly half the wall stock or overlap the opposite end. Only available with a Constant OD profile.">?</button></label></div>
+      <select id="so-outerChamferMode" class="adv">
+        <option value="off" selected>Off</option>
+        <option value="bottom">Bottom (Z=0)</option>
+        <option value="top">Top</option>
+        <option value="both">Both ends</option>
+      </select>
+      <div style="height:12px" class="adv"></div>
+      <div class="row adv" id="so-rowOuterChamferSize"><label>Chamfer size</label>
+        <div class="ctl"><input type="range" id="so-outerChamferSizeR" min="0.1" max="10" step="0.1" value="0.6" disabled><span class="val" id="so-outerChamferSizeV">0.6</span></div></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Length</legend>
+      <div class="row"><label>Length<button type="button" class="qtip" data-tip="0.5-1000mm, in 0.1mm steps -- covers everything from a thin washer/shim to a full chassis brace rod.">?</button></label>
+        <div class="ctl"><input type="number" id="so-lenL" value="20" step="0.1" min="0.5" max="1000"></div></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Interior / bore<button type="button" class="qtip" data-tip="Threaded standoff: pick a screw preset (M2-M6) or custom bore, plus a clearance allowance. Washer / spacer: a plain free-entry bore diameter -- no screw-clearance math. Solid: no interior hole at all, for a plain shim.">?</button></legend>
+      <div class="row"><label>Interior type</label></div>
+      <select id="so-interiorMode">
+        <option value="standoff" selected>Standoff (preset bore)</option>
+        <option value="washer">Washer / spacer (custom bore)</option>
+        <option value="solid">Solid — no bore (shim)</option>
+      </select>
+      <div style="height:12px"></div>
+
+      <div id="so-stdoffBoreWrap">
+        <div class="row"><label>Bore preset</label></div>
+        <select id="so-borePreset">
+          <option value="2">M2</option>
+          <option value="2.5">M2.5</option>
+          <option value="3" selected>M3</option>
+          <option value="4">M4</option>
+          <option value="5">M5</option>
+          <option value="6">M6</option>
+          <option value="custom">Custom</option>
+        </select>
+        <div style="height:12px"></div>
+        <div class="row" id="so-rowClearance"><label>Clearance allowance<button type="button" class="qtip" data-tip="Added on top of the screw's major diameter to get a clean pass-through fit. 0.3-0.4mm is a typical snug clearance hole; go higher for a looser fit or a rougher printer.">?</button></label>
+          <div class="ctl"><input type="range" id="so-clearR" min="0.1" max="1" step="0.05" value="0.35"><span class="val" id="so-clearV">0.35</span></div></div>
+        <div class="row" id="so-rowBoreCustom" style="display:none"><label>Bore diameter</label>
+          <div class="ctl"><input type="number" id="so-boreCustom" value="3.35" step="0.05" min="0.05" max="1000"></div></div>
+      </div>
+
+      <div id="so-washerBoreWrap" style="display:none">
+        <div class="row"><label>Bore diameter<button type="button" class="qtip" data-tip="Free-entry hole diameter for a washer, spacer, or shim -- size it to whatever shaft, bolt, tube or dowel it needs to clear, no screw-thread math involved.">?</button></label>
+          <div class="ctl"><input type="number" id="so-washerBore" value="8" step="0.1" min="0.05" max="1000"></div></div>
+      </div>
+
+      <div id="so-hasBoreWrap">
+        <div class="row"><label class="sw"><input type="checkbox" id="so-through" checked> Through bore</label><button type="button" class="qtip" data-tip="On (default): the hole runs the full length. Off: a blind hole that stops partway, leaving a solid floor.">?</button></div>
+        <div class="row adv" id="so-rowBlindDepth" style="display:none"><label>Blind bore depth<button type="button" class="qtip" data-tip="How deep the hole goes in from the bottom (Z=0) face. Clamped so a solid floor always survives at the far end.">?</button></label>
+          <div class="ctl"><input type="range" id="so-blindDepthR" min="1" max="100" step="0.5" value="10"><span class="val" id="so-blindDepthV">10.0</span></div></div>
+
+        <div id="so-boreShapeWrap">
+          <div class="row adv"><label>Bore shape<button type="button" class="qtip" data-tip="Round (default). Hex: an anti-rotation / hex-drive socket, sized across-flats to the bore diameter above (so its corners poke out slightly wider than the round bore). D-flat: one flat land cut inward from the round bore wall, for a set-screw or D-shaft. Applies uniformly along the whole bore, including any counterbore.">?</button></label></div>
+          <select id="so-boreShape" class="adv">
+            <option value="round" selected>Round</option>
+            <option value="hex">Hex</option>
+            <option value="dflat">D-flat</option>
+          </select>
+          <div style="height:12px" class="adv"></div>
+          <div class="row adv" id="so-rowBoreFlatDepth" style="display:none"><label>Bore flat depth</label>
+            <div class="ctl"><input type="range" id="so-boreFlatDepthR" min="0.05" max="5" step="0.05" value="0.5"><span class="val" id="so-boreFlatDepthV">0.50</span></div></div>
+        </div>
+
+        <div class="row adv"><label>Bore entry chamfer<button type="button" class="qtip" data-tip="Widens the hole mouth with a 45 deg bevel for easier insertion or deburring. Unavailable at an end that already has an active counterbore (they'd conflict), and 'Top'/'Both' need a through bore.">?</button></label></div>
+        <select id="so-boreChamferMode" class="adv">
+          <option value="off" selected>Off</option>
+          <option value="bottom">Bottom (Z=0)</option>
+          <option value="top">Top</option>
+          <option value="both">Both ends</option>
+        </select>
+        <div style="height:12px" class="adv"></div>
+        <div class="row adv" id="so-rowBoreChamferSize"><label>Chamfer size</label>
+          <div class="ctl"><input type="range" id="so-boreChamferSizeR" min="0.1" max="5" step="0.1" value="0.4" disabled><span class="val" id="so-boreChamferSizeV">0.4</span></div></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="adv" id="so-cbFieldset">
+      <legend>Counterbore / recess<button type="button" class="qtip" data-tip="An optional wider, shallow relief at one or both ends for a screw head or a heat-set insert to sit flush.">?</button></legend>
+      <div class="row"><label>Ends</label></div>
+      <select id="so-cbMode">
+        <option value="off" selected>Off</option>
+        <option value="bottom">One end (bottom, Z=0)</option>
+        <option value="top">One end (top)</option>
+        <option value="both">Both ends</option>
+      </select>
+      <div style="height:12px"></div>
+      <div class="row"><label>Recess shape<button type="button" class="qtip" data-tip="Round (default): a plain circular counterbore/recess, e.g. for a screw head or heat-set insert. Hex: a hex-shaped pocket sized across-flats by the size field below, for seating a nut so a bolt/screw can be locked from the other end. Applies to whichever end(s) are selected above, same as size and depth.">?</button></label></div>
+      <select id="so-cbShape" disabled>
+        <option value="round" selected>Round</option>
+        <option value="hex">Hex (nut pocket)</option>
+      </select>
+      <div style="height:12px"></div>
+      <div class="row"><label id="so-cbSizeLabel">Counterbore diameter<button type="button" class="qtip" data-tip="Round: the recess diameter, manual entry. Hex: the recess's across-flats width -- defaults to the standard hex nut size for the selected bolt/screw diameter (e.g. M3 -> 5.5mm) so a real nut drops right in, but you can type any value to override it (e.g. for a nonstandard nut); editing it by hand stops it following the screw size until you switch the shape off and back to Hex. Clamped so it can't exceed the standoff's outer size.">?</button></label>
+        <div class="ctl"><input type="number" id="so-cbDia" value="6" step="0.1" min="0" max="2000" disabled></div></div>
+      <div class="row"><label>Counterbore depth<button type="button" class="qtip" data-tip="Independent of the size above -- set it to your nut's thickness to seat it flush, or deeper to sink it below the surface.">?</button></label>
+        <div class="ctl"><input type="range" id="so-cbDepthR" min="0.2" max="20" step="0.1" value="2" disabled><span class="val" id="so-cbDepthV">2.0</span></div></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Multi-copy export</legend>
+      <div class="row"><label>Export mode</label></div>
+      <select id="so-exportMode">
+        <option value="single" selected>Single part (one copy)</option>
+        <option value="array">Array (N copies, one STL)</option>
+      </select>
+      <div style="height:12px"></div>
+      <div class="row"><label>Quantity</label>
+        <div class="ctl"><input type="range" id="so-qtyR" min="1" max="50" step="1" value="4" disabled><span class="val" id="so-qtyV">4</span></div></div>
+      <div class="row"><label>Spacing (gutter)</label>
+        <div class="ctl"><input type="range" id="so-gutterR" min="0.5" max="20" step="0.5" value="3" disabled><span class="val" id="so-gutterV">3.0</span></div></div>
+      <div class="row adv"><label>Grid columns</label>
+        <div class="ctl"><select id="so-gridColsMode" style="width:120px" disabled>
+          <option value="auto" selected>Auto (square)</option>
+          <option value="custom">Custom</option>
+        </select></div></div>
+      <div class="row adv" id="so-rowGridColsN"><label>Columns</label>
+        <div class="ctl"><input type="range" id="so-gridColsR" min="1" max="20" step="1" value="4" disabled><span class="val" id="so-gridColsV">4</span></div></div>
+    </fieldset>
+
+  </div>
+</div>

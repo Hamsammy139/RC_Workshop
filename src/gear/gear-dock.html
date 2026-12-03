@@ -1,0 +1,34 @@
+  <div id="gr-dock">
+    <div id="gr-plan"><canvas id="gr-planc" width="368" height="368"></canvas><div id="gr-planlbl">Plan view · profile</div>
+      <div id="gr-planCtl">
+        <div class="seg small hide" id="gr-focusSw"><button type="button" data-v="A" class="active">Gear A</button><button type="button" data-v="B">Gear B</button></div>
+        <button type="button" class="mini adv" id="gr-animBtn">Animate</button>
+      </div>
+    </div>
+    <div id="gr-spec">
+      <div id="gr-grid">
+        <div class="m" id="gr-tPitch"><div class="k">Pitch Ø</div><div class="v"><span>—</span><span class="u">mm</span></div></div>
+        <div class="m" id="gr-tOut"><div class="k">Outside Ø</div><div class="v"><span>—</span><span class="u">mm</span></div></div>
+        <div class="m" id="gr-tRoot"><div class="k">Root Ø</div><div class="v"><span>—</span><span class="u">mm</span></div></div>
+        <div class="m" id="gr-tBase"><div class="k">Base Ø</div><div class="v"><span>—</span><span class="u">mm</span></div></div>
+        <div class="m" id="gr-tTip"><div class="k">Tip land</div><div class="v"><span>—</span><span class="u">mm</span></div></div>
+        <div class="m" id="gr-tRootT"><div class="k">Root thickness</div><div class="v"><span>—</span><span class="u">lines</span></div></div>
+        <div class="m hide" id="gr-tRatio"><div class="k">Ratio</div><div class="v"><span>—</span><span class="u">: 1</span></div></div>
+        <div class="m hide" id="gr-tCd"><div class="k">Centre dist.</div><div class="v"><span>—</span><span class="u">mm</span></div></div>
+        <div class="m hide" id="gr-tEps"><div class="k">Contact ratio</div><div class="v"><span>—</span><span class="u"></span></div></div>
+        <div class="m" id="gr-tMass" data-hidden="print"><div class="k">Est. mass</div><div class="v"><span>—</span><span class="u">g</span></div></div>
+        <div class="m" id="gr-tTri"><div class="k">Triangles</div><div class="v"><span>—</span><span class="u"></span></div></div>
+      </div>
+      <div id="gr-foot">
+        <div id="gr-note" aria-live="polite">Set your gear, then export.</div>
+        <button id="gr-reset" type="button">Reset</button>
+        <button id="gr-dlStep" type="button">Export STEP</button>
+        <button id="gr-dl" type="button">Export STL</button>
+      </div>
+      <div id="gr-subfoot"><button type="button" class="linkbtn hide" id="gr-dlBoth">Export both gears (STL)</button><button type="button" class="linkbtn hide" id="gr-dlBothStep">Export both gears (STEP)</button></div>
+      <div id="gr-links"><button type="button" data-act="zip" title="The STL files, BOM.txt and the design file, in a ZIP">Export gear (ZIP)</button></div>
+      <div id="gr-io" class="ioRow"><button type="button" id="gr-saveLink">Copy link to this build</button><button type="button" id="gr-exportJson" title="Save these settings as a .json design file">Export JSON</button><button type="button" id="gr-importJson" title="Load a .json design file (any tab's, or a whole set; you can also drop one anywhere on the page)">Import JSON…</button></div>
+      <div class="hint" id="gr-ioMsg"></div>
+      <div class="hint" id="gr-fileNames"></div>
+    </div>
+  </div>

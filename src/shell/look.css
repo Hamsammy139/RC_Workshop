@@ -1,0 +1,72 @@
+/* ---- v0.14.0 Release C: look and words ----
+   One header (the tabs grouped, the open tab's purpose under them), sentence case everywhere, a readable type scale
+   (13 px labels and section names, 12 px hints and tile names), the sans face for words and the mono face only for
+   values, inputs and file names. Loaded last, so it wins over each tab's own styles. */
+
+/* ---------------- one header ---------------- */
+#shellHead{padding:12px 16px 10px}
+#shellTop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#shellTop h1{flex:1 1 auto;margin:0;font-size:15px;font-weight:700;cursor:default}
+#shellTools{margin:0!important;flex-wrap:wrap;align-items:center}
+#tabBar{display:flex!important;flex-direction:column;gap:7px;margin-top:12px;border:0!important;border-radius:0;overflow:visible}
+#tabBar .tabGrp{display:flex;flex-direction:column;gap:3px}
+#tabBar .tabGrpName{font-size:11.5px;color:var(--muted);line-height:1.2}
+#tabBar .tabGrpBtns{display:flex;flex-wrap:wrap;gap:4px}
+#tabBar button{flex:0 0 auto!important;grid-column:auto!important;min-width:0;white-space:nowrap;border:1px solid var(--rule)!important;border-radius:5px!important;
+  padding:4px 8px!important;font-size:12.5px!important;font-weight:500!important;line-height:1.35;background:transparent;color:var(--text)}
+#tabBar button:hover{border-color:var(--signal)!important;color:var(--signal)}
+#tabBar button.active,#tabBar button[data-tab].active{background:var(--signal)!important;border-color:var(--signal)!important;color:var(--on-accent,#06222E)!important}
+#tabPurpose{font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:9px;min-height:18px}
+/* each tab's own title block is gone: the header says what the tab is */
+.appPane [id$="-phead"] > h1,.appPane [id$="-phead"] > .sub,#sk-guideBtn{display:none!important}
+.appPane [id$="-phead"]{padding-top:10px!important}
+.appPane [id$="-phead"] .lkTag{display:inline-block;margin:0 8px 6px 0;vertical-align:middle}
+.appPane [id$="-phead"] .lkTag[hidden]{display:none}
+/* the gear's Expand all / Collapse all, like every other tab */
+#gr-fsAll{display:flex;gap:6px;margin-top:10px}
+#gr-fsAll button{padding:4px 9px;color:var(--muted);background:transparent;border:1px solid var(--rule);border-radius:5px;cursor:pointer}
+#gr-fsAll button:hover{color:var(--signal);border-color:var(--signal)}
+/* the accessory's "add to the set" box sits at the top of its panel, like the other tabs' */
+#ac-pfoot{border-top:0!important;border-bottom:1px solid var(--rule);padding:8px 18px 10px!important}
+
+/* ---------------- sentence case and the type scale ---------------- */
+body *{text-transform:none!important;letter-spacing:normal!important}
+.appPane .v,.m .v,.dimLbl{letter-spacing:-.01em!important}
+/* words in the sans face */
+#appRoot :is(button,legend,label,select,option,summary,p,li,th,h1,h2,h3,h4,.k,.hint,.sub,.hud,.fsName,.fsSum,.legTxt,.secSum,.secsum,.secbtn,.secTog,
+  .endHead,.subhead,.cap,.grp,.tkChip,.tkMenuHead,.tabGrpName,[id$="-note"],[id$="-ioMsg"]),.uiTip,#themePop,#guideWrap{font-family:var(--disp)!important}
+/* values, inputs and file names stay in the mono face */
+#appRoot :is(input,.v,.v *,.dimLbl,.val,td.v,code,kbd,[id$="-fileNames"],[id$="-fileNames"] *),.uiTip .tipMeta,#guideWrap code{font-family:var(--mono)!important}
+/* sizes: 13 px labels and section names, 12 px hints and tile names, 12.5 px buttons */
+.appPane label,.appPane .row label{font-size:13px!important}
+.appPane legend,.appPane legend .fsName,.appPane legend .legTxt,.appPane .secbtn,.appPane .secTog{font-size:13px!important;font-weight:600!important;color:var(--text)}
+.appPane .hint,[id$="-dockwrap"] .hint,[id$="-ioMsg"]{font-size:12px!important;line-height:1.45}
+[id$="-dockwrap"] .m .k,.appPane .k{font-size:12px!important;color:var(--muted)}
+#appRoot button:not(.qtip):not([data-tab]){font-size:12.5px!important;font-weight:500!important}
+.appPane .fsSum,.appPane .secSum,.appPane .secsum{font-size:12px!important}
+.hud,#sk-hud{font-size:12px!important}
+.shellBtn,.tkModeSw button{font-size:12px!important;font-weight:500!important}
+.appPane select,.appPane option{font-size:13px!important}
+.uiTip{font-size:13px!important;line-height:1.45}
+/* the "?" a little larger, so it can be hit */
+#appRoot .qtip{width:16px!important;height:16px!important;font-size:11px!important;font-family:var(--disp)!important}
+
+/* ---------------- one action colour ---------------- */
+/* the main export takes the accent; amber now only means "check this" */
+#appRoot button.tkPrimary{background:var(--signal)!important;border-color:var(--signal)!important;color:var(--on-accent,#06222E)!important}
+#appRoot button.tkPrimary:hover{filter:brightness(1.08)}
+
+/* ---------------- short tooltips ---------------- */
+.uiTip .tipMore{margin-top:6px;font-size:12px;color:var(--muted)}
+
+/* ---------------- the theme picker: three themes, no blurbs ---------------- */
+#themePop{width:300px!important}
+#themePop .thGrid{grid-template-columns:repeat(3,1fr)!important;margin-bottom:8px!important}
+#themePop .thName{font-size:12.5px!important}
+#themePop .thHint{font-size:12px!important;line-height:1.4}
+#themePop{width:360px!important}
+#themePop .thCard{min-width:0;overflow:hidden}
+#themePop .thCard,#themePop .thName{font-family:var(--disp)!important}
+/* the accessories' module tabs and section names take the one accent, like every other tab */
+#ac-app .tab.active{background:var(--signal)!important;color:var(--on-accent,#06222E)!important}
+#ac-app fieldset.acfs legend{color:var(--text)!important}
