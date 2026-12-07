@@ -1,0 +1,13 @@
+  <div id="fb-dock">
+    <div id="fb-grid"></div>
+    <div id="fb-checks"></div>
+    <div id="fb-foot">
+      <div id="fb-note">Building the flatbed…</div><span id="fb-buildTime" class="ft"></span>
+      <button id="fb-reset">Reset</button>
+      <button id="fb-dl" title="Every part as an STL, BOM.txt, the measurement PDF (when it is on), the recipe and flatbed.json, in a ZIP">Download STL ZIP</button>
+    </div>
+    <div id="fb-links"><button type="button" data-act="3mf" title="Every part on its build plate, in its own colour, with the recipe inside (the standalone Flatbed Generator opens it too)">3MF</button><button type="button" data-act="svg" title="The side, top and rear views as an SVG drawing">Drawing (SVG)</button><button type="button" data-act="print" title="Opens the drawing to print at 100 % (actual size)">Print the drawing 1:1</button><button type="button" data-act="pdf" title="The measurement PDF on its own: every dimension and position, 1:1 drill templates, the hole, part and hardware tables, the checks and the recipe">Measurement PDF</button><button type="button" data-act="bom" title="The parts, screws and hardware, with the length math">BOM.txt</button><button type="button" data-act="profile" title="A vehicle-profile.json the other tools (and the Rear bumper tab) can read">Vehicle profile (.json)</button></div>
+    <div id="fb-io" class="ioRow"><button type="button" id="fb-saveLink">Copy link to this build</button><button type="button" id="fb-exportJson" title="Save these settings as a .json design file">Export JSON</button><button type="button" id="fb-importJson" title="Load a .json design file or a flatbed .3mf (any tab's file, or a whole set; you can also drop one anywhere on the page)">Import JSON…</button></div>
+    <div class="hint" id="fb-ioMsg"></div>
+    <div class="hint" id="fb-fileNames"></div>
+  </div>

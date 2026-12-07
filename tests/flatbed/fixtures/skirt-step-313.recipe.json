@@ -1,0 +1,319 @@
+{
+ "app": "HamSammy Flatbed Generator",
+ "version": 1,
+ "name": "work-flatbed-313",
+ "saved": "2026-10-15T22:35:58.353Z",
+ "body": {
+  "style": "skirted"
+ },
+ "veh": {
+  "preset": "313",
+  "wb": 313,
+  "track": 222,
+  "tire": "19m",
+  "tireDia": 120.7,
+  "tireW": 45,
+  "bump": 15,
+  "artic": 25,
+  "steer": 35,
+  "rearSteer": false,
+  "scale": 10
+ },
+ "rail": {
+  "inside": 71,
+  "t": 3,
+  "h": 26,
+  "top": 62,
+  "holes": []
+ },
+ "keepouts": [],
+ "ko": {
+  "mode": "cut",
+  "gap": 2
+ },
+ "cab": {
+  "source": "block",
+  "preset": "late60s",
+  "backX": -148,
+  "w": null,
+  "len": null,
+  "h": null,
+  "rockerZ": 45,
+  "winBot": null,
+  "winTop": null,
+  "gap": 5,
+  "show": true,
+  "file": null,
+  "fileRot": []
+ },
+ "deck": {
+  "len": 125,
+  "rearOH": 90,
+  "w": 135,
+  "heightMode": "low",
+  "topZ": null,
+  "plateT": 3,
+  "surface": "diamond",
+  "diaPitch": 3,
+  "diaH": 0.4,
+  "plankW": 10,
+  "grooveW": 0.6,
+  "grooveD": 0.4,
+  "cornerR": 2,
+  "detailScale": 1.25
+ },
+ "clr": {
+  "mode": "flat",
+  "gap": 4,
+  "tubWall": 1.6,
+  "tubShape": "box",
+  "tubAsBox": true,
+  "boxFwd": "length",
+  "boxLenFwd": 24,
+  "boxAft": "length",
+  "boxLenAft": 24,
+  "boxH": null,
+  "boxDoors": null,
+  "flatHeight": "notch",
+  "articLimit": null,
+  "overWheelL": "auto",
+  "overWheelR": "auto",
+  "overWheelLink": true,
+  "offClear": "notch",
+  "archStyle": "radius"
+ },
+ "frm": {
+  "sillW": 6,
+  "sillH": 8,
+  "xmemPitch": 40,
+  "xmemW": 6,
+  "xmemH": 8,
+  "perimH": 8,
+  "perimT": 2,
+  "edge": {
+   "lip": "on",
+   "lipH": 5,
+   "lipW": 2.4,
+   "lipFront": "auto",
+   "skirtTaper": false,
+   "notchFrame": true
+  }
+ },
+ "mnt": {
+  "style": "saddle",
+  "x": [
+   140,
+   70
+  ],
+  "fit": null,
+  "wall": 3,
+  "len": 14,
+  "cheek": 18,
+  "bolt": 3,
+  "postD": 6.5,
+  "magD": 10,
+  "magT": 3,
+  "material": "inherit"
+ },
+ "rack": {
+  "on": true,
+  "print": "separate",
+  "attach": "hidden",
+  "pegD": 4,
+  "pegL": 6,
+  "w": null,
+  "h": 76.5,
+  "d": 10,
+  "post": 6,
+  "style": "slats",
+  "slats": 4,
+  "slatT": 3,
+  "mesh": 4,
+  "lean": 0,
+  "topBar": "none",
+  "detailScale": 1,
+  "material": "inherit",
+  "corner": "rounded",
+  "cornerAngle": 45,
+  "cornerSize": 20,
+  "cornerR": 10,
+  "hiddenFix": "selfTap",
+  "hiddenHead": "socket",
+  "hiddenPad": true,
+  "hiddenDowel": true,
+  "bands": [
+   {
+    "h": 1,
+    "fill": "mesh"
+   }
+  ],
+  "lights": "none"
+ },
+ "boxes": [],
+ "stakes": {
+  "pockets": true,
+  "pitch": 61,
+  "sides": "none",
+  "sideH": 30,
+  "rubRail": true,
+  "tiedowns": "hooks"
+ },
+ "rear": {
+  "bumper": "step",
+  "bumperW": 130,
+  "receiver": true,
+  "lights": "5mm2",
+  "plate": true,
+  "plateW": 30,
+  "plateH": 15,
+  "flapLink": true,
+  "flapL": {
+   "on": false,
+   "w": null,
+   "h": null,
+   "ground": 15,
+   "t": 1.2,
+   "gap": 6,
+   "yOff": 0,
+   "cornerR": 2
+  },
+  "flapR": {
+   "on": false,
+   "w": null,
+   "h": null,
+   "ground": 15,
+   "t": 1.2,
+   "gap": 6,
+   "yOff": 0,
+   "cornerR": 2
+  },
+  "gooseneck": "off",
+  "gnFwd": -30,
+  "markers": true
+ },
+ "skirt": {
+  "on": true,
+  "depth": null,
+  "rearDepth": null,
+  "boxes": "auto",
+  "boxDepth": null,
+  "steps": true,
+  "wMode": "cab",
+  "print": "separate",
+  "rearCorners": "wrap",
+  "wrapMax": 80
+ },
+ "svc": {
+  "topZ": null,
+  "depth": null,
+  "frontBottomZ": null,
+  "rearBottomZ": null,
+  "tailgate": true
+ },
+ "ladder": {
+  "on": false,
+  "h": null,
+  "tube": null,
+  "overCab": false,
+  "overCabLen": 60
+ },
+ "stakeBody": {
+  "h": null,
+  "slats": 4,
+  "rear": "gates"
+ },
+ "dump": {
+  "sideH": null,
+  "upper": "mesh",
+  "ribs": true,
+  "bulkheadH": null,
+  "shield": true,
+  "shieldLen": null,
+  "rearDoor": "barn"
+ },
+ "print": {
+  "printer": "P2S",
+  "bedX": 256,
+  "bedY": 256,
+  "bedZ": 256,
+  "material": "PLA",
+  "nozzle": 0.4,
+  "layer": 0.2,
+  "holeComp": 0.2,
+  "shrink": null,
+  "split": "auto",
+  "joint": "pins",
+  "infill": 15
+ },
+ "weld": {
+  "on": false,
+  "look": "custom",
+  "skill": 0.2,
+  "seed": 1,
+  "process": "tig",
+  "pattern": "continuous",
+  "stitchLen": null,
+  "stitchPitch": null,
+  "leg": 1.2,
+  "ripplePitch": null,
+  "rippleDepth": 0.2,
+  "classes": {
+   "edge": true,
+   "box": true,
+   "rack": true,
+   "rear": true,
+   "frame": true,
+   "hidden": false
+  },
+  "decorative": true,
+  "plug": true,
+  "spatter": "auto",
+  "pores": "auto",
+  "skips": "auto",
+  "groups": {
+   "deck": {
+    "skill": null,
+    "process": null,
+    "pattern": null
+   },
+   "rack": {
+    "skill": null,
+    "process": "stick",
+    "pattern": "stitch"
+   },
+   "boxes": {
+    "skill": null,
+    "process": null,
+    "pattern": null
+   },
+   "rear": {
+    "skill": null,
+    "process": null,
+    "pattern": null
+   },
+   "mounts": {
+    "skill": null,
+    "process": null,
+    "pattern": null
+   },
+   "body": {
+    "skill": null,
+    "process": null,
+    "pattern": null
+   },
+   "stakes": {
+    "skill": null,
+    "process": null,
+    "pattern": null
+   }
+  },
+  "export": "merged",
+  "preview": "smooth",
+  "tint": false,
+  "draw": false,
+  "off": [
+   "clr.frame.L",
+   "clr.frame.R"
+  ]
+ }
+}

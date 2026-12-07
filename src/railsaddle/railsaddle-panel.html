@@ -1,0 +1,18 @@
+<div id="rs-panel">
+  <div id="rs-phead">
+    <h1>Body mount <span id="rs-tag" class="atag" hidden title="The mount tag: it leads these file names and changes only when the part's shape changes. Body mounts are not part of the truck set, so the set tag is never changed here."></span></h1>
+    <div class="sub">Rail saddle and tie-brace · <span id="rs-ver"></span></div>
+    <div id="rs-modeSw" role="group" aria-label="Control detail"><button type="button" id="rs-modeBasicBtn">Basic</button><button type="button" id="rs-modeAdvBtn" class="active">Advanced</button></div>
+  </div>
+  <div id="rs-pbody">
+    <div class="mountSw seg" id="rs-mountSw" role="group" aria-label="Mount"><button type="button" data-kind="block" aria-pressed="false">Post + block</button><button type="button" data-kind="railsaddle" aria-pressed="true">Rail saddle</button><button type="button" data-kind="brace" aria-pressed="false">Tie-brace</button></div>
+    <fieldset id="rs-fsSet">
+      <legend>Body mounts<button type="button" class="qtip" data-tip="A rail saddle drops over the top of a frame rail and bolts through it, with the body post standing on it. The tie-brace ties two chassis mount points together. Each has its own tag and never changes the set tag." aria-label="About this setting">?</button></legend>
+      <div class="row"><label class="sw"><input type="checkbox" id="rs-inZip"> Add the rail saddle or tie-brace to the set's ZIP</label></div>
+    </fieldset>
+    <fieldset id="rs-fsPreset">
+      <legend>Preset<button type="button" class="qtip" data-tip="A full parameter bundle -- mount style, material and dimensions -- that loads over whatever you have set now. Four rail-saddle variants and a rear chassis tie-brace. Treat every number as a starting point and confirm it against your own chassis." aria-label="About this setting">?</button></legend>
+      <select id="rs-preset" aria-label="Preset"></select>
+    </fieldset>
+  </div>
+</div>

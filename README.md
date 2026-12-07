@@ -18,7 +18,8 @@ brings the whole design back.
 | Armor | **Skid** | the centre skid plate that bolts between the frame rails (and an adaptor plate for a 2-bolt transmission) |
 | | **Sliders** | rock sliders that bolt to the frame rails, or through the body, matched to the skid's rail face |
 | | **Front bumper**, **Rear bumper** | two mount plates on the rails with crossing bars, or a one-piece body in several styles; a recovery hook, a step, a hitch |
-| Chassis parts | **Body mounts** | a mount block and a body post you can set to any body height |
+| Body | **Flatbed** | a heavy-duty work-truck bed on the rails behind the cab: deck, tire clearance, mounts, headache rack, toolboxes, bed cage, welds and rear end, with a 1:1 measurement PDF (from the Flatbed Generator) |
+| Chassis parts | **Body mounts** | a mount block and a body post you can set to any body height; a rail saddle that bolts through a frame rail with the post on it; a tie-brace between two mount points (the last two from the Body Mount Generator) |
 | | **Battery tray** | a tray that bolts to the rails, with a strap or a lid |
 | | **Standoffs** | standoffs, spacers, shims and washers |
 | | **Suspension links** | straight or bent links with heads bored for rod ends |

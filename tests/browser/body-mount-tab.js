@@ -40,7 +40,7 @@ function unzip(buf) { const out = {}; let i = 0; while (buf.readUInt32LE(i) === 
   console.log("2. The tab opens on the measured block and the Medium 60 post");
   await open(DIST); await page.click('#tabBar button[data-tab="bodyMount"]'); await settle();
   const t7 = await page.evaluate(() => [...document.querySelectorAll("#tabBar button")].map(b => b.dataset.tab).join(","));
-  ok(t7 === "skid,slider,bumper,rearBumper,bodyMount,batteryTray,standoff,links,geometry,gear,accessories,plate,assembly", "v0.14.0: grouped as Armor, Chassis parts, Scale details, The set; thirteen tabs (v0.16.0: + Link geometry after Suspension links) (v0.9.0: Battery tray; v0.10.0: Standoff, Links, Plate; v0.11.0: Gear), Body mount before them: " + t7);
+  ok(t7 === "skid,slider,bumper,rearBumper,flatbed,bodyMount,batteryTray,standoff,links,geometry,gear,accessories,plate,assembly", "v0.14.0: grouped as Armor, Body, Chassis parts, Scale details, The set; fourteen (v0.18.0: + Flatbed) tabs (v0.16.0: + Link geometry after Suspension links) (v0.9.0: Battery tray; v0.10.0: Standoff, Links, Plate; v0.11.0: Gear), Body mount before them: " + t7);
   let s = await bm();
   ok(s.files[0].endsWith("_bodymount_12x16x6.5_b6_ssrtap_2xtaps6.5.stl") || s.files[0].endsWith("_bodymount_12x16x6.5_b6_ssrtap_2xtaps6.stl"), "block file: " + s.files[0]);
   ok(s.files[1].endsWith("_bodypost_61.85_d5.59_13x2.8p3.875_c11.8.stl"), "post file: " + s.files[1]);

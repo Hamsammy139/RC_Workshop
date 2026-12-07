@@ -130,6 +130,11 @@ function parseExportName(name) {
       else r.unknown.push(s); }
     r.ok = !!t.tag; return r;
   }
+  // v0.19.0: the Body mounts tab's rail saddle (M…_railsaddle_…) and the Body Mount Generator's other names, M…_bodymount_<style>_…
+  // (the tie-brace, and its single-screw styles): a style word after "bodymount", where the block has its size (12x16x6.5)
+  if (/^M[0-9a-f]{6}$/.test(tk[0]) && tk.length >= 3 && (tk[1] === "railsaddle" || (tk[1] === "bodymount" && /^(brace|post|lowprofile|magnetic|velcro|adjustable|side)$/.test(tk[2])))) {
+    r.kind = tk[1] === "railsaddle" ? "railsaddle" : "bodymountgen"; t.mtag = tk[0]; t.parts = tk.slice(2); r.ok = NAME_CHARS.test(base); return r;
+  }
   if (/^M[0-9a-f]{6}$/.test(tk[0]) && tk.length >= 2 && /^body(mount|post)$/.test(tk[1])) { // v0.8.0 body mount: M + 6 hex, bodymount_… / bodypost_…
     r.kind = tk[1]; t.mtag = tk[0]; t.parts = tk.slice(2); r.ok = t.parts.length > 0 && NAME_CHARS.test(base); return r;
   }
@@ -138,6 +143,9 @@ function parseExportName(name) {
   }
   if (/^[OLPGK][0-9a-f]{6}$/.test(tk[0]) && tk.length >= 2 && /^(standoff|washer|shim|link|plate|gear|linkgeo)$/.test(tk[1])) { // v0.16.0: + Link geometry (K) // v0.10.0 the Standoff / Links / Plate tabs (v0.11.0: and Gear, G): their tag + the standalone's own name
     r.kind = "fold"; t.ftag = tk[0]; t.stem = tk.slice(1).join("_"); r.ok = NAME_CHARS.test(base); return r;
+  }
+  if (/^FB[0-9a-z]{6}$/.test(tk[0]) && tk.length >= 2) { // v0.18.0 the Flatbed tab: its set ID (FB + 6) + the standalone generator's own name
+    r.kind = "flatbed"; t.fbtag = tk[0]; t.stem = tk.slice(1).join("_"); r.ok = NAME_CHARS.test(base); return r;
   }
   if (/^A[0-9a-f]{6}$/.test(tk[0]) && tk.length >= 2) { // v0.5.0 accessory
     r.kind = "acc"; t.atag = tk[0]; t.stem = tk.slice(1).join("_"); r.ok = !!t.stem && NAME_CHARS.test(base); return r;
@@ -281,6 +289,18 @@ function describeTokens(r) {
     if (ss) { const m = ss.match(/^ss([rlb])(\w+)$/); if (m) L.push(["Side screw", `${{ r: "right", l: "left", b: "both sides" }[m[1]]}, ${m[2]}`]); }
     if (base) { const m = base.match(/^(\d)x([a-z]+)s([\d.]+)$/); if (m) L.push(["Base holes", `${m[1]} × M3 ${m[2]}, ${m[3]} apart`]); }
     L.push(["Body-mount tag", t.mtag]);
+  } else if (r.kind === "railsaddle") { // v0.19.0: M…_railsaddle_left_y2.5_x0_z26.0 (older files end in the material, _PETG)
+    const [side, ...rest] = t.parts; L.push(["Part", side === "LRpair" ? "Rail saddles, a left + right pair" : `Rail saddle, ${side} rail`]);
+    rest.forEach(x => { let m;
+      if ((m = x.match(/^y(-?[\d.]+)$/))) L.push(["Post along the rail", m[1] + " mm from the anchor hole"]);
+      else if ((m = x.match(/^x(-?[\d.]+)$/))) L.push(["Post across the rail", m[1] + " mm (+ inboard)"]);
+      else if ((m = x.match(/^z([\d.]+)$/))) L.push(["Pin top above the rail top", m[1] + " mm"]);
+      else if (/^[A-Z][A-Za-z0-9]*$/.test(x)) L.push(["Material", x]); else L.push(["Token", x]); });
+    L.push(["Body-mount tag", t.mtag]);
+  } else if (r.kind === "bodymountgen") { // v0.19.0: M…_bodymount_brace_x0_y0_z25 (and the generator's other styles)
+    const [style, ...rest] = t.parts; L.push(["Part", style === "brace" ? "Tie-brace" : `Body mount (${style}, from the Body Mount Generator)`]);
+    rest.forEach(x => { if (/^[A-Z][A-Za-z0-9]*$/.test(x)) L.push(["Material", x]); });
+    L.push(["Body-mount tag", t.mtag]);
   } else if (r.kind === "bodypost") { // M…_bodypost_61.85_d5.59_13x2.8p3.875_c11.8
     const [ov, d, hs, c] = t.parts; L.push(["Part", "Body post"]);
     if (ov) L.push(["Overall", ov + " mm"]); if (d) L.push(["Shaft", "Ø" + d.replace(/^d/, "")]);
@@ -298,6 +318,13 @@ function describeTokens(r) {
     L.push(["Part", { standoff: "Standoff", washer: "Washer / spacer", shim: "Solid shim", link: "Link", plate: "License plate", gear: "Gear", linkgeo: "Link geometry (build sheet or drawing)" }[k] || k]);
     L.push(["Made on", `the ${tab} tab: ${t.stem.replace(/\.(stl|3mf|zip|json)$/i, "").split("_").slice(1).join(" ")}`]);
     L.push([`${tab} tag`, t.ftag]);
+  } else if (r.kind === "flatbed") { // v0.18.0: FB…_deck_145x130x3.5_diamond_clear_notch_PLA · FB…_measurements.pdf · FB…_flatbed.zip
+    const p = t.stem.replace(/\.(stl|3mf|zip|json|pdf|svg|txt)$/i, "").split("_"), part = p[0];
+    const PART = { deck: "Deck", headache: "Headache rack", skirt: "Skirt", cage: "Bed cage", saddle: "Rail saddle", plate: "Plate bracket", tab: "Frame tab", measurements: "Measurement PDF", drawing: "Drawing", flatbed: "The Flatbed tab's ZIP", "weld-coupon": "Weld test coupon" };
+    L.push(["Part", PART[part] || (/^box/.test(part) ? "Toolbox" : part.replace(/-/g, " "))]);
+    if (p.length > 1) L.push(["Size and options", p.slice(1).join(" ")]);
+    L.push(["Made on", "the Flatbed tab (or the standalone Flatbed Generator)"]);
+    L.push(["Flatbed set ID", t.fbtag]);
   } else if (r.kind === "acc") {
     L.push(["Accessory", t.stem.replace(/-1to[\d.]+.*$/, "").replace(/\.(stl|3mf|json|zip)$/i, "").replace(/-/g, " ")]);
     const m = t.stem.match(/-1to([\d.]+)(?:-([\d.]+)x([\d.]+)x([\d.]+)mm)?(?:-x(\d+))?(?:\.\w+)?$/); // v0.11.1: + the printed size of a changed size

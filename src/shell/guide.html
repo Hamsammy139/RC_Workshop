@@ -1,5 +1,5 @@
 <h2 id="g-top">Ham Sammy's RC Workshop: guide</h2>
-<nav class="gNav"><a href="#g-start">Start here</a><a href="#g-skid">Skid</a><a href="#g-slider">Sliders</a><a href="#g-bumper">Front bumper</a><a href="#g-rearBumper">Rear bumper</a><a href="#g-bodyMount">Body mounts</a><a href="#g-batteryTray">Battery tray</a><a href="#g-standoff">Standoffs</a><a href="#g-links">Suspension links</a><a href="#g-geometry">Link geometry</a><a href="#g-gear">Gears</a><a href="#g-accessories">Accessories</a><a href="#g-plate">License plate</a><a href="#g-assembly">Assembly</a><a href="#g-controls">Controls</a><a href="#g-dims">Dimensions</a><a href="#g-view">Reading the view</a><a href="#g-themes">Themes</a><a href="#g-files">Files</a><a href="#g-new">What's new</a></nav>
+<nav class="gNav"><a href="#g-start">Start here</a><a href="#g-skid">Skid</a><a href="#g-slider">Sliders</a><a href="#g-bumper">Front bumper</a><a href="#g-rearBumper">Rear bumper</a><a href="#g-flatbed">Flatbed</a><a href="#g-bodyMount">Body mounts</a><a href="#g-batteryTray">Battery tray</a><a href="#g-standoff">Standoffs</a><a href="#g-links">Suspension links</a><a href="#g-geometry">Link geometry</a><a href="#g-gear">Gears</a><a href="#g-accessories">Accessories</a><a href="#g-plate">License plate</a><a href="#g-assembly">Assembly</a><a href="#g-controls">Controls</a><a href="#g-dims">Dimensions</a><a href="#g-view">Reading the view</a><a href="#g-themes">Themes</a><a href="#g-files">Files</a><a href="#g-new">What's new</a></nav>
 
 <h3 id="g-start">Start here</h3>
 <p>One page designs the parts that bolt to a 1/10 crawler's frame: the <b>center skid</b>, the pair of <b>rock sliders</b> that share its rail bolts, a <b>front</b> and a <b>rear bumper</b>, and scale <b>accessories</b>. The order of work:</p>
@@ -8,6 +8,7 @@
 <li><b>Skid</b>: its size, ends, bolts and transmission pattern.</li>
 <li><b>Slider</b>: placed on the skid. Its frame side mirrors the skid's rail face (Match skid), or bolts through the body.</li>
 <li><b>Front</b> and <b>Rear bumper</b>: on the front and rear rails, the same width as the frame.</li>
+<li><b>Flatbed</b>: a work-truck bed on the rails behind the cab.</li>
 <li><b>Assembly</b>: everything in place, the screws, the checks, and <b>Export set</b>.</li>
 </ol>
 <p>The <b>set tag</b> (S + 6 characters) is a fingerprint of the whole design. It leads every file name, so files from one set always belong together. Accessories carry their own tag (A + 6) and never change the set tag.</p>
@@ -65,6 +66,17 @@
 <h3 id="g-rearBumper">Rear bumper</h3>
 <p>The same parts as the front, on the rear rails, plus four rear-only sections: <b>Rear details</b> (step top, diamond plate, corner steps, lights, sensors, tape band), <b>Hitch</b> (a decorative receiver), <b>Ground</b> (for the departure angle) and <b>Above the bumper</b> (keeps it clear of a bed or body). The <b>Departure</b> tile and dimension show the angle. The tab starts as the <b>Rear step</b>, and every rear quick build leaves the recovery hook off (Rail fixing &amp; hook → Recovery hook).</p>
 
+<h3 id="g-flatbed">Flatbed</h3>
+<p>A heavy-duty work-truck bed for the frame rails behind the cab: the deck and its under-frame, the tire clearance (a notch, tubs or fenders), the rail saddles or between-rail tabs, a headache rack, toolboxes, a bed cage, stake pockets and the rear end. It is the Flatbed Generator, folded in: its own 3D view stays on this tab, with <b>3D</b>, <b>Drawing</b> (side, top and rear views to scale, to print 1:1) and <b>Print plate</b> (every part on the bed). Every part is checked against the <b>tire sweep</b> (bump and articulation) and the cab.</p>
+<ol>
+<li><b>Vehicle &amp; chassis</b>: a chassis preset, or type the wheelbase, tire and rails. A tab frame asks you to caliper a few values under <i>Measured on my truck</i>. <i>Use the Skid tab's rails</i>, <i>Use the Front bumper tab's wheelbase</i>, <i>Use the Rear bumper tab's tire Ø</i> and <i>Use the Sliders tab</i> copy those numbers in (with Undo); the tabs don't share them on their own.</li>
+<li><b>Cab</b>: where the cab's back sits and the gap to the bed.</li>
+<li><b>Deck</b>: pick a body style at the top (flatbed, service body, skirted hauler, open deck, landscape dump, stake body), then the length, width, height and surface.</li>
+<li><b>Tire clearance</b>, <b>Frame &amp; mounts</b>, <b>Headache rack</b>, <b>Bed cage</b>, <b>Toolboxes, sides &amp; rear</b>, <b>Welds</b>: the step bar at the top of the panel turns amber or red where something needs a look; click a step to open it.</li>
+</ol>
+<p><b>Service body</b>: the tailgate's <b>height</b> is its top above the floor (Auto is 11 in scale; <i>Flush</i>, <i>Half</i> and <i>11 in</i> set it in one click, with Undo) and it can be made thicker. The <b>ladder rack</b>'s rear crossbar sits between the rails like the front one: fixed, removable (it lifts out of slots in the rails) or none.</p>
+<p><b>Printer and material</b> stays on this tab (the other tabs hide it): the material sets the shrink and the fit, and the printer's bed decides where a deck too big for it splits (dowel-pin holes through the sills). The file names keep the material. Click a part in the view to see its print size and weight; click an under-frame member to remove it, or an over-wheel box to add or remove it. The <b>Dimensions</b> toggle on the view shows the bed's sizes. The dock downloads the <b>STL ZIP</b> (every part, BOM.txt, the <b>measurement PDF</b> with 1:1 drill templates, the recipe and flatbed.json); its ▾ has the 3MF, the drawing, the PDF alone, the BOM and the vehicle profile. The flatbed has its own set ID (FB…), so it never changes the set tag; tick <i>Add the flatbed to the set's ZIP</i> to put it in the set's ZIP. Its rear bumper prints with the deck: if the Rear bumper tab is in the set too, Assembly says to print one. A recipe, a 3MF or a link from the standalone Flatbed Generator opens here.</p>
+
 <h3 id="g-accessories">Accessories</h3>
 <p>Scale cargo and trail gear: pallet, extinguisher, gas can, cinder block, tools and the course's <b>gate domes</b>, as sub-tabs. Sections: <b>Preset</b> (built from a real full-size item), <b>Size</b> and <b>Mount</b> where the item has one. The 1:1 <b>Drawing</b> view prints at 100 % to check against calipers.</p>
 <p><b>Sizes are printed millimetres</b>: X, Y and Z are the size the part comes off the bed. Type them or drag the sliders; there are no limits. The <b>Scale</b> sets the size the presets print at (a preset's full-size dimensions ÷ the scale). A size you have changed keeps its printed mm when you change the scale (Undo puts both back); an item still at its preset size follows the scale. <b>Reset to preset size</b> brings it back to the preset at the current scale. A changed size is added to the file name (<code>…-1to12-40x19.5x19.5mm</code>). Designs with sizes beyond half or twice the preset's open in the standalone Accessory Generator held at its old limits: use this tab for them.</p>
@@ -79,6 +91,12 @@
 <li><b>Base screws</b> and <b>Side screw</b>: the holes (threaded into the plastic, a heat-set insert, or clearance), the base-hole depth (<b>Deepest that fits</b> stops 0.8 mm before the bore), the tab thickness, and the screw lengths.</li>
 </ul>
 <p>The 3D view shows the <b>Parts</b> as they print, or <b>Fitted</b>: the post in the block at the chosen hole, with the screws and the tab. The dock draws the block, the post or the fit, dimensioned.</p>
+<p>The <b>Mount</b> switch at the top of the panel picks the mount: <b>Post + block</b> (above), a <b>Rail saddle</b> or a <b>Tie-brace</b>. Each keeps its own settings and its own tag (M + 6).</p>
+<ul>
+<li><b>Rail saddle</b>: drops over the top of a frame rail and bolts sideways through it, with the body post standing on it. Everything is measured on the truck from the rail: <b>along</b> it from one rail hole (the anchor), <b>across</b> it from its centreline (+ inboard), and <b>up</b> from its top edge to the end of the pin. <b>Enter measurements…</b> asks for them in the order you measure. Its sections: <b>Placement</b> (with locks, and left / right values that mirror or stay independent), <b>Post stack</b> (riser, pin, tip, clip hole or groove), <b>Base &amp; rail slot</b> (the rail's thickness, the walls, notches), <b>Frame-rail holes</b> (a row or a list, counterbores, nut traps) and <b>Output</b> (one part, a left + right pair, or copies). Four presets: Short Centred, Long 5-Hole, Slim Inner Leg and the L/R Pair.</li>
+<li><b>Use the Skid tab's rails</b> sets the rail thickness from the Skid tab; a line says when the two differ. <b>Same head as the Post</b> (Advanced) gives the riser, pin and clip hole the Post + block pane's post head, so one body fits either mount.</li>
+<li><b>Tie-brace</b>: a flat bar with two bolts at each end that ties two chassis mount points together: its length, the bolt spacing at each end, the holes and the bosses.</li>
+</ul>
 
 <h3 id="g-batteryTray">Battery tray</h3>
 <p>A printed tray for the battery pack, folded in from the RC Battery Tray generator. Type the pack's size (or pick a <b>Battery preset</b>), then the <b>Chassis fit</b>: the mount holes sit in pairs <b>Rail spacing</b> apart on standoff bosses (type the spacing outside to outside if that's easier to caliper). <b>Strap &amp; retention</b> picks velcro or zip-tie slots, a lid (its own STL, printed cap down) or open rails; <b>Bottom strap holes</b> add slots through the floor. The tiles and checks flag thin walls, bosses near the edge and a pack taller than a lid allows. Like the accessories and body mounts, the tray has its own tag and never changes the set tag; tick <b>Add the battery tray to the set's ZIP</b> to include it. A link or settings file from the standalone generator loads here.</p>
@@ -147,11 +165,10 @@
 </ul>
 
 <h3 id="g-new">What's new</h3>
-<h4>What's new in v0.17.0</h4>
+<h4>What's new in v0.20.1</h4>
 <ul>
-<li>The app is now <b>Ham Sammy's RC Workshop</b>. Files and links saved under the old name still open.</li>
-<li><b>Slider files lie ready to print</b>: each one on the face that puts the most of it on the bed (its rail side when the tab rises from the flat face), so it prints without supports. The shape is unchanged. Slider tab → Export ▾ → <i>STL on the bed</i> can keep the old pose.</li>
-<li>Fixed: a link with the Rear bumper (or another tab that opens later) in the set now opens that tab as it was saved, not fresh.</li>
-<li>Fixed: the Rear bumper's "?" pop-ups now give the Rear step's defaults, the values it opens at.</li>
-<li>The page can be opened from a web link; <b>Copy link</b> there gives a link anyone can open.</li>
+<li><b>The header has the workshop's icon</b> beside the name. Nothing else changes: every part, file name, link and set ID is as before.</li>
+<li><b>Flatbed, service body: tailgate height.</b> Type the tailgate's height above the floor, or use <b>Flush</b> (level with the compartment tops), <b>Half</b> or <b>11 in</b> (Auto, as before), each with Undo. A readout gives its height in scale inches and how far it opens past the deck. <b>Tailgate thickness</b> (Advanced) stiffens a tall gate; a note offers <i>Thicken to …</i> when a typed gate may flex.</li>
+<li><b>Flatbed, ladder rack: the rear crossbar sits between the rails</b>, level with them and welded like the front one, instead of lying across the rail tops. <b>Rear crossbar</b> (Advanced): Fixed (the default), Removable (its own part; its ends drop into slots in the rails) or None.</li>
+<li>Every saved flatbed keeps its set ID. A build with a ladder rack gets a new rack STL and no separate rear-bar file; nothing else changes, on this tab or any other.</li>
 </ul>

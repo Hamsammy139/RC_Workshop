@@ -82,7 +82,7 @@ async function freshPage(browser, hash) {
   await page.goto(PAGE + (hash || "")); await page.waitForFunction(() => typeof Shell !== "undefined" && Shell.whenIdle, null, { timeout: 60000 }); await idle(page);
   return { ctx, page, errs };
 }
-const ALL_INC = ["bumper", "rearBumper", "accessories", "bodyMount", "batteryTray", "standoff", "links", "plate", "gear"];
+const ALL_INC = ["bumper", "rearBumper", "flatbed", "accessories", "bodyMount", "batteryTray", "standoff", "links", "plate", "gear", "railSaddle"]; // v0.18.0: + the Flatbed; v0.19.0: + the rail saddle
 async function includeAll(page) { await page.evaluate(ks => ks.forEach(k => Shell.setInc(k, true)), ALL_INC); await idle(page); }
 async function tab(page, t) { await page.click(`#tabBar [data-tab="${t}"]`); await idle(page); }
 async function files(page, parts) {
@@ -93,7 +93,7 @@ async function files(page, parts) {
       .map(f => ({ name: f.name, part: f.part, b64: b64(f.data instanceof Uint8Array ? f.data : new TextEncoder().encode(f.data)) })) };
   }, parts || null);
 }
-const PRE_OF = { skid: "sk", sliderL: "sl", sliderR: "sl", adaptor: "sk", bumper: "bp", rearBumper: "rb", accessory: "ac", bodyMount: "bm", batteryTray: "bt", standoff: "so", links: "lk", plate: "pl", gear: "gr" };
+const PRE_OF = { skid: "sk", sliderL: "sl", sliderR: "sl", adaptor: "sk", bumper: "bp", rearBumper: "rb", flatbed: "fb", accessory: "ac", bodyMount: "bm", batteryTray: "bt", standoff: "so", links: "lk", plate: "pl", gear: "gr", railSaddle: "rs" };
 const seen = new Map(), rows = [];
 function examine(scenario, got) {
   for (const f of got.files) {
@@ -160,6 +160,33 @@ function examine(scenario, got) {
   await eachOption("Battery preset", "batteryTray", "bt-batteryPreset", null, ["batteryTray"]);
   await eachOption("Body post preset", "bodyMount", "bm-postPreset", null, ["bodyMount"]);
   await eachOption("Gear preset", "gear", "gr-preset", null, ["gear"]);
+  { // v0.19.0: the Body mounts tab's Rail saddle pane: the generator's four saddle presets, its tie-brace, and the saved saddle (a pair, 84 tall)
+    const { ctx, page, errs } = await freshPage(browser); await includeAll(page); await tab(page, "bodyMount"); await page.click('#bm-mountSw [data-kind="railsaddle"]'); await idle(page);
+    const saved = JSON.parse(Buffer.from(fs.readFileSync(path.join(__dirname, "..", "railsaddle", "fixtures", "saved-railsaddle-2026-11-22.cfg"), "utf8").trim(), "base64").toString());
+    const list = await page.evaluate(() => RailSaddleApp._test.PRESETS.map((p, i) => [i, p.name])); list.push([-1, "saved saddle 2026-11-22"]);
+    for (const [i, nm] of list) {
+      await page.evaluate(([i, saved]) => RailSaddleApp.applyState(i < 0 ? saved : Object.assign(RailSaddleApp._test.freshConfig(), RailSaddleApp._test.PRESETS[i].set)), [i, saved]); await idle(page);
+      try { examine(`Rail saddle pane: ${nm}`, await files(page, ["railSaddle"])); } catch (e) { ok(false, `Rail saddle pane ${nm}: ${e.message.split("\n")[0]}`); }
+      if (errs.length) { ok(false, `Rail saddle pane ${nm}: page errors: ${errs.join(" | ").slice(0, 300)}`); errs.length = 0; }
+    }
+    console.log(`  Rail saddle pane: ${list.length} designs`); await ctx.close();
+  }
+  { // v0.18.0: the Flatbed: each body style, the long tab-frame build, and a few cages
+    const { ctx, page, errs } = await freshPage(browser); await includeAll(page); await tab(page, "flatbed");
+    const designs = [["flatbed", null], ["service", null], ["skirted", null], ["open", null], ["dump", null], ["stake", null], ["long tab-frame build", "build"]].concat((QUICK ? [101] : [101, 202, 303]).map(sd => [`cage seed ${sd}`, sd]));
+    for (const [nm, x] of designs) {
+      await page.evaluate(([nm, x]) => { const T = FlatbedApp._test; let r = T.defaultRecipe();
+        const Kn = self.__FBM["kernel.js"];
+        if (x === "build") { Kn.applyChassis(r, "fp71l", { build: true }); }
+        else if (typeof x === "number") { r.cage.on = true; r.cage = Kn.randomizeCage(Kn.normalizeRecipe(r), x); r.cage.on = true; }
+        else if (nm !== "flatbed") r = Kn.applyStyle(r, nm).recipe;
+        T.setRecipe(r); }, [nm, x]);
+      await idle(page);
+      try { examine(`Flatbed ${nm}`, await files(page, ["flatbed"])); } catch (e) { ok(false, `Flatbed ${nm}: ${e.message.split("\n")[0]}`); }
+      if (errs.length) { ok(false, `Flatbed ${nm}: page errors: ${errs.join(" | ").slice(0, 300)}`); errs.length = 0; }
+    }
+    console.log(`  Flatbed: ${designs.length} designs`); await ctx.close();
+  }
   await eachOption("Plate style", "plate", "pl-stylePreset", null, ["plate"]);
   await eachOption("Plate scale", "plate", "pl-scalePreset", null, ["plate"]);
   await eachOption("Standoff shape", "standoff", "so-shape", null, ["standoff"]);

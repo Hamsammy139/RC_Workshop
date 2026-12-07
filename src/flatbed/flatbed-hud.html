@@ -1,0 +1,40 @@
+<div id="fb-hud" hidden>
+  <div id="fb-stage">
+    <div id="fb-view">
+      <div id="fb-tabs" class="tabs"><button type="button" class="tab active" data-tab="3d">3D</button><button type="button" class="tab" data-tab="drawing">Drawing</button><button type="button" class="tab" data-tab="plate">Print plate</button></div>
+      <div id="fb-view3d">
+        <canvas id="fb-gl"></canvas>
+        <div id="fb-labels"></div>
+        <div id="fb-viewBtns">
+          <button type="button" data-v="iso" class="active">Iso</button><button type="button" data-v="side">Side</button><button type="button" data-v="top">Top</button><button type="button" data-v="rear">Rear</button><button type="button" data-v="front">Front</button><button type="button" id="fb-orthoBtn">Persp</button>
+        </div>
+        <div id="fb-toggles">
+          <label class="sw"><input type="checkbox" id="fb-ly-chassis">Chassis</label>
+          <label class="sw"><input type="checkbox" id="fb-ly-tires">Tires</label>
+          <label class="sw"><input type="checkbox" id="fb-ly-sweep">Tire sweep</label>
+          <label class="sw"><input type="checkbox" id="fb-ly-cab">Cab</label>
+          <label class="sw"><input type="checkbox" id="fb-ly-keepouts">Keep-outs</label>
+          <label class="sw"><input type="checkbox" id="fb-ly-dims">Dimensions</label>
+          <label class="sw"><input type="checkbox" id="fb-ly-hits">Interference</label>
+          <label class="sw"><input type="checkbox" id="fb-ly-edges">Edges</label>
+        </div>
+        <div id="fb-poseBox">
+          <div class="row"><label for="fb-explode">Explode</label><input type="range" id="fb-explode" min="0" max="1" step="0.01" value="0"></div>
+          <div class="row"><label for="fb-artic">Articulate</label><input type="range" id="fb-artic" min="-1" max="1" step="0.01" value="0"><span id="fb-articV" class="pv">0°</span></div>
+          <div class="row"><label class="sw"><input type="checkbox" id="fb-clipOn">Section</label><input type="range" id="fb-clipX" min="0" max="1" step="0.005" value="0.5" aria-label="Section position"></div>
+        </div>
+        <div id="fb-legend"></div>
+      </div>
+      <div id="fb-viewDraw" hidden>
+        <div class="tabBar"><span class="hint">Side, top and rear views, drawn to scale from the settings. Print at 100% to check against the chassis with calipers.</span><button type="button" id="fb-printDrawBtn">Print 1:1</button><button type="button" id="fb-dlSvgBtn">Download SVG</button></div>
+        <div id="fb-drawHost"></div>
+      </div>
+      <div id="fb-viewPlate" hidden>
+        <div class="tabBar"><span class="hint">Every exported part on the selected printer's bed, grouped by material. Red outline = doesn't fit.</span></div>
+        <div id="fb-plateHost"></div>
+      </div>
+      <div id="fb-busy" hidden><span class="spin"></span>Building…</div>
+      <div id="fb-drop" hidden>Drop a recipe, 3MF or cab STL</div>
+    </div>
+  </div>
+</div>

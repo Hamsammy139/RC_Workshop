@@ -145,3 +145,11 @@ a.undoImport{color:var(--signal);text-decoration:underline;margin-left:4px;curso
 }
 /* v0.6.0: a long caption must not widen the Rear bumper's plan column (it squeezes the readouts and the 3D view) */
 .rb-scope #rb-plan .cap{max-width:184px}
+
+/* v0.19.0: the Body mounts tab's Mount switch (Post + block · Rail saddle · Tie-brace), at the top of both its panels */
+.mountSw{display:flex;margin:12px 0 4px;border:1px solid var(--rule);border-radius:5px;overflow:hidden;width:100%}
+.mountSw button{flex:1 1 0;border:0;border-radius:0;padding:7px 6px;font-size:10.5px;background:transparent;color:var(--muted);letter-spacing:.06em}
+.mountSw button+button{border-left:1px solid var(--rule)}
+.mountSw button[aria-pressed="true"]{background:var(--signal);color:#06222E}
+.mountSw button:hover{color:var(--signal)}
+.mountSw button[aria-pressed="true"]:hover{color:#06222E}

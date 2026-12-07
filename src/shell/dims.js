@@ -12,7 +12,7 @@ const Dims = (() => {
   const D = {};
   const $s = id => document.getElementById(id);
   const CATS = [["S", "Size"], ["H", "Holes & bolts"], ["F", "Fit to truck"], ["A", "Shape"]];
-  const TABS = ["skid", "slider", "bumper", "rearBumper", "accessories", "bodyMount", "batteryTray", "standoff", "links", "geometry", "plate", "gear", "assembly"];
+  const TABS = ["skid", "slider", "bumper", "rearBumper", "flatbed", "accessories", "bodyMount", "batteryTray", "standoff", "links", "geometry", "plate", "gear", "railSaddle", "assembly"];
   // defaults (§5.3): Size + Holes & bolts; the bumpers also show the mounts to the frame (2026-11-24); More details off
   const DEF = t => ({ on: true, cats: { S: true, H: true, F: t === "bumper" || t === "rearBumper", A: false }, detail: false, names: false, dock: true });
   const KEY = t => "rssd.dims." + t;
@@ -189,6 +189,14 @@ const Dims = (() => {
   B.links = foldDims("links", "lk", ["lk-totalLen", "lk-headD", "lk-headD"]);
   B.plate = foldDims("plate", "pl", ["pl-plateW", "pl-plateH", "pl-thickness"]);
   B.gear = foldDims("gear", "gr", ["gr-z1", "gr-z1", "gr-b1"]); // v0.11.0: teeth set the size across, face width the thickness
+  // v0.19.0: the rail saddle (across the rail · along it · its height) or the tie-brace (length · width · thickness), from its mesh
+  B.railSaddle = () => { const v = VP(); if (!v || !v.extras.railSaddle) return [];
+    const bb = bbox(v.extras.railSaddle.list.filter(it => it && it.pos && !it.ghost).map(it => it.pos)); if (!bb) return []; // the part, not the rail ghost
+    const [x0, y0, z0, x1, y1, z1] = bb, o = Math.max(3, 0.06 * Math.max(x1 - x0, y1 - y0, z1 - z0)), br = RailSaddleApp.kind() === "brace", out = [];
+    out.push(lin({ id: "rs-dX", name: br ? "Overall length" : "Across the rail", a: [x0, y0 - o, z0], b: [x1, y0 - o, z0], from: [[x0, y0, z0], [x1, y0, z0]], n: [0, 1, 0], value: x1 - x0, key: br ? "rs-braceLength" : "rs-rsInnerT", cat: "S", prio: 1, cls: "key" }));
+    out.push(lin({ id: "rs-dY", name: br ? "Overall width" : "Along the rail", a: [x1 + o, y0, z0], b: [x1 + o, y1, z0], from: [[x1, y0, z0], [x1, y1, z0]], n: [1, 0, 0], value: y1 - y0, key: br ? "rs-flangeSpacing" : "rs-rsBaseL", cat: "S", prio: 1 }));
+    out.push(lin({ id: "rs-dZ", name: br ? "Thickness" : "Overall height", a: [x1 + o, y0 - o, z0], b: [x1 + o, y0 - o, z1], n: [1, 0, 0], value: z1 - z0, key: br ? "rs-bossH" : "rs-rsBodyZ", cat: "S", prio: 2 }));
+    return out; };
   B.assembly = () => {
     const v = VP(); if (!v) return [];
     const out = [], A = Shell._test.assemblyData(), inc = Shell.inc(), parts = Shell._test.parts(), o = 8;
@@ -272,7 +280,7 @@ const Dims = (() => {
   }
   function syncPanel() {
     if (!box) return; const t = tab(), s = st[t], list = lists[t] || [];
-    box.hidden = !VP() || t === "geometry"; // v0.16.0: the Link geometry tab draws its own dimensioned views, over the 3D view
+    box.hidden = !VP() || t === "geometry" || t === "flatbed"; // v0.16.0: the Link geometry tab draws its own dimensioned views, over the 3D view; v0.18.0: the Flatbed its own 3D view (its Dimensions toggle)
     $s("dimOn").checked = s.on; btn.classList.toggle("on", s.on);
     box.querySelectorAll("label[data-cat]").forEach(l => { const k = l.dataset.cat; l.hidden = !list.some(d => d.cat === k); l.querySelector("input").checked = !!s.cats[k]; });
     $s("dimDetail").checked = s.detail; $s("dimDetail").closest("label").hidden = !list.some(d => d.detail);

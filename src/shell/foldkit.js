@@ -9,7 +9,7 @@
      - Reset                                      → undoable (the message line offers Undo);
    plus what every tab now has: Export / Import JSON, "Add to the set's ZIP", the file-name line, Dimensions.
    Like the Accessories, Body mount and Battery tray tabs, these tabs never change the set tag.
-   foldKit(o): o = { key, pre, letter, $, design: () => the tab's settings (no UI state) }
+   foldKit(o): o = { key, pre, letter, $, design: () => the tab's settings (no UI state), tag?: () => its own tag (v0.18.0) }
    ========================================================================== */
 function foldKit(o) {
   const K = {}, $ = o.$;
@@ -23,7 +23,7 @@ function foldKit(o) {
     Shell.setExtra(o.key, list, { place: null });
     if (fitSoon) { fitSoon = false; if (Shell.refitExtra) Shell.refitExtra(o.key); }
   };
-  K.tag = () => o.letter + setTag(o.design()).slice(1);
+  K.tag = () => o.tag ? o.tag() : o.letter + setTag(o.design()).slice(1); // v0.18.0: a tab may bring its own tag (the Flatbed: its set ID, FB + 6)
   // after an edit: the file names, the Assembly / Dimensions, then the link
   K.after = () => {
     try { const el = $("fileNames"); if (el && o.files) el.innerHTML = o.files(true).map(f => `<div>${f.name}</div>`).join(""); } catch (e) { console.warn(e); }

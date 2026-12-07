@@ -35,7 +35,7 @@ let seed = 777; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483
   await open(DIST);
   const fresh = await page.evaluate(() => {
     const lb = SliderApp.last(), ctx = lb.P._sk;
-    return { three: typeof THREE !== "undefined" && THREE.REVISION, canvases: document.querySelectorAll("#view canvas").length,
+    return { three: typeof THREE !== "undefined" && THREE.REVISION, canvases: document.querySelectorAll("#view > canvas").length /* v0.18.0: the Flatbed stage has its own */,
       mode: document.getElementById("sl-frameMountStyle").value, link: Link.getState(), bodyTopZ: ctx.plc.bodyTopZ, autoZ: ctx.plc.autoZ,
       coverage: window.__coverage, asNote: document.getElementById("as-note").textContent, tag: Shell._test.tag() };
   });

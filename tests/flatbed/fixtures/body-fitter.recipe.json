@@ -1,0 +1,150 @@
+{
+ "app": "HamSammy Body Fitter",
+ "version": 1,
+ "name": "(loose files)",
+ "saved": "2026-10-12T23:43:01.689Z",
+ "sections": [
+  {
+   "path": "2026 nissan frontier.stl",
+   "name": "2026 nissan frontier.stl",
+   "size": 22830384,
+   "role": "section",
+   "R": [
+    0,
+    -1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "pitch": 0,
+   "dx": 0,
+   "dz": 0,
+   "include": true
+  }
+ ],
+ "settings": {
+  "chassis": {
+   "preset": "313",
+   "wb": 313,
+   "track": 222,
+   "kpInset": 22,
+   "rearSteer": false,
+   "frameW": 70,
+   "frameTop": 62,
+   "railT": 4,
+   "railH": 26
+  },
+  "tires": {
+   "dia": 120.7,
+   "w": 45,
+   "preset": ""
+  },
+  "susp": {
+   "bump": 15,
+   "artic": 25,
+   "steer": 35
+  },
+  "fit": {
+   "matchWB": false,
+   "targetWB": 313,
+   "wbMethod": "insert",
+   "insertAt": 0,
+   "frontOH": 0,
+   "rearOH": 0,
+   "targetWidth": null,
+   "widthMode": "uniform",
+   "band": 0.15,
+   "chop": 8,
+   "uScale": 2.53,
+   "bodyZ": null,
+   "lift": -13,
+   "fore": 1
+  },
+  "section": {
+   "h": 34.5,
+   "at": null,
+   "exact": true,
+   "offsets": {
+    "front": 0,
+    "cab": 0,
+    "bed": 0
+   }
+  },
+  "channel": {
+   "depth": 0,
+   "margin": 3,
+   "floor": "tunnel",
+   "wall": 2,
+   "keepouts": "auto",
+   "koOff": [],
+   "minStrip": 5
+  },
+  "arches": {
+   "autoCut": true,
+   "front": {
+    "mode": "auto",
+    "shape": "round",
+    "clear": 4,
+    "extra": 0,
+    "r": 62,
+    "dx": 0,
+    "dz": 0,
+    "depth": 14,
+    "depthAuto": true
+   },
+   "rear": {
+    "mode": "auto",
+    "shape": "round",
+    "clear": 4,
+    "extra": 0,
+    "r": 62,
+    "dx": 0,
+    "dz": 0,
+    "depth": 14,
+    "depthAuto": true
+   }
+  },
+  "cuts": [
+   {
+    "name": "Rear shock hoop",
+    "pos": [
+     -268,
+     45,
+     130.35
+    ],
+    "size": [
+     30,
+     30,
+     60
+    ],
+    "mirror": true
+   }
+  ],
+  "acc": {
+   "flares": false,
+   "flareW": 2,
+   "flareT": 30,
+   "tubs": false,
+   "magnets": false,
+   "magD": 10,
+   "magT": 3,
+   "frameTop": 62,
+   "frameW": 70
+  },
+  "print": {
+   "printer": "P2S",
+   "bed": [
+    256,
+    256,
+    256
+   ],
+   "ori": "original",
+   "split": true,
+   "material": "PLA"
+  }
+ }
+}

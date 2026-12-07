@@ -1,0 +1,423 @@
+{
+ "app": "HamSammy Flatbed Generator",
+ "version": 1,
+ "name": "work-flatbed-313",
+ "saved": "2026-10-17T18:16:50.363Z",
+ "body": {
+  "style": "flatbed",
+  "rockerZ": null
+ },
+ "veh": {
+  "preset": "fp71l",
+  "wb": 322,
+  "track": 220,
+  "tire": "19m",
+  "tireDia": 120.7,
+  "tireW": 45,
+  "bump": 15,
+  "artic": 25,
+  "steer": 35,
+  "rearSteer": false,
+  "scale": 10
+ },
+ "rail": {
+  "inside": 71,
+  "t": 3,
+  "h": 26,
+  "top": 62,
+  "holes": []
+ },
+ "keepouts": [],
+ "ko": {
+  "mode": "cut",
+  "gap": 2
+ },
+ "cab": {
+  "source": "block",
+  "preset": "late60s",
+  "backX": -148,
+  "w": null,
+  "len": null,
+  "h": null,
+  "rockerZ": 45,
+  "winBot": null,
+  "winTop": null,
+  "gap": 5,
+  "show": true,
+  "file": null,
+  "fileRot": []
+ },
+ "deck": {
+  "len": 130,
+  "rearOH": 90,
+  "w": 140,
+  "heightMode": "low",
+  "topZ": null,
+  "plateT": 3.5,
+  "surface": "planks",
+  "diaPitch": 3,
+  "diaH": 0.4,
+  "plankW": 10,
+  "grooveW": 0.6,
+  "grooveD": 0.4,
+  "cornerR": 2,
+  "detailScale": 1.25
+ },
+ "clr": {
+  "mode": "notch",
+  "gap": 4,
+  "tubWall": 1.6,
+  "tubShape": "box",
+  "tubAsBox": true,
+  "boxFwd": "length",
+  "boxLenFwd": 24,
+  "boxAft": "length",
+  "boxLenAft": 24,
+  "boxH": null,
+  "boxDoors": null,
+  "flatHeight": "notch",
+  "articLimit": null,
+  "overWheelL": "auto",
+  "overWheelR": "auto",
+  "overWheelLink": true,
+  "offClear": "notch",
+  "archStyle": "radius"
+ },
+ "frm": {
+  "sillW": 6,
+  "sillH": 8,
+  "xmemPitch": 40,
+  "xmemW": 6,
+  "xmemH": 8,
+  "perimH": 8,
+  "perimT": 2,
+  "edge": {
+   "lip": "auto",
+   "lipH": 5,
+   "lipW": 2.4,
+   "lipFront": "auto",
+   "skirtTaper": false,
+   "notchFrame": true
+  }
+ },
+ "mnt": {
+  "style": "saddle",
+  "x": [
+   140,
+   70
+  ],
+  "fit": null,
+  "wall": 3,
+  "len": 14,
+  "cheek": 11,
+  "bolt": 3,
+  "postD": 6.5,
+  "magD": 10,
+  "magT": 3,
+  "material": "inherit"
+ },
+ "rack": {
+  "on": false,
+  "print": "separate",
+  "attach": "hidden",
+  "pegD": 4,
+  "pegL": 6,
+  "w": null,
+  "h": 76.5,
+  "d": 10,
+  "post": 6,
+  "style": "slats",
+  "slats": 4,
+  "slatT": 3,
+  "mesh": 4,
+  "lean": 0,
+  "topBar": "none",
+  "detailScale": 1,
+  "material": "inherit",
+  "corner": "square",
+  "cornerAngle": 45,
+  "cornerSize": 20,
+  "cornerR": 10,
+  "hiddenFix": "selfTap",
+  "hiddenHead": "socket",
+  "hiddenPad": true,
+  "hiddenDowel": true,
+  "bands": [
+   {
+    "h": 0.45,
+    "fill": "perforated"
+   },
+   {
+    "h": 0.55,
+    "fill": "open"
+   }
+  ],
+  "lights": "none"
+ },
+ "boxes": [
+  {
+   "type": "underbody",
+   "x": 130,
+   "len": 50,
+   "h": 22,
+   "w": null,
+   "side": "both",
+   "door": "panel",
+   "diamond": false,
+   "hollow": false,
+   "attach": "separate"
+  }
+ ],
+ "stakes": {
+  "pockets": false,
+  "pitch": 40,
+  "sides": "none",
+  "sideH": 30,
+  "rubRail": true,
+  "tiedowns": "none"
+ },
+ "rear": {
+  "bumper": "tube",
+  "bumperW": 130,
+  "receiver": false,
+  "lights": "none",
+  "plate": true,
+  "plateW": 30,
+  "plateH": 15,
+  "flapLink": true,
+  "flapL": {
+   "on": false,
+   "w": null,
+   "h": null,
+   "ground": 15,
+   "t": 1.2,
+   "gap": 6,
+   "yOff": 0,
+   "cornerR": 2
+  },
+  "flapR": {
+   "on": false,
+   "w": null,
+   "h": null,
+   "ground": 15,
+   "t": 1.2,
+   "gap": 6,
+   "yOff": 0,
+   "cornerR": 2
+  },
+  "gooseneck": "off",
+  "gnFwd": -30,
+  "markers": true
+ },
+ "skirt": {
+  "on": false,
+  "depth": null,
+  "rearDepth": null,
+  "boxes": "auto",
+  "boxDepth": null,
+  "steps": true,
+  "wMode": "cab",
+  "print": "separate",
+  "rearCorners": "wrap",
+  "wrapMax": 80
+ },
+ "svc": {
+  "topZ": null,
+  "depth": null,
+  "frontBottomZ": null,
+  "rearBottomZ": null,
+  "tailgate": true
+ },
+ "ladder": {
+  "on": false,
+  "h": null,
+  "tube": null,
+  "overCab": false,
+  "overCabLen": 60
+ },
+ "stakeBody": {
+  "h": null,
+  "slats": 4,
+  "rear": "gates"
+ },
+ "dump": {
+  "sideH": null,
+  "upper": "mesh",
+  "ribs": true,
+  "bulkheadH": null,
+  "shield": true,
+  "shieldLen": null,
+  "rearDoor": "barn"
+ },
+ "print": {
+  "printer": "P2S",
+  "bedX": 256,
+  "bedY": 256,
+  "bedZ": 256,
+  "material": "PLA",
+  "nozzle": 0.4,
+  "layer": 0.2,
+  "holeComp": 0.2,
+  "shrink": null,
+  "split": "auto",
+  "joint": "pins",
+  "infill": 15
+ },
+ "weld": {
+  "on": false,
+  "look": "custom",
+  "skill": 0.2,
+  "seed": 1,
+  "process": "tig",
+  "pattern": "continuous",
+  "stitchLen": null,
+  "stitchPitch": null,
+  "leg": 1.2,
+  "ripplePitch": null,
+  "rippleDepth": 0.2,
+  "classes": {
+   "edge": true,
+   "box": true,
+   "rack": true,
+   "rear": true,
+   "frame": true,
+   "hidden": false
+  },
+  "decorative": true,
+  "plug": true,
+  "spatter": "auto",
+  "pores": "auto",
+  "skips": "auto",
+  "groups": {
+   "deck": {
+    "skill": null,
+    "process": null,
+    "pattern": null
+   },
+   "rack": {
+    "skill": null,
+    "process": "stick",
+    "pattern": "stitch"
+   },
+   "boxes": {
+    "skill": null,
+    "process": null,
+    "pattern": null
+   },
+   "rear": {
+    "skill": null,
+    "process": null,
+    "pattern": null
+   },
+   "mounts": {
+    "skill": null,
+    "process": null,
+    "pattern": null
+   },
+   "body": {
+    "skill": null,
+    "process": null,
+    "pattern": null
+   },
+   "stakes": {
+    "skill": null,
+    "process": null,
+    "pattern": null
+   }
+  },
+  "export": "merged",
+  "preview": "smooth",
+  "tint": false,
+  "draw": false,
+  "off": [
+   "clr.frame.L",
+   "clr.frame.R"
+  ]
+ },
+ "tab": {
+  "at": null,
+  "pitch": 45,
+  "count": 2,
+  "drop": 6.4,
+  "pilot": 2.6,
+  "depth": 16.5,
+  "blockLen": 8,
+  "reach": 20.5,
+  "hang": 10.4,
+  "bridgeDrop": 3,
+  "locators": true,
+  "locLen": 19.3,
+  "locT": 8.4,
+  "locAhead": 25.2,
+  "reliefs": [],
+  "reliefOut": null,
+  "braceLen": 32,
+  "braceH": 8,
+  "braceRelief": "flat",
+  "material": "inherit"
+ },
+ "cage": {
+  "on": true,
+  "style": "chase",
+  "seed": 13883,
+  "locks": [
+   "H",
+   "width"
+  ],
+  "L": null,
+  "Wf": null,
+  "Wt": 127,
+  "Wr": 105,
+  "H": 75,
+  "lean": -1,
+  "od": null,
+  "od2": null,
+  "bendR": 19.1,
+  "hoopTop": "flat",
+  "notch": 7,
+  "hoopBrace": "X",
+  "planX": true,
+  "rearBar": true,
+  "rearBarH": 12,
+  "H2": 35,
+  "towerSet": 14,
+  "spareD": 72,
+  "bays": 4,
+  "rearFrac": 0.72,
+  "roof": "X",
+  "Wout": null,
+  "barH": 10,
+  "midU": 0.64,
+  "Wmid": null,
+  "tailH": 33,
+  "kickU": 0.46,
+  "asRack": "replace",
+  "lightTab": false,
+  "print": "auto",
+  "material": "inherit",
+  "footSnap": true
+ },
+ "frame": {
+  "meas": {}
+ },
+ "slider": {
+  "on": false,
+  "len": 230,
+  "w": 38,
+  "ref": "chassis",
+  "chassisW": 83,
+  "bodyW": 150,
+  "gap": 8,
+  "thk": 12,
+  "at": null
+ },
+ "comp": {
+  "on": false,
+  "cls": "class2",
+  "maxTireOD": 120.65,
+  "noRearSteer": true,
+  "tireInsideBed": false,
+  "minBreakover": null,
+  "notes": ""
+ }
+}

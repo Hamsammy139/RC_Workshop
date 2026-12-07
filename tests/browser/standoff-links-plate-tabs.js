@@ -49,7 +49,7 @@ const HASH = `(pos => { let h = 2166136261 >>> 0; const b = new Uint8Array(pos.b
   console.log("2. Eleven tabs; each new tab draws its part, with its own tag and a \"?\" on every option");
   await open(DIST);
   const tabs = await page.evaluate(() => [...document.querySelectorAll("#tabBar button")].map(b => b.dataset.tab).join(","));
-  ok(tabs === "skid,slider,bumper,rearBumper,bodyMount,batteryTray,standoff,links,geometry,gear,accessories,plate,assembly", "v0.14.0: grouped as Armor, Chassis parts, Scale details, The set; thirteen tabs (v0.16.0: + Link geometry after Suspension links) (v0.11.0: + Gear), the new three before Gear and Assembly: " + tabs);
+  ok(tabs === "skid,slider,bumper,rearBumper,flatbed,bodyMount,batteryTray,standoff,links,geometry,gear,accessories,plate,assembly", "v0.14.0: grouped as Armor, Body, Chassis parts, Scale details, The set; fourteen (v0.18.0: + Flatbed) tabs (v0.16.0: + Link geometry after Suspension links) (v0.11.0: + Gear), the new three before Gear and Assembly: " + tabs);
   const setTag0 = await page.evaluate(() => Shell._test.tag());
   for (const t of ["standoff", "links", "plate"]) {
     await tab(t); const s = await info(t);

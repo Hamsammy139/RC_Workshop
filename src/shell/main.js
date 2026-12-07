@@ -13,11 +13,14 @@ const Shell = (() => {
   let VP = null, tab = "skid", booted = false, skidInfo = null, sliderInfo = null, asRaf = 0, hashT = 0, lastHash = "";
   let parts = { skid: true, slider: true };
   // v0.4.0+: parts that join the set only when ticked (kept out of "parts", which is hashed into every tag)
-  let inc = { bumper: false, rearBumper: false, accessories: false, bodyMount: false, batteryTray: false, standoff: false, links: false, plate: false, gear: false, geometry: false };
-  const TABS = ["skid", "slider", "bumper", "rearBumper", "accessories", "bodyMount", "batteryTray", "standoff", "links", "geometry", "plate", "gear", "assembly"], PRE = { skid: "sk", slider: "sl", bumper: "bp", rearBumper: "rb", accessories: "ac", bodyMount: "bm", batteryTray: "bt", standoff: "so", links: "lk", geometry: "ge", plate: "pl", gear: "gr", assembly: "as" };
+  let inc = { bumper: false, rearBumper: false, accessories: false, bodyMount: false, batteryTray: false, standoff: false, links: false, plate: false, gear: false, geometry: false, flatbed: false, railSaddle: false };
+  const TABS = ["skid", "slider", "bumper", "rearBumper", "flatbed", "accessories", "bodyMount", "batteryTray", "standoff", "links", "geometry", "plate", "gear", "railSaddle", "assembly"], PRE = { skid: "sk", slider: "sl", bumper: "bp", rearBumper: "rb", flatbed: "fb", accessories: "ac", bodyMount: "bm", batteryTray: "bt", standoff: "so", links: "lk", geometry: "ge", plate: "pl", gear: "gr", railSaddle: "rs", assembly: "as" };
+  // v0.19.0: a tab that has no button of its own lights another's (the Rail saddle / Tie-brace panes are the Body mounts tab's)
+  const BTN_TAB = { railSaddle: "bodyMount" };
   // v0.10.0: the tabs folded in whole from a standalone generator (src/shell/foldkit.js): each its own tag, never the set's
-  const FOLD = { standoff: () => StandoffApp, links: () => LinksApp, geometry: () => GeometryApp, plate: () => PlateApp, gear: () => GearApp }, FOLD_KEYS = Object.keys(FOLD); // v0.11.0: + the Gear tab; v0.16.0: + Link geometry
-  const FOLD_LABEL = { standoff: "Standoff", links: "Links", geometry: "Link geometry", plate: "Plate", gear: "Gear" }, FOLD_BOM = { standoff: "STANDOFFS", links: "LINKS", geometry: "LINK GEOMETRY", plate: "LICENSE PLATE", gear: "GEARS" };
+  const FOLD = { flatbed: () => FlatbedApp, standoff: () => StandoffApp, links: () => LinksApp, geometry: () => GeometryApp, plate: () => PlateApp, gear: () => GearApp, railSaddle: () => RailSaddleApp }, FOLD_KEYS = Object.keys(FOLD); // v0.11.0: + the Gear tab; v0.16.0: + Link geometry; v0.19.0: + the rail saddle (last: its looksLike is the widest)
+  const FOLD_LABEL = { flatbed: "Flatbed", standoff: "Standoff", links: "Links", geometry: "Link geometry", plate: "Plate", gear: "Gear", railSaddle: "Rail saddle" }, FOLD_BOM = { flatbed: "FLATBED", standoff: "STANDOFFS", links: "LINKS", geometry: "LINK GEOMETRY", plate: "LICENSE PLATE", gear: "GEARS", railSaddle: "BODY MOUNTS: RAIL SADDLE / TIE-BRACE" };
+  const FOLD_TAB = { railSaddle: "Body mounts" }; // v0.19.0: the tab a folded-in pane is on, when it has no button of its own
   const BUMPERS = { bumper: () => BumperApp, rearBumper: () => RearBumperApp }; // v0.6.0: the two bumper tabs (Rear_Bumper_Designer_Spec.md §6, §10)
   const view = { explode: 0, showRails: true, showScrews: true, ghosts: true };
 
@@ -74,7 +77,7 @@ const Shell = (() => {
   let lazyDepth = 0;
   // what an unbooted tab answers without booting (pure lookups and plain checkbox setters run as they are)
   const LAZY_IDLE = { busy: () => false, current: () => null, skidChanged: () => {}, frontChanged: () => {}, recipe: () => null };
-  const LAZY_PURE = new Set(["looksLike", "looksLikeRecipe", "looksLikeBodyMount", "looksLikeBatteryTray", "decodeLegacy", "standardRecipe", "hasBumperKeys", "setInSetBox", "setInZipBox"]);
+  const LAZY_PURE = new Set(["looksLike", "looksLikeRecipe", "looksLikeBodyMount", "looksLikeBatteryTray", "decodeLegacy", "standardRecipe", "hasBumperKeys", "setInSetBox", "setInZipBox", "rearBumperOn", "loaded", "otherStyle"]); // v0.18.0: + the Flatbed's two pure lookups
   function guardLazy() {
     LAZY_KEYS.forEach(k => {
       const A = LAZY[k](); lazyUp[k] = false; lazyBoot[k] = A.boot;
@@ -120,6 +123,7 @@ const Shell = (() => {
   function fullState() { return { v: 1, skid: SkidApp.getState(), slider: SliderApp.getState(), bumper: BumperApp.getState(), rearBumper: lazyState("rearBumper"), accessories: lazyState("accessories"), bodyMount: lazyState("bodyMount"), batteryTray: lazyState("batteryTray"), ...Object.fromEntries(FOLD_KEYS.map(k => [k, lazyState(k)])), link: Link.getState(), ui: { tab, parts: Object.assign({}, parts), inc: Object.assign({}, inc), lazy: 1 } }; }
   const b64e = s => btoa(unescape(encodeURIComponent(s)));
   const b64d = s => { try { return decodeURIComponent(escape(atob(s))); } catch (e) { return atob(s); } };
+  S.fullState = () => fullState(); // v0.19.0: the rail saddle's Undo (HOST.offerUndo) keeps the page with that tab as it was
   function linkHash() { return "#cfg=" + b64e(JSON.stringify(fullState())); } // the full, readable form (BOM.txt; old pages read it too)
   /* v0.12.0 (Release A): the address bar and Copy link carry "#z=": the same JSON, deflate-raw compressed (the browser's own
      CompressionStream) and base64url, about a third of the length. Every older "#cfg=" link still opens. A browser without
@@ -169,6 +173,8 @@ const Shell = (() => {
     const fallback = () => { const ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (_) { btn.textContent = "Link is in the address bar"; } ta.remove(); };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
   };
+  // v0.19.0 (D9): a Body Mount Generator design in one of the styles this app doesn't build
+  const otherStyleMsg = st => `That's a ${String(st).replace(/\s*\(.*\)$/, "").toLowerCase()} mount from the Body Mount Generator. The Body mounts tab builds rail saddles and the tie-brace; open it in the generator.`;
   /* decode any #cfg= payload: the combined object, or either app's old link */
   function decodeAny(text) {
     if (!text) return null;
@@ -194,7 +200,7 @@ const Shell = (() => {
     if (d.kind === "combined") {
       const o = d.o;
       parts = Object.assign({ skid: true, slider: true }, (o.ui && o.ui.parts) || {}); Link.setParts(parts);
-      inc = Object.assign({ bumper: false, rearBumper: false, accessories: false, bodyMount: false, batteryTray: false, standoff: false, links: false, plate: false, gear: false, geometry: false }, (o.ui && o.ui.inc) || {});
+      inc = Object.assign({ bumper: false, rearBumper: false, accessories: false, bodyMount: false, batteryTray: false, standoff: false, links: false, plate: false, gear: false, geometry: false, flatbed: false, railSaddle: false }, (o.ui && o.ui.inc) || {});
       Link.setState(o.link || {});
       if (!fresh) { if (o.skid) SkidApp.applyState(o.skid); if (o.slider) SliderApp.applyState(o.slider); SliderApp.applyLinkState(Link.st); if (o.bumper) BumperApp.applyState(o.bumper);
         // v0.12.0: a tab not booted yet just keeps the new settings; a v0.12.0+ link (ui.lazy) leaves a fresh tab out, so there a
@@ -251,10 +257,13 @@ const Shell = (() => {
   S.onAccessoryUpdate = () => { if (typeof Dims !== "undefined" && booted) Dims.refresh("accessories"); if (inc.accessories && tab === "assembly") scheduleAssembly(); };
   // v0.8.0: the body mount, like the accessory: its own tag, never in the set tag; "inc" puts its STLs in the set ZIP
   S.onBodyMountUpdate = () => { if (typeof Dims !== "undefined" && booted) Dims.refresh("bodyMount"); if (inc.bodyMount && tab === "assembly") scheduleAssembly(); };
-  S.onFoldUpdate = key => { if (typeof Dims !== "undefined" && booted) Dims.refresh(key); if (inc[key] && tab === "assembly") scheduleAssembly(); }; // v0.10.0
+  S.onFoldUpdate = key => { if (key === "railSaddle") syncMountSw(); if (key === "flatbed") twoRearNote(); if (typeof Dims !== "undefined" && booted) Dims.refresh(key); if (inc[key] && tab === "assembly") scheduleAssembly(); }; // v0.10.0
   S.onBatteryTrayUpdate = () => { if (typeof Dims !== "undefined" && booted) Dims.refresh("batteryTray"); if (inc.batteryTray && tab === "assembly") scheduleAssembly(); }; // v0.9.0
   function syncInc() { BumperApp.setInSetBox(inc.bumper); RearBumperApp.setInSetBox(inc.rearBumper); AccessoryApp.setInZipBox(inc.accessories); BodyMountApp.setInZipBox(inc.bodyMount); BatteryTrayApp.setInZipBox(inc.batteryTray); FOLD_KEYS.forEach(k => { FOLD[k]().setInZipBox(inc[k]); const c = $s("as-part-" + k); if (c) c.checked = inc[k]; }); const c = $s("as-partBumper"); if (c) c.checked = inc.bumper; const r = $s("as-partRearBumper"); if (r) r.checked = inc.rearBumper; const a = $s("as-partAcc"); if (a) a.checked = inc.accessories; const m = $s("as-partBm"); if (m) m.checked = inc.bodyMount;
-    if (VP && VP.ok) VP.setOptions({ parts: Object.assign({}, parts, inc) }); }
+    if (VP && VP.ok) VP.setOptions({ parts: Object.assign({}, parts, inc) }); twoRearNote(); }
+  // v0.18.0 (Flatbed_Foldin_Spec.md D8): the flatbed's own rear bumper and the Rear bumper tab's would sit in the same place
+  function twoRear() { try { return !!(inc.flatbed && inc.rearBumper && FlatbedApp.rearBumperOn(lazyState("flatbed"))); } catch (_) { return false; } }
+  function twoRearNote() { const w = $s("as-twoRear"); if (w) w.hidden = !twoRear(); }
   S.setInc = (k, v) => { inc[k] = !!v; if (inc[k]) ensure(k); syncInc(); refreshAssembly(); S.persistSoon(); };
   S.inc = () => Object.assign({}, inc);
   function scheduleAssembly() { if (!asRaf) asRaf = requestAnimationFrame(() => { asRaf = 0; refreshAssembly(); }); }
@@ -496,6 +505,10 @@ const Shell = (() => {
         if (o.kind === "accessory") { const r = o.recipe || o.design; return AccessoryApp.looksLikeRecipe(r) ? { d: { kind: "acc", o: r }, env: o } : { err: "The accessory file has no recipe in it." }; }
         if (o.kind === "bodyMount") return BodyMountApp.looksLikeBodyMount(o.design) ? { d: { kind: "bm", o: o.design }, env: o } : { err: "The body mount file has no body mount in it." }; // v0.8.0
         if (o.kind === "batteryTray") return BatteryTrayApp.looksLikeBatteryTray(o.design) ? { d: { kind: "bt", o: o.design }, env: o } : { err: "The battery tray file has no battery tray in it." }; // v0.9.0
+        if (o.kind === "bodymount") { // v0.19.0 (D9): the standalone Body Mount Generator's file: a rail saddle or tie-brace opens on the Body mounts tab
+          const other = RailSaddleApp.otherStyle(o.design);
+          if (other) return { err: otherStyleMsg(other) };
+          return RailSaddleApp.looksLike(o.design) ? { d: { kind: "fold", key: "railSaddle", o: o.design }, env: o } : { err: "The body mount file has no body mount in it." }; }
         if (FOLD[o.kind]) return FOLD[o.kind]().looksLike(o.design) ? { d: { kind: "fold", key: o.kind, o: o.design }, env: o } : { err: `The ${FOLD_LABEL[o.kind].toLowerCase()} file has no ${FOLD_LABEL[o.kind].toLowerCase()} in it.` }; // v0.10.0
         if (!o.design || typeof o.design !== "object") return { err: "The file has no design in it." };
         const env = o;
@@ -505,7 +518,9 @@ const Shell = (() => {
         const d = decodeAny(JSON.stringify(o.design)); if (!d || d.kind !== "combined") return { err: "The set in the file can't be read." };
         return { d, env };
       }
-      const d = decodeAny(JSON.stringify(o)); return d ? { d } : { err: "That isn't a design from this app or either of the old apps." };
+      const d = decodeAny(JSON.stringify(o)); if (d) return { d };
+      { const other = RailSaddleApp.otherStyle(o); if (other) return { err: otherStyleMsg(other) }; } // v0.19.0 (D9)
+      return { err: "That isn't a design from this app or either of the old apps." };
     }
     const d = decodeAny(t); return d ? { d } : { err: "That isn't a design file or a link from this app." };
   }
@@ -543,7 +558,7 @@ const Shell = (() => {
     if (res.env && res.env.setTag && d.kind === "combined" && res.env.setTag !== tag()) notes.push(`File says set ${res.env.setTag}; this build gives ${tag()}. The geometry rules differ between app versions, so check before printing.`);
     if (res.env && res.env.appVersion && verNum(res.env.appVersion) > verNum(APP_VERSION)) notes.push(`Saved by a newer version (${res.env.appVersion}). Settings this version doesn't know were skipped.`);
     const what = d.kind === "combined" ? `set ${tag()}` : d.kind === "acc" ? `accessory ${AccessoryApp.atag()}` : d.kind === "bm" ? "a body mount" : d.kind === "bt" ? "a battery tray" : d.kind === "fold" ? `the ${FOLD_LABEL[d.key].toLowerCase()}` : d.kind === "bumperHalf" ? ((d.end || "bumper") === "rearBumper" ? "a rear bumper" : "a front bumper") + (d.to && d.to !== (d.end || "bumper") ? ` (onto the ${d.to === "rearBumper" ? "rear" : "front"}: its parts, not its placement)` : "") : d.kind === "skidHalf" || d.kind === "skid" ? "the skid" : "the slider";
-    const tail = d.kind === "acc" ? ` It is on the Accessories tab; the set was left as it was.` : d.kind === "bm" ? ` It is on the Body mount tab; the set was left as it was.` : d.kind === "bt" ? ` It is on the Battery tray tab; the set was left as it was.` : d.kind === "fold" ? ` It is on the ${FOLD_LABEL[d.key]} tab; the set was left as it was.` : d.kind === "bumperHalf" ? ` It is on the ${d.to === "rearBumper" ? "Rear" : "Front"} bumper tab (${inc[d.to || "bumper"] ? "in the set" : "not in the set"}); the skid and sliders were left as they were.` : d.kind === "skidHalf" || d.kind === "skid" ? " The sliders were left as they were." : d.kind === "sliderHalf" || d.kind === "slider" ? " The skid was left as it was." : "";
+    const tail = d.kind === "acc" ? ` It is on the Accessories tab; the set was left as it was.` : d.kind === "bm" ? ` It is on the Body mount tab; the set was left as it was.` : d.kind === "bt" ? ` It is on the Battery tray tab; the set was left as it was.` : d.kind === "fold" ? ` It is on the ${FOLD_TAB[d.key] || FOLD_LABEL[d.key]} tab; the set was left as it was.` : d.kind === "bumperHalf" ? ` It is on the ${d.to === "rearBumper" ? "Rear" : "Front"} bumper tab (${inc[d.to || "bumper"] ? "in the set" : "not in the set"}); the skid and sliders were left as they were.` : d.kind === "skidHalf" || d.kind === "skid" ? " The sliders were left as they were." : d.kind === "sliderHalf" || d.kind === "slider" ? " The skid was left as it was." : "";
     return { ok: true, msg: `Loaded ${what} from ${label}.${tail}`, notes };
   }
   function showIo(msgEl, r) {
@@ -561,7 +576,7 @@ const Shell = (() => {
   }
   /* v0.5.2: one Undo for every tab. Reset, a preset / quick build and an import keep the state before them; the tab's message
      line offers Undo until the next edit (an edit takes the Undo link away). */
-  const IO_MSG = { skid: "sk-ioMsg", slider: "sl-ioMsg", bumper: "bp-ioMsg", rearBumper: "rb-ioMsg", accessories: "ac-ioMsg", bodyMount: "bm-ioMsg", batteryTray: "bt-ioMsg", standoff: "so-ioMsg", links: "lk-ioMsg", geometry: "ge-ioMsg", plate: "pl-ioMsg", gear: "gr-ioMsg", assembly: "as-ioMsg" };
+  const IO_MSG = { skid: "sk-ioMsg", slider: "sl-ioMsg", bumper: "bp-ioMsg", rearBumper: "rb-ioMsg", flatbed: "fb-ioMsg", accessories: "ac-ioMsg", bodyMount: "bm-ioMsg", batteryTray: "bt-ioMsg", standoff: "so-ioMsg", links: "lk-ioMsg", geometry: "ge-ioMsg", plate: "pl-ioMsg", gear: "gr-ioMsg", railSaddle: "rs-ioMsg", assembly: "as-ioMsg" };
   let undoWhat = null;
   S.ioMsg = t => $s(IO_MSG[t || tab]);
   S.snapshot = () => fullState();
@@ -584,6 +599,9 @@ const Shell = (() => {
     const r = res.err ? { ok: false, msg: `Couldn't read ${label}: ${res.err}` } : applyDesign(res, label); showIo(msgEl, r); return r; };
   S.importFile = (file, msgEl) => {
     if (!file) return Promise.resolve(null);
+    if (/\.3mf$/i.test(file.name)) // v0.18.0 (before the 5 MB check: a 3MF holds meshes): a flatbed .3mf (the Flatbed tab's or the standalone's) carries its recipe: it loads on the Flatbed tab
+      return file.arrayBuffer().then(b => FlatbedApp.recipeFrom3mf(b)).then(o => { const r = applyDesign({ d: { kind: "fold", key: "flatbed", o } }, file.name); showIo(msgEl, r); if (r.ok) setTab("flatbed"); return r; },
+        e => { const r = { ok: false, msg: `Couldn't read ${file.name}: ${e.message}` }; showIo(msgEl, r); return r; });
     if (file.size > JSON_MAX) { const r = { ok: false, msg: `Couldn't read ${file.name}: that doesn't look like a design file (it's over 5 MB).` }; showIo(msgEl, r); return Promise.resolve(r); }
     return file.text().then(t => S.importText(t, file.name, msgEl), e => { const r = { ok: false, msg: `Couldn't read ${file.name}: ${e.message}` }; showIo(msgEl, r); return r; });
   };
@@ -647,7 +665,7 @@ const Shell = (() => {
     if (files.some(f => f.part === "accessory")) { L.push("", "ACCESSORIES (not part of the set tag)"); AccessoryApp.bomLines().forEach(t => L.push(t)); }
     if (files.some(f => f.part === "bodyMount")) { L.push("", "BODY MOUNTS (not part of the set tag)"); BodyMountApp.bomLines().forEach(t => L.push(t)); } // v0.8.0
     if (files.some(f => f.part === "batteryTray")) { L.push("", "BATTERY TRAY (not part of the set tag)"); BatteryTrayApp.bomLines().forEach(t => L.push(t)); } // v0.9.0
-    FOLD_KEYS.forEach(k => { if (files.some(f => f.part === k)) { L.push("", `${FOLD_BOM[k]} (not part of the set tag)`); FOLD[k]().bomLines().forEach(t => L.push(t)); } }); // v0.10.0
+    FOLD_KEYS.forEach(k => { if (files.some(f => f.part === k)) { L.push("", `${FOLD_BOM[k]} (not part of the set tag)`); FOLD[k]().bomLines().forEach(t => L.push(t)); if (k === "flatbed" && twoRear()) L.push("  Note: the flatbed and the Rear bumper tab both have a rear bumper: print one."); } }); // v0.10.0 (v0.18.0: the D8 note)
     L.push("", "SCREWS");
     if (!A.rows.length) L.push("  (none — no interface holes)");
     A.groups.forEach(g => L.push(`  ${g.n} × ${g.size} × ${g.stock} ${g.head}: holes ${[...g.ids].join(", ")}, ${[...g.sides].map(s => s === "L" ? "left" : "right").join(" and ")}`));
@@ -834,8 +852,10 @@ const Shell = (() => {
     TABS.forEach(k => {
       const on = k === t, p = PRE[k];
       $s(p + "-app").hidden = !on; $s(p + "-dockwrap").hidden = !on; $s(p + "-hud").hidden = !on;
-      const b = document.querySelector(`#tabBar button[data-tab="${k}"]`); b.classList.toggle("active", on); b.setAttribute("aria-selected", String(on));
+      const b = document.querySelector(`#tabBar button[data-tab="${k}"]`); if (!b) return; // v0.19.0: a pane with no button of its own
+      const lit = on || BTN_TAB[t] === k; b.classList.toggle("active", lit); b.setAttribute("aria-selected", String(lit));
     });
+    syncMountSw(); // v0.19.0
     if (VP && VP.ok) { VP.resize(); VP.setTab(t); }
     if (t === "assembly") refreshAssembly();
     if (t === "slider" && SliderApp.last()) S.redrawRail();
@@ -849,6 +869,21 @@ const Shell = (() => {
     if (typeof Look !== "undefined") Look.tabShown(t);
     S.persistSoon();
   }
+  /* v0.19.0 (Body_Mount_Rail_Saddle_Foldin_Spec.md D1): the Body mounts tab's Mount switch, at the top of both its panels:
+     Post + block (BodyMountApp, bm-) · Rail saddle and Tie-brace (RailSaddleApp, rs-: one design, its mount style picks which) */
+  function syncMountSw() {
+    const k = tab !== "railSaddle" ? "block" : (lazyUp.railSaddle ? RailSaddleApp.kind() : "railsaddle");
+    ["bm", "rs"].forEach(p => { const sw = $s(p + "-mountSw"); if (!sw) return;
+      sw.querySelectorAll("button[data-kind]").forEach(b => { const on = b.dataset.kind === k; b.setAttribute("aria-pressed", String(on)); b.classList.toggle("active", on); }); });
+    if (tab === "railSaddle" && typeof Look !== "undefined") Look.tabShown("railSaddle");
+  }
+  function wireMountSw() {
+    ["bm", "rs"].forEach(p => { const sw = $s(p + "-mountSw"); if (!sw) return;
+      sw.addEventListener("click", e => { const b = e.target.closest("button[data-kind]"); if (!b) return;
+        if (b.dataset.kind === "block") { setTab("bodyMount"); return; }
+        setTab("railSaddle"); RailSaddleApp.setKind(b.dataset.kind); syncMountSw(); }); });
+  }
+  S.mountKind = () => (tab === "railSaddle" && lazyUp.railSaddle ? RailSaddleApp.kind() : "railsaddle"); // Look's purpose line
   function focusSlider(id) {
     setTab("slider");
     const el = $s("sl-" + id); if (!el) return;
@@ -991,8 +1026,8 @@ const Shell = (() => {
     document.addEventListener("dragover", e => { if (hasFiles(e)) e.preventDefault(); });
     document.addEventListener("drop", e => { if (!hasFiles(e)) return; e.preventDefault(); if (e.target.closest && e.target.closest("#as-idDrop")) return;
       const f = e.dataTransfer.files && e.dataTransfer.files[0], el = S.ioMsg(); if (!f) return;
-      if (/\.json$/i.test(f.name)) S.importFile(f, el);
-      else showIo(el, { ok: false, msg: `${f.name} isn't a .json design file. Drop a design (.json) here, or an exported file on the Assembly tab to identify it.` }); });
+      if (/\.(json|3mf)$/i.test(f.name)) S.importFile(f, el); // v0.18.0: and a flatbed .3mf
+      else showIo(el, { ok: false, msg: `${f.name} isn't a .json design file. Drop a design (.json, or a flatbed .3mf) here, or an exported file on the Assembly tab to identify it.` }); });
   }
   function wireAssembly() {
     $s("as-note").addEventListener("click", () => act(asNoteAct));
@@ -1011,6 +1046,7 @@ const Shell = (() => {
     { const el = $s("as-partBm"); if (el) el.addEventListener("change", () => S.setInc("bodyMount", el.checked)); } // v0.8.0
     { const el = $s("as-partBt"); if (el) el.addEventListener("change", () => S.setInc("batteryTray", el.checked)); } // v0.9.0
     FOLD_KEYS.forEach(k => { const el = $s("as-part-" + k); if (el) el.addEventListener("change", () => S.setInc(k, el.checked)); }); // v0.10.0
+    wireMountSw(); // v0.19.0
     { const el = $s("as-partAdaptor"); if (el) el.addEventListener("change", () => { view.showAdaptor = el.checked; if (VP.ok) VP.setOptions(view); }); } // display only (not saved)
     [["as-exSetDock", "set"], ["as-exSkid", "skid"], ["as-exAdaptor", "adaptor"], ["as-exL", "sliderL"], ["as-exR", "sliderR"], ["as-exPair", "sliderPair"], ["as-exSet", "set"], ["as-exPreview", "preview"]].forEach(([id, k]) => $s(id).addEventListener("click", () => S.exportPart(k)));
     $s("as-saveLink").addEventListener("click", () => S.copyLink($s("as-saveLink"), "Copy link to this set"));

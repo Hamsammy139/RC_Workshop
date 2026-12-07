@@ -41,7 +41,7 @@ const stlZ = buf => { const n = buf.readUInt32LE(80); let lo = Infinity, hi = -I
   console.log("2. Eight tabs; the Battery tray tab builds the standalone's default tray");
   await open(DIST);
   const tabs = await page.evaluate(() => [...document.querySelectorAll("#tabBar button")].map(b => b.dataset.tab).join(","));
-  ok(tabs === "skid,slider,bumper,rearBumper,bodyMount,batteryTray,standoff,links,geometry,gear,accessories,plate,assembly", "v0.14.0: grouped as Armor, Chassis parts, Scale details, The set; thirteen tabs (v0.16.0: + Link geometry after Suspension links) (v0.10.0; v0.11.0 Gear), Battery tray before Standoff: " + tabs);
+  ok(tabs === "skid,slider,bumper,rearBumper,flatbed,bodyMount,batteryTray,standoff,links,geometry,gear,accessories,plate,assembly", "v0.14.0: grouped as Armor, Body, Chassis parts, Scale details, The set; fourteen (v0.18.0: + Flatbed) tabs (v0.16.0: + Link geometry after Suspension links) (v0.10.0; v0.11.0 Gear), Battery tray before Standoff: " + tabs);
   await page.click('#tabBar button[data-tab="batteryTray"]'); await settle();
   let s = await bt();
   ok(!s.bad && /^T[0-9a-f]{6}$/.test(s.ttag) && s.files.length === 1 && s.files[0] === `${s.ttag}_batterytray_139x47x25_velcro.stl`, "the fresh tray: " + s.files.join(", "));

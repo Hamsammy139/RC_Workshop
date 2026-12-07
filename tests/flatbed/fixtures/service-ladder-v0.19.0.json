@@ -1,0 +1,82 @@
+{
+ "note": "v0.19.0 fingerprints (tests/flatbed/svcgate.mjs). Every part but the ladder rack's must rebuild identically; the set IDs must not change.",
+ "recipes": {
+  "service": {
+   "id": "FBhdd072",
+   "parts": {
+    "deck": "b2c2bc47:51764",
+    "svc_L": "6f254d9f:14862",
+    "svc_R": "ce346084:14866",
+    "tailgate": "be633cef:1292",
+    "saddle_1": "22b9593d:874",
+    "saddle_2": "61ddc60e:874",
+    "ladder": "539623ba:1260",
+    "ladder_bar": "f2032cc7:260",
+    "plate_bracket": "f01f10ee:68"
+   },
+   "checks": "breakover,cabGap,departure,export,lightsVert,noHoles,noRearComp,saddleFit,shkHint"
+  },
+  "serviceOverCab": {
+   "id": "FBkb482o",
+   "parts": {
+    "deck": "1ee8cbbe:18304",
+    "svc_L": "7aca569e:2424",
+    "svc_R": "58806081:2462",
+    "tailgate": "be633cef:1292",
+    "saddle_1": "22b9593d:874",
+    "saddle_2": "61ddc60e:874",
+    "ladder_1of2": "a58d9bed:952",
+    "ladder_2of2": "f44b4bb3:416",
+    "ladder_bar": "f2032cc7:260",
+    "plate_bracket": "f01f10ee:68"
+   },
+   "checks": "breakover,cabGap,departure,export,lightsVert,noHoles,noRearComp,saddleFit,shkHint,split_ladder"
+  },
+  "serviceNoGate": {
+   "id": "FB4so5ij",
+   "parts": {
+    "deck": "eeb6007d:49534",
+    "svc_L": "6f254d9f:14862",
+    "svc_R": "ce346084:14866",
+    "saddle_1": "22b9593d:874",
+    "saddle_2": "61ddc60e:874",
+    "ladder": "539623ba:1260",
+    "ladder_bar": "f2032cc7:260",
+    "plate_bracket": "f01f10ee:68"
+   },
+   "checks": "breakover,cabGap,departure,export,lightsVert,noHoles,noRearComp,saddleFit,shkHint"
+  },
+  "serviceDs15": {
+   "id": "FBa30ona",
+   "parts": {
+    "deck_1of2": "f504a85e:31912",
+    "deck_2of2": "cc80c8d8:39934",
+    "svc_L_1of2": "b1a7e6af:14290",
+    "svc_L_2of2": "ae865357:6366",
+    "svc_R_1of2": "f7fac49d:14074",
+    "svc_R_2of2": "b079bd9f:6296",
+    "tailgate": "fd62379e:1380",
+    "saddle_1": "22b9593d:874",
+    "saddle_2": "61ddc60e:874",
+    "ladder_1of2": "9e4595d7:834",
+    "ladder_2of2": "b3447e96:552",
+    "ladder_bar": "86c73851:258",
+    "plate_bracket": "a2ec473e:68"
+   },
+   "checks": "breakover,cabGap,departure,export,noHoles,saddleFit,shkHint,split_deck,split_ladder,split_svc_L,split_svc_R"
+  },
+  "flatbedLadder": {
+   "id": "FBwpbm53",
+   "parts": {
+    "deck": "675935ee:80972",
+    "saddle_1": "22b9593d:874",
+    "saddle_2": "61ddc60e:874",
+    "rack": "611e6b4c:816",
+    "ladder": "157e1778:1316",
+    "ladder_bar": "ea17cc0b:260",
+    "plate_bracket": "f01f10ee:68"
+   },
+   "checks": "breakover,cabGap,departure,export,noHoles,saddleFit,shkHint"
+  }
+ }
+}

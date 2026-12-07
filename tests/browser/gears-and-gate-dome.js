@@ -59,7 +59,7 @@ const ORA_BUILD = `(() => { const o = model(readP(), true), a = o.A ? o.A.M.posi
   console.log("2. Twelve tabs; the Gear tab draws its gear, with its own tag and a \"?\" on every option");
   await open(DIST);
   const tabs = await page.evaluate(() => [...document.querySelectorAll("#tabBar button")].map(b => b.dataset.tab).join(","));
-  ok(tabs === "skid,slider,bumper,rearBumper,bodyMount,batteryTray,standoff,links,geometry,gear,accessories,plate,assembly", "v0.14.0: grouped as Armor, Chassis parts, Scale details, The set; thirteen tabs (v0.16.0: + Link geometry after Suspension links), Gear before Assembly: " + tabs);
+  ok(tabs === "skid,slider,bumper,rearBumper,flatbed,bodyMount,batteryTray,standoff,links,geometry,gear,accessories,plate,assembly", "v0.14.0: grouped as Armor, Body, Chassis parts, Scale details, The set; fourteen (v0.18.0: + Flatbed) tabs (v0.16.0: + Link geometry after Suspension links), Gear before Assembly: " + tabs);
   const setTag0 = await page.evaluate(() => Shell._test.tag());
   await tab("gear"); let s = await info();
   ok(/^G[0-9a-f]{6}$/.test(s.tag) && s.files.length === 1 && s.files[0] === `${s.tag}_gear_m0.8_z11_x0.36_b8_bore3.175.stl`, `gear: its own tag ${s.tag}, file ${s.files.join(", ")}`);

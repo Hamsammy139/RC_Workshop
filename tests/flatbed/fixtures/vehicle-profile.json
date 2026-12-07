@@ -1,0 +1,18 @@
+{
+ "schema": "rc-vehicle-profile",
+ "version": 1,
+ "name": "10pro-class2",
+ "scale": 10,
+ "chassis": { "wb": 317.5, "track": 196, "frameTop": 58, "railH": 24 },
+ "rails": { "inside": 73, "t": 3, "holes": [] },
+ "tires": { "dia": 120.7, "w": 45 },
+ "susp": { "bump": 15, "artic": 25, "steer": 35, "rearSteer": false },
+ "body": { "rockerZ": 47, "rearOverhang": 40 },
+ "frame": { "preset": "fp73", "meas": { "fp73": { "tabAt": 190, "railT": 3, "date": "2026-10-15" } } },
+ "tab": { "style": "inboard", "at": 190, "pitch": 45, "count": 2, "drop": 6.4 },
+ "comp": { "class": "class2", "maxTireOD": 120.65, "noRearSteer": true },
+ "keepouts": [ { "name": "Rear shock hoop", "pos": [-268, 45, 130.35], "size": [30, 30, 60], "mirror": true, "src": "bodyFitter" } ],
+ "loads": [ { "src": "battery", "name": "2S pack", "mass": 120, "cg": [160, 40] } ],
+ "linkCalc": { "antiSquat": 60 },
+ "owners": { "chassis": "bodyFitter", "rails": "frame", "susp": "linkCalc", "tires": "bodyFitter", "body": "slider", "keepouts": "*", "loads": "*" }
+}

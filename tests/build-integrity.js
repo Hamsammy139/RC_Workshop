@@ -32,9 +32,17 @@ for (const rel of listed) {
   ok(html.includes(src), `${rel} is in the built page verbatim${rel === "accessory/kernel.js" ? " (but its app name and version)" : ""}`);
 }
 // the frozen geometry cores are named explicitly, so a build.js that stopped inlining one is caught too
-for (const core of ["skid/skid-core.js", "slider/slider-core.js", "link/link.js", "link/interface.js", "link/match-tab.js", "link/smooth-copy.js", "kernel/csg.js", "kernel/shapes.js", "kernel/earcut.js", "bodymount/bodymount-core.js", "bodymount/bodymount-ui.js", "geometry/geometry-core.js"])
+for (const core of ["skid/skid-core.js", "slider/slider-core.js", "link/link.js", "link/interface.js", "link/match-tab.js", "link/smooth-copy.js", "kernel/csg.js", "kernel/shapes.js", "kernel/earcut.js", "bodymount/bodymount-core.js", "bodymount/bodymount-ui.js", "geometry/geometry-core.js", "railsaddle/railsaddle-core.js", "railsaddle/railsaddle-ui.js"])
   ok(inlined.includes(core), `build.js inlines ${core}`);
 for (const core of ["bumper/bumper-core.js", "bumper/plate2d.js", "bumper/standoff.js", "accessory/modules/block.js", "accessory/assemble.js"]) ok(listed.includes(core), `build.js inlines ${core}`);
+// v0.18.0: the Flatbed's files are wrapped by build.js (fbWrap, the standalone build.mjs's wrap); each wrapped file is in the page
+// verbatim, the kernel apart from its app name and version (as the accessory kernel); and its three bundles are text until booted
+{ const B = require(path.join(ROOT, "build.js")), pageVer = html.match(/APP_VERSION = "([^"]+)"/)[1];
+  const all = B.FB_CORE.concat(B.FB_WORKER, B.FB_UI);
+  ok(all.length >= 30 && all.includes("flatbed-ui.js") && all.includes("kernel.js"), `build.js lists the flatbed's ${all.length} files`);
+  for (const f of all) ok(html.includes(B.fbWrap(f, B.fbText(f, pageVer))), `flatbed/${f} is in the built page, wrapped${f === "kernel.js" ? " (but its app name and version)" : ""}`);
+  for (const id of ["fb-coreSrc", "fb-workerSrc", "fb-uiSrc"]) ok(html.includes(`<script type="text/plain" id="${id}">`), `${id} is text until the Flatbed tab boots`);
+  ok(inlined.includes("flatbed/flatbed-app.js"), "build.js inlines flatbed/flatbed-app.js (FlatbedApp)"); }
 if (fs.existsSync(top)) ok(fs.readFileSync(top, "utf8") === html, "the top-level page is the same file as dist/");
 const ver = fs.readFileSync(path.join(ROOT, "src", "shell", "version.js"), "utf8").match(/APP_VERSION = "([^"]+)"/)[1];
 ok(html.includes(`APP_VERSION = "${ver}"`), `the page carries APP_VERSION ${ver}`);

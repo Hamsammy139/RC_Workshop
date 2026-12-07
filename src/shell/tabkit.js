@@ -16,6 +16,7 @@ const TabKit = (() => {
     { key: "slider", pre: "sl", app: () => SliderApp, set: (A, adv) => A.setMode(!adv) }, // the slider's setMode takes "basic"
     { key: "bumper", pre: "bp", app: () => BumperApp, set: (A, adv) => A.setMode(adv) },
     { key: "rearBumper", pre: "rb", app: () => RearBumperApp, set: (A, adv) => A.setMode(adv) },
+    { key: "flatbed", pre: "fb", app: () => FlatbedApp, set: (A, adv) => A.setMode(adv) }, // v0.18.0: Basic = choosing the truck and the bed
     { key: "accessories", pre: "ac", app: () => AccessoryApp, set: null }, // no Basic rows
     { key: "bodyMount", pre: "bm", app: () => BodyMountApp, set: (A, adv) => A.setMode(adv) },
     { key: "batteryTray", pre: "bt", app: () => BatteryTrayApp, set: (A, adv) => A.setMode(adv) },
@@ -23,7 +24,8 @@ const TabKit = (() => {
     { key: "links", pre: "lk", app: () => LinksApp, set: (A, adv) => A.setMode(adv) },
     { key: "geometry", pre: "ge", app: () => GeometryApp, set: (A, adv) => A.setMode(adv) }, // v0.16.0: Basic = its Simple view, Advanced = Full
     { key: "plate", pre: "pl", app: () => PlateApp, set: (A, adv) => A.setMode(adv) },
-    { key: "gear", pre: "gr", app: () => GearApp, set: (A, adv) => A.setMode(adv) }
+    { key: "gear", pre: "gr", app: () => GearApp, set: (A, adv) => A.setMode(adv) },
+    { key: "railSaddle", pre: "rs", app: () => RailSaddleApp, set: (A, adv) => A.setMode(adv) } // v0.19.0: the Body mounts tab's Rail saddle / Tie-brace panes
   ];
   const BY_KEY = Object.fromEntries(TABS.map(t => [t.key, t])), BY_PRE = Object.fromEntries(TABS.map(t => [t.pre, t]));
   K.TABS = TABS;

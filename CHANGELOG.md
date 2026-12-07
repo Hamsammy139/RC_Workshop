@@ -4,6 +4,79 @@ Every release keeps the parts the same unless it says so: the same settings give
 link and design file still opens. Each release is a git tag (`v0.15.0`, …). The regression suites compare against the
 page at an earlier tag (`tests/run-all.js` fetches it with `git show`).
 
+## v0.20.1: the header icon
+
+From `Header_Icon_Spec.md`. The workshop's icon (the white sedan) sits left of *Ham Sammy's RC Workshop* in the header, at
+52 × 28 px, inside the title so the two stay together when the header wraps.
+
+- **The picture:** `media/header-icon.png` (104 × 56, twice the size shown, transparent). `build.js` reads it and inlines it in
+  the page as a data URI (about 14 KB), so the page is still one file. It lives in `media/`, not `src/`, so no source walk reads
+  a binary file.
+- **Look:** `look.css` makes the title a flex row and gives the icon a faint shadow, so the white car still shows on the Light
+  theme. The browser-tab icon is unchanged.
+- **What changes for saved builds:** nothing. The title's text, every part, file name, link and set ID are as in v0.20.0.
+- **Tests:** new `tests/browser/header-icon.js` (the icon loads, its size and place, the title's text, the three themes,
+  screenshots in `tests/browser/out/`).
+
+## v0.20.0: the service body's tailgate height and the ladder rack's rear crossbar
+
+From `Service_Body_Enclosed_Tailgate_Ladder_Spec.md` §3.4 and §3.5 (the enclosed body, §3.2–3.3, is not built yet). This is the
+first change to the flatbed's own parts since the fold-in: `src/flatbed/kernel.js`, `export.js`, `modules/service.js` and
+`modules/ladder.js` now differ from the frozen standalone v0.6.9, each edit marked `v0.20.0`.
+
+- **Tailgate height** (`svc.gateH`, the gate's top above the floor; blank = Auto, the v0.6.9 gate) with **Flush** · **Half** ·
+  **11 in** (each undoable) and a readout; typed heights run from 2 mm over the hinge to 20 mm above the compartment tops.
+  **Tailgate thickness** (`svc.gateT`, Advanced; Auto 1.6 mm × the detail scale, kept inside the hinge knuckles). Notes for a
+  typed gate: above the compartment tops (fix: *Flush*), held to its range, and *may flex* (fix: *Thicken to …*).
+- **Ladder rack rear crossbar** (`ladder.rearBar`): **Fixed** (default) sits between the rails at their rear end, level with
+  them, welded like the front bar, part of the rack. **Removable** is its own part (`ladder_bar`) whose ends drop into slots in
+  the rails' inner faces. **None** leaves it off. The bar no longer lies across the rail tops.
+- **What changes for saved builds:** every set ID is unchanged (the new keys are left out of the ID at their defaults). A build
+  with a ladder rack gets a new `…_ladder_…` STL and no `…_ladder_bar_…` file; every other part is byte for byte v0.19.0's
+  (`tests/flatbed/svcgate.mjs` holds v0.19.0's fingerprints).
+- No other tab changes.
+
+## v0.19.0: rail saddles and the tie-brace on the Body mounts tab
+
+- **Body mounts: a Mount switch** (Post + block · Rail saddle · Tie-brace) at the top of the tab. Post + block is the tab as it
+  was. **Rail saddle** and **Tie-brace** are the Body Mount Generator v0.5.0, folded in like the other standalones
+  (`Body_Mount_Rail_Saddle_Foldin_Spec.md`): `src/railsaddle/railsaddle-core.js` is its core, character for character;
+  `railsaddle-ui.js` is its UI with the fold-in edits marked `v0.19.0`. No new tab button: the Body mounts button opens them.
+- **The same parts as the generator:** every saddle and brace configuration of its golden cases gives its STL bytes (past the
+  80-byte header) and its tag (M + 6 hex, e.g. Me15e76 for Rail Saddle — Short Centred). File names drop the material
+  (`Me15e76_railsaddle_left_y2.5_x0_z26.0.stl`); Identify still reads the older names with it, and tells the tie-brace
+  (`M…_bodymount_brace_…`) from the block.
+- **Kept from the generator:** its four saddle presets and the tie-brace preset, placement measured from a rail hole, across the
+  rail and up from its top, value locks, left / right values (Mirror / Independent, Copy, Swap), *Enter measurements…*,
+  *Copy values*, the slider step, and every check.
+- **Left out (by decision):** the generator's six single-screw mount styles (a file or link with one is refused, by name), its
+  material and nozzle controls (hidden, kept in effect: they only set the mass and the wall checks), its unit converter, and
+  its *Also save the design* row (the tab's ZIP carries the design file).
+- **Bridges, each with Undo:** *Use the Skid tab's rails* (rail thickness; a line in the checks says when the Skid tab's
+  rails and this slot differ) and *Same head as the Post* (riser, pin and clip hole from the Post + block pane's post).
+- **Files:** *Export ZIP* (the STL, `BOM.txt` with the rail bolts and body clips, `railsaddle.json`), *STL only*, Export /
+  Import JSON (kind `railSaddle`; a generator file, kind `bodymount`, opens on the tab), the set's link, *Add the rail saddle
+  or tie-brace to the set's ZIP* (a **BODY MOUNTS: RAIL SADDLE / TIE-BRACE** BOM section). It never changes the set tag.
+- No other tab changes: the same settings give the same files, and every set keeps its tag.
+
+## v0.18.0: the Flatbed tab
+
+- **New tab: Flatbed** (in a new *Body* group). The RC Crawler Flatbed Generator v0.6.9, folded in like the other
+  standalones: `src/flatbed/` is its `src/`, file for file and character for character, apart from its app layer
+  (`flatbed-ui.js`, the fold-in edits marked `v0.18.0`). Its own 3D view, Drawing, Print plate and measurement PDF stay;
+  it builds in its own Web Worker, and its code runs only when the tab is first opened, so the page opens as fast as
+  before. It gets the app's themes, controls (a slider and a box on every number, a "?" on every row), Basic / Advanced,
+  Undo, dock, design files and links. Its set ID (FB…) leads its file names; the set tag never changes.
+- **Printing on this tab:** printer and material stay (Advanced), and the file names keep the material, because they
+  change the parts (shrink, fit, holes, where a deck splits for the bed).
+- **Bridges:** *Use the Skid tab's rails*, *Use the Front bumper tab's wheelbase*, *Use the Rear bumper tab's tire Ø* and
+  *Use the Sliders tab*, each with Undo. A pasted slider link may be the app's own `#z=` link.
+- A flatbed `.3mf` loads with *Import JSON…* or a drop; a standalone flatbed link or recipe opens on the tab; Identify
+  reads its file names. Assembly: *Add the flatbed to the ZIP* and a FLATBED BOM section, with a note when the flatbed's
+  rear bumper and the Rear bumper tab's are both in the set.
+- The standalone generator is v0.6.9 first: generic names for the frame and printer presets (nothing else changes).
+- No other tab changes: the same settings give the same files, and every set keeps its tag.
+
 ## v0.17.0: Ham Sammy's RC Workshop
 
 - **The app's new name: Ham Sammy's RC Workshop** (the title, the header, the Guide, the files' "app" line, the 3MF and

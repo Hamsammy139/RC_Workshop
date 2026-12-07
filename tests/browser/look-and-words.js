@@ -119,7 +119,7 @@ const norm = b => { if (b.length > 4 && b.readUInt32LE(0) === 0x04034b50) { cons
   ok(head.title === "Version " + await ev(() => APP_VERSION), "the version is in the title's tooltip: " + head.title);
   ok(head.subs === 0, "no tab shows its own title or subtitle");
   ok(head.tags === 0, "the tabs' tag chips left the hidden titles");
-  const want = [["Armor", ["skid=Skid", "slider=Sliders", "bumper=Front bumper", "rearBumper=Rear bumper"]], ["Chassis parts", ["bodyMount=Body mounts", "batteryTray=Battery tray", "standoff=Standoffs", "links=Suspension links", "geometry=Link geometry", "gear=Gears"]],
+  const want = [["Armor", ["skid=Skid", "slider=Sliders", "bumper=Front bumper", "rearBumper=Rear bumper"]], ["Body", ["flatbed=Flatbed"]], ["Chassis parts", ["bodyMount=Body mounts", "batteryTray=Battery tray", "standoff=Standoffs", "links=Suspension links", "geometry=Link geometry", "gear=Gears"]],
     ["Scale details", ["accessories=Accessories", "plate=License plate"]], ["The set", ["assembly=Assembly: every part together"]]];
   ok(JSON.stringify(head.groups) === JSON.stringify(want), "the tabs are grouped and named: " + JSON.stringify(head.groups));
   ok(head.guides === 1, `one Guide button (${head.guides})`);

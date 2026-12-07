@@ -99,13 +99,13 @@ const b64e = s => Buffer.from(s, "utf8").toString("base64");
   const fr = () => page.evaluate(() => Shell._test.vp().frames());
   const f0 = await fr(); await page.waitForTimeout(1200); const f1 = await fr();
   ok(f1 === f0, `no frames while idle (${f0} → ${f1})`);
-  const box = await page.locator("#view canvas").boundingBox();
+  const box = await page.locator("#view > canvas") /* v0.18.0: the shared one (the Flatbed stage has its own) */.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.wheel(0, 120); await page.waitForTimeout(200);
   const f2 = await fr(); ok(f2 > f1, `a wheel zoom draws (${f1} → ${f2})`);
   await page.evaluate(() => { const e = document.getElementById("sk-lenX"); e.value = +e.value + 1; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); }); await settle();
   const f3 = await fr(); ok(f3 > f2, `an edit draws (${f2} → ${f3})`);
   await page.setViewportSize({ width: 1300, height: 860 }); await page.waitForTimeout(300); const f4 = await fr();
-  ok(f4 > f3 && await page.evaluate(() => { const c = document.querySelector("#view canvas"), v = document.getElementById("view"); return Math.abs(c.width / devicePixelRatio - v.clientWidth) <= 1; }), "a resize draws at the new size");
+  ok(f4 > f3 && await page.evaluate(() => { const c = document.querySelector("#view > canvas"), v = document.getElementById("view"); return Math.abs(c.width / devicePixelRatio - v.clientWidth) <= 1; }), "a resize draws at the new size");
   await page.setViewportSize({ width: 1400, height: 900 });
 
   console.log("7. Links");
@@ -148,10 +148,13 @@ const b64e = s => Buffer.from(s, "utf8").toString("base64");
   ok(await page.evaluate(() => !document.getElementById("plateFonts") && ![...document.querySelectorAll("link[rel=stylesheet]")].some(l => /Anton|Black\+Ops/.test(l.href))), "the page asks for none of the Plate tab's fonts");
   await setTab("plate");
   ok(await page.evaluate(() => /Anton/.test((document.getElementById("plateFonts") || {}).href || "")), "opening the Plate tab asks for them");
-  const sz = [fs.statSync(OLD_FILE).size, fs.statSync(DIST_FILE).size];
+  // v0.18.0: the Flatbed tab's code (0.8 MB) is in the page as text that runs only when the tab is first opened, so the check
+  // is on what loads and runs with the page: the page without those three text blocks
+  const live = fs.readFileSync(DIST_FILE, "utf8").replace(/<script type="text\/plain" id="fb-(coreSrc|workerSrc|uiSrc)">[\s\S]*?<\/script>/g, "");
+  const sz = [fs.statSync(OLD_FILE).size, Buffer.byteLength(live, "utf8"), fs.statSync(DIST_FILE).size];
   // v0.17.0: v0.12.0 made the page 10 % smaller than v0.11.1; later tabs (Link geometry, v0.16.0) add their own bytes, so the
   // check is now that the page is still smaller than v0.11.1's, with every tab since
-  ok(sz[1] < sz[0], `the page is still smaller than v0.11.1's: ${(sz[0] / 1024).toFixed(0)} KB → ${(sz[1] / 1024).toFixed(0)} KB`);
+  ok(sz[1] < sz[0], `what the page loads and runs is still smaller than v0.11.1's: ${(sz[0] / 1024).toFixed(0)} KB → ${(sz[1] / 1024).toFixed(0)} KB (${(sz[2] / 1024).toFixed(0)} KB with the Flatbed's text)`);
 
   ok(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.slice(0, 4).join(" | ") : ""));
   await browser.close();

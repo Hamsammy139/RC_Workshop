@@ -15,6 +15,9 @@ const fs = require("fs"), path = require("path");
 const R = p => fs.readFileSync(path.join(__dirname, "src", p), "utf8");
 /* v0.17.0: the app's name, from src/shell/main.js (one place): the page title, the header, and the accessory kernel's files */
 const APP_NAME_PAGE = /const APP_NAME = "([^"]*)";/.exec(R("shell/main.js"))[1];
+/* v0.20.1: the header icon (media/header-icon.png, 104 × 56, shown at 52 × 28 left of the title), inlined so the page stays one
+   self-contained file. It lives in media/, not src/, so the source walks (build-integrity, the publish check) never read a binary. */
+const ICON_B64 = fs.readFileSync(path.join(__dirname, "media", "header-icon.png")).toString("base64");
 
 /* ---- CSS scoping ---- */
 function splitBlocks(css) { // top-level "prelude { body }" blocks
@@ -126,6 +129,16 @@ const BODYMOUNT_EXPORTS = `{
   busy: () => !!timer,
   current: () => CUR, mtag: () => CUR && CUR.mtag, ui: () => Object.assign({}, ui)
 }`;
+/* v0.19.0 (Body_Mount_Rail_Saddle_Foldin_Spec.md): the Body mounts tab's Rail saddle and Tie-brace panes. railsaddle-core.js is the
+   Body Mount Generator v0.5.0's core (its bodymount-core.js), verbatim; railsaddle-ui.js is its UI with the fold-in edits marked
+   "v0.19.0", on the shell through src/shell/foldkit.js. RailSaddleApp (prefix rs-) is a folded-in tab with no tab button of its own:
+   the Body mounts button and the Mount switch open it. Its own tag (M + 6 hex, as in the standalone) never changes the set tag. */
+const RAILSADDLE_EXPORTS = `{
+  boot, getState, designState, applyState: o => shellApply(o), looksLike, otherStyle, files, bomLines, exportFile,
+  focusControl: id => K.focusControl(id), setMode: adv => setMode(!adv), setInZipBox: v => K.setInZipBox(v),
+  shown, refresh: () => update(), busy, tag: () => K.tag(), K, kind: () => mountKind(), setKind, current: () => lastAsm,
+  _test: { readCfg, readP, numSet, appStem, stlBytes, railBom, PRESETS, freshConfig, buildFromConfig, mountTagOf, fileStem, buildSTLBuffer }
+}`;
 /* v0.9.0: the Battery tray tab. battery-core.js is the standalone RC Battery Tray generator's geometry, verbatim; battery-ui.js
    is its UI on the shell. BatteryTrayApp (prefix bt-) never changes the set tag (its own tag, T + 6 hex, leads its file names). */
 const BATTERY_EXPORTS = `{
@@ -166,20 +179,52 @@ const bumperFactory = () => `function makeBumperApp(BP_END, BP_PRE, BP_TAB) {\n"
   `const BumperApp = makeBumperApp("front", "bp", "bumper");\nconst RearBumperApp = makeBumperApp("rear", "rb", "rearBumper");`;
 /* v0.12.0: the Rear bumper tab's panel, dock and HUD are the front's markup with bp- → rb-. Instead of a second copy in the page,
    a one-line script right after the front's markup copies it (the same text replace build.js used to do). */
+/* v0.18.0 (Flatbed_Foldin_Spec.md §4): the Flatbed tab. src/flatbed/ is the RC Crawler Flatbed Generator v0.6.9's src/, file for
+   file (ES modules); flatbed-ui.js is its app.js with the fold-in edits marked "v0.18.0". As the standalone's build.mjs does,
+   each file is wrapped so it registers its exports in self.__FBM[path] (its own name space: its csg.js and shapes.js never meet
+   the shared kernel's in self.__ACC). The core and the app layer go in the page as text and run when the tab first boots
+   (flatbed-app.js); the core's text is also the Web Worker's source. Build-time only, as for the accessory kernel: the
+   flatbed kernel's APP_NAME / APP_VERSION become this app's (STL headers, 3MF metadata, the BOM, drawings, the PDF). */
+const FB_CORE = ["earcut.js", "csg.js", "weld.js", "seams.js", "cage.js", "kernel.js", "texture.js", "shapes.js", "modules/deck.js", "modules/clearance.js", "modules/shocks.js",
+  "modules/skirt.js", "modules/service.js", "modules/mounts.js", "modules/headache.js", "modules/toolbox.js", "modules/stakes.js", "modules/stakebody.js", "modules/dump.js",
+  "modules/ladder.js", "modules/cage.js", "modules/rear.js", "assemble.js", "export.js"];
+const FB_WORKER = ["worker.js"];
+const FB_UI = ["viewer.js", "drawing.js", "report.js", "pdf.js", "flatbed-ui.js"];
+const fbText = (file, ver) => { let t = R("flatbed/" + file);
+  if (file === "kernel.js") t = t.replace(`export const APP_NAME = "HamSammy's Flatbed Generator";`, `export const APP_NAME = "${APP_NAME_PAGE}";`).replace(`export const APP_VERSION = '0.6.9';`, `export const APP_VERSION = '${ver}';`);
+  return t; };
+function fbWrap(file, code) { // the standalone build.mjs's wrap(), the same rules
+  const dir = path.posix.dirname(file), res = spec => path.posix.normalize(path.posix.join(dir, spec));
+  code = code.replace(/^import\s+(\w+)\s+from\s+'(\.[^']+)';?\s*$/gm, (m, name, spec) => `const ${name} = self.__FBM['${res(spec)}'].default;`);
+  code = code.replace(/^import\s*\{([^}]+)\}\s*from\s*'(\.[^']+)';?\s*$/gm, (m, names, spec) => `const {${names.replace(/\s+as\s+/g, ": ")}} = self.__FBM['${res(spec)}'];`);
+  if (/^import\s/m.test(code)) throw new Error(`flatbed/${file}: unsupported import form`);
+  const names = []; let def = null;
+  code = code.replace(/^export\s+default\s+function\s+(\w+)/gm, (m, n) => { def = n; return `function ${n}`; });
+  code = code.replace(/^export\s+(async\s+)?function\s+(\w+)/gm, (m, a, n) => { names.push(n); return `${a || ""}function ${n}`; });
+  code = code.replace(/^export\s+(const|let|class)\s+(\w+)/gm, (m, k, n) => { names.push(n); return `${k} ${n}`; });
+  code = code.replace(/^export\s*\{([^}]+)\};?\s*$/gm, (m, list) => { for (const part of list.split(",")) { const [a, b] = part.trim().split(/\s+as\s+/); if (a) names.push(b ? `${b.trim()}: ${a.trim()}` : a.trim()); } return ""; });
+  if (/^export\s/m.test(code)) throw new Error(`flatbed/${file}: unsupported export form`);
+  const exp = names.join(", ") + (def ? `${names.length ? ", " : ""}default: ${def}` : "");
+  return `// ---- ${file} ----\nself.__FBM['${file}'] = (function () {\n'use strict';\n${code}\nreturn { ${exp} };\n})();\n`;
+}
+const fbBundle = (files, ver) => { const t = "self.__FBM = self.__FBM || {};\n" + files.map(f => fbWrap(f, fbText(f, ver))).join("\n");
+  if (/<\/script/i.test(t)) throw new Error("a flatbed file contains </script"); return t; };
 const cloneRear = (fromId, toId) => `<script>document.getElementById("${toId}").innerHTML = document.getElementById("${fromId}").innerHTML.replace(/\\bbp-/g, "rb-");</script>`;
 const wrap = (name, pre, core, ui, exp) =>
   `const ${name} = (() => {\n"use strict";\nconst $ = id => document.getElementById("${pre}-" + id);\n${core}\n${ui}\nreturn ${exp};\n})();`;
 
 function build() {
-    // v0.12.0: the skid's styles once, for every tab that uses them (sk, bp, rb, ac, bm, bt, so, lk, pl, gr); each tab's own CSS after it, as before
-  const css = [R("shell/shell.css"), "/* ---- the skid's styles (scoped once to every tab that uses them) ---- */", scopeCssMulti(R("skid/skid.css"), ["sk", "bp", "rb", "ac", "bm", "bt", "so", "lk", "pl", "gr", "ge"]),
+    // v0.12.0: the skid's styles once, for every tab that uses them (sk, bp, rb, ac, bm, bt, so, lk, pl, gr; v0.19.0: rs); each tab's own CSS after it, as before
+  const css = [R("shell/shell.css"), "/* ---- the skid's styles (scoped once to every tab that uses them) ---- */", scopeCssMulti(R("skid/skid.css"), ["sk", "bp", "rb", "ac", "bm", "rs", "bt", "so", "lk", "pl", "gr", "ge"]),
     "/* ---- slider (scoped) ---- */", scopeCss(R("slider/slider.css"), "sl"),
     "/* ---- accessories (its own, scoped) ---- */", scopeCss(R("accessory/accessory.css"), "ac"),
     "/* ---- body mount (its own, scoped) ---- */", scopeCss(R("bodymount/bodymount.css"), "bm"),
+    "/* ---- v0.19.0 rail saddle / tie-brace (its own, scoped) ---- */", scopeCss(R("railsaddle/railsaddle.css"), "rs"),
     "/* ---- battery tray (its own, scoped) ---- */", scopeCss(R("battery/battery.css"), "bt"),
     "/* ---- v0.10.0 standoff, links, plate, gear (their own, scoped) ---- */",
     ...[["so", "standoff"], ["lk", "links"], ["pl", "plate"], ["gr", "gear"]].map(([p, d]) => scopeCss(R(`${d}/${d}.css`), p)),
     "/* ---- v0.16.0 link geometry (its own, scoped; its colours per theme, not scoped) ---- */", scopeCss(R("geometry/geometry.css"), "ge"), R("geometry/geometry-theme.css"),
+    "/* ---- v0.18.0 flatbed (its own, scoped) ---- */", scopeCss(R("flatbed/flatbed.css"), "fb"),
     "/* ---- v0.7.0 shared UI layer ---- */", R("shell/ui.css"), R("shell/themes.css"), "/* ---- v0.14.0 look and words (last, so it wins) ---- */", R("shell/look.css")].join("\n");
   const cssT = themeCss(css);
   const ver = R("shell/version.js").match(/APP_VERSION = "([^"]+)"/)[1];
@@ -192,7 +237,7 @@ function build() {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${APP_NAME_PAGE}</title>
-<meta name="description" content="Printable skids, sliders, bumpers and chassis parts for RC rock crawlers. Type your truck's measurements, get STL files, a parts list and a link that brings the design back.">
+<meta name="description" content="Printable skids, sliders, bumpers, a flatbed and chassis parts for RC rock crawlers. Type your truck's measurements, get STL files, a parts list and a link that brings the design back.">
 <meta property="og:title" content="${APP_NAME_PAGE}">
 <meta property="og:description" content="Printable armor and chassis parts for RC rock crawlers, designed in one web page.">
 <meta property="og:type" content="website">
@@ -211,9 +256,10 @@ ${THEME_SRC}
 <div id="appRoot">
 <aside id="shellPanel">
   <div id="shellHead">
-    <div id="shellTop"><h1 title="Version ${ver}">${APP_NAME_PAGE}</h1><div id="shellTools"></div></div>
+    <div id="shellTop"><h1 title="Version ${ver}"><img id="appIcon" src="data:image/png;base64,${ICON_B64}" width="52" height="28" alt="">${APP_NAME_PAGE}</h1><div id="shellTools"></div></div>
     <div id="tabBar" role="tablist" aria-label="Part">
       <div class="tabGrp" role="presentation"><span class="tabGrpName">Armor</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="skid">Skid</button><button type="button" role="tab" data-tab="slider">Sliders</button><button type="button" role="tab" data-tab="bumper">Front bumper</button><button type="button" role="tab" data-tab="rearBumper">Rear bumper</button></div></div>
+      <div class="tabGrp" role="presentation"><span class="tabGrpName">Body</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="flatbed">Flatbed</button></div></div>
       <div class="tabGrp" role="presentation"><span class="tabGrpName">Chassis parts</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="bodyMount">Body mounts</button><button type="button" role="tab" data-tab="batteryTray">Battery tray</button><button type="button" role="tab" data-tab="standoff">Standoffs</button><button type="button" role="tab" data-tab="links">Suspension links</button><button type="button" role="tab" data-tab="geometry">Link geometry</button><button type="button" role="tab" data-tab="gear">Gears</button></div></div>
       <div class="tabGrp" role="presentation"><span class="tabGrpName">Scale details</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="accessories">Accessories</button><button type="button" role="tab" data-tab="plate">License plate</button></div></div>
       <div class="tabGrp tabGrpSet" role="presentation"><span class="tabGrpName">The set</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="assembly">Assembly: every part together</button></div></div>
@@ -231,11 +277,17 @@ ${R("bumper/bumper-panel.html")}
   </div>
   <div class="rb-scope appPane" id="rb-app" hidden></div>
 ${cloneRear("bp-app", "rb-app")}
+  <div class="fb-scope appPane" id="fb-app" hidden>
+${R("flatbed/flatbed-panel.html")}
+  </div>
   <div class="ac-scope appPane" id="ac-app" hidden>
 ${R("accessory/accessory-panel.html")}
   </div>
   <div class="bm-scope appPane" id="bm-app" hidden>
 ${R("bodymount/bodymount-panel.html")}
+  </div>
+  <div class="rs-scope appPane" id="rs-app" hidden>
+${R("railsaddle/railsaddle-panel.html")}
   </div>
   <div class="bt-scope appPane" id="bt-app" hidden>
 ${R("battery/battery-panel.html")}
@@ -265,8 +317,10 @@ ${R("shell/assembly-panel.html")}
     <div class="sl-scope">${R("slider/slider-hud.html").trim().replace('class="hud"', 'class="hud" hidden')}</div>
     <div class="bp-scope">${R("bumper/bumper-hud.html").trim()}</div>
     <div class="rb-scope">${R("bumper/bumper-hud.html").trim().replace(/\bbp-/g, "rb-")}</div>
+    <div class="fb-scope">${R("flatbed/flatbed-hud.html").trim()}</div>
     <div class="ac-scope">${R("accessory/accessory-hud.html").trim()}</div>
     <div class="bm-scope">${R("bodymount/bodymount-hud.html").trim()}</div>
+    <div class="rs-scope">${R("railsaddle/railsaddle-hud.html").trim()}</div>
     <div class="bt-scope">${R("battery/battery-hud.html").trim()}</div>
     <div class="so-scope">${R("standoff/standoff-hud.html").trim()}</div>
     <div class="lk-scope">${R("links/links-hud.html").trim()}</div>
@@ -287,11 +341,17 @@ ${R("bumper/bumper-dock.html")}
   </div>
   <div class="rb-scope dockPane" id="rb-dockwrap" hidden></div>
 ${cloneRear("bp-dockwrap", "rb-dockwrap")}
+  <div class="fb-scope dockPane" id="fb-dockwrap" hidden>
+${R("flatbed/flatbed-dock.html")}
+  </div>
   <div class="ac-scope dockPane" id="ac-dockwrap" hidden>
 ${R("accessory/accessory-dock.html")}
   </div>
   <div class="bm-scope dockPane" id="bm-dockwrap" hidden>
 ${R("bodymount/bodymount-dock.html")}
+  </div>
+  <div class="rs-scope dockPane" id="rs-dockwrap" hidden>
+${R("railsaddle/railsaddle-dock.html")}
   </div>
   <div class="bt-scope dockPane" id="bt-dockwrap" hidden>
 ${R("battery/battery-dock.html")}
@@ -387,6 +447,21 @@ ${wrap("PlateApp", "pl", R("plate/plate-core.js"), R("plate/plate-ui.js"), FOLD_
 ${wrap("GearApp", "gr", R("gear/gear-core.js"), R("gear/gear-ui.js"), FOLD_EXPORTS)}
 </script>
 <script>
+${wrap("RailSaddleApp", "rs", R("railsaddle/railsaddle-core.js"), R("railsaddle/railsaddle-ui.js"), RAILSADDLE_EXPORTS)}
+</script>
+<script type="text/plain" id="fb-coreSrc">
+${fbBundle(FB_CORE, ver)}
+</script>
+<script type="text/plain" id="fb-workerSrc">
+${fbBundle(FB_WORKER, ver)}
+</script>
+<script type="text/plain" id="fb-uiSrc">
+${fbBundle(FB_UI, ver)}
+</script>
+<script>
+${R("flatbed/flatbed-app.js")}
+</script>
+<script>
 ${R("link/interface.js")}
 ${R("link/match-tab.js")}
 ${R("link/smooth-copy.js")}
@@ -414,4 +489,4 @@ Shell.init();
   return { out, bytes: html.length, ver };
 }
 if (require.main === module) { const r = build(); console.log(`built ${path.relative(__dirname, r.out)} v${r.ver} (${(r.bytes / 1024).toFixed(0)} KB)`); }
-module.exports = { build, scopeCss };
+module.exports = { build, scopeCss, fbWrap, fbText, FB_CORE, FB_WORKER, FB_UI };

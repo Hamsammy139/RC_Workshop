@@ -9,8 +9,8 @@
 const UI = (() => {
   const U = {};
   const $s = id => document.getElementById(id);
-  const PANES = ["sk-app", "sl-app", "bp-app", "rb-app", "ac-app", "bm-app", "bt-app", "so-app", "lk-app", "ge-app", "pl-app", "gr-app", "as-app"];
-  const TAB_OF_PRE = { sk: "skid", sl: "slider", bp: "bumper", rb: "rearBumper", ac: "accessories", bm: "bodyMount", bt: "batteryTray", so: "standoff", lk: "links", ge: "geometry", pl: "plate", gr: "gear", as: "assembly" };
+  const PANES = ["sk-app", "sl-app", "bp-app", "rb-app", "fb-app", "ac-app", "bm-app", "bt-app", "so-app", "lk-app", "ge-app", "pl-app", "gr-app", "rs-app", "as-app"];
+  const TAB_OF_PRE = { sk: "skid", sl: "slider", bp: "bumper", rb: "rearBumper", fb: "flatbed", ac: "accessories", bm: "bodyMount", bt: "batteryTray", so: "standoff", lk: "links", ge: "geometry", pl: "plate", gr: "gear", rs: "railSaddle", as: "assembly" };
   const num = v => { const x = parseFloat(v); return isFinite(x) ? x : null; };
   const trimNum = v => String(+(+v).toFixed(4));
 
