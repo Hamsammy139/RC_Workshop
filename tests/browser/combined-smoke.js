@@ -125,7 +125,7 @@ let seed = 777; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483
     const seen = new Map();
     for (let i = 0; i < n; i++) {
       set("sk-presetBody", pick(["default", "custom"])); document.getElementById("sk-presetBody").dispatchEvent(new Event("change"));
-      set("sk-lenX", (40 + rnd() * 30).toFixed(2)); set("sk-widY", (60 + rnd() * 25).toFixed(2)); set("sk-material", pick(["PETG", "ASA", "PACF"]));
+      set("sk-lenX", (40 + rnd() * 30).toFixed(2)); set("sk-widY", (60 + rnd() * 25).toFixed(2));
       if (rnd() < .4) { set("sk-rhOn", true); set("sk-rhTable", pick(["-5, -1, 2.8, 6", "-12, 1, 2.8, 5, -Y\n-20, 0, 2.8, 6"])); } else set("sk-rhOn", false);
       if (rnd() < .3) { set("sk-seatMode", "angle"); set("sk-seatAng", (rnd() * 10 - 5).toFixed(1)); } else set("sk-seatMode", "flat");
       if (rnd() < .3) { set("sk-bSame", false); set("sk-bBoltZ", pick([4.5, 6.5])); } else set("sk-bSame", true);
@@ -135,7 +135,7 @@ let seed = 777; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483
       SkidApp.update(false); SliderApp.update();
       { // exportTokens() must string together to exactly the skid's own exportName()
         const P = SkidApp.readP(), t = SkidApp.exportTokens(P);
-        const legacy = `skid_${t.style}_${t.dims.join("x")}_${t.pat}${t.link ? "_" + t.link : ""}${t.flare ? "_" + t.flare : ""}${t.seat ? "_seat" + t.seat : ""}${t.belly ? "_belly" + t.belly : ""}${t.rh ? "_rh" + t.rh : ""}${t.tower ? "_tower" : ""}_${t.material}.stl`;
+        const legacy = `skid_${t.style}_${t.dims.join("x")}_${t.pat}${t.link ? "_" + t.link : ""}${t.flare ? "_" + t.flare : ""}${t.seat ? "_seat" + t.seat : ""}${t.belly ? "_belly" + t.belly : ""}${t.rh ? "_rh" + t.rh : ""}${t.tower ? "_tower" : ""}.stl`; // v0.24.0: no material
         if (legacy !== SkidApp.exportName(P)) out.tokenMismatch = (out.tokenMismatch || 0) + 1;
       }
       const files = [Shell._test.skidFile(), Shell._test.sliderFile("L"), Shell._test.sliderFile("R")];

@@ -16,8 +16,7 @@ const END = RB ? { name: "Rear bumper", lower: "rear bumper", tag: "REAR ▸", k
 const BP_UI_DEFAULTS = Object.assign({}, BP_DEFAULTS, { bbLenMode: RB ? "front" : "rail" }, BS_DEFAULTS, RB ? BR_DEFAULTS : {}, BP_PLACE);
 const BP_KEYS = Object.keys(BP_UI_DEFAULTS);
 const BP_AT_DEFAULT_DROPPED = new Set(BS_KEYS.concat(Object.keys(BP_PLACE), RB ? Object.keys(BR_DEFAULTS) : [])); // left out of the design state while at their defaults
-const RHO_B = { PETG: 1.27, PACF: 1.20, PC: 1.20, PLA: 1.24, ASA: 1.07 };
-const MAT_TAG = { PACF: "PACF", PC: "PC", PLA: "PLA", PETG: "PETG", ASA: "ABS" };
+const RHO = 1.24; // g/cm³ for the (hidden) mass figures; v0.24.0: fixed, was the chosen material's
 const COL = { mount: 0x8FA3AE, bar: 0xE9A13B, span: 0xD9734E, wing: 0xB58AD6, winch: 0x3A4A54, guard: 0xC9D3D9, gap: 0x39B54A, rail: 0x5FAF7A, plate: 0xF2EFE6, keep: 0x6E8BD6 };
 // v0.5.4: the frame-rail presets as outside widths: the Skid tab's RAIL_PRESETS (inside spacing, rail thickness); a test keeps them in step
 const BP_RAIL_PRESETS = [[73, 3, "Flat-plate 73 · 3 mm rails"], [71, 3, "Flat-plate 71 · 3 mm rails"]];
@@ -66,6 +65,11 @@ function coreP(P) {
 }
 // v0.6.0: the width as the cores take it (exported, so the rear can follow the front), and the front's from the rear
 function frameInfo() { const Q = coreP(readP()); return { bbFrameW: Q.bbFrameW, bbSpacer: Q.bbSpacer, bbLen: Q.bbLen, bbLenMode: Q.bbLenMode === "front" ? "frame" : Q.bbLenMode }; }
+/* v0.28.0 (E1): what the bumper reads from the skid (coreP, placement, railT, the width note): a skid edit that changes none of it
+   (the pattern, text, belly...) no longer rebuilds the bumper */
+let lastSkidKey = null;
+function skidKey() { const s = skidCur(); return s ? JSON.stringify([s.P.widY, s.P.railThk, s.P.frontEnd, s.P.thkZ, s.M.xmin, s.M.xmax, (s.M.railHoles || []).map(h => h.z)]) : "none"; }
+function skidChanged() { const k = skidKey(); if (k === lastSkidKey) return; lastSkidKey = k; scheduleUpdate(false, 60, true); } // v0.28.0: a typed placement also moves with the skid (its centre and front end), so any key change rebuilds
 let lastFront = null; // the front's width the rear last built with: a front rebuild only rebuilds the rear when it changed (spec §6.1.1)
 function frontChanged() { if (!RB || !booted || readP().bbLenMode !== "front") return; if (JSON.stringify(frontFrame()) !== lastFront) scheduleUpdate(false, 60, true); }
 function frontFrame() { if (!RB) return null; try { return typeof BumperApp !== "undefined" && BumperApp.frameInfo ? BumperApp.frameInfo() : null; } catch (e) { return null; } }
@@ -106,8 +110,7 @@ function compute(P, draft) {
   if (!bars.length && !S.parts.length) list.push({ lvl: "bad", msg: "Nothing spans the mounts: every hole is spare. Set a hole's Use to Bar, or pick a span style.", id: "bsStyle", pr: 1 });
   list = list.filter(c => !printOnly(c));
   list.sort((a, b) => a.pr - b.pr);
-  const rho = RHO_B[P.bpMat] || 1.2;
-  const mass = (2 * st.vol + bars.reduce((a, b) => a + b.vol, 0) + S.parts.reduce((a, p) => a + Math.abs(p.vol), 0)) * rho / 1000;
+  const mass = (2 * st.vol + bars.reduce((a, b) => a + b.vol, 0) + S.parts.reduce((a, p) => a + Math.abs(p.vol), 0)) * RHO / 1000;
   const C = { P, Q, BM, M, core, uses, L, bars, S, st, list, mass, pl: placement(P), draft: !!draft };
   if (RB) { C.rear = rearReadouts(C); C.list = list.concat(C.rear.keep.list.map(c => Object.assign({ pr: pr(c.lvl) }, c))).filter(c => !printOnly(c)).sort((a, b) => a.pr - b.pr); }
   return C;
@@ -318,7 +321,7 @@ function renderPanel(C) {
   { const bb = $("links").querySelector('button[data-act="bars"]'); if (bb) bb.hidden = !bars.length; } // v0.5.1: no crossing bars, no Bars STL
   try { $("fileNames").innerHTML = files(true).map(f => `<div class="fname"><span>${esc(f.name)}</span></div>`).join(""); } catch (e) { console.warn(e); }
   table(C); applyRelevance(P); drawView(); summaries(P);
-  $("hud").innerHTML = `${RB ? "<b>Rear</b> · " : ""}<b>Drag</b> orbit · <b>Shift-drag</b> pan · <b>Wheel</b> zoom · grey mounts · amber bars${S.parts.some(p => p.kind !== "bumperguard" && p.kind !== "bumperwing") ? (S.info.body ? " · red body" : " · red span part") : ""}${S.parts.some(p => p.kind === "bumperguard") ? " · silver guard" : ""}${P.bsWing && !S.info.body ? " · violet wings" : ""}`;
+  $("hud").innerHTML = `${RB ? "<b>Rear</b> · " : ""}Drag to orbit · Shift-drag to pan · scroll to zoom · grey mounts · amber bars${S.parts.some(p => p.kind !== "bumperguard" && p.kind !== "bumperwing") ? (S.info.body ? " · red body" : " · red span part") : ""}${S.parts.some(p => p.kind === "bumperguard") ? " · silver guard" : ""}${P.bsWing && !S.info.body ? " · violet wings" : ""}`;
 }
 
 /* ---------- v0.6.0: the rear's readouts and one-click fixes (Rear_Bumper_Designer_Spec.md §7, §9) ---------- */
@@ -340,9 +343,9 @@ function rearPanel(C) {
   { const el = $("bpWheelbase"); if (el && document.activeElement !== el) el.value = String(C.pl.wb); }
   const ph = R.placeholder.reach || R.placeholder.ground, phTxt = [R.placeholder.reach && "the rear reach (Placement)", R.placeholder.ground && "the slot height above the ground (Ground)"].filter(Boolean).join(" and ");
   tileLabel("tDep", ph ? "Departure · placeholder" : "Departure");
-  tile("tDep", d.part ? d.deg.toFixed(1) : "—", d.part ? "°" : "", "", d.part ? `${depWhere(C, d)} · ${f2(d.h)} above the ground, ${f2(d.a)} behind the rear axle · tyre Ø${fT(P.rbTireD)} · readout only` +
-    (d.deg >= 90 - 1e-9 ? " (tyre-limited: the bumper is inside the tyre's profile)" : "") + (ph ? `\nplaceholder: type your truck's ${phTxt}` : "") : "Nothing behind the rear axle.");
-  $("groundInfo").textContent = (d.part ? `Departure ${d.deg.toFixed(1)}° (${depWhere(C, d)}): rear reach ${fT(P.bpReach)}, slot ${fT(P.rbGroundZ)} above the ground, tyre Ø${fT(P.rbTireD)}. Readout only.` : "Nothing behind the rear axle.") +
+  tile("tDep", d.part ? d.deg.toFixed(1) : "—", d.part ? "°" : "", "", d.part ? `${depWhere(C, d)} · ${f2(d.h)} above the ground, ${f2(d.a)} behind the rear axle · tire Ø${fT(P.rbTireD)} · readout only` +
+    (d.deg >= 90 - 1e-9 ? " (tire-limited: the bumper is inside the tire's profile)" : "") + (ph ? `\nplaceholder: type your truck's ${phTxt}` : "") : "Nothing behind the rear axle.");
+  $("groundInfo").textContent = (d.part ? `Departure ${d.deg.toFixed(1)}° (${depWhere(C, d)}): rear reach ${fT(P.bpReach)}, slot ${fT(P.rbGroundZ)} above the ground, tire Ø${fT(P.rbTireD)}. Readout only.` : "Nothing behind the rear axle.") +
     (ph ? ` Placeholder: type your truck's ${phTxt}.` : "") + (profileMsg ? " " + profileMsg : "");
   // the hitch
   const H = X && X.hitch;
@@ -415,7 +418,7 @@ function applyRelevance(P) {
 }
 const SUMMARY = {
   bumper: P => `frame ${CUR ? fT(CUR.L) : fT(P.bbFrameW)} · ${$("inSet").checked ? "in the set" : "not in the set"} · ${P.bsStyle === "bars" ? "bars" : P.bsStyle === "body" ? "full-width body" + (P.bgKind !== "none" ? " + guard" : "") : P.bsStyle}${P.bsWing && P.bsStyle !== "body" ? " + wings" : ""}`,
-  mount: P => `${fT(P.bpT)} thick · arm ${P.bpArmDir} · ${P.bpMat}`,
+  mount: P => `${fT(P.bpT)} thick · arm ${P.bpArmDir}`,
   holes: P => `${parseBars(P.bpBars).bars.length} holes${+P.bpLadderN > 0 ? ` + ${Math.round(P.bpLadderN)} ladder` : ""}`,
   hook: P => (P.bpRailFix === "holes" ? `${String(P.bpRailXs || "").trim() ? "custom" : Math.round(P.bpRailN)} × Ø${fT(P.bpRailD)} holes` : `slot ${fT(P.bpSlotL)}×${fT(P.bpSlotW)}`) + " · " + (P.bpHookOn === false ? "no hook" : P.bpEarOn ? `ear · hook Ø${fT(P.bpHookD)}` : `hole only · Ø${fT(P.bpHookD)}`),
   width: () => CUR ? `${fT(CUR.L)} mm · ${{ frame: "typed", rail: "following the skid", typed: "typed bar length", front: "the Front bumper tab's" }[CUR.P.bbLenMode]}` : "",
@@ -496,7 +499,7 @@ function drawSide(cv, C) { // from the right-hand side: X forward (right), Z up;
       g.fillStyle = "#35A7E0"; g.beginPath(); g.arc(X(px), Y(pz), 2.5, 0, 2 * Math.PI); g.fill();
       g.textAlign = "left"; g.textBaseline = "bottom"; g.fillText(`departure ${dep.deg.toFixed(1)}°`, 4, F.H - 22); }
   }
-  $("planCap").textContent = dep ? "Side · grey: ground, rear tyre · blue: departure ramp" : "Side · from the right · dashed: B1's height"; scaleBar(F);
+  $("planCap").textContent = dep ? "Side · grey: ground, rear tire · blue: departure ramp" : "Side · from the right · dashed: B1's height"; scaleBar(F);
 }
 // v0.5.4: from the front (Y across, Z up): the plates, the parts, the ghost frame rails and the width between the mounts
 function drawFront(cv, C) {
@@ -533,7 +536,6 @@ function drawBar(cv, C) {
 }
 
 /* ---------- names, files, JSON ---------- */
-const matTok = P => ""; // v0.7.0: no material in new names (UI pass D2); bumperName drops empty tokens
 const tagNow = () => (typeof Shell !== "undefined" && Shell.tagIncl) ? Shell.tagIncl(BP_TAB) : "S000000"; // the set tag with this bumper in it
 // v0.5.5: the rail fixing's token: sl<L>x<W> for a slot other than the measured one, rh<n>d<Ø>p<pitch> (or c: custom positions) for holes
 function railToken(P, cb) {
@@ -541,10 +543,10 @@ function railToken(P, cb) {
   return Math.abs(P.bpSlotL - BP_DEFAULTS.bpSlotL) < 1e-9 && Math.abs(P.bpSlotW - BP_DEFAULTS.bpSlotW) < 1e-9 ? null : `sl${fT(P.bpSlotL)}x${fT(P.bpSlotW)}`;
 }
 function mountTokens(C) { const P = C.P, cb = C.core.BM, rt = railToken(P, cb);
-  return [`${+cb.W.toFixed(1)}x${+cb.H.toFixed(1)}x${fT(P.bpT)}`, `b${C.BM.holes.length}`, cb.ear ? "hook" : C.BM.hookOff ? "nohook" : "hookhole"].concat(rt ? [rt] : [], P.bpArmDir === "down" ? ["dn"] : [], +P.bpLadderN > 0 ? [`L${Math.round(P.bpLadderN)}p${fT(P.bpLadderP)}`] : [], [matTok(P), "x2"]); }
+  return [`${+cb.W.toFixed(1)}x${+cb.H.toFixed(1)}x${fT(P.bpT)}`, `b${C.BM.holes.length}`, cb.ear ? "hook" : C.BM.hookOff ? "nohook" : "hookhole"].concat(rt ? [rt] : [], P.bpArmDir === "down" ? ["dn"] : [], +P.bpLadderN > 0 ? [`L${Math.round(P.bpLadderN)}p${fT(P.bpLadderP)}`] : [], ["x2"]); }
 function barTokens(C) { const P = C.P, bars = C.bars, S = bars[0].S, ods = [...new Set(bars.map(b => fT(b.h.od)))];
   const size = P.bbShape === "rect" ? `${fT(P.bbRectW)}x${fT(P.bbRectD)}` : ods.join("-");
-  return [P.bbShape, `${size}x${fT(C.L)}`].concat(S.hasBore ? [`bore${fT(S.boreD)}${S.boreShape !== "round" ? "-" + S.boreShape : ""}`] : [], [matTok(P), `x${bars.length}`]); }
+  return [P.bbShape, `${size}x${fT(C.L)}`].concat(S.hasBore ? [`bore${fT(S.boreD)}${S.boreShape !== "round" ? "-" + S.boreShape : ""}`] : [], [`x${bars.length}`]); }
 const nameOf = (kind, parts) => bumperName({ tag: tagNow(), kind: END.kp + kind, parts }); // v0.6.0: rear kinds carry "rear" (spec §10)
 const FW_KINDS = ["bumperbody", "bumperbeam", "bumpertube", "bumperplate", "bumperwing"];
 function mountPair(C) { // a pair laid flat, 5 mm apart (a flat plate turned over is the other side's mount)
@@ -556,13 +558,13 @@ const hdr = name => `${name.replace(/\.stl$/, "").slice(0, 60)} RSSD v${APP_VERS
 // every bumper file: { name, data (bytes or text), part, mass, label } — namesOnly skips the meshes
 function files(namesOnly) {
   const C = CUR; if (!C) return [];
-  const P = C.P, rho = RHO_B[P.bpMat] || 1.2, out = [];
-  const add = (name, mk, part, label, vol) => out.push({ name, data: namesOnly ? null : mk(), part, label, mass: vol * rho / 1000 });
+  const P = C.P, out = [];
+  const add = (name, mk, part, label, vol) => out.push({ name, data: namesOnly ? null : mk(), part, label, mass: vol * RHO / 1000 });
   const mn = nameOf("bumpermount", mountTokens(C)); add(mn, () => stlBytes(mountPair(C), hdr(mn)), "bumpermount", RB ? "Rear bumper mounts (pair)" : "Bumper mounts (pair)", 2 * C.st.vol);
   if (C.bars.length) { const bn = nameOf("bumperbar", barTokens(C)); add(bn, () => stlBytes(barsLayout(C.bars, P.bbGutter), hdr(bn)), "bumperbar", `Crossing bars (${C.bars.length})`, C.bars.reduce((a, b) => a + b.vol, 0)); }
   // v0.5.4: the parts whose shape follows the frame width carry it (fw…)
   C.S.parts.forEach(p => { const fw = FW_KINDS.includes(p.kind) ? [`fw${fT(C.L)}`] : [];
-    const n = nameOf(p.kind, fw.concat(p.tokens.filter(t => !/^x\d+$/.test(t)), [matTok(P)], p.tokens.filter(t => /^x\d+$/.test(t)))); add(n, () => stlBytes(p.print, hdr(n)), p.kind, p.label, Math.abs(p.vol)); });
+    const n = nameOf(p.kind, fw.concat(p.tokens.filter(t => !/^x\d+$/.test(t)), p.tokens.filter(t => /^x\d+$/.test(t)))); add(n, () => stlBytes(p.print, hdr(n)), p.kind, p.label, Math.abs(p.vol)); });
   return out;
 }
 function exportFile(kind) {
@@ -865,7 +867,7 @@ function boot(state, legacy) {
   // v0.6.0: one panel for both ends; drop the other end's rows, options and fieldsets, and name the end's buttons
   document.querySelectorAll(`#${BP_PRE}-app [data-end], #${BP_PRE}-dockwrap [data-end]`).forEach(el => { if (el.dataset.end !== BP_END) el.remove(); });
   if (RB) { const v = $("viewSw") && $("viewSw").querySelector('[data-v="front"]'); if (v) v.textContent = "Rear";
-    if ($("dl")) $("dl").textContent = "Export rear bumper (ZIP)"; const j = $("io") && $("io").querySelector('[data-act="json"]'); if (j) j.textContent = "Copy rear bumper (JSON)"; }
+    if ($("dl")) $("dl").textContent = "Export ZIP" /* v0.27.0 (D6): one name per action */; const j = $("io") && $("io").querySelector('[data-act="json"]'); if (j) j.textContent = "Copy rear bumper (JSON)"; }
   setValues(BP_UI_DEFAULTS); wire();
   // v0.17.0: the rear's fresh values (the Rear step quick build), for the "?" pop-ups' "default …" (they quoted the front's)
   if (RB) { const q = $("quick").value, n = $("bbCount").value; freshValues(); FRESH_P = readP(); setValues(BP_UI_DEFAULTS); $("quick").value = q; $("bbCount").value = n; }

@@ -9,6 +9,7 @@ const path = require("path"), fs = require("fs");
 const ROOT = path.join(__dirname, "..", "..");
 const DIST = "file://" + path.join(ROOT, "dist", "rock_slider_skid_designer.html");
 const OLD = "file://" + path.join(ROOT, "backups", "rock_slider_skid_designer_v0.7.0_pre-body-mount.html");
+const GO = require("../golden.js").golden("old-body-mount-tab", { salt: [OLD.replace(/^file:\/\//, ""), __filename] }); // v0.28.0 (D15): old-page results, stored once (tests/golden.js); salted by the old page and this file
 const FIX = path.join(__dirname, "fixtures");
 const OUT = path.join(__dirname, "out"); fs.mkdirSync(OUT, { recursive: true });
 let fails = 0, passes = 0;
@@ -32,7 +33,7 @@ function unzip(buf) { const out = {}; let i = 0; while (buf.readUInt32LE(i) === 
   const fixtures = [null].concat(fs.existsSync(FIX) ? fs.readdirSync(FIX).filter(f => f.endsWith(".cfg")).slice(0, 3) : []);
   for (const f of fixtures) {
     const h = f ? "#cfg=" + fs.readFileSync(path.join(FIX, f), "utf8").trim() : "";
-    await open(OLD + h); await idle(page, 1500); const a = await page.evaluate(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) }));
+    const a = await GO.oracleAsync(h, async () => { await open(OLD + h); await idle(page, 1500); return await page.evaluate(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) })); }); // v0.28.0 (D15): the old page's side is stored once (tests/golden.js)
     await open(DIST + h); await settle(); const b = await page.evaluate(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) }));
     ok(a.tag === b.tag && JSON.stringify(a.files) === JSON.stringify(b.files), `${f || "fresh page"}: same tag (${a.tag} / ${b.tag}) and set files`);
   }
@@ -131,6 +132,7 @@ function unzip(buf) { const out = {}; let i = 0; while (buf.readUInt32LE(i) === 
   await page.screenshot({ path: path.join(OUT, "v080-bodymount.png") });
 
   ok(errors.length === 0, "no page errors: " + errors.join(" | "));
+  console.log("  golden (old page): " + GO.stats()); GO.finish(fails);
   console.log(`\n${passes} passed, ${fails} failed`);
   await browser.close();
   process.exit(fails ? 1 : 0);

@@ -5,7 +5,7 @@ const { STANDARD, build, recipeOf, presets } = require("./common.js");
 const { scanText } = require("../../../tools/publish-check.js");
 module.exports = T => {
   const A = T.A, M = A["modules/index.js"].MODULES;
-  T.ok(presets(A).length === 37, `37 presets: v0.7.0's 34 + the three gate domes (${presets(A).length})`);
+  T.ok(presets(A).length === 82, `82 presets: v0.7.0's 34 + the three gate domes + the 22 bed-gear presets + the 23 cargo presets (${presets(A).length})`); // v0.22.0; v0.23.0: + cargo
   const words = [];
   presets(A).forEach(([mod, p]) => {
     for (const pr of [null, STANDARD]) {

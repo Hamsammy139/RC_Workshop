@@ -15,6 +15,7 @@ const path = require("path"), fs = require("fs");
 const ROOT = path.join(__dirname, "..", "..");
 const DIST_FILE = path.join(ROOT, "dist", "rock_slider_skid_designer.html"), OLD_FILE = path.join(ROOT, "backups", "rock_slider_skid_designer_v0.20.0_pre-header-icon.html");
 const DIST = "file://" + DIST_FILE, OLD = "file://" + OLD_FILE;
+const GO = require("../golden.js").golden("old-header-icon", { salt: [OLD.replace(/^file:\/\//, ""), __filename] }); // v0.28.0 (D15): old-page results, stored once (tests/golden.js); salted by the old page and this file
 const FIX = path.join(__dirname, "fixtures"), OUT = path.join(__dirname, "out");
 const NAME = "Ham Sammy's RC Workshop";
 let fails = 0, passes = 0;
@@ -38,7 +39,7 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   else {
     const cases = [["fresh page", ""]].concat(fs.existsSync(FIX) ? fs.readdirSync(FIX).filter(f => f.endsWith(".cfg")).map(f => [f, "#cfg=" + fs.readFileSync(path.join(FIX, f), "utf8").trim()]) : []);
     for (const [nm, h] of cases) {
-      await open(OLD + h); const a = await state();
+      const a = await GO.oracleAsync(h, async () => { await open(OLD + h); return await state(); }); // v0.28.0 (D15): the old page's side is stored once (tests/golden.js)
       await open(DIST + h); const b = await state();
       ok(a.tag === b.tag, `${nm}: set tag ${a.tag} → ${b.tag}`);
       ok(JSON.stringify(a.files) === JSON.stringify(b.files), `${nm}: set files differ`);
@@ -88,6 +89,7 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   console.log("4. No page errors");
   ok(errors.length === 0, "page errors: " + errors.join(" | "));
 
+  console.log("  golden (old page): " + GO.stats()); GO.finish(fails);
   console.log(`${passes} passed, ${fails} failed`);
   await browser.close();
   process.exit(fails ? 1 : 0);

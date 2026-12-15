@@ -10,6 +10,7 @@ const path = require("path"), fs = require("fs");
 const ROOT = path.join(__dirname, "..", "..");
 const DIST = "file://" + path.join(ROOT, "dist", "rock_slider_skid_designer.html");
 const OLD = "file://" + path.join(ROOT, "backups", "rock_slider_skid_designer_v0.8.2_pre-battery-tray.html");
+const GO = require("../golden.js").golden("old-battery-tray-tab", { salt: [OLD.replace(/^file:\/\//, ""), __filename] }); // v0.28.0 (D15): old-page results, stored once (tests/golden.js); salted by the old page and this file
 const FIX = path.join(__dirname, "fixtures");
 let fails = 0, passes = 0;
 const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + m); } };
@@ -33,7 +34,7 @@ const stlZ = buf => { const n = buf.readUInt32LE(80); let lo = Infinity, hi = -I
   const fixtures = [null].concat(fs.existsSync(FIX) ? fs.readdirSync(FIX).filter(f => f.endsWith(".cfg")).slice(0, 3) : []);
   for (const f of fixtures) {
     const h = f ? "#cfg=" + fs.readFileSync(path.join(FIX, f), "utf8").trim() : "";
-    await open(OLD + h); await idle(page, 1500); const a = await page.evaluate(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) }));
+    const a = await GO.oracleAsync(h, async () => { await open(OLD + h); await idle(page, 1500); return await page.evaluate(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) })); }); // v0.28.0 (D15): the old page's side is stored once (tests/golden.js)
     await open(DIST + h); await settle(); const b = await page.evaluate(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) }));
     ok(a.tag === b.tag && JSON.stringify(a.files) === JSON.stringify(b.files), `${f || "fresh page"}: same tag (${a.tag} / ${b.tag}) and set files`);
   }
@@ -116,6 +117,7 @@ const stlZ = buf => { const n = buf.readUInt32LE(80); let lo = Infinity, hi = -I
   ok(good === rq.length - 1, `rear: ${good}/${rq.length - 1} quick builds with no hook, 2 bar holes and no errors`);
 
   ok(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""));
+  console.log("  golden (old page): " + GO.stats()); GO.finish(fails);
   console.log(`\n${passes} passed, ${fails} failed`);
   await browser.close(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

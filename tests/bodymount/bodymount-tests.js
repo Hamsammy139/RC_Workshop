@@ -7,7 +7,9 @@
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const ROOT = path.join(__dirname, "..", "..");
 globalThis.self = globalThis; self.__ACC = {};
-for (const f of ["src/kernel/earcut.js", "src/kernel/csg.js", "src/kernel/shapes.js", "src/bodymount/bodymount-core.js", "src/shell/names.js"])
+const { kernelText, KERNEL_FILES } = require(path.join(ROOT, "tools", "kernel-libs.js")); // v0.28.0 (R2)
+for (const f of KERNEL_FILES) vm.runInThisContext(kernelText(f), { filename: f });
+for (const f of ["src/bodymount/bodymount-core.js", "src/shell/names.js"])
   vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), "utf8"), { filename: f });
 const B = self.__BM, { polysToMesh, meshProps } = self.__ACC["csg.js"];
 let pass = 0, fail = 0; const sec = t => console.log("\n" + t);

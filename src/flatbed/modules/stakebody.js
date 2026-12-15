@@ -80,7 +80,7 @@ export const stakeBodyModule = {
         }
         if (tubCut.length) sec = Solid.subtractAll(sec, tubCut).union(Solid.unionAll(g.filter((q) => !q.pocket).map((st) => Solid.box(st.x - pw / 2 + fit, st.x + pw / 2 - fit, Math.min(yIn, yOut), Math.max(yIn, yOut), st.z, d.topZ + H)))); // rest stakes keep their feet
         const nm = `stake_${s > 0 ? 'L' : 'R'}${groups.length > 1 ? gi + 1 : ''}`;
-        const p = api.part(nm, { group: 'stakes', material: ctx.mat.name, ori: s > 0 ? 'sideR' : 'side', split: 'x', label: `Stake side ${s > 0 ? 'L' : 'R'}${groups.length > 1 ? ' ' + (gi + 1) : ''}`, splitAt: g.map((q) => q.x) });
+        const p = api.part(nm, { group: 'stakes', ori: s > 0 ? 'sideR' : 'side', split: 'x', label: `Stake side ${s > 0 ? 'L' : 'R'}${groups.length > 1 ? ' ' + (gi + 1) : ''}`, splitAt: g.map((q) => q.x) });
         p.add(0, sec);
         api.feature({ name: 'stake side', group: 'stakes', bb: [xa, xb, Math.min(yIn, yOut + s * bt), Math.max(yIn, yOut + s * bt), d.topZ, d.topZ + H], side: s });
       });
@@ -99,7 +99,7 @@ export const stakeBodyModule = {
         const webs = hk.A.map((k) => { const b = k.bbox; return Solid.box(xA - rK * 0.8, xA + rK * 0.8, ...[s * yA, s * (yh - postT + 0.05)].sort((p, q) => p - q), b.mn[2], b.mx[2]); });
         post = Solid.unionAll([post, ...hk.A, ...webs, Solid.cylinder('z', [xA, s * (yh - postT / 2), d.topZ - 1.5 + 0.01], 1.5, 3.02, 16)]).subtract(hk.pin);
         deck.sub(3, Solid.cylinder('z', [xA, s * (yh - postT / 2), d.topZ - 1.75 + 0.5], (3 + 2 * fit + hc) / 2, 4.5, 16).tag({ name: 'rear post peg socket', type: 'socket', fastener: 'printed Ø3 peg, glue' }));
-        const pp = api.part(`rear_post_${s > 0 ? 'L' : 'R'}`, { group: 'stakes', material: ctx.mat.name, ori: 'up', split: 'none', label: `Rear post ${s > 0 ? 'L' : 'R'}` });
+        const pp = api.part(`rear_post_${s > 0 ? 'L' : 'R'}`, { group: 'stakes', ori: 'up', split: 'none', label: `Rear post ${s > 0 ? 'L' : 'R'}` });
         pp.add(0, post);
         // gate: stile at the centre, slats, knuckles on the hinge edge
         const gp = [Solid.box(xA - 0.8 * ds, xA + 0.8 * ds, ...[s * 0.3, s * (0.3 + 3 * ds)].sort((p, q) => p - q), d.topZ + 0.4, d.topZ + H)];
@@ -108,7 +108,7 @@ export const stakeBodyModule = {
         gp.push(Solid.box(xA - 0.8 * ds, xA + 0.8 * ds, ...[s * (yA - 3 * ds), s * yA].sort((p, q) => p - q), d.topZ + 0.4, d.topZ + H));
         let gate = Solid.subtractAll(Solid.unionAll(gp), hk.clearA);
         gate = Solid.unionAll([gate, ...hk.B]).subtract(hk.pin);
-        const gpart = api.part(`gate_${s > 0 ? 'L' : 'R'}`, { group: 'stakes', material: ctx.mat.name, ori: 'faceDown', split: 'none', label: `Rear gate ${s > 0 ? 'L' : 'R'}` });
+        const gpart = api.part(`gate_${s > 0 ? 'L' : 'R'}`, { group: 'stakes', ori: 'faceDown', split: 'none', label: `Rear gate ${s > 0 ? 'L' : 'R'}` });
         gpart.add(0, gate);
         api.feature({ name: 'rear gate', group: 'stakes', bb: [xA - 0.8, xA + 0.8, ...[s * 0.3, s * yh].sort((p, q) => p - q), d.topZ, d.topZ + H], side: s });
       }

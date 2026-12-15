@@ -135,14 +135,14 @@ export const toolboxModule = {
           lid = Solid.unionAll([Solid.box(x0, x1, y0, y1, z1, z1 + 2), Solid.box(x0 + t + f, x1 - t - f, y0 + t + f, y1 - t - f, z1 - 1.5, z1 + 0.02)]);
         }
         const det = boxDetail({ x0, x1, y0, y1, z0, z1, face, doors: b.door !== 'plain', seam: !b.hollow, hinge: hinge && !b.hollow });
-        const target = sep ? api.part(name, { group: 'boxes', material: ctx.mat.name, ori: 'up', split: 'none', label: `Toolbox ${i + 1}${s ? (s > 0 ? ' L' : ' R') : ''}` }) : deck;
+        const target = sep ? api.part(name, { group: 'boxes', ori: 'up', split: 'none', label: `Toolbox ${i + 1}${s ? (s > 0 ? ' L' : ' R') : ''}` }) : deck;
         target.add(sep ? 0 : 2, body);
         for (const c of det.subs) target.sub(3, c);
         for (const c of det.late) target.add(4, c);
         const topZ = lid ? null : z1;
         if (b.diamond && topZ && b.type !== 'underbody') target.texture({ z: topZ, pitch: +ctx.r.deck.diaPitch || 3, height: +ctx.r.deck.diaH || 0.4, clip: { x0: x0 - 0.5, x1: x1 + 0.5, y0: y0 - 0.5, y1: y1 + 0.5 } });
         if (lid) {
-          const lp = api.part(`${name}_lid`, { group: 'boxes', material: ctx.mat.name, ori: 'lidDown', split: 'none', label: `Toolbox ${i + 1} lid` });
+          const lp = api.part(`${name}_lid`, { group: 'boxes', ori: 'lidDown', split: 'none', label: `Toolbox ${i + 1} lid` });
           lp.add(0, lid);
           if (b.diamond) lp.texture({ z: z1 + 2, pitch: +ctx.r.deck.diaPitch || 3, height: +ctx.r.deck.diaH || 0.4 });
         }

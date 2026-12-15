@@ -6,7 +6,7 @@
 //  3. course gear: the scale never changes it, its file name has no scale
 //  4. older recipes are untouched: a recipe without the gate dome normalises without a gate block (so its tag and 3MF stay)
 const crypto = require("crypto"), fs = require("fs"), path = require("path");
-const { build, recipeOf } = require("./common.js");
+const { build, recipeOf, stripRetired } = require("./common.js");
 // gate-domes.json: the three reference domes fingerprinted with vertexSet() below (tests/accessory/fixtures/make-gate-fixture.js)
 const ORIG = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "fixtures", "gate-domes.json"), "utf8"));
 const f3 = v => { const t = Math.fround(v).toFixed(3); return t === "-0.000" ? "0.000" : t; };
@@ -42,7 +42,7 @@ module.exports = T => {
     T.ok(AS.fileName(a) === "gate-dome-smooth-63.50x31.75.stl", `file name has no scale: ${AS.fileName(a)}`); }
   // 4. older recipes keep their JSON
   { const old = { v: 3, module: "block", units: "in", print: { scale: 12 }, block: { preset: "s8", size: { x: 396.88, y: 193.68, z: 193.68 }, lock: true } };
-    const r = R.normalizeRecipe(old); T.ok(!("gate" in r) && JSON.stringify(r) === JSON.stringify(T.O["recipe.js"].normalizeRecipe(old)), "a recipe without the gate dome normalises exactly as v0.7.0's (no gate block)");
+    const r = R.normalizeRecipe(old); T.ok(!("gate" in r) && JSON.stringify(r) === JSON.stringify(stripRetired(T.O["recipe.js"].normalizeRecipe(old))), "a recipe without the gate dome normalises exactly as v0.7.0's (no gate block)");
     const g = R.normalizeRecipe(Object.assign({}, old, { module: "gate" })); T.ok(g.gate && g.gate.preset === "smooth", "showing the gate dome adds its block");
     const back = R.normalizeRecipe(Object.assign({}, g, { module: "block" })); T.ok(!("gate" in back), "back on another item, a default gate block is dropped again");
     const kept = R.normalizeRecipe(Object.assign({}, g, { module: "block", gate: Object.assign({}, g.gate, { preset: "swirl" }) })); T.ok(kept.gate && kept.gate.preset === "swirl", "a changed gate block is kept"); }

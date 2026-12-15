@@ -43,7 +43,7 @@ export const skirtModule = {
     const addPiece = (name, label, solid, tex) => {
       if (!solid || solid.empty) return;
       if (integral) { deck.add(2, solid); if (tex) deck.texture(tex); return; }
-      const p = api.part(name, { group: 'body', material: ctx.mat.name, ori: 'up', split: 'x', label });
+      const p = api.part(name, { group: 'body', ori: 'up', split: 'x', label });
       p.add(0, solid); if (tex) p.texture(tex);
     };
     api.anchors.skirtBoxes = [];

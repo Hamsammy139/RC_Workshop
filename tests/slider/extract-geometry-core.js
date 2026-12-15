@@ -64,7 +64,7 @@ const EXPORT_NAMES = [
   "cornerInset", "cornerBreakpoints", "resolveCornerRadii", "applyBodyCornerFillet",
   "applyTabCornerFillet", "buildLip","lipLine","lipPivotXFor","LIP_H_MIN","LIP_H_MAX","LIP_ANGLE_MAX",
   // integrated through-body frame mount + battery strap slots
-  "csgPoly", "csgSubtract", "csgUnion", "cutterCylinderU", "cutterCylinderV", "cutterPrismV",
+  "csgPoly", "cutterCylinderU", "cutterCylinderV", "cutterPrismV",
   "stadiumFootprint", "integratedMountActive", "integratedMountPositions", "integratedBoltSpecs",
   "strapSlotSpecs", "integratedPadFactor", "padShapeFactor", "padBreakpoints", "normFitCut", "fitCutsFor", "fitCutDepthAt", "planCornerRadii", "planShapingActive", "bodyFootprintAt", "fitBreakpoints", "fitReliefCutters", "repairAndTriangulate", "manifoldReport", "buildCutBody", "stitchCracks", "convexCutter", "clipOutsideConvex", "heightfieldIndex", "clipHeightfieldBack",
   // world-space / export helpers
@@ -72,7 +72,7 @@ const EXPORT_NAMES = [
   // reference data (quick-build presets, materials) -- STYLES was removed
   // from App2: only the Tapered Boat Rail style exists, so there is no
   // style-selector array to export.
-  "MATERIALS", "MAT_BASE", "VEHICLE_PRESETS", "QUICK_BUILDS",
+  "VEHICLE_PRESETS", "QUICK_BUILDS", // v0.24.0: MATERIALS / MAT_BASE are gone
   // frame hardware patterns (fixed, measured chassis hole patterns)
   "RAIL_PATTERNS", "RAIL_PATTERN_SETS", "RAIL_ROLE_LABEL", "railPatternById", "railPatternOf",
   "railPatternHoleSet", "railPatternEntries", "railPatternTopRef", "railPatternActive", "railPatternNormalizeP",

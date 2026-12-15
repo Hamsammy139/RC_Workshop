@@ -9,7 +9,8 @@ self.__ACC['assemble.js'] = (function () {
 //   merge 'shell' — kept as its own closed shell; overlapping shells are merged by the slicer (flatbed weld rule)
 // group 'main' is printed in the chosen orientation; any other group (mounts, loose handles) is laid flat beside it.
 const { Solid, checkWatertight, meshProps } = self.__ACC['csg.js'];
-const { UNITS, scaleFactor, scaleLabel, PRINTERS, MATERIALS, fmtU, f2, clone } = self.__ACC['kernel.js'];
+const DENSITY = 1.24; // v0.24.0: no materials; one fixed density for the (unshown) weight
+const { UNITS, scaleFactor, scaleLabel, PRINTERS, fmtU, f2, clone } = self.__ACC['kernel.js'];
 const { MODULES } = self.__ACC['modules/index.js'];
 const { view, naturalSize } = self.__ACC['recipe.js']; // v0.11.1: atLimit is no longer used (no size limits)
 const AUTO = ['auto', 'Auto (least bridging)'];
@@ -75,15 +76,15 @@ function buildModel(R) {
   const mod = R.module, M = MODULES[mod], m = view(R), pr = R.print, s = M.modelSize ? 1 : scaleFactor(pr), u = R.units; // v0.11.0: a model-size item (the gate dome) is built as typed
   const B = M.build(m, { s });
   const paints = M.paints(m);
-  const parts = B.parts.map((p) => ({ id: p.id, paint: p.paint, group: p.group || 'main', merge: p.merge || 'shell', printed: p.printed, solid: p.solid, mesh: p.solid.toMesh() }));
+  const parts = B.parts.map((p) => ({ id: p.id, paint: p.paint, group: p.group || 'main', merge: p.merge || 'shell', printed: p.printed, solid: p.solid, mesh: p.solid.toMesh(), body: p.body }));
 
   // printable shells per group (assembled frame)
   const groups = {};
   for (const p of parts) if (p.printed !== false) (groups[p.group] = groups[p.group] || { union: [], shells: [] })[p.merge === 'union' ? 'union' : 'shells'].push(p);
   const shells = []; // { group, paints:[…], mesh }
   for (const [g, G] of Object.entries(groups)) {
-    if (G.union.length) shells.push({ group: g, paint: G.union[0].paint, mesh: G.union.length === 1 ? G.union[0].mesh : Solid.unionAll(G.union.map((p) => p.solid)).toMesh() });
-    for (const p of G.shells) shells.push({ group: g, paint: p.paint, mesh: p.mesh, id: p.id });
+    if (G.union.length) shells.push({ group: g, paint: G.union[0].paint, mesh: G.union.length === 1 ? G.union[0].mesh : Solid.unionAll(G.union.map((p) => p.solid)).toMesh(), body: G.union[0].body });
+    for (const p of G.shells) shells.push({ group: g, paint: p.paint, mesh: p.mesh, id: p.id, body: p.body }); // v0.22.0: + body (split STLs by part)
   }
   let open = 0; for (const sh of shells) open += checkWatertight(sh.mesh.idx, sh.mesh.pos.length / 3).open;
 
@@ -132,7 +133,6 @@ function buildModel(R) {
     let n = copies; while (n > 1 && !fitsBed(n, fp, pr.gapCopies, bed)) n--;
     add('bad', `${copies > 1 ? `${copies} copies don't` : "Doesn't"} fit the ${PRINTERS[pr.printer].label} bed.`, n < copies && fitsBed(n, fp, pr.gapCopies, bed) ? fixP(`${n} cop${n > 1 ? 'ies' : 'y'}`, (y) => { y.print.copies = n; }) : null);
   }
-  if (MATERIALS[pr.material].hot && !PRINTERS[pr.printer].enclosed) add('warn', `${pr.material} on an open-frame printer warps and cracks: use an enclosure.`, fixP('Enclosed printer', (y) => { y.print.printer = 'enc256'; }));
   if (open) add('bad', `Mesh has ${open} open edges (please report this build).`);
   // v0.11.1 (Accessory_Printed_Size_Spec.md D5): no size limits, so no "at its limit" line; each item's own checks still apply
 
@@ -150,11 +150,10 @@ function buildModel(R) {
     { k: 'Thinnest', v: Number.isFinite(thin[1]) ? f2(thin[1]) : '—', u: 'mm', s: thin[0].toLowerCase(), cls: thin[1] < pr.nozzle - 1e-3 ? 'bad' : thin[1] < pr.minWall - 1e-3 ? 'warn' : '' },
     { k: 'Max bridge', v: span.toFixed(1), u: 'mm', s: olabel.toLowerCase(), cls: span > 30 ? 'warn' : '' },
     { k: 'Volume', v: (exact ? '' : '≈') + vol.toFixed(2), u: 'cm³', s: `${shells.length} shell${shells.length > 1 ? 's' : ''}` },
-    { k: 'Filament', v: (vol * MATERIALS[pr.material].density).toFixed(1), u: 'g', s: `${pr.material}, 100 % fill` },
     { k: 'Triangles', v: (printMesh.idx.length / 3).toLocaleString(), u: '' },
     { k: 'Copies', v: String(copies), u: '', s: Object.keys(groups).length > 1 ? `${Object.keys(groups).length} pieces each` : null },
   ];
-  const metrics = { thin, span, orient, volume: vol, grams: vol * MATERIALS[pr.material].density, tris: printMesh.idx.length / 3, copies, ms: Date.now() - t0, watertight: !open, shells: shells.length, size };
+  const metrics = { thin, span, orient, volume: vol, grams: vol * DENSITY, tris: printMesh.idx.length / 3, copies, ms: Date.now() - t0, watertight: !open, shells: shells.length, size };
   return { recipe: R, module: mod, units: u, s, mod: B, paints, parts, shells, print, checks, metrics, tiles };
 }
 
@@ -164,6 +163,13 @@ function paintMeshes(model) {
   for (const sh of model.print.shells) (out[sh.paint] = out[sh.paint] || []).push(sh.mesh);
   return Object.entries(out).map(([paint, list]) => ({ paint, mesh: concatMeshes(list), color: (model.paints[paint] || {}).color || '#999999', label: (model.paints[paint] || {}).label || paint }));
 }
+// v0.22.0 (Bed_Gear_Accessories_Spec.md B6, B5): per-body meshes in the print frame, for items built in more than one body (the
+// two-part spare tire, a hollow item and its lid). Parts without a body (every older item) give one entry.
+function bodyMeshes(model) {
+  const out = {};
+  for (const sh of model.print.shells) (out[sh.body || 'body'] = out[sh.body || 'body'] || []).push(sh.mesh);
+  return Object.entries(out).map(([body, list]) => ({ body, mesh: concatMeshes(list) }));
+}
 function fileName(model, ext = 'stl') {
   const r = model.recipe, d = r.print.scale === 'custom' ? r.print.scaleCustom : r.print.scale;
   const c = r.print.copies > 1 ? `-x${r.print.copies}` : '';
@@ -171,11 +177,11 @@ function fileName(model, ext = 'stl') {
   const sc = gear ? '' : `-1to${+(+d).toFixed(2)}`; // v0.11.0: no scale on course gear
   // v0.11.1 (D6): a size changed from the preset's adds the printed size (mm, 1 decimal); course gear's stem already has its size
   let ps = ''; const b = r[r.module];
-  if (!gear && b && b.size) { const n = naturalSize(r.module, b.preset), k = scaleFactor(r.print);
+  if (!gear && b && b.size) { const n = naturalSize(r.module, b.preset, b.mount), k = scaleFactor(r.print);
     if (['x', 'y', 'z'].some((a) => Math.abs(b.size[a] - n[a]) > 0.01)) ps = '-' + ['x', 'y', 'z'].map((a) => String(+(b.size[a] * k).toFixed(1))).join('x') + 'mm'; }
   return `${model.mod.fileStem}${sc}${ps}${c}.${ext}`.replace(/[^a-z0-9.\-x]/gi, '-');
 }
 
-return { concatMeshes, unionVolume, buildModel, paintMeshes, fileName, AUTO, orientOptions };
+return { concatMeshes, unionVolume, buildModel, paintMeshes, bodyMeshes, fileName, AUTO, orientOptions };
 })();
 

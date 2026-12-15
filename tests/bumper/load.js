@@ -2,6 +2,8 @@
    as the oracle, the frozen standalone RC Skid Plate Designer v0.5.0 (its CORE-BEGIN … CORE-END block). */
 "use strict";
 const fs = require("fs"), vm = require("vm"), path = require("path");
+const { kernelText } = require("../../tools/kernel-libs.js"); // v0.28.0 (R2)
+const { soScopeText } = require("../../tools/standoff-so.js"); // v0.28.0 (R1): "standoff.js" = the Standoff core wrapped as SO, as build.js does
 const ROOT = path.join(__dirname, "..", "..");
 const NAMES = ["BUMPER_BARS_DEFAULT", "parseBars", "fmtBar", "barsSetCount", "barsSpread", "editBar", "bumperEarD", "bumperModel", "buildBumperMesh", "barLength", "barSO",
   "barsBuild", "barsLayout", "screwSuggest", "bumperChecks", "bumperRelevance", "roundPoly", "slotPts", "holePolyOf", "holeLand", "prismMesh", "outlineEntities",
@@ -17,9 +19,9 @@ function loadCurrent(files, end) { // v0.6.0: end "rear" loads the Rear bumper t
   const sk = {}; vm.createContext(sk);
   vm.runInContext(fs.readFileSync(path.join(ROOT, "src", "skid", "skid-core.js"), "utf8") + "\n;this.C={" + SKID_CORE_EXPORTS.join(",") + "};", sk);
   const ctx = { SkidApp: { core: sk.C }, console }; ctx.self = ctx; ctx.__ACC = {}; vm.createContext(ctx);
-  ["earcut.js", "csg.js", "shapes.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(ROOT, "src", "kernel", f), "utf8"), ctx, { filename: f })); // the shared CSG kernel
+  ["earcut.js", "csg.js", "shapes.js"].forEach(f => vm.runInContext(kernelText(f), ctx, { filename: f })); // the shared CSG kernel
   const list = files || ["deps.js", "plate2d.js", "standoff.js", "bumper-core.js", "bumper-body.js", "bumper-rear.js", "bumper-styles.js"];
-  const src = list.map(f => fs.readFileSync(path.isAbsolute(f) ? f : path.join(ROOT, "src", "bumper", f), "utf8")).join("\n");
+  const src = list.map(f => f === "standoff.js" ? soScopeText() : fs.readFileSync(path.isAbsolute(f) ? f : path.join(ROOT, "src", "bumper", f), "utf8")).join("\n");
   const rear = list.some(f => /bumper-rear\.js$/.test(f)) ? REAR_NAMES : [];
   vm.runInContext((end ? `const BP_END = "${end}";\n` : "") + src + exportsOf(["BP_DEFAULTS"].concat(list.some(f => /bumper-styles\.js$/.test(f)) ? STYLE_NAMES : [], rear)), ctx);
   return ctx.B;

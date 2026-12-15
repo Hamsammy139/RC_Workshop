@@ -910,7 +910,7 @@ const CONTROL_SCHEMA=[
   N("rsRiserH","Riser height","mm",0,120,0,250,0.1,15.1,"From the top of the base cap to the top of the riser. 0 = the pin sits straight on the base. In Total mode it is worked out from the body-hole height.",{enable:c=>c.rsHeightMode==="perSection"}),
   S("rsRiserTopEdge","Riser → pin transition",[["step","Square step"],["ch05","Chamfer 0.5"],["ch1","Chamfer 1.0"],["fillet","Fillet at pin root"]],"ch05","A chamfer or fillet removes the sharp inside corner where posts usually break. A square step gives the body a flat shoulder.",{adv:true}),
   N("rsPinD","Pin diameter","mm",2,12,1,20,0.1,5.8,"Match to the body hole -- usually 0.3-0.5 mm under the hole size."),
-  N("rsPinClr","Pin fit clearance","mm",0,0.5,0,1,0.01,0,"Takes this much off the pin diameter so it still slides into the body hole when a material prints a little fat (ABS, ASA, PC). 0 = pin prints at the diameter above.",{adv:true}),
+  N("rsPinClr","Pin fit clearance","mm",0,0.5,0,1,0.01,0,"Takes this much off the pin diameter so it still slides into the body hole when the filament prints a little fat. 0 = pin prints at the diameter above.",{adv:true}), // v0.24.0
   N("rsPinH","Pin height (straight part)","mm",1,40,0.5,100,0.1,6.1,"The straight part of the pin, between the riser and the tip. It must pass through the body shell with room for the clip."),
   S("rsTipStyle","Tip style",[["chamfer","Chamfer"],["dome","Dome"],["flat","Flat"]],"chamfer","Chamfer and dome guide the pin into the body hole. Flat is plain.",{adv:true}),
   N("rsTipH","Tip height","mm",0,8,0,20,0.1,1.8,"Height of the chamfer or dome on top of the pin.",{adv:true,show:c=>c.rsTipStyle!=="flat"}),
@@ -950,7 +950,7 @@ const CONTROL_SCHEMA=[
   N("rsAnchor","Anchor hole #","count",1,8,1,16,1,1,"Which rail hole is the zero point for 'Post along rail'.",{show:c=>rsHoleCount(c)>0,dynMax:c=>Math.max(1,rsHoleCount(c))}),
   N("rsHoleZ","Hole centre below rail top","mm",1,25,0.5,60,0.1,5.5,"Measure on the rail: from its top edge down to the centre of its holes."),
   B("rsHoleDOuter","Outer (clearance) hole Ø","mm",0.5,20,0.05,3,"M2.5 ≈ 2.9, M3 ≈ 3.4."),
-  B("rsHoleDInner","Inner (thread) hole Ø","mm",0.5,20,0.05,2.5,"Self-tapping M3 into PETG ≈ 2.5-2.7."),
+  B("rsHoleDInner","Inner (thread) hole Ø","mm",0.5,20,0.05,2.5,"Self-tapping M3 ≈ 2.5-2.7."), // v0.24.0
   C("rsHoleThru","Inner hole goes through",true,"On: the thread hole goes right through the inner wall. Off: it stops short, leaving the wall set below.",{adv:true}),
   N("rsHoleBlind","Blind wall left","mm",0.6,3,0.3,10,0.1,1,"Plastic left at the end of a blind thread hole.",{adv:true,show:c=>!c.rsHoleThru}),
   S("rsHead","Outer head seat",[["none","None"],["counterbore","Counterbore"],["countersink","Countersink"]],"none","Counterbore: a flat pocket so a cap head sits below the surface. Countersink: a cone for a flat-head screw.",{adv:true}),
@@ -964,11 +964,8 @@ const CONTROL_SCHEMA=[
   N("rsGap","Gap between parts","mm",3,30,1,100,1,8,"Space between the parts on the plate.",{layout:true,show:c=>c.rsExport!=="single"}),
   {type:"hint",text:"Prints as shown -- slot opening down on the bed. The cap bridges the slot and the holes print sideways, so no supports at default sizes."},
  ]},
- {fs:"fsMaterial",legend:"Material & printing",tip:"Feeds the mass estimate and the wall checks. It doesn't change the part's shape.",types:ALL_TYPES,rows:[
-  S("material","Filament",[["PLA","PLA"],["PETG","PETG"],["ABS","ABS"],["ASA","ASA"],["NYLON","Nylon"],["PC","Polycarbonate"],["TPU","TPU (flexible)"]],"PETG","Sets the density for the mass estimate and the minimum wall the checks ask for. The note below says what each filament is good for.",{noTag:true}),
-  {type:"matnote"},
+ {fs:"fsMaterial",legend:"Printing",tip:"Feeds the wall checks. It doesn't change the part's shape.",types:ALL_TYPES,rows:[ // v0.24.0
   S("nozzle","Nozzle diameter",[["0.4","0.4 mm"],["0.6","0.6 mm"],["0.8","0.8 mm"],["1.0","1.0 mm"]],"0.4","Walls are sized in whole extrusion lines. The readout flags any wall thinner than your nozzle can lay down cleanly.",{noTag:true}),
-  N("infill","Infill","pct",10,100,0,100,5,30,"Feeds the mass estimate only -- doesn't change the exported geometry (the STL is the solid outer shape either way; infill is chosen in your slicer). Body mounts are small, load-bearing parts -- 25-40% with 3+ perimeters is a reasonable default, higher for magnetic/bash-duty mounts.",{adv:true,noTag:true}),
  ]},
  {fs:"fsConv",legend:"Unit converter",tip:"Type in either box to convert millimetres and inches. Nothing here changes the part.",adv:true,types:ALL_TYPES,rows:[{type:"conv"}]},
 ];
@@ -1062,7 +1059,7 @@ function paramsFromConfig(cfg){
     plateW:n("plateW"), plateL:n("plateL"), plateT:n("plateT"),
     slotLen:n("slotLen"), slotWid:n("slotWid"),
     braceLength:n("braceLength"),
-    material:s("material"), nozzle, infill:n("infill"),
+    nozzle, // v0.24.0
     rs,
   };
 }
@@ -1111,9 +1108,9 @@ function fileStem(cfg,asm){
   if(P.mountType==="railsaddle"){
     const R=P.rs, side=R.exportMode==="pair"?"LRpair":R.side;
     const bodyZ=asm&&asm.rs?asm.rs.bodyZ:(R.heightMode==="total"?R.bodyZ:+c.rsBodyZ);
-    return `${tag}_railsaddle_${side}_y${R.postY}_x${R.postX}_z${bodyZ.toFixed(1)}_${P.material}`;
+    return `${tag}_railsaddle_${side}_y${R.postY}_x${R.postX}_z${bodyZ.toFixed(1)}`; // v0.24.0: no material token
   }
-  return `${tag}_bodymount_${P.mountType}_${P.material}_x${P.offX}_y${P.offY}_z${P.offZ}`;
+  return `${tag}_bodymount_${P.mountType}_x${P.offX}_y${P.offY}_z${P.offZ}`; // v0.24.0
 }
 
 /* ---- design files ----
@@ -1182,15 +1179,15 @@ const MAGNET_PRESETS={"5x2":[5,2],"6x2":[6,2],"8x3":[8,3],"10x3":[10,3],"12x3":[
 function RS_PRESET_BASE(){ const o={}; for(const id in CTL) if(CTL[id].fs.rs) o[id]=CTL[id].row.def; return o; }
 const PRESETS=[
   {name:"Rail Saddle — Short Centred", desc:"14 mm saddle over the rail, 3 bolts at 3.8 mm pitch, Ø11.8 riser and Ø5.8 pin centred over the rail, 1.4 mm clip hole. The base grows under the riser.",
-   set:{mountType:"railsaddle",material:"PETG",...RS_PRESET_BASE()}},
+   set:{mountType:"railsaddle",...RS_PRESET_BASE()}},
   {name:"Rail Saddle — Long 5-Hole", desc:"26 mm saddle, 5 bolts at 3.83 mm pitch, the post at the rear of the base and 2.75 mm inboard.",
-   set:{mountType:"railsaddle",material:"PETG",...RS_PRESET_BASE(),rsHoleN:5,rsHolePitch:3.83,rsBaseL:26,rsPostX:2.75,rsBaseShiftY:7.1}},
+   set:{mountType:"railsaddle",...RS_PRESET_BASE(),rsHoleN:5,rsHolePitch:3.83,rsBaseL:26,rsPostX:2.75,rsBaseShiftY:7.1}},
   {name:"Rail Saddle — Slim Inner Leg", desc:"The short centred saddle with a 3.6 mm inner wall, for tight space inside the frame.",
-   set:{mountType:"railsaddle",material:"PETG",...RS_PRESET_BASE(),rsInnerT:3.6}},
+   set:{mountType:"railsaddle",...RS_PRESET_BASE(),rsInnerT:3.6}},
   {name:"Rail Saddle — L/R Pair", desc:"The short centred saddle as a mirrored left + right pair on one plate.",
-   set:{mountType:"railsaddle",material:"PETG",...RS_PRESET_BASE(),rsExport:"pair"}},
+   set:{mountType:"railsaddle",...RS_PRESET_BASE(),rsExport:"pair"}},
   {name:"Rear Chassis Tie-Brace", desc:"A straight 4-bolt brace spanning two chassis mounting points -- ties them together instead of leaving each mount to hang unsupported off a single point.",
-   set:{mountType:"brace",material:"NYLON",
+   set:{mountType:"brace",
      holeD:2.6,attach:"through",bossD:9,bossH:4,flangeSpacing:14,braceLength:65}},
 ];
 /* the fresh page: defaults, then the first preset */
@@ -1234,15 +1231,4 @@ function buildSTLBuffer(pos){
   }
   return buf;
 }
-/* ============================================================
-   MATERIAL DATA
-   ============================================================ */
-const MATERIALS={
-  PLA:  {label:"PLA",   density:1.24, wallMul:1.0,  note:"Easiest to print and dimensionally stable, but the most brittle here -- fine for show trucks and light bashing, risky right next to the wheels on a hard hit."},
-  PETG: {label:"PETG",  density:1.27, wallMul:1.0,  note:"Tougher than PLA with strong layer adhesion and little warp. The solid all-round default for body mounts."},
-  ABS:  {label:"ABS",   density:1.04, wallMul:1.15, note:"Impact-tough and easy to sand/glue, but shrinks as it cools -- print enclosed with a brim or corners will lift."},
-  ASA:  {label:"ASA",   density:1.07, wallMul:1.15, note:"ABS's UV-stable cousin -- the best pick for mounts that live outdoors/in the sun for the long haul."},
-  NYLON:{label:"Nylon", density:1.14, wallMul:1.25, note:"Very tough and abrasion-resistant, shrugs off repeated flex -- great for bash-duty posts. Hygroscopic: dry the filament first."},
-  PC:   {label:"Polycarbonate", density:1.20, wallMul:1.3, note:"The strongest and most heat-resistant option here, but wants a hot enclosure and bed -- overkill unless you're hitting these hard."},
-  TPU:  {label:"TPU (flexible)", density:1.21, wallMul:1.4, note:"Shock-absorbing and effectively unbreakable, but flexes under load -- great for hook-and-loop pads and gaskets, avoid on load-bearing posts."},
-};
+const DENSITY=1.24, SHELL_FRAC=0.44; // v0.24.0: the mass estimate at a fixed density and 30 % infill (no material or infill choice)

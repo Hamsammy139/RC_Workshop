@@ -34,7 +34,7 @@ function unzipEntry(buf, want) {
   }
   return null;
 }
-const strip = t => { const o = JSON.parse(t); delete o.design; delete o.designFormatVersion; delete o.app; return JSON.stringify(o); };
+const strip = t => { const o = JSON.parse(t); delete o.design; delete o.designFormatVersion; delete o.app; delete o.tag; /* v0.24.0: the fixture is a PLA bumper, so its own tag is now its PETG twin's (spec §9) */ return JSON.stringify(o); };
 
 (async () => {
   const { launch, idle, offline, dlBytes, noMat } = require("./helpers.js");
@@ -70,9 +70,9 @@ const strip = t => { const o = JSON.parse(t); delete o.design; delete o.designFo
     // v0.8.2: the reference link has no rear bumper, so the rear is the fresh one: now the Rear step with no hook (it was the bar stack)
     if (k === "f") ok(strip(now[k]) === strip(old[k]), `${nm}: every other key as v0.6.0 wrote it`);
     else ok(JSON.parse(now[k]).design.rsStep === true && JSON.parse(now[k]).design.bpHookOn === false, `${nm}: the fresh rear is the Rear step with no recovery hook (v0.8.2)`);
-    ok(/v0\.(6\.1|[789]\.\d+|1\d\.\d+)$/.test(o.app), `${nm}: app ${o.app}`);
+    ok(/v0\.(6\.1|[789]\.\d+|[12]\d\.\d+)$/.test(o.app), `${nm}: app ${o.app}`);
   }
-  ok(now.tag === old.tag && now.fn.join() === noMat(old.fn).join() /* v0.7.0: names drop the material */, `the set tag (${now.tag}) and every front part file name are unchanged`);
+  ok(now.tag === old.tag && now.fn.map(n => n.replace(/^S\w{6}_/, "")).join() === noMat(old.fn).map(n => n.replace(/^S\w{6}_/, "")).join() /* v0.7.0: names drop the material; v0.24.0: a PLA bumper's own tag is its PETG twin's */, `the set tag (${now.tag}) and every front part file name are unchanged`);
   ok(now.rn.some(n => /_rearbumperbody_/.test(n)) && now.rn.some(n => /_rearbumpermount_.*_nohook_/.test(n)), `v0.8.2: the fresh rear's files are the Rear step's, no hook (${now.rn.join(", ")})`);
 
   console.log("2. Copy bumper (JSON) → Import JSON (front)");

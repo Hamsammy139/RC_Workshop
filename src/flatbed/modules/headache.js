@@ -18,7 +18,6 @@ export const headacheModule = {
     const tabsOn = !integral && (rk.attach === 'bolts' || rk.attach === 'both');
     const hiddenOn = !integral && (rk.attach === 'hidden' || rk.attach === 'both');
     if (integral && (rk.attach === 'hidden' || rk.attach === 'both')) api.check({ id: 'hiddenIntegral', step: 'rack', level: 'info', msg: 'Hidden rack bolts only apply to a separate rack; this rack prints as part of the deck, so there is nothing to bolt.' });
-    const matName = rk.material === 'inherit' ? ctx.mat.name : rk.material;
     const xF = d.xF, x0 = xF - dep, z0 = d.topZ - (integral ? 0.05 : 0), zTop = d.topZ + h; // integral: sink 0.05 into the deck
     const parts = [], subs = [];
     const bb = 0.8 * P; // bottom bar depth (also used by lean)
@@ -127,7 +126,7 @@ export const headacheModule = {
     const deck = api.part('deck');
     if (integral) deck.add(2, rack);
     else {
-      const p = api.part('rack', { group: 'rack', material: matName, ori: 'faceDown', split: 'y', label: 'Headache rack' });
+      const p = api.part('rack', { group: 'rack', ori: 'faceDown', split: 'y', label: 'Headache rack' });
       p.add(0, rack);
       if (ctx.r.deck.surface === 'diamond') { /* rack sits on the textured deck: leave the pattern */ }
     }

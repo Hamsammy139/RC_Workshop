@@ -33,7 +33,7 @@ for (let i = 0; i < N; i++) {
   r.stakes.pockets = rnd() < 0.8; r.stakes.sides = pick(['none', 'stake']); r.stakes.rubRail = rnd() < 0.8; r.stakes.tiedowns = pick(['none', 'hooks']);
   r.rear.bumper = pick(['step', 'tube', 'none']); r.rear.receiver = rnd() < 0.7; r.rear.lights = pick(['5mm2', '3mm2', 'rect17', 'rect22', 'none']); r.rear.plate = rnd() < 0.6; r.rear.flapL.on = rnd() < 0.4; r.rear.flapLink = rnd() < 0.6; r.rear.flapR.on = rnd() < 0.7;
   for (const f of [r.rear.flapL, r.rear.flapR]) { f.ground = rr(5, 60); f.t = rr(0.8, 2.5, 0.1); f.gap = rr(2, 20); f.yOff = rr(-20, 20); f.cornerR = rr(0, 10); if (rnd() < 0.3) f.w = rr(20, 90); if (rnd() < 0.2) f.h = rr(10, 60); }
-  r.print.printer = pick(['P2S', 'S1']); r.print.material = pick(['PLA', 'ASA', 'PETG', 'PC']);
+  r.print.printer = pick(['P2S', 'S1']); r.print.shrink = pick([null, 0.5, 0.2, 0.6]); // v0.24.0: was the material (its shrink)
   if (rnd() < 0.3) r.keepouts = [{ name: 'hoop', pos: [-r.veh.wb + rr(20, 60), rr(30, 50), rr(100, 140)], size: [30, 30, 60], mirror: true }];
   if (V03) {
     // v0.3: step 0 (per-side over-wheel boxes, hidden rack bolts) and the shared abilities on any style
@@ -104,6 +104,7 @@ for (let i = 0; i < N; i++) {
     if (r8() < 0.35) {
       const pick = (a) => a[Math.floor(r8() * a.length)], q8 = (a, b) => Math.round((a + r8() * (b - a)) * 2) / 2;
       r.shk = { on: true, kind: r8() < 0.3 ? 'hoop' : 'tower', x: q8(20, 110), y: q8(42, 58), z: q8(-10, 70), od: q8(12, 20), loDx: q8(-12, 10), loY: q8(45, 60), loDz: q8(-10, 8), towerLen: q8(0, 24), towerAbove: q8(0, 12), gap: q8(0.5, 4), span: pick(['auto', 'auto', 'side', 'across']), cover: pick(['open', 'open', 'hood']), frame: r8() < 0.8 };
+      if (r8() < 0.3) Object.assign(r.shk, { size: 'manual', cutL: q8(10, 70), cutW: q8(10, 50), cutX: q8(0, 100), cutY: q8(20, 70), hoodH: q8(5, 25) }); // v0.25.1 Length × width
       shkN++;
     }
     // v0.6.6: under-deck clear zone and click-removed members, on their own random stream
@@ -132,7 +133,7 @@ for (let i = 0; i < N; i++) {
     }
   }
   const mod = m.checks.filter((c) => c.id.startsWith('module_'));
-  if (bad.length || mod.length) { fails++; console.log(`#${i} FAIL ${bad.map((p) => `${p.name}(open ${p.watertight ? 0 : '>0'}, vol ${p.props.volume.toFixed(0)})`).join(', ')} ${mod.map((c) => c.msg).join('; ')} :: ${JSON.stringify({ surf: r.deck.surface, clr: r.clr.mode, flat: r.clr.flatHeight, shape: r.clr.tubShape, fwd: r.clr.boxFwd, aft: r.clr.boxAft, lip: r.frm.edge.lip, hm: r.deck.heightMode, rack: r.rack.on && r.rack.style, corner: r.rack.corner, flaps: [r.rear.flapL.on, r.rear.flapLink, r.rear.flapR.on], boxes: r.boxes.map((b) => b.type), style: r.body.style, ow: [r.clr.overWheelL, r.clr.overWheelLink, r.clr.overWheelR], attach: r.rack.attach, skirt: r.skirt.on && r.skirt.wMode, ladder: r.ladder.on, mnt: r.mnt.style, adj: r.mnt.adj && r.mnt.adj.mode, shk: r.shk && r.shk.on && `${r.shk.kind}/${r.shk.span}/${r.shk.cover}`, cage: r.cage.on && r.cage.style })}`); }
+  if (bad.length || mod.length) { fails++; console.log(`#${i} FAIL ${bad.map((p) => `${p.name}(open ${p.watertight ? 0 : '>0'}, vol ${p.props.volume.toFixed(0)})`).join(', ')} ${mod.map((c) => c.msg).join('; ')} :: ${JSON.stringify({ surf: r.deck.surface, clr: r.clr.mode, flat: r.clr.flatHeight, shape: r.clr.tubShape, fwd: r.clr.boxFwd, aft: r.clr.boxAft, lip: r.frm.edge.lip, hm: r.deck.heightMode, rack: r.rack.on && r.rack.style, corner: r.rack.corner, flaps: [r.rear.flapL.on, r.rear.flapLink, r.rear.flapR.on], boxes: r.boxes.map((b) => b.type), style: r.body.style, ow: [r.clr.overWheelL, r.clr.overWheelLink, r.clr.overWheelR], attach: r.rack.attach, skirt: r.skirt.on && r.skirt.wMode, ladder: r.ladder.on, mnt: r.mnt.style, adj: r.mnt.adj && r.mnt.adj.mode, shk: r.shk && r.shk.on && `${r.shk.kind}/${r.shk.span}/${r.shk.cover}/${r.shk.size}`, cage: r.cage.on && r.cage.style })}`); }
   else process.stdout.write(m.checks.some((c) => c.id.startsWith('tex_')) ? 't' : '.');
 }
 console.log(`\n${N - fails}/${N} watertight; slowest build ${worst} ms; ${weldN} with welds; ${cageN} with cages; ${sliderN} with sliders; ${adjN} with extra bracket holes; ${shkN} with shock clearance; ${frmN} with frame clearing (${frmShell} left a loose piece); styles ${JSON.stringify(styleCount)}`);

@@ -3,7 +3,7 @@
 .atag{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--signal);margin-left:8px;letter-spacing:.04em}
 .tabs{display:flex;border:1px solid var(--rule);border-radius:5px;overflow:hidden;width:fit-content}
 .tab{border:0;border-radius:0;padding:6px 11px;font-size:10px;background:transparent;color:var(--muted);letter-spacing:.06em}
-.tab.active{background:#5FB3A1;color:#06201B}
+.tab.active{background:var(--accent);color:var(--on-accent,#1A0B00)} /* v0.29.0: the one accent (was teal) */
 #hud{position:absolute;inset:0;pointer-events:none;text-transform:none;letter-spacing:0}
 #view3d{position:absolute;top:12px;left:16px;background:rgba(15,23,28,.85);pointer-events:auto}
 #scrWrap{position:absolute;top:14px;right:16px;pointer-events:auto;font-family:var(--mono);font-size:10.5px;color:var(--muted);background:rgba(15,23,28,.8);border:1px solid var(--rule);border-radius:6px;padding:5px 9px}

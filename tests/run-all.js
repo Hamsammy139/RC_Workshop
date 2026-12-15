@@ -5,8 +5,12 @@
  *   node tests/run-all.js                 standard tier: every headless suite at full size + the browser suites
  *   node tests/run-all.js --tier=quick    while editing: quick sizes, headless only, unchanged suites skipped
  *   node tests/run-all.js --tier=release  standard + oracles rebuilt on both sides + the skid suite on the built page
+ *   node tests/run-all.js --tier=changed  v0.28.0 (D19): the standard suites, but only those whose inputs changed since their
+ *                                         last green run, and a browser suite with tabs: […] counts only its tabs' src folders
+ *                                         plus the shared code (shell, kernel, vendor, build.js), not every tab's
  *   options: --changed (skip suites whose inputs match the last green run) · --jobs=N · --only=id,id · --list
  *            --no-build · --allow-fewer (accept a lower check count than the last green run) · --no-browser
+ *            --regen-golden (v0.28.0: the browser suites store their old-page results; written only when a suite passes)
  *
  * Suites run as separate Node processes, up to --jobs at a time (default: cores − 1); the link suite is split into
  * section shards (run-link-tests.js --sections=…). Browser suites share one lane so their timing isn't starved.
@@ -19,60 +23,70 @@ const ROOT = path.join(__dirname, "..");
 const arg = (k, d) => { const a = process.argv.find(x => x.startsWith("--" + k + "=")); return a ? a.slice(k.length + 3) : d; };
 const flag = k => process.argv.includes("--" + k);
 const TIER = arg("tier", "standard");
-if (!["quick", "standard", "release"].includes(TIER)) { console.error("unknown tier " + TIER); process.exit(2); }
-const CHANGED = flag("changed") || TIER === "quick";
+if (!["quick", "standard", "release", "changed"].includes(TIER)) { console.error("unknown tier " + TIER); process.exit(2); }
+const CHANGED = flag("changed") || TIER === "quick" || TIER === "changed";
 const JOBS = Math.max(1, +arg("jobs", Math.max(1, os.cpus().length - 1)));
 const ONLY = arg("only", "") ? new Set(arg("only", "").split(",")) : null;
 const Q = TIER === "quick" ? ["--quick"] : [], V = TIER === "release" ? ["--verify-oracles"] : [];
 
 /* ---- inputs: a suite is re-run when any of these files changed ---- */
 const SKID = ["src/skid/skid-core.js"], SLIDER = ["src/slider/slider-core.js"], LINKSRC = ["src/link", "src/shell/names.js", "src/shell/zip.js"];
-const PAGE = ["src", "build.js", "media/header-icon.png"]; // everything that goes into the built page (v0.20.1: and the header icon)
+const PAGE = ["src", "build.js", "tools/standoff-so.js", "tools/kernel-libs.js", "media/header-icon.png"]; // everything that goes into the built page (v0.20.1: and the header icon)
 const HL = ["tests/link/load.js", "tests/link/mesh-utils.js"];
 const LINK_SHARDS = [["1-2"], ["3-11"], ["12"], ["13-16"], ["17"], ["18"], ["19"]];
 
 /* ---- the suites (id, script + args, inputs, tiers, browser lane) ---- */
 const SUITES = [
   { id: "build-integrity", run: ["tests/build-integrity.js"], inputs: [...PAGE, "tests/build-integrity.js"], tiers: "qsr", always: true },
+  { id: "design-lint", run: ["tests/design-lint.js"], inputs: ["src", "tests/design-lint.js", "tests/design-lint-baseline.json", "tests/check.js"], tiers: "qsr" }, // v0.29.0 (D12)
   { id: "skid", run: ["tests/skid/run_tests.js", "src/skid/skid-core.js", ...Q, ...V], inputs: [...SKID, "tests/skid/run_tests.js", "tests/skid/golden", "tests/skid"], tiers: "qsr" },
   { id: "skid-html", run: ["tests/skid/run_tests.js", "dist/rock_slider_skid_designer.html", "--verify-oracles"], inputs: [...PAGE, "tests/skid"], tiers: "r" },
   { id: "adaptor", run: ["tests/skid/adaptor-tests.js", ...Q], inputs: [...SKID, "src/skid/adaptor-plate.js", "src/shell/names.js", "tests/skid/adaptor-tests.js", ...HL], tiers: "qsr" },
   { id: "slider", run: ["tests/slider/run-tests.js"], inputs: [...SLIDER, "tests/slider"], tiers: "qsr" },
   ...LINK_SHARDS.map(([s]) => ({ id: "link§" + s, group: "link", run: ["tests/link/run-link-tests.js", "--sections=" + s, ...Q, ...V],
     inputs: [...SKID, ...SLIDER, ...LINKSRC, "tests/link", "tools/slider-core.pristine.js"], tiers: "qsr" })),
-  { id: "bumper", run: ["tests/bumper/bumper-tests.js", ...Q, ...V], inputs: ["src/bumper", ...SKID, "src/shell/names.js", "tests/bumper", "src/kernel", "tests/browser/fixtures/saved-bumper-2026-11-24.json", ...HL], tiers: "qsr", optional: true },
-  { id: "rear-bumper", run: ["tests/bumper/rear-tests.js", ...Q], inputs: ["src/bumper", ...SKID, "src/shell/names.js", "tests/bumper/rear-tests.js", "tests/bumper/load.js", "src/kernel"], tiers: "qsr", optional: true }, // v0.6.0
-  { id: "accessory", run: ["tests/accessory/run-accessory-tests.js", ...Q], inputs: ["src/accessory", "tests/accessory"], tiers: "qsr", optional: true },
+  { id: "bumper", run: ["tests/bumper/bumper-tests.js", ...Q, ...V], inputs: ["src/bumper", "src/standoff/standoff-core.js", "tools/standoff-so.js", ...SKID, "src/shell/names.js", "tests/bumper", "src/kernel", "src/flatbed/earcut.js", "src/flatbed/csg.js", "tools/kernel-libs.js", "tests/browser/fixtures/saved-bumper-2026-11-24.json", ...HL], tiers: "qsr", optional: true },
+  { id: "rear-bumper", run: ["tests/bumper/rear-tests.js", ...Q], inputs: ["src/bumper", "src/standoff/standoff-core.js", "tools/standoff-so.js", ...SKID, "src/shell/names.js", "tests/bumper/rear-tests.js", "tests/bumper/load.js", "src/kernel", "src/flatbed/earcut.js", "src/flatbed/csg.js", "tools/kernel-libs.js"], tiers: "qsr", optional: true }, // v0.6.0
+  { id: "accessory", run: ["tests/accessory/run-accessory-tests.js", ...Q], inputs: ["src/accessory", "src/kernel", "src/flatbed/earcut.js", "src/flatbed/csg.js", "tools/kernel-libs.js", "tests/accessory", "src/shell/names.js", "backups/rock_slider_skid_designer_v0.21.0_pre-bed-gear.html", "backups/rock_slider_skid_designer_v0.22.0_pre-cargo.html"], tiers: "qsr", optional: true },
   // browser suites (one lane; they need Playwright + Chromium)
   { id: "browser:combined", run: ["tests/browser/combined-smoke.js", ...(TIER === "release" ? [] : ["--quick"]), ...V], inputs: [...PAGE, "tests/browser/combined-smoke.js", "tests/browser/golden"], tiers: "sr", browser: true },
   { id: "browser:slider", run: ["tests/slider/browser-smoke-combined.js"], inputs: [...PAGE, "tests/slider/browser-smoke-combined.js"], tiers: "sr", browser: true },
   { id: "browser:slider-height-lip-json", run: ["tests/browser/slider-height-lip-json.js"], inputs: [...PAGE, "tests/browser/slider-height-lip-json.js", "tests/browser/fixtures"], tiers: "sr", browser: true },
   { id: "browser:slider-pitch", run: ["tests/browser/slider-pitch.js"], inputs: [...PAGE, "tests/browser/slider-pitch.js", "tests/browser/fixtures"], tiers: "sr", browser: true },
+  { id: "browser:strap-side", run: ["tests/browser/strap-side.js"], inputs: [...PAGE, "tests/browser/strap-side.js", "tests/browser/fixtures/strap-side-2026-12-13.z.txt"], tiers: "sr", browser: true }, // v0.25.0
+  { id: "browser:battery-wall-holes", run: ["tests/browser/battery-wall-holes.js"], inputs: [...PAGE, "tests/browser/battery-wall-holes.js", "backups/rock_slider_skid_designer_v0.25.1_pre-battery-wall-holes.html"], tiers: "sr", browser: true }, // v0.26.0
+  { id: "browser:shock-cutout", run: ["tests/browser/shock-cutout.js"], inputs: [...PAGE, "tests/browser/shock-cutout.js", "tests/flatbed/fixtures/shock-cutout-313.recipe.json"], tiers: "sr", browser: true }, // v0.25.1
   { id: "browser:slider-smooth-copy", run: ["tests/browser/slider-smooth-copy.js"], inputs: [...PAGE, "tests/browser/slider-smooth-copy.js", "tests/browser/fixtures"], tiers: "sr", browser: true },
+  { id: "browser:skid-lcg-pattern", run: ["tests/browser/skid-lcg-pattern.js"], inputs: [...PAGE, "tests/browser/skid-lcg-pattern.js", "tests/browser/helpers.js", "oracles/skid_plate_designer_v0.4.2_frozen-2026-10-04.html"], tiers: "sr", browser: true }, // v0.21.0
   { id: "browser:skid-adaptor-plate", run: ["tests/browser/skid-adaptor-plate.js", ...V], inputs: [...PAGE, "tests/browser/skid-adaptor-plate.js", "tests/browser/fixtures", "tests/browser/golden"], tiers: "sr", browser: true },
   { id: "browser:bumper-tab", run: ["tests/browser/bumper-tab.js"], inputs: [...PAGE, "tests/browser/bumper-tab.js"], tiers: "sr", browser: true, optional: true },
   { id: "browser:accessories-tab", run: ["tests/browser/accessories-tab.js"], inputs: [...PAGE, "tests/browser/accessories-tab.js"], tiers: "sr", browser: true, optional: true },
   { id: "browser:bumper-body-styles", run: ["tests/browser/bumper-body-styles.js"], inputs: [...PAGE, "tests/browser/bumper-body-styles.js"], tiers: "sr", browser: true, optional: true },
   { id: "browser:tab-files-and-undo", run: ["tests/browser/tab-files-and-undo.js"], inputs: [...PAGE, "tests/browser/tab-files-and-undo.js"], tiers: "sr", browser: true, optional: true },
   { id: "browser:slider-top-height", run: ["tests/browser/slider-top-height.js"], inputs: [...PAGE, "tests/browser/slider-top-height.js", "tests/browser/fixtures"], tiers: "sr", browser: true },
-  { id: "browser:bumper-gap-hook-bores", run: ["tests/browser/bumper-gap-hook-bores.js"], inputs: [...PAGE, "tests/browser/bumper-gap-hook-bores.js", "tests/browser/fixtures"], tiers: "sr", browser: true },
-  { id: "browser:bumper-rail-wings-plate", run: ["tests/browser/bumper-rail-wings-plate.js"], inputs: [...PAGE, "tests/browser/bumper-rail-wings-plate.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.5.4_pre-rail-wings-plate.html"], tiers: "sr", browser: true },
+  { id: "browser:bumper-gap-hook-bores", run: ["tests/browser/bumper-gap-hook-bores.js", ...V], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/bumper-gap-hook-bores.js", "tests/browser/fixtures"], tiers: "sr", browser: true },
+  { id: "browser:bumper-rail-wings-plate", run: ["tests/browser/bumper-rail-wings-plate.js", ...V], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/bumper-rail-wings-plate.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.5.4_pre-rail-wings-plate.html"], tiers: "sr", browser: true },
   { id: "browser:rear-bumper-tab", run: ["tests/browser/rear-bumper-tab.js"], inputs: [...PAGE, "tests/browser/rear-bumper-tab.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.5.5_pre-rear-bumper.html"], tiers: "sr", browser: true },
   { id: "browser:bumper-json-reload", run: ["tests/browser/bumper-json-reload.js"], inputs: [...PAGE, "tests/browser/bumper-json-reload.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.6.0_pre-bumper-json-reload.html"], tiers: "sr", browser: true },
-  { id: "bodymount", run: ["tests/bodymount/bodymount-tests.js"], inputs: ["src/kernel", "src/bodymount", "src/shell/names.js", "tests/bodymount"], tiers: "qsr" },
-  { id: "browser:body-mount-tab", run: ["tests/browser/body-mount-tab.js"], inputs: [...PAGE, "tests/browser/body-mount-tab.js", "backups/rock_slider_skid_designer_v0.7.0_pre-body-mount.html"], tiers: "sr", browser: true },
+  { id: "bodymount", run: ["tests/bodymount/bodymount-tests.js"], inputs: ["src/kernel", "src/flatbed/earcut.js", "src/flatbed/csg.js", "tools/kernel-libs.js", "src/bodymount", "src/shell/names.js", "tests/bodymount"], tiers: "qsr" },
+  { id: "browser:body-mount-tab", run: ["tests/browser/body-mount-tab.js", ...V], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/body-mount-tab.js", "backups/rock_slider_skid_designer_v0.7.0_pre-body-mount.html"], tiers: "sr", browser: true },
   { id: "battery", run: ["tests/battery/battery-tests.js"], inputs: ["src/battery", "oracles/battery_tray_designer_frozen-2026-11-29.html", "tests/battery"], tiers: "qsr" }, // v0.9.0
-  { id: "foldin", run: ["tests/foldin/foldin-tests.js"], inputs: ["src/railsaddle", "oracles/body_mount_generator_v0.5.0_frozen-2026-12-04.html", "src/standoff", "src/links", "src/plate", "src/gear", "oracles/standoff_designer_frozen-2026-11-29.html", "oracles/link_designer_frozen-2026-11-29.html", "oracles/plate_designer_frozen-2026-11-29.html", "oracles/gear_designer_frozen-2026-11-29.html", "src/geometry", "oracles/link_geometry_frozen-2026-11-30.html", "src/flatbed", "src/kernel/csg.js", "oracles/flatbed_generator_v0.6.9_frozen-2026-12-04.html", "tests/foldin"], tiers: "qsr" }, // v0.10.0 (v0.11.0: + Gear; v0.16.0: + Link geometry; v0.18.0: + Flatbed)
+  { id: "foldin", run: ["tests/foldin/foldin-tests.js"], inputs: ["src/railsaddle", "oracles/body_mount_generator_v0.5.0_frozen-2026-12-04.html", "src/standoff", "src/links", "src/plate", "src/gear", "oracles/standoff_designer_frozen-2026-11-29.html", "oracles/link_designer_frozen-2026-11-29.html", "oracles/plate_designer_frozen-2026-11-29.html", "oracles/gear_designer_frozen-2026-11-29.html", "src/geometry", "oracles/link_geometry_frozen-2026-11-30.html", "src/flatbed", "tools/kernel-libs.js", "oracles/flatbed_generator_v0.6.9_frozen-2026-12-04.html", "tests/foldin"], tiers: "qsr" }, // v0.10.0 (v0.11.0: + Gear; v0.16.0: + Link geometry; v0.18.0: + Flatbed)
   { id: "geometry", run: ["tests/geometry/geometry-tests.js"], inputs: ["src/geometry", "oracles/link_geometry_pre-fix_frozen-2026-11-30.html", "tests/geometry"], tiers: "qsr" }, // v0.16.0: the Link geometry tab's math
-  { id: "browser:gears-and-gate-dome", run: ["tests/browser/gears-and-gate-dome.js"], inputs: [...PAGE, "tests/browser/gears-and-gate-dome.js", "oracles/gear_designer_frozen-2026-11-29.html", "backups/rock_slider_skid_designer_v0.10.0_pre-gear-gate.html"], tiers: "sr", browser: true }, // v0.11.0: Gear tab + gate dome
-  { id: "browser:accessory-printed-size", run: ["tests/browser/accessory-printed-size.js"], inputs: [...PAGE, "tests/browser/accessory-printed-size.js", "backups/rock_slider_skid_designer_v0.11.0_pre-accessory-printsize.html"], tiers: "sr", browser: true }, // v0.11.1: accessory sizes in printed mm
-  { id: "browser:standoff-links-plate-tabs", run: ["tests/browser/standoff-links-plate-tabs.js"], inputs: [...PAGE, "tests/browser/standoff-links-plate-tabs.js", "oracles/standoff_designer_frozen-2026-11-29.html", "oracles/link_designer_frozen-2026-11-29.html", "oracles/plate_designer_frozen-2026-11-29.html", "backups/rock_slider_skid_designer_v0.9.0_pre-standoff-links-plate.html"], tiers: "sr", browser: true },
-  { id: "browser:battery-tray-tab", run: ["tests/browser/battery-tray-tab.js"], inputs: [...PAGE, "tests/browser/battery-tray-tab.js", "backups/rock_slider_skid_designer_v0.8.2_pre-battery-tray.html"], tiers: "sr", browser: true },
+  { id: "browser:gears-and-gate-dome", run: ["tests/browser/gears-and-gate-dome.js", ...V], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/gears-and-gate-dome.js", "oracles/gear_designer_frozen-2026-11-29.html", "backups/rock_slider_skid_designer_v0.10.0_pre-gear-gate.html"], tiers: "sr", browser: true }, // v0.11.0: Gear tab + gate dome
+  { id: "browser:bed-gear-smoke", run: ["tests/browser/bed-gear-smoke.js", ...(TIER === "release" ? V : ["--quick"])], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/bed-gear-smoke.js", "tests/browser/helpers.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.21.0_pre-bed-gear.html"], tiers: "sr", browser: true }, // v0.22.0: the bed-gear accessories
+  { id: "browser:cargo-smoke", run: ["tests/browser/cargo-smoke.js", ...(TIER === "release" ? V : ["--quick"])], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/cargo-smoke.js", "tests/browser/helpers.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.22.0_pre-cargo.html"], tiers: "sr", browser: true }, // v0.23.0: the cargo and course accessories
+  { id: "browser:accessory-printed-size", run: ["tests/browser/accessory-printed-size.js", ...V], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/accessory-printed-size.js", "backups/rock_slider_skid_designer_v0.11.0_pre-accessory-printsize.html"], tiers: "sr", browser: true }, // v0.11.1: accessory sizes in printed mm
+  { id: "browser:standoff-links-plate-tabs", run: ["tests/browser/standoff-links-plate-tabs.js", ...V], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/standoff-links-plate-tabs.js", "oracles/standoff_designer_frozen-2026-11-29.html", "oracles/link_designer_frozen-2026-11-29.html", "oracles/plate_designer_frozen-2026-11-29.html", "backups/rock_slider_skid_designer_v0.9.0_pre-standoff-links-plate.html"], tiers: "sr", browser: true },
+  { id: "browser:battery-tray-tab", run: ["tests/browser/battery-tray-tab.js", ...V], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/battery-tray-tab.js", "backups/rock_slider_skid_designer_v0.8.2_pre-battery-tray.html"], tiers: "sr", browser: true },
   { id: "browser:speed-no-visible-change", run: ["tests/browser/speed-no-visible-change.js"], inputs: [...PAGE, "tests/browser/speed-no-visible-change.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.11.1_pre-speed.html", "backups/rock_slider_skid_designer_v0.12.0_pre-tabkit.html"], tiers: "sr", browser: true }, // v0.12.0 Release A
-  { id: "browser:tabkit-mode-dock", run: ["tests/browser/tabkit-mode-dock.js"], inputs: [...PAGE, "tests/browser/tabkit-mode-dock.js", "tests/browser/helpers.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.12.0_pre-tabkit.html", "backups/rock_slider_skid_designer_v0.13.0_pre-look-words.html"], tiers: "sr", browser: true }, // v0.13.0 Release B
-  { id: "browser:look-and-words", run: ["tests/browser/look-and-words.js"], inputs: [...PAGE, "tests/browser/look-and-words.js", "tests/browser/helpers.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.13.0_pre-look-words.html"], tiers: "sr", browser: true }, // v0.14.0 Release C
-  { id: "browser:truck-defaults-and-publish", run: ["tests/browser/truck-defaults-and-publish.js"], inputs: [...PAGE, "tests/browser/truck-defaults-and-publish.js", "tests/browser/helpers.js", "tests/browser/fixtures", "tools", "README.md", "LICENSE", "CHANGELOG.md", ".gitignore", "backups/rock_slider_skid_designer_v0.14.0_pre-truck-publish.html"], tiers: "sr", browser: true }, // v0.15.0 small Release D + Release E
-  { id: "browser:link-geometry-tab", run: ["tests/browser/link-geometry-tab.js"], inputs: [...PAGE, "tests/browser/link-geometry-tab.js", "tests/browser/helpers.js", "tests/browser/fixtures", "oracles/link_geometry_frozen-2026-11-30.html", "backups/rock_slider_skid_designer_v0.15.0_pre-link-geometry.html"], tiers: "sr", browser: true }, // v0.16.0: the Link geometry tab
+  { id: "browser:tabkit-mode-dock", run: ["tests/browser/tabkit-mode-dock.js", ...V], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/tabkit-mode-dock.js", "tests/browser/helpers.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.12.0_pre-tabkit.html"], tiers: "sr", browser: true }, // v0.13.0 Release B
+  { id: "browser:ui-audit", run: ["tests/browser/ui-audit.js"], inputs: [...PAGE, "tests/browser/ui-audit.js", "tests/browser/helpers.js"], tiers: "sr", browser: true }, // v0.27.0
+  { id: "browser:skip-rebuilds", run: ["tests/browser/skip-rebuilds.js"], inputs: [...PAGE, "tests/browser/skip-rebuilds.js", "tests/browser/helpers.js", "tests/check.js", "tests/browser/fixtures/strap-side-2026-12-13.z.txt"], tiers: "sr", browser: true }, // v0.28.0 (E1/D6)
+  { id: "browser:no-colour-material", run: ["tests/browser/no-colour-material.js"], inputs: [...PAGE, "tests/browser/no-colour-material.js", "tests/browser/helpers.js", "tests/browser/fixtures", "tests/flatbed/fixtures", "backups/rock_slider_skid_designer_v0.23.0_pre-no-colour-material.html"], tiers: "sr", browser: true }, // v0.28.0 (D7/D16): the tag / ID net, registered at last
+  { id: "browser:look-and-words", run: ["tests/browser/look-and-words.js", ...V], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/look-and-words.js", "tests/browser/helpers.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.13.0_pre-look-words.html"], tiers: "sr", browser: true }, // v0.14.0 Release C
+  { id: "browser:truck-defaults-and-publish", run: ["tests/browser/truck-defaults-and-publish.js", ...V], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/truck-defaults-and-publish.js", "tests/browser/helpers.js", "tests/browser/fixtures", "tools", "README.md", "LICENSE", "CHANGELOG.md", ".gitignore", "backups/rock_slider_skid_designer_v0.14.0_pre-truck-publish.html"], tiers: "sr", browser: true }, // v0.15.0 small Release D + Release E
+  { id: "browser:link-geometry-tab", run: ["tests/browser/link-geometry-tab.js", ...V], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/link-geometry-tab.js", "tests/browser/helpers.js", "tests/browser/fixtures", "oracles/link_geometry_frozen-2026-11-30.html", "backups/rock_slider_skid_designer_v0.15.0_pre-link-geometry.html"], tiers: "sr", browser: true }, // v0.16.0: the Link geometry tab
   { id: "browser:controls-and-files", run: ["tests/browser/controls-and-files.js", ...(TIER === "release" ? [] : ["--quick"])], inputs: [...PAGE, "tests/browser/controls-and-files.js", "tests/browser/helpers.js"], tiers: "sr", browser: true }, // v0.17.0: every control, every save / load
   { id: "browser:print-check", run: ["tests/browser/print-check.js", ...(TIER === "release" ? [] : ["--quick"])], inputs: [...PAGE, "tests/browser/print-check.js", "tests/browser/helpers.js", "tests/browser/fixtures"], tiers: "sr", browser: true }, // v0.17.0: practice builds, checked as a slicer sees them
   // v0.18.0: the Flatbed tab. The standalone generator's own suites run unchanged on src/flatbed/ (tests/flatbed/*.mjs, Node 22+);
@@ -80,14 +94,29 @@ const SUITES = [
   ...[["baseline"], ["golden"], ["roundtrip"], ["drawsvg"], ["report"], ["cache"], ["adjholes"], ["shocks"], ["frameclear"], ["skirtfit", "60", "4242"], ["joints", ...(TIER === "quick" ? ["4"] : [])], ["snap"], ["feetmesh"], ["svcgate", ...(TIER === "quick" ? ["4"] : [])]] // v0.20.0: svcgate (the tailgate height, the ladder rack's rear crossbar)
     .map(([n, ...a]) => ({ id: "flatbed:" + n, run: ["tests/flatbed/" + n + ".mjs", ...a], inputs: ["src/flatbed", "tests/flatbed"], tiers: n === "joints" || n === "frameclear" || n === "feetmesh" || n === "snap" ? "sr" : "qsr" })),
   { id: "flatbed:watertight", run: TIER === "release" ? ["tests/flatbed/run-par.mjs", "watertight", "1", "12", "40"] : ["tests/flatbed/watertight.mjs", "1", TIER === "quick" ? "6" : "25"], inputs: ["src/flatbed", "tests/flatbed"], tiers: "qsr" },
-  { id: "browser:flatbed-tab", run: ["tests/browser/flatbed-tab.js"], inputs: [...PAGE, "tests/browser/flatbed-tab.js", "tests/browser/helpers.js", "tests/browser/fixtures", "tests/flatbed/fixtures", "oracles/flatbed_generator_v0.6.9_frozen-2026-12-04.html", "backups/rock_slider_skid_designer_v0.17.0_pre-flatbed.html"], tiers: "sr", browser: true },
+  { id: "browser:flatbed-tab", run: ["tests/browser/flatbed-tab.js", ...V], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/flatbed-tab.js", "tests/browser/helpers.js", "tests/browser/fixtures", "tests/flatbed/fixtures", "oracles/flatbed_generator_v0.6.9_frozen-2026-12-04.html", "backups/rock_slider_skid_designer_v0.17.0_pre-flatbed.html"], tiers: "sr", browser: true },
   // v0.19.0: the Body mounts tab's Rail saddle / Tie-brace panes (the Body Mount Generator v0.5.0): its own Node suite, moved in, and the pages
   { id: "railsaddle", run: ["tests/railsaddle/core-tests.js"], inputs: ["src/railsaddle", "src/shell/names.js", "src/shell/zip.js", "tests/railsaddle", "tools/publish-check.js"], tiers: "qsr" },
-  { id: "browser:body-mount-rail-saddle", run: ["tests/browser/body-mount-rail-saddle.js"], inputs: [...PAGE, "tests/browser/body-mount-rail-saddle.js", "tests/browser/helpers.js", "tests/browser/fixtures", "tests/railsaddle", "oracles/body_mount_generator_v0.5.0_frozen-2026-12-04.html", "backups/rock_slider_skid_designer_v0.18.0_pre-rail-saddle.html"], tiers: "sr", browser: true },
-  { id: "browser:header-icon", run: ["tests/browser/header-icon.js"], inputs: [...PAGE, "tests/browser/header-icon.js", "tests/browser/helpers.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.20.0_pre-header-icon.html"], tiers: "sr", browser: true }, // v0.20.1
-  { id: "browser:ui-dimensions-themes", run: ["tests/browser/ui-dimensions-themes.js"], inputs: [...PAGE, "tests/browser/ui-dimensions-themes.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.6.1_pre-ui-pass.html"], tiers: "sr", browser: true },
+  { id: "browser:body-mount-rail-saddle", run: ["tests/browser/body-mount-rail-saddle.js", ...V], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/body-mount-rail-saddle.js", "tests/browser/helpers.js", "tests/browser/fixtures", "tests/railsaddle", "oracles/body_mount_generator_v0.5.0_frozen-2026-12-04.html", "backups/rock_slider_skid_designer_v0.18.0_pre-rail-saddle.html"], tiers: "sr", browser: true },
+  { id: "browser:header-icon", run: ["tests/browser/header-icon.js", ...V], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/header-icon.js", "tests/browser/helpers.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.20.0_pre-header-icon.html"], tiers: "sr", browser: true }, // v0.20.1
+  { id: "browser:ui-dimensions-themes", run: ["tests/browser/ui-dimensions-themes.js", ...V], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/ui-dimensions-themes.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.6.1_pre-ui-pass.html"], tiers: "sr", browser: true },
 ];
-const tierKey = { quick: "q", standard: "s", release: "r" }[TIER];
+const tierKey = { quick: "q", standard: "s", release: "r", changed: "s" }[TIER];
+/* v0.28.0 (D19): which src/ folders each browser suite is about. In --tier=changed such a suite's inputs are those folders and
+   the shared code instead of all of src/, so a one-tab release reruns that tab's suites (and the cross-tab ones, which list none). */
+const SHARED_SRC = ["src/shell", "src/kernel", "src/vendor", "src/flatbed/earcut.js", "src/flatbed/csg.js", "src/standoff/standoff-core.js", "build.js", "tools/standoff-so.js", "tools/kernel-libs.js", "media/header-icon.png"];
+const SET = ["skid", "slider", "link"], BUMP = ["bumper", "skid"];
+const TABS_OF = {
+  "browser:combined": SET.concat("bumper"), "browser:skip-rebuilds": SET.concat("bumper"), "browser:slider": SET, "browser:slider-height-lip-json": SET, "browser:slider-pitch": SET, "browser:strap-side": SET,
+  "browser:slider-smooth-copy": SET, "browser:slider-top-height": SET, "browser:skid-lcg-pattern": SET, "browser:skid-adaptor-plate": SET,
+  "browser:battery-wall-holes": ["battery"], "browser:battery-tray-tab": ["battery"], "browser:shock-cutout": ["flatbed"], "browser:flatbed-tab": ["flatbed"],
+  "browser:bumper-tab": BUMP, "browser:bumper-body-styles": BUMP, "browser:bumper-gap-hook-bores": BUMP, "browser:bumper-rail-wings-plate": BUMP,
+  "browser:rear-bumper-tab": BUMP, "browser:bumper-json-reload": BUMP, "browser:accessories-tab": ["accessory"], "browser:accessory-printed-size": ["accessory"],
+  "browser:gears-and-gate-dome": ["gear", "accessory"], "browser:bed-gear-smoke": ["accessory"], "browser:body-mount-tab": ["bodymount"],
+  "browser:body-mount-rail-saddle": ["railsaddle", "bodymount"], "browser:standoff-links-plate-tabs": ["standoff", "links", "plate"], "browser:link-geometry-tab": ["geometry"],
+};
+if (TIER === "changed") SUITES.forEach(s => { const t = TABS_OF[s.id]; if (!s.browser || !t) return;
+  s.inputs = s.inputs.filter(i => i !== "src" && i !== "build.js").concat(SHARED_SRC, t.map(d => "src/" + d)); });
 
 /* ---- input hashing ---- */
 function files(rel) {
@@ -104,6 +133,8 @@ const GREEN = path.join(__dirname, ".last-green.json");
 const green = fs.existsSync(GREEN) ? JSON.parse(fs.readFileSync(GREEN, "utf8")) : {};
 const countOf = out => { // "N passed" (most suites) or "N / N" (older ones); null when a suite prints no count
   let m = out.match(/(\d+) passed, (\d+) failed/g); if (m) return m.map(x => +x.match(/\d+/)[0]).reduce((a, b) => a + b, 0);
+  // v0.28.0 (T7 / D16): the Flatbed's own suites print one "ok …" / "FAIL …" line per check; count those, so a dropped check shows
+  const lines = out.match(/^(ok|FAIL)\s/gm); if (lines) return lines.length;
   m = out.match(/(\d+) \/ (\d+)\s*$/m); return m ? +m[1] : null;
 };
 
@@ -157,7 +188,8 @@ const results = [];
 function runOne(s) {
   return new Promise(res => {
     const t = Date.now(), log = path.join(__dirname, ".logs", s.id.replace(/[^\w.-]/g, "_") + ".log");
-    const p = spawn(process.execPath, s.run, { cwd: ROOT, env: Object.assign({}, process.env, { RUN_ALL: "1" }) });
+    // v0.28.0 (D15): --regen-golden is passed on to the browser suites, which then store their old-page results (tests/golden/old-*.json)
+    const p = spawn(process.execPath, s.browser && flag("regen-golden") ? s.run.concat("--regen-golden") : s.run, { cwd: ROOT, env: Object.assign({ QUIET: "1" }, process.env, { RUN_ALL: "1" }) }); // v0.28.0 (D18): QUIET=1 unless set
     let out = ""; p.stdout.on("data", d => out += d); p.stderr.on("data", d => out += d);
     p.on("close", code => {
       fs.writeFileSync(log, out);

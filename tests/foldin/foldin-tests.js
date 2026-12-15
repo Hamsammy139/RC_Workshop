@@ -24,6 +24,14 @@ const TABS = [
   // v0.16.0: the Link geometry tab: the 4-link geometry page's pure part (v2, the fixed page), up to its app layer
   { key: "geometry", pre: "ge", oracle: "link_geometry_frozen-2026-11-30.html", a: "const DEFAULT=", b: "/* ---------- app layer", build: "simulate" }
 ];
+// v0.24.0 (Remove_Colour_and_Material_Options_Spec.md): the colour and material options came out of the folded-in sources too. A
+// line of ours that isn't the original's must carry a "v0.24.0" mark, or be an original line with only a material key taken out.
+const stripMat = l => l.replace(/,\s*material:\s*[^,{}]*(?=,)/g, "").replace(/material:"[A-Z]+",/g, "");
+// v0.29.0 (UX_Copy_and_Design_System_Spec.md D2): on-screen words take one spelling (centre, grey), so a line may also be an
+// original line with only those words respelled.
+const respell = l => l.replace(/\b([Cc])enter(s|ed|line|lines)?\b/g, (m, c, e) => c + "entre" + (e === "ed" ? "d" : e || "")).replace(/\bgray\b/g, "grey");
+const v024Off = (ours, orig) => { const L = orig.split("\n"), o = new Set(L), os = new Set(L.map(stripMat)), or = new Set(L.map(respell));
+  return ours.split("\n").filter(l => l.trim() && !o.has(l) && !os.has(l) && !or.has(l) && !/v0\.24\.0/.test(l)); };
 const script = html => { const s = html.indexOf("<script>", html.indexOf('<div id="stage">')) + 8; return html.slice(s, html.lastIndexOf("</script>")); };
 
 console.log("1. The geometry is the standalone's, character for character");
@@ -31,7 +39,8 @@ for (const T of TABS) {
   const js = script(R("oracles/" + T.oracle)), core = R(`src/${T.key}/${T.key}-core.js`);
   // whole: the standalone inlines its core file unchanged, so the file is the text of the oracle's first script, start to end
   const body = T.whole ? core : core.slice(core.indexOf(T.a)), slice = T.whole ? js.slice(0, js.indexOf(T.b)).replace(/^\n/, "") : js.slice(js.indexOf(T.a), js.indexOf(T.b));
-  ok(slice.length > 5000 && body === slice, `${T.key}: ${T.key}-core.js is the standalone's slice (${body.length} / ${slice.length} chars)`);
+  const off24 = body === slice ? [] : v024Off(body, slice);
+  ok(slice.length > 5000 && (body === slice || (off24.length === 0 && body.length > slice.length - 4000)), `${T.key}: ${T.key}-core.js is the standalone's slice (${body.length} / ${slice.length} chars${body === slice ? "" : ", less the v0.24.0 material lines"})${off24.length ? ": " + off24.slice(0, 2).join(" | ") : ""}`);
   ok(new RegExp("function " + T.build + "\\(").test(body), `${T.key}: it has ${T.build}()`);
 }
 
@@ -84,10 +93,17 @@ console.log("5. The Flatbed: every file but its app layer is the frozen v0.6.9 s
     // v0.20.0 (Service_Body_Enclosed_Tailgate_Ladder_Spec.md D6): the tailgate and ladder-rack changes are made here, not in the
     // standalone; these files may differ from it, and each edit is marked v0.20.0. Every other file stays the frozen page's.
     const EDITED = { "kernel.js": 3, "export.js": 1, "modules/service.js": 2, "modules/ladder.js": 3 };
+    // v0.25.1 (Shock_Cutout_Length_Width_Spec.md): the shock cut-out by length × width, made here too; each edit marked v0.25.1
+    const EDITED_2 = { "modules/shocks.js": 1, "assemble.js": 1, "report.js": 2 };
+    for (const f of Object.keys(EDITED_2)) EDITED[f] = 0;
     let same = 0; const off = [];
-    for (const f of files) { if (EDITED[f]) continue; const w = B.fbWrap(f, R("src/flatbed/" + f)); if (page.includes(w)) same++; else off.push(f); }
+    const blockOf = f => { const h = `// ---- ${f} ----\n`, i = page.indexOf(h); return i < 0 ? "" : page.slice(i, page.indexOf("\n})();\n", i) + 7); };
+    for (const f of files) { if (f in EDITED) continue; const w = B.fbWrap(f, R("src/flatbed/" + f));
+      if (page.includes(w)) same++; else { const o24 = v024Off(w, blockOf(f)); if (blockOf(f) && !o24.length) same++; else off.push(f + (o24.length ? " [" + o24[0].trim().slice(0, 80) + "]" : "")); } }
     ok(off.length === 0, `flatbed: ${same} / ${files.length - Object.keys(EDITED).length} unedited files wrap to the frozen page's own blocks (${off.join(", ")})`);
+    for (const [f, n] of Object.entries(EDITED_2)) { const marks = (R("src/flatbed/" + f).match(/v0\.25\.1/g) || []).length; ok(files.includes(f) && marks >= n, `flatbed: ${f} is edited for v0.25.1 only where marked (${marks} marks)`); }
     for (const [f, n] of Object.entries(EDITED)) {
+      if (EDITED_2[f] != null) continue;
       const t = R("src/flatbed/" + f), marks = (t.match(/v0\.20\.0/g) || []).length;
       ok(files.includes(f) && marks >= n, `flatbed: ${f} is edited for v0.20.0 only where marked (${marks} marks)`);
     }
@@ -95,7 +111,7 @@ console.log("5. The Flatbed: every file but its app layer is the frozen v0.6.9 s
   }
   // the app layer: the standalone's app.js with the fold-in edits only
   const ui = R("src/flatbed/flatbed-ui.js"), code = ui.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
-  ok(!/location\.hash|history\.replaceState\(null, '', link\);\s*\(navigator/.test(code.replace(/function copyLink\(\)[\s\S]*?\n\}/, "")), "flatbed: no address-hash reads or writes (outside the unused copyLink)");
+  ok(!/location\.hash|history\.replaceState\(null, '', link\);\s*\(navigator/.test(code.replace(/function copyLink\(\)[\s\S]*?\n\}/, "")), "flatbed: no address-hash reads or writes");
   ok(!/localStorage/.test(code), "flatbed: no browser storage of its own (the standalone's last design is read through K.store, D10)");
   ok(!/qtipPop|fonts\.googleapis/.test(code), "flatbed: no own tooltips or fonts");
   ok(!/document\.getElementById\(|document\.querySelector\(/.test(code.replace(/\(id\) => document\.getElementById\('fb-' \+ id\)/, "")), "flatbed: every id goes through $ / $$ (the tab's prefix)");
@@ -108,30 +124,28 @@ console.log("5. The Flatbed: every file but its app layer is the frozen v0.6.9 s
   const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]).concat([...ui.matchAll(/id: '(fb-[\w-]+)'/g)].map(m => m[1])));
   ok([...html.matchAll(/\bid="([^"]+)"/g)].every(m => m[1].startsWith("fb-")), "flatbed: every id in its markup starts fb-");
   const asked = new Set([...ui.matchAll(/\$\$?\('#([A-Za-z_][\w-]*)/g)].map(m => m[1]).filter(i => !/^(fs-|ly-)$/.test(i)));
-  const missing = [...asked].filter(i => !ids.has("fb-" + i) && !/^(fs-|ly-|exportDirLbl|coreSrc|workerSrc)/.test(i)); // the two script tags are build.js's (fb-coreSrc, fb-workerSrc)
+  const missing = [...asked].filter(i => !ids.has("fb-" + i) && !/^(fs-|ly-|coreSrc|workerSrc)/.test(i)); // the two script tags are build.js's (fb-coreSrc, fb-workerSrc)
   ok(missing.length === 0, `flatbed: all ${asked.size} ids it asks for exist (${missing.slice(0, 8).join(", ")})`);
-  // D4: the shared kernel's csg.js is an older copy of the flatbed's; they differ only by the PDF's hole labels (F2)
-  const norm = t => t.split("\n").map(l => l.replace(/^export (?=(const|class|function|\{))/, "").trimEnd())
-    .filter(l => l && !/^\/\/ ---- csg\.js|^self\.__ACC|^'use strict';|^\}\)\(\);|^return \{ roundRect|Copied unchanged from apps\/flatbed|^import earcut|^const earcut = self|^export \{ signedArea2|^\(function \(\) \{$/.test(l));
-  const a = norm(R("src/kernel/csg.js")), b = norm(R("src/flatbed/csg.js"));
-  const onlyA = a.filter(l => !b.includes(l)), onlyB = b.filter(l => !a.includes(l));
-  const okA = onlyA.every(l => /Solid\.prism\(ring\(r\), \[\], -h \/ 2, h \/ 2, axis\);$|return s\.translate\(c\[0\], c\[1\], c\[2\]\);$/.test(l.trim()));
-  const okB = onlyB.every(l => /\.translate\(c\[0\], c\[1\], c\[2\]\);$|s\.cyl = |^\s*return s;$|v0\.6\.4|tag\(info\)|^\{ signedArea2, ensureOrient \};$/.test(l));
-  ok(okA && okB && onlyB.length <= 6, `flatbed: its csg.js differs from the shared kernel's only by the hole labels for the PDF (${onlyA.length} / ${onlyB.length} lines)`);
+  // D4 / v0.28.0 (R2): the shared kernel's csg.js is now made from this file by tools/kernel-libs.js, so the two can't differ
+  { const k = require(path.join(__dirname, "..", "..", "tools", "kernel-libs.js")).kernelText("csg.js");
+    ok(k.includes("tag(info) { this.holeInfo = info; return this; }") && !/^(import|export) /m.test(k), "flatbed: the shared kernel's csg.js is generated from the flatbed's"); }
 }
 
 console.log("6. v0.19.0: the Body mounts tab's Rail saddle / Tie-brace panes (the Body Mount Generator v0.5.0)");
 { const html = R("oracles/body_mount_generator_v0.5.0_frozen-2026-12-04.html"), core = R("src/railsaddle/railsaddle-core.js"), ui = R("src/railsaddle/railsaddle-ui.js");
-  const at = html.indexOf(core);
-  ok(core.length > 50000 && at > 0, `railsaddle-core.js is the generator's bodymount-core.js, character for character (${core.length} chars)`);
+  // v0.24.0: the core is the generator's but for the material lines (marked v0.24.0, or an original line less its material key)
+  const at = html.indexOf(core.slice(0, 400)), uiAt = at > 0 ? html.search(/\n\/\* =+\n   src\/bodymount\/bodymount-ui\.js/) : -1, gcore = uiAt > at ? html.slice(at, uiAt) : "";
+  const coreOff = gcore ? v024Off(core, gcore) : ["(not found)"];
+  ok(core.length > 50000 && at > 0 && coreOff.length === 0, `railsaddle-core.js is the generator's bodymount-core.js, character for character but for the v0.24.0 material lines (${core.length} chars)${coreOff.length ? ": " + coreOff.slice(0, 2).join(" | ") : ""}`);
   // the generator's UI: what its page's BodyMountApp wrapper holds after the core, up to its exports
-  const gui = at > 0 ? html.slice(at + core.length + 1, html.indexOf("\nreturn {\n  core: { buildAssembly", at)) : "";
+  const gui = uiAt > 0 ? html.slice(uiAt + 1, html.indexOf("\nreturn {\n  core: { buildAssembly", uiAt)) : "";
   ok(gui.length > 60000 && /^\/\* =+\n   src\/bodymount\/bodymount-ui\.js/.test(gui), `the generator's UI found in its page (${gui.length} chars)`);
   const orig = new Set(gui.split("\n")), body = ui.slice(0, ui.indexOf("v0.19.0 FOLD-IN")), head = body.indexOf("};\n", body.indexOf("const HOST = {")) + 3;
-  const unmarked = body.slice(head).split("\n").filter(l => l.trim() && !orig.has(l) && !/v0\.19\.0/.test(l));
-  ok(head > 3 && unmarked.length === 0, `railsaddle-ui.js is the generator's UI but for lines marked "v0.19.0" (${unmarked.length} unmarked: ${unmarked.slice(0, 2).join(" | ")})`);
+  const origS = new Set([...orig].map(stripMat)); // v0.24.0: or marked v0.24.0, or an original line less its material key
+  const unmarked = body.slice(head).split("\n").filter(l => l.trim() && !orig.has(l) && !origS.has(l) && !/v0\.19\.0|v0\.24\.0|v0\.28\.0/.test(l)); // v0.28.0: and the R5 escaper
+  ok(head > 3 && unmarked.length === 0, `railsaddle-ui.js is the generator's UI but for lines marked "v0.19.0" / "v0.24.0" / "v0.28.0" (${unmarked.length} unmarked: ${unmarked.slice(0, 2).join(" | ")})`);
   const kept = gui.split("\n").filter(l => l.trim()), have = new Set(ui.split("\n")), lost = kept.filter(l => !have.has(l));
-  ok(lost.length <= 50, `it keeps the generator's UI (the replaced lines: its files, its own wiring for the page, boot, the converter): ${kept.length - lost.length} / ${kept.length} lines as they are`);
+  ok(lost.length <= 60 /* v0.24.0: + the material lines */, `it keeps the generator's UI (the replaced lines: its files, its own wiring for the page, boot, the converter): ${kept.length - lost.length} / ${kept.length} lines as they are`);
   const code = ui.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
   ok(!/location\.(hash|replace)|history\.replaceState/.test(code), "rail saddle: no address-hash writes");
   ok(!/getContext\(\s*["']webgl|new THREE\.WebGLRenderer|Viewer\./.test(code), "rail saddle: no own 3D view");

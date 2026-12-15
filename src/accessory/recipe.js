@@ -4,7 +4,7 @@ self.__ACC['recipe.js'] = (function () {
 // recipe.js — recipe v3 (simplify §2.3): { v, module, units, print, <module>: { preset, size: {x, y, z}, lock, mount? } }.
 // Construction detail lives in the presets; a block only says which preset, how big (real mm, overall) and how it
 // mounts. v1 (pallet fields at the root) and v2 (full detail per module) load as their preset plus a measured size.
-const { RECIPE_VERSION, UNITS, PRINTERS, MATERIALS, defaultPrint, clone, scaleFactor } = self.__ACC['kernel.js'];
+const { RECIPE_VERSION, UNITS, PRINTERS, defaultPrint, clone, scaleFactor } = self.__ACC['kernel.js'];
 const { MODULES, MODULE_KEYS } = self.__ACC['modules/index.js'];
 const SIZE_MIN = 0.25, SIZE_MAX = 4; // v0.11.1 of the combined designer: the slider's travel only (Accessory_Printed_Size_Spec.md D5: no size limits)
 const AX = ['x', 'y', 'z'];
@@ -12,14 +12,18 @@ const r2 = (v) => Math.round(v * 100) / 100;
 
 // ---------- natural (preset) size ----------
 const cache = new Map();
-function naturalSize(mod, preset) {
+// v0.23.0 (Cargo_and_Course_Accessories_Spec.md §2.1): a module with naturalFromOptions (the lumber stack, the ladder) takes its
+// natural size from its options too, so naturalSize takes the block's mount; every other module ignores it (one size per preset).
+function naturalSize(mod, preset, mount) {
+  const M = MODULES[mod];
+  if (M.naturalFromOptions && mount) { const n = M.natural(M.presets[preset].data, mount); return { x: r2(n[0]), y: r2(n[1]), z: r2(n[2]) }; }
   const key = `${mod}/${preset}`; if (cache.has(key)) return { ...cache.get(key) };
-  const M = MODULES[mod], data = M.presets[preset].data;
+  const data = M.presets[preset].data;
   let n = M.natural ? M.natural(data) : null;
   if (!n) n = M.build({ preset, data, size: null, lock: true, mount: M.mountDefault ? M.mountDefault(data) : undefined, units: 'mm', print: defaultPrint() }, { s: 0.1 }).natural;
   const out = { x: r2(n[0]), y: r2(n[1]), z: r2(n[2]) }; cache.set(key, out); return { ...out };
 }
-function sizeLimits(mod, preset) { const n = naturalSize(mod, preset); return Object.fromEntries(AX.map((a) => [a, [r2(n[a] * SIZE_MIN), r2(n[a] * SIZE_MAX)]])); }
+function sizeLimits(mod, preset, mount) { const n = naturalSize(mod, preset, mount); return Object.fromEntries(AX.map((a) => [a, [r2(n[a] * SIZE_MIN), r2(n[a] * SIZE_MAX)]])); }
 const axesOf = (mod, preset) => MODULES[mod].axes(MODULES[mod].presets[preset].data);
 
 function blockDefault(mod, preset) {
@@ -41,9 +45,9 @@ function walk(def, src) {
   const o = {}; for (const k of Object.keys(def)) o[k] = walk(def[k], src[k]); return o;
 }
 // A size: any positive number (v0.11.1 of the combined designer: no limits, D5), with linked axes equal (round items).
-function clampSize(mod, preset, size) {
+function clampSize(mod, preset, size, mount) {
   const out = {};
-  for (const a of AX) { const v = Number(size && size[a]); out[a] = Math.max(0.01, r2(Number.isFinite(v) && v > 0 ? v : naturalSize(mod, preset)[a])); }
+  for (const a of AX) { const v = Number(size && size[a]); out[a] = Math.max(0.01, r2(Number.isFinite(v) && v > 0 ? v : naturalSize(mod, preset, mount)[a])); }
   for (const [a, b] of axesOf(mod, preset).links || []) out[b] = out[a];
   return out;
 }
@@ -67,15 +71,16 @@ function normalizeRecipe(r) {
   if (!r.pallet && (r.pal || r.v === 1)) r.pallet = { preset: r.preset, pal: r.pal, top: r.top, bot: r.bot, str: r.str }; // v1
   if ((r.v || 0) < 3) for (const k of MODULE_KEYS) if (r[k] && typeof r[k] === 'object' && !r[k].size) r[k] = fromV2(k, r[k]);
   const module = MODULES[r.module] ? r.module : 'pallet', d = defaultRecipe(module);
-  const out = { v: RECIPE_VERSION, module, units: UNITS[r.units] ? r.units : d.units, print: walk(d.print, r.print) };
+  const out = { v: RECIPE_VERSION, module, units: UNITS[r.units] ? r.units : d.units, print: walk(d.print, r.print) }; // (v0.24.0: drops an old print.material)
   if (r.print && r.print.scale === 'custom') out.print.scale = 'custom';
   if (!PRINTERS[out.print.printer]) out.print.printer = 'enc256';
-  if (!MATERIALS[out.print.material]) out.print.material = 'PLA';
   for (const k of MODULE_KEYS) {
     const M = MODULES[k], src = r[k] && typeof r[k] === 'object' ? r[k] : {};
     const preset = M.presets[src.preset] ? src.preset : M.defaultPreset, base = blockDefault(k, preset);
-    const b = { preset, size: src.size ? clampSize(k, preset, src.size) : base.size, lock: typeof src.lock === 'boolean' ? src.lock : true };
-    if (M.mountDefault) b.mount = walk(base.mount, src.mount);
+    const b = { preset, size: null, lock: typeof src.lock === 'boolean' ? src.lock : true };
+    if (M.mountDefault) b.mount = walk(base.mount, src.mount); // v0.24.0: walk keeps only the defaults' keys, so old c_* / color keys drop here
+    b.size = src.size ? clampSize(k, preset, src.size, b.mount) : M.naturalFromOptions ? naturalSize(k, preset, b.mount) : base.size; // v0.23.0: a stack's size follows its options
+    if (M.mountDefault) { const mt = b.mount; delete b.mount; b.mount = mt; } // the block's keys keep their order (preset, size, lock, mount)
     // v0.11.0 of the combined designer: an optional item (the gate dome) is kept only while it is the item shown or it differs
     // from its default, so a recipe saved before it existed keeps its exact JSON (and its accessory tag and 3MF)
     if (M.optional && k !== module && (!r[k] || JSON.stringify(b) === JSON.stringify(blockDefault(k, M.defaultPreset)))) continue;
@@ -108,7 +113,7 @@ function setSize(R, mod, axis, value) {
 // v0.11.1 of the combined designer (Accessory_Printed_Size_Spec.md D3): after a scale change (R0 → R, only print differs), every
 // item whose size was changed from its preset's keeps its printed mm (real size × s0 / s1); an item at its preset size, and course
 // gear (modelSize, no scale), are left alone. Returns { R, kept: [module keys] }.
-const atPresetSize = (R, mod) => { const b = R[mod]; if (!b || !b.size) return true; const n = naturalSize(mod, b.preset); return AX.every((a) => Math.abs(b.size[a] - n[a]) <= 0.01); };
+const atPresetSize = (R, mod) => { const b = R[mod]; if (!b || !b.size) return true; const n = naturalSize(mod, b.preset, b.mount); return AX.every((a) => Math.abs(b.size[a] - n[a]) <= 0.01); };
 function keepPrintedSizes(R0, R1) {
   const R = clone(R1), s0 = scaleFactor(R0.print), s1 = scaleFactor(R.print), kept = [];
   if (!(s1 > 0) || Math.abs(s0 - s1) < 1e-12) return { R, kept };
@@ -118,16 +123,35 @@ function keepPrintedSizes(R0, R1) {
   }
   return { R, kept };
 }
-const atLimit = (R, mod) => { const b = R[mod], lim = sizeLimits(mod, b.preset); return AX.filter((a) => b.size[a] <= lim[a][0] + 0.01 || b.size[a] >= lim[a][1] - 0.01); };
+const atLimit = (R, mod) => { const b = R[mod], lim = sizeLimits(mod, b.preset, b.mount); return AX.filter((a) => b.size[a] <= lim[a][0] + 0.01 || b.size[a] >= lim[a][1] - 0.01); };
 const view = (R, mod = R.module) => { const b = R[mod], M = MODULES[mod]; return { preset: b.preset, data: clone(M.presets[b.preset].data), size: { ...b.size }, lock: b.lock, mount: b.mount ? clone(b.mount) : undefined, units: R.units, print: clone(R.print) }; };
 function fromView(R, mod, v) {
   const out = clone(R), b = out[mod];
-  b.preset = v.preset; b.size = v.size ? clampSize(mod, v.preset, v.size) : naturalSize(mod, v.preset); b.lock = v.lock;
+  b.preset = v.preset; b.size = v.size ? clampSize(mod, v.preset, v.size, v.mount) : naturalSize(mod, v.preset, v.mount); b.lock = v.lock;
   if (v.mount) b.mount = clone(v.mount);
   out.units = v.units; out.print = clone(v.print);
   return normalizeRecipe(out);
 }
 
-return { keepPrintedSizes, atPresetSize, naturalSize, sizeLimits, blockDefault, defaultRecipe, clampSize, normalizeRecipe, applyPreset, setSize, fromView, SIZE_MIN, axesOf, isOld, atLimit, view };
+// v0.23.0 (spec §2.1): after an option change on a module whose size comes from its options (R0 → R1, the same preset, the mount
+// changed), the stretch factors are kept: the stored size is rescaled by the new natural ÷ the old on each axis. Anything else: R1.
+function followOptions(R0, R1) {
+  const mod = R1 && R1.module, M = MODULES[mod]; if (!M || !M.naturalFromOptions || !R0 || !R0[mod] || !R1[mod]) return R1;
+  const a = R0[mod], b = R1[mod]; if (a.preset !== b.preset || JSON.stringify(a.mount) === JSON.stringify(b.mount) || JSON.stringify(a.size) !== JSON.stringify(b.size)) return R1;
+  const n0 = naturalSize(mod, a.preset, a.mount), n1 = naturalSize(mod, b.preset, b.mount), out = clone(R1);
+  out[mod].size = Object.fromEntries(AX.map((x) => [x, n0[x] > 0 ? a.size[x] * n1[x] / n0[x] : n1[x]]));
+  for (const x of AX) if (Math.abs(a.size[x] - n0[x]) <= 0.01) out[mod].size[x] = n1[x]; // an axis at the options' size stays exactly at it
+  return out;
+}
+// v0.24.0 (Remove_Colour_and_Material_Options_Spec.md §9): the colour and material keys are gone from the recipe, but the tag
+// still hashes them at their v0.23.0 defaults, so every accessory keeps its tag (a colour that was changed counts as the default).
+function tagForm(R) {
+  const T = JSON.parse(JSON.stringify(R));
+  if (T.print) T.print.material = 'PLA';
+  for (const k of MODULE_KEYS) { const b = T[k], M = MODULES[k];
+    if (b && b.mount && M.legacyMount && M.presets[b.preset]) Object.assign(b.mount, M.legacyMount(M.presets[b.preset].data)); }
+  return T;
+}
+return { tagForm, followOptions, keepPrintedSizes, atPresetSize, naturalSize, sizeLimits, blockDefault, defaultRecipe, clampSize, normalizeRecipe, applyPreset, setSize, fromView, SIZE_MIN, axesOf, isOld, atLimit, view };
 })();
 

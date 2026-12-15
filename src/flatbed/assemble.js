@@ -18,6 +18,7 @@ import { ladderModule } from './modules/ladder.js';
 import { stakeBodyModule } from './modules/stakebody.js';
 import { dumpModule } from './modules/dump.js';
 import { cageModule } from './modules/cage.js';
+const DENSITY = 1.24; // v0.24.0: g/cm³ for the weights (fixed; was the chosen material's)
 
 // Build order matters: later modules read anchors from earlier ones.
 export const MODULES = [deckModule, clearanceModule, shockModule, serviceModule, skirtModule, mountsModule, headacheModule, toolboxModule, stakesModule, stakeBodyModule, dumpModule, ladderModule, cageModule, rearModule, skirtFitModule];
@@ -38,7 +39,7 @@ const STEP_IDS = ['vehicle', 'cab', 'deck', 'clearance', 'mounts', 'rack', 'cage
 export { STEP_IDS };
 
 function makePart(name, init) {
-  const p = { name, ops: [], textures: [], holes: [], group: 'deck', material: 'PLA', ori: 'up', split: 'none', label: name, ...init };
+  const p = { name, ops: [], textures: [], holes: [], group: 'deck', ori: 'up', split: 'none', label: name, ...init };
   p.add = (stage, s) => { if (s && !s.empty) p.ops.push({ stage, kind: 'add', s, mod: makePart.cur }); };
   p.sub = (stage, s) => { if (s && !s.empty) { p.ops.push({ stage, kind: 'sub', s }); if (s.cyl && 2 * s.cyl.r <= 16) p.holes.push({ ...s.cyl, d: 2 * s.cyl.r, stage, info: s.holeInfo || null, mod: makePart.cur }); } };
   p.texture = (t) => p.textures.push(t);
@@ -204,7 +205,7 @@ export function buildModel(recipe, opt = {}) {
       seams.push(sm);
     }, noWeld: (bb) => noWeld.push(bb),
   };
-  api.part('deck', { group: 'deck', material: ctx.mat.name, ori: 'up', split: 'x', label: 'Deck' });
+  api.part('deck', { group: 'deck', ori: 'up', split: 'x', label: 'Deck' });
   const errors = [];
   for (const m of MODULES) {
     makePart.cur = m.id;
@@ -273,7 +274,7 @@ export function buildModel(recipe, opt = {}) {
         }
       }
       const name = pieces.length > 1 ? `${p.name}_${i + 1}of${pieces.length}` : p.name;
-      const o = { name, part: p.name, label: pieces.length > 1 ? `${p.label} ${i + 1}/${pieces.length}` : p.label, group: p.group, material: p.material, ori: p.ori, mesh, plain, cuts: sp.cuts, overCab: !!p.overCab };
+      const o = { name, part: p.name, label: pieces.length > 1 ? `${p.label} ${i + 1}/${pieces.length}` : p.label, group: p.group, ori: p.ori, mesh, plain, cuts: sp.cuts, overCab: !!p.overCab };
       if (plan && plan.length) {
         const wb = buildPiece(wcfg, plan, pcEnv, wstats);
         if (wb) {
@@ -301,7 +302,7 @@ export function buildModel(recipe, opt = {}) {
     const wt = checkWatertight(o.mesh.idx, o.mesh.pos.length / 3);
     o.watertight = wt.open === 0;
     if (!o.watertight) checks.push({ id: 'wt_' + o.name, step: 'print', level: 'bad', msg: `${o.label} is not watertight (${wt.open} open edges).` });
-    const md = (PRESETS.materials[o.material] || PRESETS.materials.PLA).density;
+    const md = DENSITY; // v0.24.0
     // shell (3 perimeters) + infill estimate
     const shellT = 3 * ctx.lineW, shellV = Math.min(pr.volume, pr.area * shellT);
     o.grams = ((shellV + Math.max(0, pr.volume - shellV) * ((+ctx.r.print.infill || 15) / 100)) / 1000) * md;
@@ -349,7 +350,8 @@ export function buildModel(recipe, opt = {}) {
     }
   }
   // v0.6.3 shocks: every part against the shock bodies, towers and top hardware (vertices plus points across the faces)
-  if (ctx.shk && ctx.shk.on) {
+  // v0.25.1: not with Cut-out size = Length × width (no shock solids: the hole is what was typed)
+  if (ctx.shk && ctx.shk.on && !ctx.shk.manual) {
     const g = ctx.shk, reach = 30; let minD = Infinity, minAt = null, minPart = '', minDeck = false;
     // v0.6.8 openings off: the deck (and its under-frame) and everything else are tracked apart, so a deck warning
     // never hides another part that runs into the shocks
@@ -438,10 +440,6 @@ export function buildModel(recipe, opt = {}) {
     if (!c.fix) c.msg += ' Shorten or raise the part, or move the slider (Slider centre).';
     checks.push(c);
   }
-  // open-frame printer with a warping material (v0.6), over the parts actually built
-  const warp = [...new Set(out.filter((o) => o.group !== 'tpu').map((o) => o.material))].filter((m) => ['ASA', 'ABS', 'PC'].includes(m));
-  if (warp.length && ctx.enclosed === false) checks.push({ id: 'openFrameMaterial', step: 'print', level: 'warn', msg: `${warp.join(' / ')} warps and lifts on an open-frame printer (${ctx.printerLabel}). Print ${warp.length > 1 ? 'those parts' : 'it'} on an enclosed printer, or in PLA / PETG.` });
-  else if (warp.length && ctx.enclosed == null) checks.push({ id: 'openFrameMaterial', step: 'print', level: 'info', msg: `${warp.join(' / ')} needs an enclosed printer; this printer's enclosure isn't known.` });
   // weld checks (v0.4)
   let weldInfo = null;
   if (wcfg.on) {
@@ -552,11 +550,11 @@ export function buildCoupon(recipe) {
   const env = { zones: [], sweepSD: null, gap: 4, ori: ORIENTATIONS.up };
   const plan = planPiece(cfg, seams, { ori: ORIENTATIONS.up, minZ: -10, lo: null, cuts: [] }, env, stats);
   const wb = buildPiece(cfg, plan, env, stats);
-  const o = { name: 'weld_coupon', part: 'weld_coupon', label: 'Weld test coupon', group: 'deck', material: ctx.mat.name, ori: 'up', plain: mesh0, meshNoWeld: mesh0, cuts: [] };
+  const o = { name: 'weld_coupon', part: 'weld_coupon', label: 'Weld test coupon', group: 'deck', ori: 'up', plain: mesh0, meshNoWeld: mesh0, cuts: [] };
   o.weld = wb ? wb.mesh : null; o.mesh = wb ? concatMesh(mesh0, wb.mesh) : mesh0; o.weldV0 = mesh0.pos.length / 3; o.weldTris = wb ? wb.tris : 0;
   o.props = meshProps(o.plain); o.printSize = printSize(o.mesh, 'up'); o.fits = true;
   o.watertight = checkWatertight(o.mesh.idx, o.mesh.pos.length / 3).open === 0;
-  const md = (PRESETS.materials[o.material] || PRESETS.materials.PLA).density; o.grams = (meshProps(o.mesh).volume / 1000) * md;
+  const md = DENSITY; o.grams = (meshProps(o.mesh).volume / 1000) * md; // v0.24.0
   return { ctx, parts: [o], process: cfg.base.process, pattern: cfg.base.pattern, stats };
 }
 

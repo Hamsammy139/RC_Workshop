@@ -1,0 +1,127 @@
+{
+ "src/accessory/accessory-standalone.css": {
+  "size": 34,
+  "important": 4
+ },
+ "src/accessory/accessory.css": {
+  "size": 15,
+  "hex": 1,
+  "important": 2
+ },
+ "src/battery/battery-ui.js": {
+  "fold": 3
+ },
+ "src/battery/battery.css": {
+  "size": 3,
+  "important": 1
+ },
+ "src/bodymount/bodymount-ui.js": {
+  "fold": 3
+ },
+ "src/bodymount/bodymount.css": {
+  "size": 6,
+  "important": 1
+ },
+ "src/bumper/bumper-panel.html": {
+  "unlabelled": 2
+ },
+ "src/bumper/bumper-ui.js": {
+  "fold": 3
+ },
+ "src/flatbed/flatbed.css": {
+  "size": 38,
+  "important": 6
+ },
+ "src/gear/gear-panel.html": {
+  "fold": 10,
+  "unlabelled": 53
+ },
+ "src/gear/gear-ui.js": {
+  "fold": 2
+ },
+ "src/gear/gear.css": {
+  "size": 18,
+  "important": 5,
+  "fold": 4
+ },
+ "src/geometry/geometry.css": {
+  "size": 6,
+  "important": 3
+ },
+ "src/links/links-panel.html": {
+  "unlabelled": 56
+ },
+ "src/links/links.css": {
+  "size": 17,
+  "important": 3
+ },
+ "src/plate/plate-panel.html": {
+  "unlabelled": 40
+ },
+ "src/plate/plate.css": {
+  "size": 13,
+  "important": 3
+ },
+ "src/railsaddle/railsaddle.css": {
+  "size": 25,
+  "important": 2
+ },
+ "src/shell/assembly-panel.html": {
+  "unlabelled": 1
+ },
+ "src/shell/look.css": {
+  "important": 53,
+  "fold": 4
+ },
+ "src/shell/main.js": {
+  "fold": 1
+ },
+ "src/shell/shell.css": {
+  "size": 25,
+  "important": 6
+ },
+ "src/shell/themes.css": {
+  "size": 5
+ },
+ "src/shell/ui.css": {
+  "size": 24,
+  "important": 35
+ },
+ "src/shell/ui.js": {
+  "fold": 1
+ },
+ "src/shell/unify.css": {
+  "important": 123,
+  "fold": 10
+ },
+ "src/shell/unify.js": {
+  "fold": 4
+ },
+ "src/skid/skid-ui.js": {
+  "fold": 2
+ },
+ "src/skid/skid.css": {
+  "size": 31,
+  "important": 3,
+  "fold": 7
+ },
+ "src/slider/slider-panel.html": {
+  "fold": 17,
+  "unlabelled": 150
+ },
+ "src/slider/slider-ui.js": {
+  "fold": 3
+ },
+ "src/slider/slider.css": {
+  "size": 27,
+  "important": 2,
+  "fold": 3
+ },
+ "src/standoff/standoff-panel.html": {
+  "unlabelled": 39
+ },
+ "src/standoff/standoff.css": {
+  "size": 19,
+  "important": 3
+ }
+}

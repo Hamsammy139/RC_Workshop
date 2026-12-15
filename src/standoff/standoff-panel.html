@@ -43,7 +43,7 @@
         <div class="ctl"><input type="range" id="so-filletR" min="0.2" max="8" step="0.1" value="1.2" disabled><span class="val" id="so-filletV">1.2</span></div></div>
 
       <div id="so-fluteWrap" style="display:none">
-        <div class="row"><label>Flute count<button type="button" class="qtip" data-tip="Number of glue-relief flutes evenly spaced around the circumference -- like a fluted wood dowel. 3-24.">?</button></label>
+        <div class="row"><label>Flute count<button type="button" class="qtip" data-tip="Number of glue-relief flutes evenly spaced around the circumference; like a fluted wood dowel. 3-24.">?</button></label>
           <div class="ctl"><input type="range" id="so-fluteCountR" min="3" max="24" step="1" value="8"><span class="val" id="so-fluteCountV">8</span></div></div>
         <div class="row"><label>Flute depth</label>
           <div class="ctl"><input type="range" id="so-fluteDepthR" min="0.1" max="5" step="0.1" value="0.6"><span class="val" id="so-fluteDepthV">0.6</span></div></div>
@@ -61,7 +61,7 @@
       </div>
 
       <div id="so-knurlWrap" style="display:none">
-        <div class="row"><label>Bump count<button type="button" class="qtip" data-tip="Many shallow bumps around the circumference for a hand-grip texture -- same mechanism as flutes but higher count, shallow depth.">?</button></label>
+        <div class="row"><label>Bump count<button type="button" class="qtip" data-tip="Many shallow bumps around the circumference for a hand-grip texture; same mechanism as flutes but higher count, shallow depth.">?</button></label>
           <div class="ctl"><input type="range" id="so-knurlCountR" min="20" max="90" step="1" value="40"><span class="val" id="so-knurlCountV">40</span></div></div>
         <div class="row"><label>Bump depth</label>
           <div class="ctl"><input type="range" id="so-knurlDepthR" min="0.05" max="0.6" step="0.05" value="0.25"><span class="val" id="so-knurlDepthV">0.25</span></div></div>
@@ -87,7 +87,7 @@
           <div class="ctl"><input type="number" id="so-odTaperD1" value="6" step="0.1" min="0.1" max="1000"></div></div>
       </div>
 
-      <div class="row adv"><label>Outer rim chamfer<button type="button" class="qtip" data-tip="A 45 deg bevel on the outer top/bottom edge -- less overhang at the rim and a cleaner deburred edge. Depth is clamped so it can't exceed roughly half the wall stock or overlap the opposite end. Only available with a Constant OD profile.">?</button></label></div>
+      <div class="row adv"><label>Outer rim chamfer<button type="button" class="qtip" data-tip="A 45 deg bevel on the outer top/bottom edge: less overhang at the rim and a cleaner deburred edge. Depth is clamped so it can't exceed roughly half the wall stock or overlap the opposite end. Only available with a Constant OD profile.">?</button></label></div>
       <select id="so-outerChamferMode" class="adv">
         <option value="off" selected>Off</option>
         <option value="bottom">Bottom (Z=0)</option>
@@ -101,12 +101,12 @@
 
     <fieldset>
       <legend>Length</legend>
-      <div class="row"><label>Length<button type="button" class="qtip" data-tip="0.5-1000mm, in 0.1mm steps -- covers everything from a thin washer/shim to a full chassis brace rod.">?</button></label>
+      <div class="row"><label>Length<button type="button" class="qtip" data-tip="Covers everything from a thin washer/shim to a full chassis brace rod. Range 0.5 to 1000 mm, step 0.1.">?</button></label>
         <div class="ctl"><input type="number" id="so-lenL" value="20" step="0.1" min="0.5" max="1000"></div></div>
     </fieldset>
 
     <fieldset>
-      <legend>Interior / bore<button type="button" class="qtip" data-tip="Threaded standoff: pick a screw preset (M2-M6) or custom bore, plus a clearance allowance. Washer / spacer: a plain free-entry bore diameter -- no screw-clearance math. Solid: no interior hole at all, for a plain shim.">?</button></legend>
+      <legend>Interior / bore<button type="button" class="qtip" data-tip="Threaded standoff: pick a screw preset (M2-M6) or custom bore, plus a clearance allowance. Washer / spacer: a plain free-entry bore diameter; no screw-clearance math. Solid: no interior hole at all, for a plain shim.">?</button></legend>
       <div class="row"><label>Interior type</label></div>
       <select id="so-interiorMode">
         <option value="standoff" selected>Standoff (preset bore)</option>
@@ -134,7 +134,7 @@
       </div>
 
       <div id="so-washerBoreWrap" style="display:none">
-        <div class="row"><label>Bore diameter<button type="button" class="qtip" data-tip="Free-entry hole diameter for a washer, spacer, or shim -- size it to whatever shaft, bolt, tube or dowel it needs to clear, no screw-thread math involved.">?</button></label>
+        <div class="row"><label>Bore diameter<button type="button" class="qtip" data-tip="Free-entry hole diameter for a washer, spacer, or shim; size it to whatever shaft, bolt, tube or dowel it needs to clear, no screw-thread math involved.">?</button></label>
           <div class="ctl"><input type="number" id="so-washerBore" value="8" step="0.1" min="0.05" max="1000"></div></div>
       </div>
 
@@ -184,9 +184,9 @@
         <option value="hex">Hex (nut pocket)</option>
       </select>
       <div style="height:12px"></div>
-      <div class="row"><label id="so-cbSizeLabel">Counterbore diameter<button type="button" class="qtip" data-tip="Round: the recess diameter, manual entry. Hex: the recess's across-flats width -- defaults to the standard hex nut size for the selected bolt/screw diameter (e.g. M3 -> 5.5mm) so a real nut drops right in, but you can type any value to override it (e.g. for a nonstandard nut); editing it by hand stops it following the screw size until you switch the shape off and back to Hex. Clamped so it can't exceed the standoff's outer size.">?</button></label>
+      <div class="row"><label id="so-cbSizeLabel">Counterbore diameter<button type="button" class="qtip" data-tip="Round: the recess diameter, manual entry. Hex: the recess's across-flats width; defaults to the standard hex nut size for the selected bolt/screw diameter (e.g. M3 -> 5.5mm) so a real nut drops right in, but you can type any value to override it (e.g. for a nonstandard nut); editing it by hand stops it following the screw size until you switch the shape off and back to Hex. Clamped so it can't exceed the standoff's outer size.">?</button></label>
         <div class="ctl"><input type="number" id="so-cbDia" value="6" step="0.1" min="0" max="2000" disabled></div></div>
-      <div class="row"><label>Counterbore depth<button type="button" class="qtip" data-tip="Independent of the size above -- set it to your nut's thickness to seat it flush, or deeper to sink it below the surface.">?</button></label>
+      <div class="row"><label>Counterbore depth<button type="button" class="qtip" data-tip="Independent of the size above: set it to your nut's thickness to seat it flush, or deeper to sink it below the surface.">?</button></label>
         <div class="ctl"><input type="range" id="so-cbDepthR" min="0.2" max="20" step="0.1" value="2" disabled><span class="val" id="so-cbDepthV">2.0</span></div></div>
     </fieldset>
 

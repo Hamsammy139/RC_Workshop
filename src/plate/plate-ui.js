@@ -6,7 +6,10 @@
    shell (src/shell/foldkit.js). Its geometry is plate-core.js (verbatim; it draws the text on a canvas, so it runs in a
    browser only). Inside PlateApp ($ adds "pl-").
    ========================================================================== */
-const K = foldKit({ key: "plate", pre: "pl", letter: "P", $, design: () => designState(), files: n => files(n), exportFile: k => exportFile(k), setMode: adv => setMode(!adv) });
+// v0.24.0 (Remove_Colour_and_Material_Options_Spec.md §6): no material choice (the four colours stay). The tag still hashes it at
+// its v0.23.0 default, so every plate keeps its tag.
+const TAG_LEGACY = { material: "PLA" };
+const K = foldKit({ key: "plate", pre: "pl", letter: "P", $, design: () => designState(), tag: () => "P" + setTag(Object.assign({}, TAG_LEGACY, designState())).slice(1), files: n => files(n), exportFile: k => exportFile(k), setMode: adv => setMode(!adv) });
 /* ============================================================
    VIEWPORT — v0.10.0 (fold-in): the shared viewport replaces the standalone's own WebGL view; each colour level is
    its own part, in its own colour (the plate's colours are shown as picked, whatever the theme)
@@ -139,7 +142,7 @@ function readP(){
     ornament:$("ornament").value, ornamentPos:$("ornamentPos").value, ornamentSize:+$("ornamentSize").value,
     ornamentMode:$("ornamentMode").value, ornamentHeight:+$("ornamentHeight").value,
     plateColor:$("plateColor").value, textColor:$("textColor").value, borderColor:$("borderColor").value, ornamentColor:$("ornamentColor").value,
-    material:$("material").value, nozzle:+$("nozzle").value,
+    nozzle:+$("nozzle").value,
     previewRes:+$("previewRes").value, exportRes:+$("exportRes").value
   };
 }
@@ -250,12 +253,10 @@ async function update(){
   setMesh(built.pos,built.color);
   drawPlan(P,built.boxesMM);
 
-  const mass=built.volMM3/1000*DENSITY[P.material];
   $("mSize").innerHTML=P.plateW.toFixed(1)+" × "+P.plateH.toFixed(1)+'<span class="u">mm</span>';
   const sp=SCALES.find((s,i)=>i===+$("scalePreset").value);
   $("mScale").textContent=(sp&&sp.den)?("1/"+sp.den):"custom";
   $("mThick").innerHTML=P.thickness.toFixed(2)+'<span class="u">mm</span>';
-  $("mMass").innerHTML=mass.toFixed(2)+'<span class="u">g</span>';
   $("mTextSize").innerHTML=(built.minFontMM!=null?(built.minFontMM*0.72).toFixed(2):"—")+'<span class="u">mm</span>';
   $("mHoles").textContent=holeOn?(P.holeCount+" × "+P.holeD.toFixed(1)+"mm"):"none";
   $("mTri").textContent=built.triCount.toLocaleString();
@@ -275,7 +276,7 @@ async function update(){
   else if(iconFeat!=null && iconFeat<nz){ cls="warn"; note=`The ${ICON_LABEL[P.ornament]||P.ornament} icon's finest detail (~${iconFeat.toFixed(2)}mm) is thinner than your ${nz}mm nozzle and will blur together — try a ${recNozzle==null?"finer":recNozzle+"mm"} nozzle, a bigger Size, or a bolder icon like the wrench or lightning bolt.`; }
   else if(!P.topText && !P.midText && !P.bottomText){ cls="warn"; note="All three text lines are empty — add at least a plate number."; }
   else if(capMM!=null && capMM<minSafeCapMM){ cls="warn"; note=`Fitted text is quite small (~${capMM.toFixed(2)}mm cap height, under the ~${minSafeCapMM.toFixed(1)}mm your ${nz}mm nozzle needs for crisp letterforms) — shorten the text, raise its size, or use a finer nozzle.`; }
-  else { note=`${P.plateW.toFixed(0)}×${P.plateH.toFixed(0)}mm plate, ${built.triCount.toLocaleString()} triangles, ~${mass.toFixed(1)}g in ${P.material}. STL for single-color printing, 3MF for one pre-colored object per part.`; }
+  else { note=`${P.plateW.toFixed(0)}×${P.plateH.toFixed(0)}mm plate, ${built.triCount.toLocaleString()} triangles. STL for single-color printing, 3MF for one pre-colored object per part.`; }
   $("note").className=cls; $("note").textContent=note;
 }
 
@@ -322,7 +323,7 @@ const LIVE_IDS=["plateW","plateH","cornerR","thickness","holeCount","holeD","hol
   "topText","midText","bottomText","font","topFontOn","topFont","letterSpace","topTextScale","midTextScale","bottomTextScale",
   "textMode","textHeight","borderOn","borderStyle","borderInset","borderWidth","borderMode","borderHeight",
   "ornament","ornamentPos","ornamentSize","ornamentMode","ornamentHeight",
-  "plateColor","textColor","borderColor","ornamentColor","material","nozzle","previewRes","exportRes"];
+  "plateColor","textColor","borderColor","ornamentColor","nozzle","previewRes","exportRes"];
 LIVE_IDS.forEach(id=>{ $(id).addEventListener("input",update); $(id).addEventListener("change",update); });
 
 // v0.15.0 (small Release D): a fresh plate opens at the truck's scale (Shell.truckScale(), 1/10 unless the Slider tab says otherwise)
@@ -334,7 +335,7 @@ function doReset(){ K.undoable("Reset the plate to the fresh page's (the truck's
   $("letterSpace").value=0.06; $("topTextScale").value=100; $("midTextScale").value=100; $("bottomTextScale").value=100;
   $("textMode").value="emboss"; $("textHeight").value=0.4;
   $("borderStyle").value="solid"; $("borderInset").value=1; $("borderWidth").value=1; $("borderMode").value="emboss"; $("borderHeight").value=0.3;
-  $("material").value="PLA"; $("nozzle").value="0.2"; $("previewRes").value=6; $("exportRes").value=12;
+  $("nozzle").value="0.2"; $("previewRes").value=6; $("exportRes").value=12;
   $("topFontOn").checked=false;
   }); K.refit(); update(); K.persist();
 }

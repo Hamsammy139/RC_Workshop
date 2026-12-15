@@ -1,5 +1,5 @@
 // export.js — binary STL, core-spec 3MF (with the recipe embedded), store-only ZIP, BOM.txt, names.
-import { APP_NAME, APP_VERSION, encodeRecipe, hash6, PRESETS, r1, MEAS_FIELDS, COMP_CLASSES } from './kernel.js';
+import { APP_NAME, APP_VERSION, encodeRecipe, hash6, PRESETS, r1, MEAS_FIELDS, COMP_CLASSES, SHK_MANUAL_KEYS } from './kernel.js';
 import { toPrintFrame, GROUPS, ORIENTATIONS } from './assemble.js';
 import { meshProps, transformMesh } from './csg.js';
 
@@ -127,10 +127,11 @@ export function setId(recipe) {
   if (r.weld && !r.weld.on) delete r.weld;
   if (r.cage && !r.cage.on) delete r.cage; // v0.5 blocks only count when used, so older builds keep their file names
   if (r.shk && !r.shk.on) delete r.shk; // v0.6.3: only counts when used
+  if (r.shk && r.shk.size !== 'manual') for (const k of SHK_MANUAL_KEYS) delete r.shk[k]; // v0.25.1: the typed cut-out only counts when used, so older builds keep their set ID
   if (r.tab && !(r.mnt && r.mnt.style === 'inboard')) delete r.tab;
   // v0.6.4: the cross brace's three tab keys were retired. They sat (unused) in every tab block before, so they go
   // back in, at their old values and place, for the hash only: between-rail-tab builds keep their set ID and file names.
-  if (r.tab) { const { material, ...rest } = r.tab; r.tab = { ...rest, braceLen: 32, braceH: 8, braceRelief: 'flat', ...(material !== undefined ? { material } : {}) }; }
+  if (r.tab) r.tab = { ...r.tab, braceLen: 32, braceH: 8, braceRelief: 'flat', material: 'inherit' }; // v0.24.0: + tab.material, last as before
   if (r.mnt && r.mnt.adj && (r.mnt.adj.mode === 'off' || r.mnt.adj.mode == null)) delete r.mnt.adj; // v0.6.2: only counts when used
   if (r.skirt) { if (r.skirt.rearCorners === 'wrap') delete r.skirt.rearCorners; if (+r.skirt.wrapMax === 80) delete r.skirt.wrapMax; }
   // v0.6 blocks only count when used
@@ -144,13 +145,27 @@ export function setId(recipe) {
   if (r.svc) { if (r.svc.gateH == null) delete r.svc.gateH; if (r.svc.gateT == null) delete r.svc.gateT; }
   if (r.ladder && (r.ladder.rearBar === 'fixed' || r.ladder.rearBar == null)) delete r.ladder.rearBar;
   if (r.frm) { if (r.frm.clear && !r.frm.clear.on) delete r.frm.clear; if (Array.isArray(r.frm.off) && !r.frm.off.length) delete r.frm.off; } // v0.6.6: only counts when used
+  // v0.24.0 (Remove_Colour_and_Material_Options_Spec.md §9): the material keys and weld.tint were retired. They go back in at
+  // their v0.23.0 defaults and in their old places (this hash doesn't sort keys), so every build keeps its set ID and file names.
+  if (r.print) r.print = putAfter(r.print, 'bedZ', 'material', 'PLA');
+  if (r.mnt) r.mnt = putAfter(r.mnt, 'magT', 'material', 'inherit');
+  if (r.rack) r.rack = putAfter(r.rack, 'detailScale', 'material', 'inherit');
+  if (r.cage) r.cage = putAfter(r.cage, 'print', 'material', 'inherit');
+  if (r.weld) r.weld = putAfter(r.weld, 'preview', 'tint', false);
   return 'FB' + hash6(JSON.stringify(r));
+}
+function putAfter(o, after, key, val) { // a copy of o with key: val inserted right after `after` (at the end if it's missing)
+  if (key in o) return o;
+  const out = {}; let done = false;
+  for (const [k, v] of Object.entries(o)) { out[k] = v; if (k === after) { out[key] = val; done = true; } }
+  if (!done) out[key] = val;
+  return out;
 }
 // v0.6.2: extra rail-hole positions in the bracket file names: _adj4x5 (4 positions, 5 mm) or _adj4x2r5 (grid, 5 mm rows)
 const adjTag = (ctx) => { const a = ctx.adj; if (!a || !a.on) return ''; return `_adj${a.bs.length}x${a.mode === 'grid' ? `${a.rows}r${+a.pitchZ.toFixed(1)}` : +a.pitchX.toFixed(1)}`; };
 const san = (s) => String(s).replace(/[^A-Za-z0-9.@+×x_-]+/g, '').replace(/×/g, 'x');
 export function partFileName(id, part, model) {
-  const ctx = model.ctx, d = ctx.deck, r = ctx.r, mat = san(part.material);
+  const ctx = model.ctx, d = ctx.deck, r = ctx.r;
   const sz = part.props.bbox; const L = (sz.mx[0] - sz.mn[0]).toFixed(0), W = (sz.mx[1] - sz.mn[1]).toFixed(0), H = (sz.mx[2] - sz.mn[2]).toFixed(0);
   let desc;
   switch (part.part) {
@@ -163,10 +178,10 @@ export function partFileName(id, part, model) {
       else desc = `${part.part}_${L}x${W}x${H}`;
   }
   const piece = part.name !== part.part ? '_' + part.name.slice(part.part.length + 1) : '';
-  return san(`${id}_${desc}${piece}_${mat}`) + '.stl';
+  return san(`${id}_${desc}${piece}`) + '.stl'; // v0.24.0: no material token at the end
 }
 
-export function couponFileName(recipe, process, material) { return san(`${setId(recipe).replace(/^FB/, 'FB')}_weld-coupon_${process}_${material}`) + '.stl'; }
+export function couponFileName(recipe, process) { return san(`${setId(recipe)}_weld-coupon_${process}`) + '.stl'; }
 
 // ---------- print frame + plate layout ----------
 export const WELD_COLOR = '#C8CDD2';
@@ -182,7 +197,7 @@ function printFrameFn(mesh, ori, shrinkPct = 0) {
 export function printItems(model) {
   const items = [], sep = model.ctx.r.weld && model.ctx.r.weld.export === 'separate';
   for (const p of model.parts) {
-    const shrink = model.ctx.mat.shrink && p.material === model.ctx.mat.name ? model.ctx.mat.shrink : (PRESETS.materials[p.material]?.shrink || 0);
+    const shrink = p.group === 'tpu' ? 0 : model.ctx.mat.shrink; // v0.24.0: one shrink for every part; the TPU mud flaps never scale
     let m, welds = null;
     if (sep && p.weld && p.meshNoWeld) {
       const fn = printFrameFn(p.mesh, p.ori, shrink);
@@ -192,15 +207,15 @@ export function printItems(model) {
   }
   return items;
 }
-// Shelf-pack items onto plates (grouped by material). Returns [{material, items:[{item, x, y, rot}]}].
+// Shelf-pack items onto plates (the flexible mud flaps on plates of their own). Returns [{flex, items:[{item, x, y, rot}]}].
 export function layoutPlates(items, bed, gap = 6) {
-  const byMat = new Map();
-  for (const it of items) { const k = it.part.material; if (!byMat.has(k)) byMat.set(k, []); byMat.get(k).push(it); }
+  const byKind = new Map();
+  for (const it of items) { const k = it.part.group === 'tpu'; if (!byKind.has(k)) byKind.set(k, []); byKind.get(k).push(it); }
   const plates = [];
-  for (const [mat, list] of byMat) {
+  for (const [flex, list] of byKind) {
     const sorted = list.slice().sort((a, b) => Math.max(b.size[0], b.size[1]) - Math.max(a.size[0], a.size[1]));
     let plate = null, x = 0, y = 0, rowH = 0;
-    const newPlate = () => { plate = { material: mat, items: [] }; plates.push(plate); x = 0; y = 0; rowH = 0; };
+    const newPlate = () => { plate = { flex, items: [] }; plates.push(plate); x = 0; y = 0; rowH = 0; };
     newPlate();
     for (const it of sorted) {
       let w = it.size[0], h = it.size[1], rot = false;
@@ -253,7 +268,7 @@ export function bomText(model, id, link) {
   L.push('PARTS');
   for (const p of model.parts) {
     L.push(`  ${p.label} — ${partFileName(id, p, model)}`);
-    L.push(`      Material ${p.material} · print size ${p.printSize.map((v) => v.toFixed(1)).join(' × ')} mm · orientation ${p.ori} · about ${p.grams.toFixed(0)} g · ${p.watertight ? 'watertight' : 'NOT watertight'}`);
+    L.push(`      Print size ${p.printSize.map((v) => v.toFixed(1)).join(' × ')} mm · orientation ${p.ori} · about ${p.grams.toFixed(0)} g · ${p.watertight ? 'watertight' : 'NOT watertight'}`);
   }
   L.push(`  Total about ${model.metrics.mass.toFixed(0)} g (3 perimeters + ${r.print.infill}% infill estimate)`);
   const wi = model.metrics.welds;

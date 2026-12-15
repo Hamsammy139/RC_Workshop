@@ -31,7 +31,7 @@
         <label class="sw"><input type="checkbox" id="ly-mount">Mount</label>
       </div>
       <div id="legend"></div>
-      <div id="hint" class="vhint">Click a part to name it · drag to orbit · right-drag to pan</div>
+      <div id="hint" class="vhint">Click a part to name it · Drag to orbit · Shift-drag to pan · scroll to zoom</div>
     </div>
     <div id="viewDraw" hidden>
       <div class="tabBar"><span class="hint">Front, side and top views at true model size, dimensioned in real units and model mm. Print at 100 % to check against calipers.</span><button type="button" id="printDrawBtn">Print 1:1</button><button type="button" id="dlSvgBtn">Download SVG</button></div>
@@ -74,7 +74,7 @@
   <li>X, Y and Z are the item's overall size at full size, in inches or mm (the <b>Units</b> switch). The axis labels say what each one means for the item: a pallet's X runs along the stringers, an extinguisher's Z is overall height.</li>
   <li><b>Keep proportions</b> is on by default: change one axis and the others follow by the same factor. Turn it off to stretch one axis on its own.</li>
   <li>Round items (extinguisher cylinder, round gas can) link their two diameters, marked ⛓, so they stay round.</li>
-  <li>Each axis runs from half to twice the preset size. A field at its limit turns amber. <b>Reset to preset size</b> puts all three back.</li>
+  <li>Each axis runs from half to twice the preset size. A field at its limit turns amber. <b>Back to the preset size</b> puts all three back.</li>
   <li>Sizing is smart where it matters. A pallet re-solves its gaps, and its boards only get narrower when the pallet shrinks. An extinguisher's fittings follow its diameter. A block keeps its real shell and web thickness and resizes the cores. A tool's X (keep proportions off) lengthens the handle only.</li>
 </ul>
 
@@ -129,7 +129,7 @@
 <h3>Checks</h3>
 <ul>
   <li>Red: a part thinner than the nozzle, a print that doesn't fit the bed, screws that don't fit the mount.</li>
-  <li>Amber: under the min wall, long bridges or overhangs, ASA/ABS on an open-frame printer, a size at its limit.</li>
+  <li>Amber: under the min wall, long bridges or overhangs, a size at its limit.</li>
   <li>Most checks have a one-click fix. At small scales, <b>Thicken thin parts</b> grows thin parts inward to the min wall so the outside size stays true.</li>
 </ul>
 

@@ -7,8 +7,9 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 globalThis.self = globalThis; self.__ACC = {};
-for (const f of ['src/kernel/earcut.js', 'src/kernel/csg.js', 'src/kernel/shapes.js', 'src/bodymount/bodymount-core.js'])
-  vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), { filename: f });
+const { kernelText, KERNEL_FILES } = require('./kernel-libs.js'); // v0.28.0 (R2)
+for (const f of KERNEL_FILES) vm.runInThisContext(kernelText(f), { filename: f });
+vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'src/bodymount/bodymount-core.js'), 'utf8'), { filename: 'src/bodymount/bodymount-core.js' });
 const BM = self.__BM, { polysToMesh, meshProps } = self.__ACC['csg.js'];
 
 function writeSTL(file, mesh, name) {

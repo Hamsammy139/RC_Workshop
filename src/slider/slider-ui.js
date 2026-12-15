@@ -76,10 +76,10 @@ function readP(){
     planCornerFrontInboard:+$("planCornerFrontInboard").value, planCornerFrontOutboard:+$("planCornerFrontOutboard").value,
     planCornerRearInboard:+$("planCornerRearInboard").value, planCornerRearOutboard:+$("planCornerRearOutboard").value,
     fitCuts:fitCuts.map(c=>Object.assign({},c)),
-    strapSlotsEnabled:$("strapSlotsEnabled").checked, strapLayout:$("strapLayout").value, strapCount:+$("strapCount").value,
+    strapSlotsEnabled:$("strapSlotsEnabled").checked, strapSlotSide:(v=>v==="L"||v==="R"?v:"both")($("strapSlotSide").value), strapLayout:$("strapLayout").value, strapCount:+$("strapCount").value,
     strapSpacing:+$("strapSpacing").value, strapOffsetX:+$("strapOffsetX").value, strapSlotLength:+$("strapSlotLength").value,
     strapSlotWidth:+$("strapSlotWidth").value, strapSlotInset:+$("strapSlotInset").value,
-    material:$("material").value, nozzle:+$("nozzle").value, filamentPrice:+$("filamentPrice").value,
+    nozzle:+$("nozzle").value,
     flatBody:$("flatBody").checked, flatThickness:+$("flatThickness").value,
     lipConstWall:$("lipConstWall").checked, edgeChamfer:+$("edgeChamfer").value,
     endWallOn:$("endWallOn").checked, endWallEnd:$("endWallEnd").value, endWallThickness:+$("endWallThickness").value,
@@ -104,7 +104,7 @@ function renderMountList(){
     const row=document.createElement("div"); row.className="mountRow";
     row.innerHTML=`<span class="idx">${i+1}</span><input type="number" step="1" value="${x}"><span class="u">mm</span><button type="button" class="mountDel">×</button>`;
     const inp=row.querySelector("input");
-    inp.addEventListener("input",()=>{ mountPositions[i]=+inp.value; update(); scheduleSaveHash(); });
+    inp.addEventListener("input",()=>{ mountPositions[i]=+inp.value; requestUpdate(); scheduleSaveHash(); }); // v0.28.0 (E3): debounced, as the other list editors
     row.querySelector(".mountDel").addEventListener("click",()=>{
       mountPositions.splice(i,1); renderMountList(); update(); scheduleSaveHash();
     });
@@ -334,7 +334,7 @@ function renderLipZoneList(){
       z.end=+row.querySelector(".lzEnd").value;
       z.mode=row.querySelector(".lzMode").value;
       z.height=+row.querySelector(".lzHeight").value;
-      update(); scheduleSaveHash();
+      requestUpdate(); scheduleSaveHash(); // v0.28.0 (E3)
     };
     row.querySelector(".lzStart").addEventListener("input",onChange);
     row.querySelector(".lzEnd").addEventListener("input",onChange);
@@ -454,10 +454,6 @@ function initSelects(){
     update(); scheduleSaveHash();
   });
 
-  const mat=$("material");
-  Object.keys(MATERIALS).forEach(k=>mat.appendChild(new Option(MATERIALS[k].label,k)));
-  mat.value="pa6cf";
-  mat.addEventListener("change",update);
 }
 function refreshQuickBuildLabels(){ /* reserved for future mass-annotated labels */ }
 
@@ -468,7 +464,8 @@ function refreshQuickBuildLabels(){ /* reserved for future mass-annotated labels
    ============================================================ */
 let planView=false;
 function refreshPlanLabel(){ $("planlabel").textContent = planView ? "Plan view (flat face) ⇄" : "Cross-section ⇄"; }
-$("planlabel").addEventListener("click",()=>{ planView=!planView; refreshPlanLabel(); update(); scheduleSaveHash(); });
+$("planlabel").addEventListener("click",()=>{ planView=!planView; refreshPlanLabel(); // v0.28.0 (E4): only the 2D drawing changes, so redraw it instead of rebuilding the slider
+  if(lastBuilt && !updTimer && $("note").className!=="bad") drawCrossSection(lastBuilt.P,lastBuilt.built.cs,lastBuilt.built.mounts,lastBuilt.built.bossR,lastBuilt.built.holeR); else update(); scheduleSaveHash(); });
 /* plan view: the outline seen looking at the flat face, length running
    down the canvas, width exaggerated so edge cuts are readable */
 function drawPlanView(P,cs,mounts,holeR){
@@ -511,7 +508,12 @@ function drawPlanView(P,cs,mounts,holeR){
   }
   // strap slots
   g.strokeStyle="#DEE9EF";
-  for(const sl of strapSlotSpecs(P,W)) g.strokeRect(X(sl.cu-sl.wid/2),Y(sl.cx-sl.len/2),sl.wid*kx,sl.len*ky);
+  { const otherSide=P.strapSlotsEnabled&&P.strapSlotSide==="L"; // v0.25.0 (D4): this view is the right slider; slots on the left only show dashed
+    if(otherSide) g.setLineDash([3,3]);
+    const ss=strapSlotSpecs(P,W);
+    for(const sl of ss) g.strokeRect(X(sl.cu-sl.wid/2),Y(sl.cx-sl.len/2),sl.wid*kx,sl.len*ky);
+    g.setLineDash([]);
+    if(otherSide&&ss.length){ g.fillStyle="#7A929E"; g.font="10px monospace"; const s0=ss[0]; g.fillText("slots: left slider only",X(W)+4,Y(s0.cx)+3); } }
   // body holes
   if(P.bodyMountHolesEnabled){ const cu=clamp(P.holeOffset,holeR+1.5,W-holeR-1.5);
     for(const mx of mounts){ g.beginPath(); g.ellipse(X(cu),Y(mx),Math.max(1.5,holeR*kx),Math.max(1.5,holeR*ky),0,0,TAU); g.stroke(); } }
@@ -657,7 +659,7 @@ function railPatternReport(P){
       rows.push({id:e.id,role:e.role,x:e.x,v:b?b.vc:e.inset,ok:!!(b&&b.fitsWall),inRail:e.inRail,unit:b?"v":"in"});
     }
   }
-  const esc=t=>String(t).replace(/[&<>]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[m]));
+  const esc=t=>String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); // v0.28.0 (R5): quotes too, as every other esc in the page
   const head=`<b>${rows.length}</b> hole${rows.length===1?"":"s"}, ${tabOn?"tab free edge":"body top face"} ${pe[0].topRef.toFixed(2)}mm above the rail datum`+
     (anchorMoved?` · held at x ${railPatternAnchorEff(P).toFixed(1)} to stay on the slider`:"")+
     (Object.keys(routed).length?` · ▪ = through the body (${Object.keys(routed).length})`:"");
@@ -731,6 +733,7 @@ function drawCrossSection(P,cs,mounts,bossR,holeR){
     for(const sl of sSpecs){ if(seen.has(sl.cu)) continue; seen.add(sl.cu);
       x.strokeRect(X(sl.cu-sl.wid/2),Y(maxV-4),sl.wid*k,(maxV-4)*k); }
     x.setLineDash([]);
+    if(P.strapSlotSide==="L"||P.strapSlotSide==="R"){ x.fillStyle="#7A929E"; x.font="9px monospace"; x.fillText(`slots: ${P.strapSlotSide==="L"?"left":"right"} slider only`,X(0)+4,Y(maxV)+22); }
   }
   x.fillStyle="#7A929E"; x.font="9px monospace";
   x.fillText("u →",X(maxU)-18,Y(0)-4);
@@ -825,7 +828,7 @@ function syncGating(){
                      ["lipZoneList","addLipZone"],["fitCutList","addFitCut"]])
     $(pair[0]).classList.toggle("off",$(pair[1]).disabled);
 }
-let lastPair=null, lastSingle=null, lastBuilt=null;
+let lastSingle=null, lastBuilt=null; // v0.28.0 (X3): lastPair was set on every build and never read
 function update(){
   const P=readP();
   $("thicknessFrontV").textContent=P.thicknessFront.toFixed(1);
@@ -879,7 +882,6 @@ function update(){
   $("hudstyle").textContent=P.style;
   $("hudref").textContent=P.refMode;
 
-  const mat=MATERIALS[P.material];
   {
     const f=endCutFront(P), r=endCutRear(P);
     const tipMin=endCutTipMin(P);
@@ -887,19 +889,12 @@ function update(){
       : (!f&&!r) ? "Set a cut angle above 0 to start the plane."
       : `Front ${f?f.angle+"\u00b0 at "+f.tip.toFixed(1)+"mm":"\u2014"} \u00b7 rear ${r?r.angle+"\u00b0 at "+r.tip.toFixed(1)+"mm":"\u2014"} \u00b7 ramp reaches ${endCutReach(P).toFixed(0)}mm in. Shallower angles reach further. The corner at the very tip is rounded by Body corner radius, not Soft edge.`;
   }
-    $("matHint").textContent=`${mat.note} Print temp ~${mat.temp}.`+(mat.hardened?" Requires a hardened (steel/ruby-tipped) nozzle — carbon fiber will wear out brass.":"");
 
-  const needsAngle=(P.style==="angled"||P.style==="stepwing");
   const needsTube=(P.style==="tube"||P.style==="doubletube"||P.style==="competition");
-  const needsRise=(P.style==="boatside"||P.style==="teardrop");
   const needsTapered=(P.style==="tapered-rail");
   const needsArch=(P.style==="smoothArch");
-  const needsPlate=!needsTube&&!needsTapered&&!needsArch;
   const isPlateLike=PLATE_STYLES.has(P.style);
   const tabCapable=isPlateLike||needsTapered||needsArch; // has a well-defined inboard edge to attach a tab to
-  const needsGap=(P.style==="doubletube");
-  const needsWing=(P.style==="stepwing");
-  const needsTeardropR=(P.style==="teardrop");
   $("thicknessFront").disabled=!needsTapered;
   $("thicknessRear").disabled=!needsTapered;
   $("thicknessPeak").disabled=!needsTapered;
@@ -938,7 +933,9 @@ function update(){
   $("fitTaperBolts").disabled=!integratedOn||!!P.flatBody;
   $("intPadShape").disabled=!integratedOn||!(P.intPadBoost>0);
   $("intPadBlend").disabled=!integratedOn||!(P.intPadBoost>0);
-  for(const id of ["strapLayout","strapCount","strapSlotLength","strapSlotWidth","strapOffsetX"]) $(id).disabled=!P.strapSlotsEnabled;
+  for(const id of ["strapSlotSide","strapLayout","strapCount","strapSlotLength","strapSlotWidth","strapOffsetX"]) $(id).disabled=!P.strapSlotsEnabled;
+  { const si=$("strapSideInfo"); if(si){ const one=P.strapSlotsEnabled&&P.strapSlotSide!=="both";
+    si.hidden=!one; si.textContent=one?`Slots on the ${P.strapSlotSide==="L"?"left":"right"} slider only. The ${P.strapSlotSide==="L"?"right":"left"} slider is built without them, so the two files differ.`:""; } }
   $("strapSpacing").disabled=!P.strapSlotsEnabled||!(P.strapCount>1);
   $("strapSlotInset").disabled=!P.strapSlotsEnabled||P.strapLayout==="center";
   $("mountTabLengthMode").disabled=!tabOn;
@@ -1074,12 +1071,15 @@ function update(){
   // second, independent build made for the other side.
   const lipWantR = !!P.lipEnabled && P.lipSide!=='left';
   const lipWantL = !!P.lipEnabled && P.lipSide!=='right';
+  /* v0.25.0: strap slots on one slider only (strapSlotSide "L" / "R"); "both" builds exactly as before */
+  const strapWantR = !!P.strapSlotsEnabled && P.strapSlotSide!=="L";
+  const strapWantL = !!P.strapSlotsEnabled && P.strapSlotSide!=="R";
   /* Combined app, Match skid (spec §5.6): each side's tab comes from its own
      skid face. When the two faces are identical (the common case) one build
      is mirrored exactly as before; otherwise the left side gets its own build. */
   const SK=P._sk, tabR=Link.tabBuilder(P,"R"), tabL=Link.tabBuilder(P,"L");
   let built, builtL;
-  try{ built=buildSliderMesh(Object.assign({},P,{_lipActiveThisSide:lipWantR},tabR?{_tabBuild:tabR}:{})); }
+  try{ built=buildSliderMesh(Object.assign({},P,{_lipActiveThisSide:lipWantR,strapSlotsEnabled:strapWantR},tabR?{_tabBuild:tabR}:{})); }
   catch(e){ $("note").className="bad"; $("note").textContent="Build error: "+e.message; console.error(e); return; }
 
   /* v0.3.5: a down lip is on the rock-face side, so lay the part flat face
@@ -1089,16 +1089,15 @@ function update(){
   const toWorld=pos=>lipDownPrint?flipWorldZ(mapToWorld(P,pos)):mapToWorld(P,pos);
   const world=toWorld(built.pos);
   let mirrored;
-  if(lipWantL===lipWantR && !(SK&&SK.skidMode&&!SK.same)){
+  if(lipWantL===lipWantR && strapWantL===strapWantR && !(SK&&SK.skidMode&&!SK.same)){
     mirrored=mirrorY(world); builtL=built;
   } else {
-    try{ builtL=buildSliderMesh(Object.assign({},P,{_lipActiveThisSide:lipWantL},tabL?{_tabBuild:tabL}:{})); }
+    try{ builtL=buildSliderMesh(Object.assign({},P,{_lipActiveThisSide:lipWantL,strapSlotsEnabled:strapWantL},tabL?{_tabBuild:tabL}:{})); }
     catch(e){ $("note").className="bad"; $("note").textContent="Build error: "+e.message; console.error(e); return; }
     mirrored=mirrorY(toWorld(builtL.pos));
   }
-  const exportBoth=$("exportPair").checked;
-  const previewPos=concatTris(world,mirrored); // viewport always shows the real pair
-  lastSingle=world; lastPair=concatTris(world,mirrored); lastBuilt={P,built,builtL,world,mirrored};
+  // v0.28.0 (E4): the pair's triangle count comes from the two lengths; no joined copy is made just to count it
+  lastSingle=world; lastBuilt={P,built,builtL,world,mirrored,strapSide:strapWantL!==strapWantR?(strapWantL?"L":"R"):null,lipSideOnly:lipWantL!==lipWantR?(lipWantL?"L":"R"):null};
 
   try{ Shell.onSliderUpdate(lastBuilt); }catch(e){ console.error("3D preview mesh failed:", e); }
   drawCrossSection(P,built.cs,built.mounts,built.bossR,built.holeR);
@@ -1113,9 +1112,6 @@ function update(){
   // over the triangle soup).
   const mRep=manifoldReport(built.pos);
   const vol=meshVolume(built.pos); // mm^3, one side
-  const mat2=MATERIALS[P.material];
-  const massG=vol/1000*mat2.density;
-  const pairCost=(massG*2/1000)*P.filamentPrice;
   // rough print-time heuristic: assume ~9 cm^3/hr for a 0.6mm-class nozzle at
   // a sane structural speed/flow, scaled by nozzle area vs a 0.6mm reference
   const flowRef=9.0, flowScale=(P.nozzle/0.6);
@@ -1138,7 +1134,6 @@ function update(){
   // no boss exists on the body at all when Body mount holes is off -- the
   // boss-wall-thickness metric/warning is meaningless then.
   const bossWall=P.bodyMountHolesEnabled ? (P.bossOD/2-(P.insertMode?P.insertHoleDia:P.mountHoleDia)/2) : null;
-  const strength=(mat2.tensile/MATERIALS[MAT_BASE].tensile)*100;
   const tabLines=tabOn?P.mountTabThickness/P.nozzle:Infinity;
   const tabHoleR=(P.insertMode?P.insertHoleDia:P.mountHoleDia)/2;
   const tabHoleOOR=tabOn&&((P.mountTabHoleInset-tabHoleR<0)||(P.mountTabHoleInset+tabHoleR>P.mountTabWidth));
@@ -1175,13 +1170,10 @@ function update(){
   const tabCbMinWall=Math.max(0.6,tabHoleR*0.3);
   const tabCbClamped=tabHolesThrough&&P.tabCounterboreEnabled&&P.tabCounterboreDepth>(tabThickForClamp-tabCbMinWall-0.05);
 
-  $("mMass").innerHTML=massG.toFixed(0)+'<span class="u">g</span>';
-  $("mCost").innerHTML=pairCost.toFixed(2)+'<span class="u">$</span>';
   $("mTime").innerHTML=timeMin.toFixed(0)+'<span class="u">min</span>';
   $("mLines").textContent=lines.toFixed(1)+"×";
   $("mBoss").innerHTML=bossWall!=null ? (bossWall.toFixed(1)+'<span class="u">mm</span>') : '—';
-  $("mStrength").textContent=strength.toFixed(0);
-  $("mTri").textContent=(previewPos.length/9).toLocaleString();
+  $("mTri").textContent=((world.length+mirrored.length)/9).toLocaleString();
   { const sm=smoothnessOf(P); lastSmooth=sm;
     $("mSmooth").innerHTML=sm?`${sm.slope.toFixed(0)}°<span class="u"> · R${isFinite(sm.radius)?sm.radius.toFixed(0):"∞"}${sm.saddle>0.05?" · saddle":""}</span>`:"—";
     $("mSmoothBox").className="m"+(sm&&(sm.slope>15||sm.radius<60||sm.saddle>0.05)?" warn":"");
@@ -1189,7 +1181,6 @@ function update(){
 
   $("mLines").parentElement.className="m"+(lines<3?" bad":lines<4?" warn":"");
   $("mBoss").parentElement.className="m"+(bossWall==null?"":bossWall<1.2?" bad":bossWall<2?" warn":"");
-  $("mStrength").parentElement.className="m"+(strength<60?" warn":"");
 
   const intBoltSpecsUI=integratedBoltSpecs(P,P.sliderWidth);
   const intBadBolt=intBoltSpecsUI.find(b=>!b.fitsWall);
@@ -1222,7 +1213,6 @@ function update(){
     });
   }
   const strapHitsBolt=intBoltSpecsUI.some(b=>strapSpecsUI.some(sl=>Math.abs(sl.cx-b.mx)<sl.len/2+b.R+0.5));
-  const fitList=fitCutsFor(P,P.sliderWidth).filter(c=>c.type==='through');
   const fitHitsBolt=intBoltSpecsUI.find(b=>{ const f=bodyFootprintAt(P,b.mx,P.sliderWidth); return b.frameOutboard ? f[1]<P.sliderWidth-0.05 : f[0]>0.05; });
   // End shape: the resolved tip is floored for printability, so tell the
   // user when their typed value was the one that got raised.
@@ -1292,9 +1282,6 @@ function update(){
   } else if(lines<3){
     cls="bad";
     n=`The ${needsTube?"rail":"plate"} is only ${minSection.toFixed(1)} mm at its thinnest — too thin for a load-bearing slider. Thicken it.`;
-  } else if(false){
-    cls="warn";
-    n=`${mat2.label} needs a hardened nozzle at any diameter, and a ${P.nozzle}mm hardened nozzle will flow slowly for a part this size — 0.6mm+ is recommended.`;
   } else if(integratedOn && !intBoltSpecsUI.length){
     cls="bad";
     n=`Through-body frame mount is selected but there are no frame bolt positions — add at least one bolt.`;
@@ -1378,7 +1365,7 @@ function update(){
     n=`Tapered Boat Rail, ${P.refMode} fit, ${P.bodyMountHolesEnabled?built.mounts.length+' body mounts, ':''}thinnest ${minSection.toFixed(1)} mm`+(P.bodyMountHolesEnabled?``:` (body mount holes off — holeless body)`)+(P.taperOrientation==='toward'?` (toward rocks)`:``)+(skidMode?` + Match-skid tab (${tabHoleCountUI} hole${tabHoleCountUI===1?'':'s'} per side, mirrors the skid's rail face${SK.same?'':' — left and right differ'})`:``)+(tabOn&&!skidMode?` + frame-mount tab (${P.wallPosition==='outboard'?'outboard':'inboard'} edge${P.tabMountStyle==='boss'?', boss cylinders':''}${P.mountTabDropZ>0?`, dropped ${P.mountTabDropZ.toFixed(1)}mm${P.mountTabBridgeGap&&P.mountTabDropZ>overlapBody?' + bridge':''}`:''})`:``)
       +(integratedOn?` + through-body frame mount (${intBoltSpecsUI.length} bolt${intBoltSpecsUI.length===1?'':'s'}${(P.intBoreStyle!=='plain'&&P.intHeadDia>P.intBoltDia)?', recessed head pockets':', plain through bores'})`:``)
       +(railRep.n?` + ${railPatternOf(P).name} pattern (${railRep.n} fixed hole${railRep.n===1?'':'s'})`:``)
-      +(P.strapSlotsEnabled?` + ${strapSpecsUI.length} strap slot${strapSpecsUI.length===1?'':'s'}`:``)
+      +(P.strapSlotsEnabled?` + ${strapSpecsUI.length} strap slot${strapSpecsUI.length===1?'':'s'}${P.strapSlotSide==='L'?' (left slider)':P.strapSlotSide==='R'?' (right slider)':''}`:``)
       +(fitCutsFor(P,P.sliderWidth).length?` + ${fitCutsFor(P,P.sliderWidth).length} fitment cut${fitCutsFor(P,P.sliderWidth).length===1?'':'s'}`:``)
       +`.` // v0.7.0: no mass or material (UI pass §3)
       +v3Info(P,built,v3Notes);
@@ -1500,8 +1487,8 @@ const FIELD_IDS=["chassisWidth","railSpacing","wheelbase","bodyWidth","bodyRocke
  "railPattern","railPatternSet","railPatternAnchorX","railPatternFlip","railPatternMargin",
  "railPatternAlign","railPatternBodyRise",
  "planCornerFrontInboard","planCornerFrontOutboard","planCornerRearInboard","planCornerRearOutboard",
- "strapSlotsEnabled","strapLayout","strapCount","strapSpacing","strapOffsetX","strapSlotLength","strapSlotWidth","strapSlotInset",
- "material","nozzle","filamentPrice","chassisGeoEnabled",
+ "strapSlotsEnabled","strapSlotSide","strapLayout","strapCount","strapSpacing","strapOffsetX","strapSlotLength","strapSlotWidth","strapSlotInset",
+ "nozzle","chassisGeoEnabled",
  "endShapeEnabled","endMirror","endCutAngleFront","endCutTipFront","endCutAngleRear","endCutTipRear","endCutSoft",
  "flatBody","flatThickness","lipConstWall","edgeChamfer",
  "endWallOn","endWallEnd","endWallThickness","endWallHeight",
@@ -1518,7 +1505,7 @@ function requestUpdate(){
   updTimer=setTimeout(()=>{ updTimer=null; update(); }, heavy?70:0);
 }
 FIELD_IDS.forEach(id=>{ $(id).addEventListener("input",requestUpdate); $(id).addEventListener("change",requestUpdate); });
-$("exportPair").addEventListener("change",update);
+$("exportPair").addEventListener("change",scheduleSaveHash); // v0.28.0 (E4): it only picks which file Download saves; nothing to rebuild
 
 // Screw size preset fills in the three dependent fields it covers from
 // SCREW_PRESETS -- "Custom" leaves whatever the user already dialed in
@@ -1549,7 +1536,12 @@ $("tabCounterboreScrewPreset").addEventListener("change",()=>{
 });
 
 { const ps=$("exportPose"); if(ps){ ps.value=Shell.sliderPose(); ps.addEventListener("change",()=>{ Shell.sliderPose(ps.value); }); } } // v0.17.0: the files' pose on the bed (this browser only)
-$("dl").addEventListener("click",()=>{ if(!lastSingle) return; Shell.exportPart($("exportPair").checked?"sliderPair":"sliderR"); });
+/* v0.25.0 (D2/D3): with Export pair off, a set whose sliders differ (strap slots or lip on one side) saves both files */
+$("dl").addEventListener("click",()=>{ if(!lastSingle) return; if($("exportPair").checked) return Shell.exportPart("sliderPair");
+  const lb=lastBuilt, why=lb&&(lb.strapSide?`strap slots on the ${lb.strapSide==="L"?"left":"right"} only`:lb.lipSideOnly?`lip on the ${lb.lipSideOnly==="L"?"left":"right"} only`:"");
+  if(!why) return Shell.exportPart("sliderR");
+  Shell.exportPart("sliderL"); Shell.exportPart("sliderR");
+  const si=$("strapSideInfo"), msg=`The sliders differ (${why}), so both files were saved.`; if(si){ si.hidden=false; si.textContent=msg; } else console.info(msg); });
 
 $("reset").addEventListener("click",()=>{
   const d={chassisWidth:70,railSpacing:56,wheelbase:313,bodyWidth:150,bodyRockerHeight:45,frontOverhang:40,rearOverhang:40,
@@ -1562,14 +1554,14 @@ $("reset").addEventListener("click",()=>{
     mountTabTopTilt:0,mountTabBottomTilt:0,
     cornerRadiusBody:3,cornerRadiusTab:3,lipHeight:5,lipThickness:2,
     lipAngleMode:"angle",lipAngle:0,lipPivot:"center",lipPivotX:115,lipHeightFront:5,lipHeightRear:5,
-    nozzle:"0.6",filamentPrice:28,mountStyle:"boss",mountAxis:"v",wallPosition:"inboard",taperOrientation:"away",counterboreScrewPreset:"custom",
+    nozzle:"0.6",mountStyle:"boss",mountAxis:"v",wallPosition:"inboard",taperOrientation:"away",counterboreScrewPreset:"custom",
     tabMountStyle:"through",tabCounterboreScrewPreset:"custom",lipSide:"both",lipEdge:"outboard",
     rockFaceExtra:0,shoulderWidth:0,contourFullness:0,
     endCutAngleFront:0,endCutTipFront:2,endCutAngleRear:0,endCutTipRear:2,endCutSoft:3,
     frameMountStyle:"tab",intFrameSide:"inboard",intBoltDia:3.2,intHeadDia:6.2,intBoltHeight:6,intSeatWall:4,intPadBoost:4,intPadLength:30,
     intPadShape:"smooth",intPadBlend:"merge",intPadRamp:"auto",intPocketChamfer:0,taperCurve:"std",lipDir:"up",
     planCornerFrontInboard:0,planCornerFrontOutboard:0,planCornerRearInboard:0,planCornerRearOutboard:0,
-    strapLayout:"pair",strapCount:1,strapSpacing:60,strapOffsetX:0,strapSlotLength:22,strapSlotWidth:3,strapSlotInset:3.5,
+    strapSlotSide:"both",strapLayout:"pair",strapCount:1,strapSpacing:60,strapOffsetX:0,strapSlotLength:22,strapSlotWidth:3,strapSlotInset:3.5,
     flatThickness:3.5,edgeChamfer:0,endWallEnd:"rear",endWallThickness:2.5,endWallHeight:"",
     endTabWidth:9,endTabHeight:14.5,endTabThickness:5,endTabProtrude:2,endTabOffsetU:20,endTabHoleDia:3.2,endTabHoleHeight:10,
     tabReinfMode:"off",tabFilletRadius:2,tabGussetThickness:2.4,tabGussetHeight:10,tabGussetLength:10,tabGussetPitch:30};
@@ -1591,7 +1583,7 @@ $("reset").addEventListener("click",()=>{
     "cornerRadiusTabTopFront","cornerRadiusTabTopRear","cornerRadiusTabBottomFront","cornerRadiusTabBottomRear"]) $(id).value="";
   $("lipEnabled").checked=false; $("lipAutoClearHoles").checked=false;
   lipCutoutZones=[]; renderLipZoneList();
-  $("material").value="pa6cf"; $("vehiclePreset").value=2; $("quickBuild").value="";
+  $("vehiclePreset").value=2; $("quickBuild").value="";
   setRefMode("chassis");
   mountPositions=[48,99,150]; renderMountList(); // combined app: Reset = the fresh page (was 4 even-spaced)
   tabMountPositions=[]; renderTabMountList();
@@ -1642,7 +1634,6 @@ for(const pair of [["chassisGeoEnabled","secChassis"],["lipEnabled","secLip"],
 /* Collapsed headers carry a one-line summary of what's inside, so closing
    a section never hides state -- only the controls that change it. */
 function updateSectionSummaries(P,ctx){
-  const mat=MATERIALS[P.material];
   const set=(id,txt)=>{ const el=$(id).querySelector(".secsum"); if(el) el.textContent=txt; };
   set("secChassis",`${P.refMode} fit · ${P.refMode==="body"?P.bodyWidth:P.chassisWidth} mm`+($("chassisGeoEnabled").checked?"":" · locked"));
   set("secPlacement",`${P.sliderLength}×${P.sliderWidth} mm · `+(P.bodyMountHolesEnabled&&mountPositions.length?`${mountPositions.length} mount${mountPositions.length===1?"":"s"}`:"no body holes"));
@@ -1669,8 +1660,7 @@ function updateSectionSummaries(P,ctx){
     set("secRim",bits.length?bits.join(" · "):"off");
   }
   set("secFitment",fitCuts.length?`${fitCuts.length} cut${fitCuts.length===1?"":"s"}`:"none");
-  set("secStraps",P.strapSlotsEnabled?`${P.strapCount} strap${P.strapCount===1?"":"s"} · ${P.strapLayout}`:"off");
-  set("secMaterial",`${mat.label} · ${P.nozzle} mm nozzle`);
+  set("secStraps",P.strapSlotsEnabled?`${P.strapCount} strap${P.strapCount===1?"":"s"} · ${P.strapLayout}${P.strapSlotSide==="L"?" · left only":P.strapSlotSide==="R"?" · right only":""}`:"off");
 }
 $("modeBasicBtn").addEventListener("click",()=>{setMode(true); scheduleSaveHash();});
 $("modeAdvBtn").addEventListener("click",()=>{setMode(false); scheduleSaveHash();});
@@ -1695,7 +1685,9 @@ const V3_DEFAULTS={flatBody:false,flatThickness:3.5,lipConstWall:false,edgeChamf
   /* v0.3.4 smooth through-body: absent from older links = today's shape */
   intPadRamp:"auto",intPocketChamfer:0,taperCurve:"std",
   /* v0.3.5 lip direction */
-  lipDir:"up"};
+  lipDir:"up",
+  /* v0.25.0 strap slots on one slider: absent = both */
+  strapSlotSide:"both"};
 let removedPresetNote=false;
 function applyConfig(o){
   for(const id of PERSIST_IDS){ if(!(id in o)) continue; const el=$(id); if(PERSIST_CHECKBOXES.has(id)) el.checked=!!o[id]; else el.value=o[id]; }
@@ -1989,7 +1981,7 @@ function linkGating(P){
   else $("steerText").textContent=(mode==="integrated"?"Through-body":"The standoff tab")+" can't mirror the skid's outline — "+(Link.st.matchHoles?"holes match, outline doesn't.":"the holes are the slider's own.");
   $("switchSkid").hidden=!on; $("matchHoles").closest("label").hidden=!steer;
   const fromSkid=(id,why)=>{ const el=$(id); if(!el) return; el.disabled=true; el.title=why; };
-  for(const id of [...SKID_OWNED,...PATTERN_IDS,"chassisWidth","railSpacing","bodyWidth","refChassisBtn","refBodyBtn","addIntMount","evenIntMounts","clearIntHeights","intBoltHeight"]){ const el=$(id); if(el) el.title=""; }
+  for(const id of [...SKID_OWNED,...PATTERN_IDS,"chassisWidth","railSpacing","bodyWidth","refChassisBtn","refBodyBtn","addIntMount","evenIntMounts","clearIntHeights","intBoltHeight"]){ const el=$(id); if(!el) continue; if(el.dataset.tip0==null) el.dataset.tip0=el.title; el.title=el.dataset.tip0; } // v0.29.0: back to the control's own tooltip (Reset heights / Reset insets kept theirs blank)
   if(on&&mode==="skid"){
     for(const id of SKID_OWNED) fromSkid(id,"From the skid (Match skid): the tab's outline and holes mirror the skid's rail face.");
     for(const id of PATTERN_IDS) fromSkid(id,"Match skid takes every hole from the skid, not from a hardware pattern.");
@@ -2053,7 +2045,6 @@ function linkPanel(P,built){
   }
   Shell.drawRailElevation($("skidRailView"),Link.st.railSide||"L",P);
 }
-function resetLinkUI(){ applyLinkState(Link.st); }
 /* BOOT -- called by the shell with the slider half of the combined link (or
    of an old standalone link), or null for a fresh page. */
 function boot(state){

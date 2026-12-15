@@ -15,10 +15,9 @@ const num = (k, label, unit, min, max, step, o = {}) => ({ type: 'num', k, label
 const sel = (k, label, options, o = {}) => ({ type: 'sel', k, label, options, ...o });
 const bool = (k, label, o = {}) => ({ type: 'bool', k, label, ...o });
 const list = (k, label, o = {}) => ({ type: 'list', k, label, ...o });
-const color = (k, label, o = {}) => ({ type: 'color', k, label, ...o });
 const ro = (label, fn, o = {}) => ({ type: 'ro', label, fn, ...o });
 const hdr = (label, o = {}) => ({ type: 'hdr', label, ...o });
 
-return { IN, len, mlen, int, num, sel, bool, list, color, ro, hdr };
+return { IN, len, mlen, int, num, sel, bool, list, ro, hdr };
 })();
 

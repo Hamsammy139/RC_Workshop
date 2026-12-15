@@ -27,7 +27,7 @@ export function defaultWeld() {
     classes: { edge: true, box: true, rack: true, rear: true, frame: false, hidden: false },
     decorative: true, plug: false, spatter: 'auto', pores: 'auto', skips: 'auto',
     groups: Object.fromEntries(WELD_GROUPS.map((g) => [g, { skill: null, process: null, pattern: null }])),
-    export: 'merged', preview: 'smooth', tint: false, draw: false, off: [],
+    export: 'merged', preview: 'smooth', draw: false, off: [], // v0.24.0
   };
 }
 
@@ -60,7 +60,7 @@ export function weldConfig(ctx, opt = {}) {
     decorative: w.decorative !== false, plug: !!w.plug,
     spatter: w.spatter !== 'off', pores: w.pores !== 'off', skips: w.skips !== 'off',
     exportMode: w.export === 'separate' ? 'separate' : 'merged', full: !!opt.full || w.preview === 'full',
-    tint: !!w.tint, draw: !!w.draw, off: new Set(Array.isArray(w.off) ? w.off : []), layer, lineW,
+    draw: !!w.draw, off: new Set(Array.isArray(w.off) ? w.off : []), layer, lineW, // v0.24.0
     ds: { deck: num(ctx.r.deck.detailScale, 1), rack: num(ctx.r.rack.detailScale, 1) },
   };
 }

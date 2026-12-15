@@ -20,7 +20,7 @@
       <div class="row"><label>Scale<button type="button" class="qtip" data-tip="Sizes the plate from a real 12&quot; × 6&quot; US plate divided by the scale ratio. Pick Custom size to enter width/height directly.">?</button></label></div>
       <select id="pl-scalePreset"></select>
       <div style="height:10px"></div>
-      <div class="row"><label>Style<button type="button" class="qtip" data-tip="Loads a full look — colors, font, border, ornament and placeholder text — inspired by a region's plate style. Nothing here is an exact reproduction of any official design; retype the text for your own build.">?</button></label></div>
+      <div class="row"><label>Style<button type="button" class="qtip" data-tip="Loads a full look — colours, font, border, ornament and placeholder text — inspired by a region's plate style. Nothing here is an exact reproduction of any official design; retype the text for your own build.">?</button></label></div>
       <select id="pl-stylePreset"></select>
     </fieldset>
 
@@ -104,14 +104,14 @@
         <div class="ctl"><select id="pl-borderMode" style="width:120px">
           <option value="emboss" selected>Emboss</option>
           <option value="engrave">Engrave</option>
-          <option value="flush">Flush (color only)</option>
+          <option value="flush">Flush (colour only)</option>
         </select></div></div>
       <div class="row"><label>Height</label>
         <div class="ctl"><input type="range" id="pl-borderHeight" min="0.1" max="1.2" step="0.05" value="0.3"><span class="val" id="pl-borderHeightV">0.30</span></div></div>
     </fieldset>
 
     <fieldset class="adv">
-      <legend>Ornament<button type="button" class="qtip" data-tip="Icons use the same Placement/Size controls as the abstract shapes. To use one as a centerpiece instead of text, clear the middle text line, set Placement to Center, and raise Size.">?</button></legend>
+      <legend>Ornament<button type="button" class="qtip" data-tip="Icons use the same Placement/Size controls as the abstract shapes. To use one as a centrepiece instead of text, clear the middle text line, set Placement to Centre, and raise Size.">?</button></legend>
       <div class="row"><label>Shape</label></div>
       <select id="pl-ornament">
         <option value="none">None</option>
@@ -141,7 +141,7 @@
         <div class="ctl"><select id="pl-ornamentPos" style="width:130px">
           <option value="corners">Corners</option>
           <option value="top">Top band</option>
-          <option value="center">Center</option>
+          <option value="center">Centre</option>
           <option value="bottom" selected>Bottom band</option>
         </select></div></div>
       <div class="row"><label>Size</label>
@@ -150,14 +150,14 @@
         <div class="ctl"><select id="pl-ornamentMode" style="width:120px" disabled>
           <option value="emboss" selected>Emboss</option>
           <option value="engrave">Engrave</option>
-          <option value="flush">Flush (color only)</option>
+          <option value="flush">Flush (colour only)</option>
         </select></div></div>
       <div class="row"><label>Height</label>
         <div class="ctl"><input type="range" id="pl-ornamentHeight" min="0.1" max="1.2" step="0.05" value="0.3" disabled><span class="val" id="pl-ornamentHeightV">0.30</span></div></div>
     </fieldset>
 
     <fieldset>
-      <legend>Colors<button type="button" class="qtip" data-tip="Preview-only — a single-material FDM print comes out one color, raised/recessed by relief instead. Handy as a hand-painting guide.">?</button></legend>
+      <legend>Colours<button type="button" class="qtip" data-tip="Preview-only — a single-material FDM print comes out one colour, raised/recessed by relief instead. Handy as a hand-painting guide.">?</button></legend>
       <div class="row"><label>Plate</label><div class="ctl"><input type="color" id="pl-plateColor" value="#1b3a6b"></div></div>
       <div class="row"><label>Text</label><div class="ctl"><input type="color" id="pl-textColor" value="#f4c430"></div></div>
       <div class="row"><label>Border</label><div class="ctl"><input type="color" id="pl-borderColor" value="#f4c430"></div></div>
@@ -165,12 +165,7 @@
     </fieldset>
 
     <fieldset data-hidden="print">
-      <legend>Material &amp; printing</legend>
-      <div class="row"><label>Material</label>
-        <div class="ctl"><select id="pl-material" style="width:108px">
-          <option value="PLA" selected>PLA</option><option value="PETG">PETG</option>
-          <option value="ABS">ABS</option><option value="TPU">TPU</option>
-        </select></div></div>
+      <legend>Printing</legend>
       <div class="row"><label>Nozzle diameter<button type="button" class="qtip" data-tip="Used to flag plate/border/icon features thinner than your nozzle can lay down cleanly, and to compute the Rec. nozzle metric — the largest nozzle that can resolve the finest wall or gap in your current border and ornament icon. Detailed icons (skull, football, basketball, wrench, anchor, flame) often need a 0.2mm nozzle at small scales; simpler ones (car, bolt, paw print) don't.">?</button></label>
         <div class="ctl"><select id="pl-nozzle" style="width:108px">
           <option value="0.2" selected>0.2 mm</option><option value="0.4">0.4 mm</option>

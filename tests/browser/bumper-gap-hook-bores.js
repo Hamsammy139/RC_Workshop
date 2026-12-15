@@ -9,6 +9,7 @@ const path = require("path"), fs = require("fs");
 const ROOT = path.join(__dirname, "..", "..");
 const DIST = "file://" + path.join(ROOT, "dist", "rock_slider_skid_designer.html");
 const OLD = "file://" + path.join(ROOT, "backups", "rock_slider_skid_designer_v0.5.3_pre-bumper-gap.html");
+const GO = require("../golden.js").golden("old-bumper-gap-hook-bores", { salt: [OLD.replace(/^file:\/\//, ""), __filename] }); // v0.28.0 (D15): old-page results, stored once (tests/golden.js); salted by the old page and this file
 const FIX = path.join(__dirname, "fixtures");
 const OUT = path.join(__dirname, "out"); fs.mkdirSync(OUT, { recursive: true });
 let fails = 0, passes = 0;
@@ -36,7 +37,7 @@ const b64e = s => Buffer.from(s, "utf8").toString("base64");
   console.log("1. Set tags: the fresh page, the fixtures and the reference bumper link keep v0.5.3's set tag (the bumper is out of the set)");
   const fixtures = fs.readdirSync(FIX).filter(f => f.endsWith(".cfg"));
   for (const [name, h] of [["fresh page", ""], ["the reference bumper link", H]].concat(fixtures.map(f => [f, "#cfg=" + fs.readFileSync(path.join(FIX, f), "utf8").trim()]))) {
-    await open(OLD + h); await settle(); const a = await page.evaluate(() => Shell._test.tag());
+    const a = await GO.oracleAsync(h, async () => { await open(OLD + h); await settle(); return await page.evaluate(() => Shell._test.tag()); }); // v0.28.0 (D15): the old page's side is stored once (tests/golden.js)
     await open(DIST + h); await settle(); const b = await page.evaluate(() => Shell._test.tag());
     ok(a === b, `${name}: set tag ${a} / ${b}`);
   }
@@ -137,6 +138,7 @@ const b64e = s => Buffer.from(s, "utf8").toString("base64");
   await page.screenshot({ path: path.join(OUT, "v054_bumper_front.png") });
 
   ok(!errors.length, "no page errors" + (errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""));
+  console.log("  golden (old page): " + GO.stats()); GO.finish(fails);
   console.log(`\n${passes} passed, ${fails} failed`);
   await ctx.close(); await browser.close();
   process.exit(fails ? 1 : 0);

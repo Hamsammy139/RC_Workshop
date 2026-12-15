@@ -4,6 +4,296 @@ Every release keeps the parts the same unless it says so: the same settings give
 link and design file still opens. Each release is a git tag (`v0.15.0`, …). The regression suites compare against the
 page at an earlier tag (`tests/run-all.js` fetches it with `git show`).
 
+## v0.29.0: UX copy and design system
+
+From `UX_Copy_and_Design_System_Spec.md` (D1-D16 at the recommended answers), built on v0.28.0. Words, CSS and tests only:
+the same STL / 3MF / ZIP bytes (bar the version in the header), BOM.txt, file names, tags and setIds. D4 (the Battery tray's
+two warnings at its defaults) is left for its own release.
+
+- **Battery tray (D3)**: one name each for floor holes, wall holes and floor strap slots; *Long walls (X)* / *End walls (Y)*;
+  the plan's sides named in the options. Wall-hole checks name the group and the exact field (*Raise X hole height*); the
+  rail-spacing check gives the spacing the holes got (`spacingUsed` from the build, not geometry); the lid check names the
+  fix. The dock note is the part summary only (D6). *Export ZIP*, *Export lid STL*. The BOM text is unchanged.
+- **Flatbed shocks**: *Gap around the shock*, *Lower eye ahead of / above rear axle*, *Use frame estimate*, the off-deck
+  note, aria-labels on the ↺ buttons, *+ Add crossbox* / *+ Add low side*.
+  The shock-height hint ("reach z …") keeps its words: it is also a line in BOM.txt's CHECKS.
+- **Status chip (D5)**: *Ready to print* / *Check N warnings* / *Fix N problems* (a note-only level keeps *… before printing*).
+- **Buttons (D8)**: *Reset heights*, *Reset insets* (the two kept their own tooltips; the Match skid refresh blanked them),
+  *+ Add cut-out zone*, *Export mounts (JSON)*, *Export set*, *Back to the preset size*.
+- **Spelling (D2)**: centre, colour, tire, cut-out, grey in on-screen words. Keys, CSS, Link geometry's build sheet and
+  drawing, and the bumper BOM line keep their text.
+- **Legacy tips (D7)**: 160 slider, gear, standoff, link and rail-saddle tips rewritten mechanically: what it does first,
+  the range last; no CAPS emphasis, no ` -- `, no "we".
+- **Type (D9)**: buttons, tab bar and purpose line 13 px; hole and screw tables 11 px; dock tile values 19 px or 15 px (was 15, 16, 17 or 19): 15 px on Battery tray, Body mounts, Link geometry,
+  Assembly, Accessories and both bumpers, where 19 px clips values like 146.8×54.8 at 1366 wide (the bumpers' already did);
+  Battery / Body mount units 11 px; Link geometry's report 13 / 19 px.
+- **Colour (D10, D11)**: the per-tab active-tab colours, the Heat Tint and Night Draft rules are gone; the plate, rail-saddle
+  and body-mount hovers take the accent; the flatbed's sketches use role colours (they stayed dark in Light). One
+  `--on-accent` fallback. `--accent` / `--warn` are the names to use, with spacing, radius and hit-size tokens in `:root`.
+- **Dead theme code (D14)**: the unused font pairs, the Font setting, motifs and hex "?" marks are gone from themes.js.
+- **New: `DESIGN_SYSTEM.md` (D13)** and **`tests/design-lint.js` (D12)** with `tests/design-lint-baseline.json`: per-file
+  counts of off-scale sizes, off-palette hexes, legacy fold classes, `!important` and unlabelled inputs may only go down,
+  and every tip must lead with what it does.
+
+## v0.28.0: clean-up (code review and simplify pass)
+
+From `Code_Review_and_Simplify_v0.26.0_Spec.md` (D1-D20 at the recommended answers), built on v0.27.0. The parts do not
+change: same STL / 3MF / ZIP bytes (bar the version in the header), tags, setIds and design keys. **One file name changes**
+(B3, below).
+
+- **B1**: `decodeAny` no longer throws on a stray `%` (e.g. a pasted "100%"); Import link says it isn't a design link.
+- **B2**: a Battery tray or folded-tab link pasted into Import link names the tab it loaded (it named the slider).
+- **B3 [file names]**: tower-pattern skids mirrored front to back (`patMirF`) now carry `mF` in the pattern token, as every
+  other pattern does. Before, they had the same name as the unmirrored part. Nothing else is renamed.
+- **R3 (D4)**: the skid's `exportName` is strung together from `exportTokens`, so the two can't drift apart again.
+- **R1 (D3)**: `src/bumper/standoff.js` (a second copy of the Standoff core) is gone. `tools/standoff-so.js` wraps
+  `src/standoff/standoff-core.js` as `SO.*` for build.js and the bumper test loader (byte-identical body).
+- **R2 (D3)**: `src/kernel/earcut.js` and `csg.js` are gone. `tools/kernel-libs.js` makes them from `src/flatbed/earcut.js` /
+  `csg.js` for build.js and every headless loader. The kernel's `csg.js` gains the Flatbed's hole labels (`s.cyl`, `tag()`),
+  which are not geometry; the accessory, bumper, body mount and foldin suites are unchanged. The page is about the same
+  size: the Flatbed still carries its own copy as text, so the saving is in the source, not the page.
+- **E1 (D6)**: a skid edit rebuilds the sliders only when the rail faces Link measures or one of the skid values link.js
+  reads changed (`sliderSkidKey` in main.js), and a bumper only when its skid key (width, rail thickness, front end,
+  thickness, x range, rail-hole heights) changed. A typed bumper placement now also follows the skid's centre and front end.
+- **E2 (D6)**: with Assembly hidden, only the note and tiles other tabs read stay live; its screw table, file names, rail
+  drawing and 3D rails/screws refresh when it is opened.
+- **E3, E4 (D8)**: slider mount positions and lip zones use `requestUpdate()`; no joined pair copy just for the triangle
+  count; *Export pair* and the plan view switch don't rebuild.
+- **X1-X3 (D9)**: unused code removed: slider-core `CSGNode` / `csgSubtract` / `csgUnion` and `isHitPair`; the Flatbed's
+  standalone export pane (`renderExport`, Export folder, `copyLink`, `saveRecipe`, `confirmReset`); slider-ui `needs*`,
+  `fitList`, `resetLinkUI`, `lastPair`; skid-ui `hashT`.
+- **R5**: the four HTML escapers that missed `"` or `>` (slider-ui, skid-ui ×2, railsaddle-ui) escape all four.
+- **A3 (D10)**: Identify a file has a *Show the … tab* button for every kind of file (`kindTab` in names.js), not only skids,
+  sliders and bumpers. Skid / slider / bumper wording is unchanged.
+- **Tests (D13-D19)**:
+  - D13: body-mount-rail-saddle reads the version from `src/shell/version.js`; speed-no-visible-change's "smaller than
+    v0.11.1" page-size check is retired; tabkit-mode-dock's checks 3 (dock layout; its menu checks are kept) and 6 (styles
+    as v0.12.0) are retired; link-geometry-tab's report card check waits for the card (it failed only under load).
+    tabkit's export check normalised only `0.1x.y` versions, so every export failed from v0.20.0 on; it takes any `0.x.y`,
+    and compares part STLs byte for byte but design files, BOMs and 3MF metadata by name only (D14).
+    rail-saddle's section list allows v0.27.0's set row. New `browser:skip-rebuilds` (E1): after skid edits the set's tag
+    and files match a fresh page opened with the saved link; pattern edits skip the slider rebuild, a rail-width edit doesn't.
+  - D15: 17 browser suites keep their old page's tag / file results in `tests/golden/old-*.json` (salted by the old page and
+    the suite file); the release tier rebuilds them (`--verify-oracles`). `run-all.js --regen-golden` stores them. They hold names
+    from the private old pages, so `.gitignore` keeps them out of the public repo (like `browser-legacy-links.json`).
+  - D16: `browser:no-colour-material` is registered; scratch scripts move to `tools/scratch/` (keycheck-print is one of them; jointaudit stays, joints.mjs runs it);
+    the Flatbed suites' `ok` / `FAIL` lines are counted, so a dropped check shows.
+  - D18: run-all sets `QUIET=1`; new `tests/check.js` (section / ok / note / finish) for suites as they are next edited.
+  - D19: `--tier=changed`: standard suites whose inputs changed since their last green run, where a browser suite with
+    `TABS_OF` counts only its tabs' src folders plus the shared code.
+- **Not done here**: R4 (fold / focus code) was covered by v0.27.0's `unify.js`; E5, E6 (Flatbed ghosts and weld export)
+  wait for the next Flatbed release (D8); X4, X5 (Shell guards, unused exports) are left, since Node tests load tab files
+  without the shell; D14 is ongoing (v0.27.0 already updated the four suites it named); D17 (merging per-tab suites) is done
+  one tab at a time as each is next changed; R6, A1, A2 not now (D7, D10).
+
+## v0.27.0: one layout for every tab (UI and accessibility audit)
+
+From `UI_Visual_and_Accessibility_Audit_Spec.md` (D1–D16 at the recommended answers; D17, the plate lettering, stays open).
+The parts do not change: same STL / 3MF / ZIP bytes (bar the version in the header), tags, setIds, file names and design keys.
+
+- **D1 header**: the tab buttons move out of the panel into one bar across the top of the window (`#shellHead`), groups
+  split by gaps (the group names stay in the DOM, visually hidden); Basic / Advanced, Guide and Theme at its right end. The
+  tab's purpose line opens the panel. Wraps under ~1,450 px.
+- **D2/D3 folds**: new `src/shell/unify.js` + `unify.css`. Every section is one fold row (chevron, name, summary on the right,
+  "?" last); plain legends (Standoffs, Links, Link geometry, Plate, Accessories, Assembly) get a fold button and an auto
+  summary; the Flatbed's legends get one that mirrors its own `.collapsed`. Expand all / Collapse all on every tab. In Basic,
+  a tab's first show opens its first section and folds the rest (unless the tab remembers a fold layout you saved).
+- **D4**: the Sliders' "All dimensions in mm…" note moves to the Guide and the Presets tip.
+- **D5/D6 buttons**: no off-palette buttons (Accessories 3D/Drawing, Body mount Parts, Assembly rail side, Flatbed floating
+  buttons, the yellow Export set). Assembly has one primary (*Export set*, in the dock). Main buttons read *Export STL*,
+  *Export ZIP* or *Export build sheet*; Link geometry's status reads *No problems*.
+- **D7**: sliders draw olive (`slider` role: Dark `#8C9A58`, Light `#5A6E2E`, High contrast `#C4DC6A`); the Flatbed deck draws
+  in the steel role on screen (`PC()` in flatbed-ui.js; `GROUPS` and the 3MF colours are unchanged).
+- **D8 dock**: one height on every tab (scrolls inside), Triangles tiles only in Advanced, tiles showing — hidden, Gears' Root
+  thickness in mm (the warning still counts nozzle lines).
+- **D9**: Iso / Top / Side / End buttons in the 3D view (`Shell.viewPreset`), not on Flatbed or Link geometry, which have their
+  own. One hint wording: "Drag to orbit · Shift-drag to pan · scroll to zoom".
+- **D10**: one "Add to the set" / "Add to the set's ZIP" row at the top of each panel; one note on Assembly instead of nine
+  "(… not in the set tag)" labels.
+- **D11**: em dashes in the words on screen are replaced at runtime (file names, values, inputs and exports untouched).
+- **D12**: five type sizes (11/12/13/15/19 px), 11 px minimum, mono only for numbers, inputs and file names.
+- **D13–D16 accessibility**: every input and drop-down gets an accessible name, every "?" says what it is about (the hidden
+  per-tab h1s stay: hidden, they are not in the accessibility tree); the Guide
+  keeps Tab focus inside it; Flatbed's checks list is keyboard-reachable; arrow keys / Home / End along the tab bar; the shared
+  tip pop-up has `role=tooltip` only while it shows a tip; 24 px hit areas for "?" and fold rows; Link tiles use the `ok`
+  token (Light theme was 1.82:1).
+- Fix: the Flatbed's import section no longer shows a stray "null".
+- **Tests**: new `browser:ui-audit`; header-layout checks updated in `browser:look-and-words`.
+
+## v0.26.0: battery tray floor holes off, wall mount holes
+
+From `Battery_Tray_Wall_Mount_Holes_Spec.md` (all decisions D1–D14 at the recommended answers).
+
+- **Battery tray → Chassis fit → Floor mount holes** (`floorHolesOn`, default on). Off: no floor holes and no bosses; the floor
+  is one plate (the bottom strap slots still cut it) and sits on the bed (Floor above the rail is ignored and greyed). The hole
+  settings are greyed and kept. Mount holes tile shows *off*; Boss wall and Hole edge clear show —; the BOM says so. An info
+  check says when nothing fixes the tray (no floor holes, no wall holes, no bottom strap slots).
+- **Battery tray → Wall mount holes** (Advanced, new section). X walls (`wallHolesX`: off / both / `y0` near / `y1` far) and
+  Y walls (`wallHolesY`: off / both / `x0` start / `x1` end), each with holes per wall (1–4), C-C spacing, an offset along the
+  wall and a height above the floor top; one Ø for all (`wallHoleDia`, 3.2). Both walls of a pair get the same positions.
+  Round, flush holes: the wall is built as a lattice of boxes round each hole's square, and a ring through the wall's thickness
+  fills the square back in round the bore (ring radius max(r + 1.5, r·√2 + 0.3), so the square always covers the bore). Walls
+  with no holes are built exactly as before.
+- Checks (click-to-setting): a wall hole too near the floor, the wall top, a corner, a strap slot, the saddle divider or the next
+  hole (bad under 1.2 mm, warn under 2 mm); behind a lid's skirt (warn); screw heads inside the pocket (info). Plan ticks,
+  a Wall holes tile, Dimensions (C-C and height), BOM lines, tips.
+- **Slot position** options renamed *End walls (Y)* (`sides`) and *Long walls (X)* (`front-rear`). The geometry was always this;
+  the tip and the BOM had the walls the other way round. Saved values unchanged.
+- **What changes for saved builds:** nothing. The new keys are left out of the battery tray's T-tag at their default values (and
+  a wall pair's keys while its holes are off), so every saved tray keeps its tag and file names; older files load with floor
+  holes on and no wall holes.
+- **Tests**: `battery` +15 checks (section 4: floor off, closed shells and open bores, the placement rules, 150 random wall-hole
+  trays); new `browser:battery-wall-holes` (43 checks, T-tags against v0.25.1). `browser:cargo-smoke` now reads the version from
+  `src/shell/version.js` instead of expecting v0.23.0.
+
+## v0.25.1: shock cut-out by length × width
+
+From `Shock_Cutout_Length_Width_Spec.md` (D1–D5 and D8–D10 agreed; D6 and D7 at the recommended answers).
+
+- **Flatbed → Tire clearance → Rear shocks → Cut-out size** (`shk.size`): *From the shock* (default, as before) or
+  **Length × width**. With Length × width you type *Cut-out length*, *Cut-out width*, *Centre ahead of rear axle* and *Centre from
+  centreline* (`shk.cutL`, `cutW`, `cutX`, `cutY`); the hole is mirrored left/right, or one across the frame (*One across*, or *Auto*
+  on a hoop, where the width is the full width). The shock eye, tower and gap rows are hidden (their values are kept).
+- Switching to Length × width the first time fills the boxes from the openings the shock gives now, so nothing moves; with no opening,
+  40 × 30 on the top eye. Typed numbers are kept when switching back and forth.
+- In this mode the shocks are not modelled or checked (no shock bodies in the 3D view, no shock hit/near/clear checks); the typed hole
+  shows as an orange column instead. The hole-over-a-mount check, the deck-edge rule (a hole within wall + 2 mm of an edge opens onto
+  it), framing, stake pockets and the cage foot map work as before. *Over the shock* offers *Open cut-out* and *Hood* (new *Hood
+  height*, default 15 mm); no pocket. With extra bracket holes the hole sits at the nominal bed position.
+- Panel summary, the info check and the measurement report say the size, the centre, and when the hole runs off the deck edge.
+- **What changes for saved builds:** nothing. Designs without the new keys open as *From the shock* and keep their set ID (the new
+  keys are left out of the set ID unless Length × width is chosen).
+- **Tests**: `tests/flatbed/shocks.mjs` +21 checks; `watertight.mjs` fuzzes Length × width too.
+
+## v0.25.0: battery strap slots on one slider
+
+From `Slider_Strap_Slots_One_Side_Spec.md` (decisions D1–D5 agreed).
+
+- **Slider → Battery strap slots → Slots on** (`strapSlotSide`): *Both sliders* (default), *Left slider only*, *Right slider only*.
+  Left / right are the truck's sides. The other slider is built with the slots off; nothing else on either slider moves. An info
+  line and the section summary say which side. Greyed out while *Add strap slots* is off.
+- **Downloads** (D2, D3): with *Export pair* off, the Slider tab's download saves both the left and right files whenever the sliders
+  differ (strap slots or the lip on one side only), and says so.
+- **Print pose** (D2): a slider with a frame tab (Match skid tab, or *Frame mount tab*) always lies mount side down (its rail face on
+  the bed), left and right alike. Before, the bed face came from an area test and the two files could land on different faces.
+  Sliders without a frame tab keep the area test; *Truck* pose is unchanged.
+- **Names and BOM**: one-sided slots add the side to the Full-name strap token (`straps1L`); only the slotted file carries it. BOM.txt
+  gets "Battery strap slots: left slider only" under that slider.
+- **What changes for saved builds:** nothing at *Both*: the same set tags, names and truck-pose bytes (`strapSlotSide` is left out of
+  the tag at its default, so older links open as *Both*). Print-pose files of a tabbed slider can come out turned onto the rail face
+  where v0.24.0 used another face; the shape is the same.
+- **Tests**: new `tests/browser/strap-side.js` (25 checks).
+
+## v0.24.0: no colour or material options
+
+From `Remove_Colour_and_Material_Options_Spec.md` (decisions D1–D12; D1, D2 and D6 confirmed, the rest at the recommended
+answers). Every colour option except the License plate's, and every print-material option, is gone from every tab, along with the
+readouts that only existed for them.
+
+- **Colours** (D2): the Accessories tab's per-zone colour pickers are removed. Each zone keeps its fixed default colour, so the
+  multi-colour 3MF and *Split STLs* still work. The Flatbed's weld *Heat tint* view is removed (D3). The License plate keeps its
+  four colours. The app's theme picker stays (D1): it colours the app, not a part.
+- **Materials**: removed from the Skid, Slider, Front / Rear bumper, Accessories, Flatbed (deck, saddles, rack, cage, tabs), Gear,
+  Suspension links, License plate (D11), Body mount rail saddle and Battery tray. The `MATERIALS` tables, `RHO`, `RHO_B`, `MAT_TAG`
+  and `safeMaterial` are deleted.
+- **Readouts** (D4): the hidden mass, cost, filament and strength tiles are deleted. Where a weight is still shown (Flatbed,
+  Accessories, Rail saddle) it uses one fixed density, 1.24 g/cm³.
+- **Flatbed** (D5): *Shrink compensation %* (default 0) and *Side fit clearance* (default 0.25 mm) stay as plain printer settings.
+  A recipe saved with a material is converted on load (PETG → 0.2 % / 0.3 mm, ASA → 0.5 % / 0.35 mm, …), so its parts are the same.
+  Mud flaps are still TPU (D7) and still print unshrunk, on their own plate.
+- **Checks** (D8, D9): the open-frame printer warnings (ASA / ABS / PC) are removed; the Gear and Rail saddle wall checks use the
+  PETG figure; the Gear's PLA heat warning is gone.
+- **Text** (D7, D12): Links rod presets are "6 mm rod (steering / tie-rod)" and "12 mm rod (high-clearance / heavy duty)"; the
+  material lines in the guide and tips are removed. Sections that held only print settings are now called *Printing*.
+- **Old files** (D10): a file name that ends in a material still identifies. Older links and design files open; their colour and
+  material keys are dropped on load and are never written again.
+- **What changes for saved builds:**
+  - Every set tag, accessory tag, mount tag, FB tag and fold-in tab tag at the defaults is as in v0.23.0 (D6, spec §9), and so
+    is every STL and 3MF mesh.
+  - A design saved with a non-default material or colour gets the tag of its default-material twin, which is the same shape
+    (spec §9). The Gear keeps each preset's old material in its tag, so every Gear tag stays as it was.
+  - A Flatbed recipe whose material became an explicit shrink / fit gets a new FB tag; its parts are the same.
+  - Flatbed part file names lose the trailing material token (`…_PLA.stl` → `….stl`, spec §7.3).
+  - A Flatbed rack, cage or saddle that had its own material now uses the deck's shrink (at most 0.7 % apart).
+  - Embedded recipes in the Accessories and Flatbed 3MF / JSON no longer carry the removed keys.
+  - The Rail saddle's mass uses 1.24 g/cm³ (it used PETG's 1.27).
+- **Tests**: new `tests/browser/no-colour-material.js` compares tags and file signatures for every tab and accessory with the
+  v0.23.0 page (`backups/rock_slider_skid_designer_v0.23.0_pre-no-colour-material.html`), scans for leftover controls, and checks
+  the plate's colours, older designs and Identify. Suites that read the removed keys were updated.
+
+## v0.23.0: nine cargo and course accessories
+
+From `Cargo_and_Course_Accessories_Spec.md` (decisions C1–C13 and L1–L3 confirmed). The Accessories tab gains **Gear case, Milk
+crate, Bucket, Water jug, Lumber, Ladder, Hay bale, Firewood and Traffic cone**: new modules in `src/accessory/modules/`
+(`tote.js`, `crate.js`, `bucket.js`, `waterjug.js`, `lumber.js`, `ladder.js`, `haybale.js`, `firewood.js`, `cone.js`).
+
+- **Sub-tabs** in three labelled rows (C1): *Bed gear*, *Loads* and *Course*. Only `GROUPS` and the row labels changed.
+- **Optional items** (C2): every new item's block is kept only while it is shown or changed; every older recipe keeps its JSON,
+  accessory tag, STL, 3MF and file name.
+- **Scale** (C3): every new item is real size × the scale except the traffic cone, course gear built at the size typed.
+- **Size from options** (C4, spec §2.1): a module flag, `naturalFromOptions`, with `natural(data, mount)`. The lumber stack (and
+  the ladder and bucket, whose length or lid is an option) opens at its options' size; a typed size stretches it, *Keep
+  proportions* off changes its proportions, an option change keeps the stretch (`followOptions` in `recipe.js`), and *Reset to
+  the options' size* puts the factors back to 1.
+- **Thicken scope** (C6, spec §2.2): with Thicken on, the new items' *Everything* also brings ribs, grooves, recesses, gaps and
+  textures up to printable sizes (`minFeature` in `gearkit.js`), with an info line and a *touch or merge* check.
+- **Stacks** (C8): the gear case and milk crate print 1–3 high as one piece. **Seeds** (C9): firewood and the bale's straw come
+  from `mount.seed`; *Shuffle* picks another, undoably.
+- **No supports** (L1–L3): the lumber's layer gaps are filled (shadow line and sticker ends), the ladder's rungs lie at its bed
+  face, and the firewood logs stand on each other's flat tops round a solid core.
+- New `gearkit.js` helpers: `gridWall`, `rng`, `logSection` / `splitLog`, `thickenCtx` / `minFeature` / `grewLine`, `rrDense`;
+  `prismXZ` takes holes; four new palette colours (straw, hay green, dark brown, wood).
+- **What changes for saved builds:** nothing. Every set ID, accessory tag, file name and part of an existing design is as in v0.22.0.
+
+## v0.22.0: six bed-gear accessories
+
+From `Bed_Gear_Accessories_Spec.md`. The Accessories tab gains **Cooler, Ammo can, Drum, Propane, Spare tire and Traction boards**,
+each a new module in `src/accessory/modules/` (`cooler.js`, `ammocan.js`, `drum.js`, `propane.js`, `sparetire.js`, `traction.js`)
+on shared helpers (`gearkit.js`).
+
+- **Sub-tabs** in two labelled rows (B1): *Bed gear* (cooler, ammo can, drum, propane, spare tire, traction boards, gas can,
+  extinguisher, tools) and *Site & course* (pallet, block, gate dome). Only the buttons moved; the recipe's keys are unchanged.
+- **Optional items** (B2): like the gate dome, a new item's block is kept in a recipe only while it is shown or changed, so every
+  older recipe keeps its JSON, accessory tag, STL and 3MF.
+- **Scale** (B3): the cooler, ammo can, drum, propane and traction boards are real sizes × the scale (typed sizes are printed mm);
+  their features scale axis by axis with the size (factors exactly 1 at a preset size). The spare tire is built at the size typed
+  (model mm), like the gate dome, and opens at the truck's tire Ø.
+- **Details floor** (B4): latches, handles, levers, valves, bolt heads and the like are never thinner than the min wall printed;
+  an info line lists them.
+- **Hollow** (B5, default off): the cooler and ammo can with a lift-off lid on a plug lip, the drum open with no lid; wall and fit
+  in printed mm. *Split STLs* gives one file per part (`…-body`, `…-lid`).
+- **Spare tire** (B6, B9): the tread is a displacement on the turned profile (staggered blocks, one closed mesh); the tire and the
+  wheel are two bodies (press or glue fit), split into `…-tire` and `…-wheel`; an M3 self-tap hole in the wheel's back.
+- **Mounts** (B7): the propane cylinder reuses the extinguisher's strap bracket and tube clamp (`buildMount`, now exported from
+  `extinguisher.js`, its geometry unchanged); the traction boards have two Ø2.2 pin holes.
+- Each item has its paint zones (a *Colour* section), its own checks with fixes, tiles in printed mm, dimensions, a BOM line and
+  file names (`cooler-45qt-1to10`, `spare-tire-120.00x45.00`, …).
+- **What changes for saved builds:** nothing. Every set ID, accessory tag, file name and part of an existing design is as in v0.21.0.
+- **Tests:** `tests/accessory/suites/bedgear.js` (older recipes byte for byte against the v0.21.0 page, presets at six scales,
+  the tire ignores the scale, typed sizes, an options sweep, the details floor, hollow walls, the two-part tire, names, brands);
+  `tests/browser/bed-gear-smoke.js`.
+
+## v0.21.0: the LCG 4-slot transmission pattern on the Skid tab
+
+From `LCG_Transmission_Pattern_Spec.md`. The Skid tab's **Transmission pattern** gains **LCG 4-slot (staggered)** (`lcg4s`), for
+the low-CG overdrive transmission that bolts down through four slots.
+
+- **The holes** are the standalone skid generator v0.4.2's slotted 4-slot pattern, value for value (the owner's calipered and
+  hand-fitted layout): four Ø3.3 slots running across the skid, two pairs 29.5 apart, the slots of a pair 7.5 apart fore-aft,
+  the pair nearer the middle 1.33 further forward. Picking it sets slot travel 6.75, *As measured* holes and Ø6.2 × 3.5
+  counterbores (M3 × 10 from the belly), as that build did. Leaving it for Standard puts the slot and recess values back.
+- **Start position:** 2.75 toward the rear of the rail-bolt midpoint (as before) and, new, **13 to one side** (`start.dy`), so the
+  pair nearer the middle sits 1.75 off the centreline and the other near the rail: where every later build put it and where the
+  maker's own skid has it. *Back to start position* returns there; Mirror L/R puts it on the other side.
+- **Older designs:** a standalone skid link or file with that pattern opens with `lcg4s` and the same holes (it used to open with
+  the transmission holes off and a note). Its old id is matched by hash, so the source doesn't spell it.
+- **What changes for saved builds:** nothing. Every set ID, file name and part of an existing design is as in v0.20.1; the fresh
+  page still starts on Standard 4-hole. A skid built with the new pattern names it `lcg4s@…` in its file name.
+- **Tests:** `tests/skid/run_tests.js` §v0.21 (the pattern equals the frozen v0.4.2 pattern hole for hole and builds the same
+  bytes over a random sweep, rigidity, the default build is watertight with no red issue, the start position);
+  `tests/browser/skid-lcg-pattern.js` (pick, start position, Mirror L/R, Back to start, leaving restores Standard's values,
+  an old link opens with the same holes, file name).
+
 ## v0.20.1: the header icon
 
 From `Header_Icon_Spec.md`. The workshop's icon (the white sedan) sits left of *Ham Sammy's RC Workshop* in the header, at

@@ -1,0 +1,145 @@
+/* ---- v0.27.0 (UI_Visual_and_Accessibility_Audit_Spec.md): one visual system ----
+   Loaded after look.css, so it wins. Layout and look only: no part, file name, tag or export changes here.
+   D1 the header spans the window · D2 one fold row · D5 one accent · D8 a dock of one height · D9 view buttons ·
+   D10 one "add to the set" row · D12 the type scale (11 px floor, mono for numbers only) · D15 24 px hit areas */
+
+/* ---------------- D1: the header across the top ---------------- */
+#appRoot{grid-template-columns:360px minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important}
+#shellHead{grid-column:1 / -1;display:flex;flex-direction:column;gap:6px;padding:8px 16px 8px!important;
+  background:var(--panel)!important;border-bottom:1px solid var(--rule)!important;min-width:0}
+#shellTop{flex-wrap:nowrap!important}
+#shellTop h1{flex:0 1 auto!important;white-space:nowrap}
+#shellTools{margin-left:auto!important;display:flex;gap:6px;flex-wrap:nowrap!important}
+#tabBar{flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:4px 0!important;margin-top:0!important}
+#tabBar .tabGrp{flex-direction:row!important;align-items:center;gap:0!important}
+#tabBar .tabGrp + .tabGrp{border-left:1px solid var(--rule);margin-left:8px;padding-left:8px}
+#tabBar .tabGrpBtns{gap:4px!important;flex-wrap:nowrap!important}
+/* the group names stay for screen readers (and as the strip's structure); the gaps show the groups */
+#tabBar .tabGrpName{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+#tabBar button{min-height:28px}
+#shellPanel{min-height:0}
+#tabPurpose{padding:10px 18px 2px;margin-top:0!important}
+@media (max-width:1460px){ #tabBar .tabGrpBtns{flex-wrap:wrap!important} }
+@media (max-width:900px){
+  #appRoot{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important}
+  #shellTop{flex-wrap:wrap!important}
+  #tabBar .tabGrp + .tabGrp{border-left:0;margin-left:0;padding-left:0}
+  #tabBar .tabGrp{margin-right:8px}
+}
+
+/* ---------------- D2: one fold row on every tab ---------------- */
+.appPane fieldset > legend{display:flex!important;align-items:center;gap:6px;width:100%;box-sizing:border-box;min-height:24px;float:none}
+.appPane fieldset > legend > :is(.fsToggle,.secbtn,.secTog,.uFoldBtn){display:flex!important;align-items:center;gap:8px;flex:1 1 auto;min-width:0;min-height:24px;
+  padding:0!important;margin:0!important;background:none!important;border:0!important;color:var(--text)!important;text-align:left;cursor:pointer;font:inherit}
+.appPane fieldset > legend > :is(.fsToggle,.secbtn,.secTog,.uFoldBtn) :is(.fsName,.legTxt,.uFoldName){font-size:13px!important;font-weight:600!important;color:var(--text);flex:0 0 auto}
+.appPane fieldset > legend :is(.fsSum,.secSum,.secsum,.uFoldSum){margin-left:auto!important;font-size:12px!important;font-weight:400!important;color:var(--muted)!important;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:62%;font-family:var(--disp)!important;text-align:right}
+.appPane fieldset > legend > .secsum{order:1;flex:0 1 auto}
+.appPane fieldset > legend > .qtip{order:2;margin-left:4px!important;flex:0 0 auto}
+/* one chevron for every fold */
+.appPane fieldset > legend :is(.chev,.caret,.uChev){display:inline-block!important;width:0;height:0;flex:0 0 auto;border:0!important;background:none!important;
+  border-left:5px solid var(--signal)!important;border-top:4px solid transparent!important;border-bottom:4px solid transparent!important;transform:rotate(90deg)!important;transition:transform .12s;margin:0 2px 0 1px}
+.appPane fieldset > legend :is(.chev,.caret,.uChev)::before,.appPane fieldset > legend :is(.chev,.caret,.uChev)::after{display:none!important}
+.appPane fieldset > legend [aria-expanded="false"] :is(.chev,.caret,.uChev){transform:rotate(0deg)!important}
+.appPane fieldset > legend :is(.fsToggle,.secbtn,.secTog,.uFoldBtn):focus-visible{outline:2px solid var(--signal);outline-offset:2px;border-radius:3px}
+/* the Flatbed's own triangle gives way to the shared chevron */
+#fb-app fieldset > legend::before,#ac-app fieldset > legend::before{display:none!important}
+/* a fold made here: everything but the legend hides when it is folded */
+.appPane fieldset.uFolded > :not(legend){display:none!important}
+.uFsAll{display:flex;gap:6px;padding:10px 18px 4px}
+.uFsAll button{padding:4px 9px;color:var(--muted);background:transparent;border:1px solid var(--rule);border-radius:5px;cursor:pointer;min-height:28px}
+.uFsAll button:hover{color:var(--signal);border-color:var(--signal)}
+/* a tab's intro fieldset that only held the "add to the set" box */
+.appPane fieldset.uEmptyFs{display:none!important}
+
+/* ---------------- D4: the Sliders' opening note lives in the Guide ---------------- */
+
+/* ---------------- D5: one accent; parts' own colours only in the 3D view ---------------- */
+#ac-viewSw .tab.active,#bm-view3d .tab.active,#rs-view3d .tab.active,#as-railSideSw .active,.seg .active:not([data-tab]),.viewSw button.active{
+  background:var(--signal)!important;border-color:var(--signal)!important;color:var(--on-accent,#1A0B00)!important}
+#as-exSet,#as-exSet.primary{background:transparent!important;border:1px solid var(--rule)!important;color:var(--text)!important}
+#as-exSet:hover{border-color:var(--signal)!important;color:var(--signal)!important}
+#as-exSetDock,#as-exSetDock.primary{background:var(--signal)!important;border-color:var(--signal)!important;color:var(--on-accent,#1A0B00)!important}
+.floatBtn.on,.floatBtn.active,#fb-view3d .floatBtn[style*="background"]{background:var(--signal)!important;color:var(--on-accent,#1A0B00)!important}
+
+/* ---------------- D8: the dock is one height on every tab; the Export row stays in view ---------------- */
+.dockPane:not([hidden]){height:clamp(200px,27vh,262px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.dockPane .tkFoot{position:sticky;bottom:0;z-index:3;background:var(--panel);box-shadow:0 -8px 8px -8px rgba(0,0,0,.35)}
+body:not(.tkAdvanced) .m.uAdvTile{display:none!important}
+.m.uEmptyTile{display:none!important}
+@media (max-width:900px){ .dockPane:not([hidden]){height:auto;max-height:none} }
+.dockPane .dlMenu.uFixedMenu{position:fixed!important;top:auto!important;left:auto!important;max-height:calc(100vh - 120px);overflow-y:auto}
+
+/* ---------------- D9: view buttons in the 3D view ---------------- */
+#uViewBar{position:absolute;right:12px;bottom:12px;z-index:2;display:flex;border:1px solid var(--rule);border-radius:5px;overflow:hidden;background:color-mix(in srgb,var(--panel) 88%,transparent)}
+#uViewBar[hidden]{display:none}
+#uViewBar button{min-height:28px;min-width:44px;padding:4px 10px;background:transparent;border:0;border-right:1px solid var(--rule);color:var(--text);cursor:pointer;font-family:var(--disp)}
+#uViewBar button:last-child{border-right:0}
+#uViewBar button:hover{color:var(--signal)}
+#uViewBar button:focus-visible{outline:2px solid var(--signal);outline-offset:-2px}
+.hud b{font-weight:600}
+
+/* ---------------- D10: one "add to the set" row, at the top of every panel ---------------- */
+.uInSet{padding:8px 18px 8px;border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:8px}
+.uInSet > .row,.uInSet > label,.uInSet > div{margin:0!important;padding:0!important;border:0!important;flex:1 1 auto;display:flex;align-items:center;gap:8px}
+.uInSet label{font-size:13px!important;color:var(--text)!important;display:flex;align-items:center;gap:8px;cursor:pointer}
+#ac-pfoot.uInSetHost{border:0!important;padding:0!important}
+#as-app .uSetNote{margin:4px 0 8px}
+
+/* ---------------- D12: the type scale. Five steps (11 · 12 · 13 · 15 · 19), nothing under 11 px ---------------- */
+.dimLbl{font-size:11px!important}
+.appPane .cap,[id$="-dockwrap"] .cap,[id$="-plan"] .cap,[id$="-planCap"],.viewSw button{font-size:11px!important;font-family:var(--disp)!important}
+[id$="-dockwrap"] .m .v .u,.m .u{font-size:11px!important}
+[id$="-dockwrap"] .m .s,[id$="-dockwrap"] .m .sub,[id$="-dockwrap"] .m .n,[id$="-dockwrap"] .m small,[id$="-dockwrap"] .m .note{font-size:11px!important;font-family:var(--disp)!important}
+#fb-steps button,#fb-steps span,#fb-steps .n{font-size:11px!important}
+#fb-steps{gap:2px}
+#fb-steps button{min-height:24px}
+#fb-legend span,#fb-legend{font-size:11px!important;font-family:var(--disp)!important}
+#fb-checks,#fb-checks *{font-size:12px!important;font-family:var(--disp)!important}
+#fb-grid .m .s,#fb-grid .m .k + .v + *{font-family:var(--disp)!important}
+#ac-app .grpName,#ac-app .grp,#ac-app [class*="grp"] > span:first-child{font-size:11px!important;font-family:var(--disp)!important}
+#ac-grid .m :not(.v):not(.k):not(.u),#ac-grid .m .s{font-size:11px!important;font-family:var(--disp)!important}
+[id$="-fileNames"],[id$="-fileNames"] *,#as-app .fname,#as-app [id*="Names"] *{font-size:11px!important}
+#as-statusList{font-size:11px!important;font-family:var(--disp)!important}
+#sl-dockwrap .tkFoot label,#sl-pairLbl,[id$="-buildTime"],.ft{font-family:var(--disp)!important;font-size:11px!important}
+#as-dropHint,#as-app .drop,#as-app .dropZone{font-family:var(--disp)!important}
+.uiTip{font-size:13px!important}
+.tkChip .tkIc{font-size:12px!important}
+.uWord{font-family:var(--disp)!important}
+.uTiny{font-size:11px!important}
+
+/* ---------------- D15: 24 px hit areas, the "?" keeps its 16 px look ---------------- */
+#appRoot .qtip{position:relative;width:16px!important;height:16px!important;margin:4px!important}
+#appRoot .qtip::after{content:"";position:absolute;inset:-4px;border-radius:50%}
+#appRoot .qtip:focus-visible{outline:2px solid var(--signal)!important;outline-offset:2px}
+#fb-layers label,#fb-view3d label:has(input[type=checkbox]){min-height:24px;display:flex;align-items:center;gap:6px}
+#fb-layers input[type=checkbox],#fb-view3d input[type=checkbox]{width:16px;height:16px;margin:4px}
+
+/* ---------------- A2: a row that doesn't apply stays readable ---------------- */
+.appPane .off.row label,.appPane .row.off label{color:var(--muted)!important;opacity:1!important}
+
+/* ---------------- A13: the Flatbed's checks can be reached from the keyboard ---------------- */
+#fb-checks:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+
+/* visually hidden, still read out */
+.uSr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+
+/* D2: a folded section is one row, the same height on every tab */
+.appPane fieldset:is(.collapsed,.uFolded){padding-top:12px!important;padding-bottom:6px!important}
+.appPane fieldset:is(.collapsed,.uFolded) > legend{margin-bottom:0!important}
+/* A1: a section that is off reads in the muted colour, not the dim one (Light was 3.26:1) */
+.appPane fieldset.off > legend :is(.fsName,.legTxt,.uFoldName,.secbtn){color:var(--muted)!important}
+/* D12: the tab's message line, group names and check rows: 11 px or more, in the text face */
+[id$="-dockwrap"] [id$="-note"],[id$="-dockwrap"] [id$="-note"] *,.appPane .fsGroup,#ac-app .acGrpName,.chk .ic,.chk .tx{font-size:max(11px,1em)!important}
+[id$="-dockwrap"] [id$="-note"]{font-family:var(--disp)!important;font-size:12px!important}
+.appPane .fsGroup,#ac-app .acGrpName{font-size:11px!important;font-family:var(--disp)!important}
+.chk .ic,.chk .tx{font-size:12px!important}
+
+/* ---- v0.29.0 (UX_Copy_and_Design_System_Spec.md D9): the last off-scale sizes ----
+   hole and screw tables 10.5 → 11 px; dock tile values 19 px (15 px where 19 clips); Battery tray and Body mount units 11 px, muted */
+.appPane :is(.holeTbl,.measTbl,[id$="holeTbl"],[id$="HoleTbl"],[id$="rhTbl"],[id$="screwTbl"]) :is(td,th){font-size:11px!important}
+[id$="-dockwrap"] .m .v,.appPane .m .v{font-size:19px!important}
+/* …but 15 px on the tabs whose tiles hold sizes (146.8×54.8) or front / rear pairs: at 19 px they clip at 1366 wide */
+:is(.bt-scope,.bm-scope,.ge-scope,.as-scope,.ac-scope,.bp-scope,.rb-scope) .m .v{font-size:15px!important}
+.bt-scope .unit,.bm-scope .unit{font-size:11px!important;color:var(--muted)!important}
+.lk-scope .grp{font-size:13px!important}

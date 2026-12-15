@@ -13,7 +13,7 @@ import { Viewer, featureEdges, hexToRgb } from './viewer.js';
 import { drawingSVG } from './drawing.js';
 import { buildReport } from './report.js';
 import { measurementPDF } from './pdf.js';
-import { APP_NAME, APP_VERSION, APP_ID, PRESETS, defaultRecipe, normalizeRecipe, derive, decodeRecipe, encodeRecipe, fromBodyFitter, fromSliderLink, fullScale, clamp, STYLES, STYLE_LABELS, applyStyle, applyChassis, applyRefBed, applyBuild, BUILDS, lastMigrations, defaultTab, randomizeCage, MEAS_FIELDS, setMeasured, estimatedItems, COMP_CLASSES, fromVehicleProfile, toVehicleProfile, PROFILE_SCHEMA, shockEstimated, applyShockPreset, SHK_LABEL } from './kernel.js';
+import { APP_NAME, APP_VERSION, APP_ID, PRESETS, defaultRecipe, normalizeRecipe, derive, decodeRecipe, encodeRecipe, fromBodyFitter, fromSliderLink, fullScale, clamp, STYLES, STYLE_LABELS, applyStyle, applyChassis, applyRefBed, applyBuild, BUILDS, lastMigrations, defaultTab, randomizeCage, MEAS_FIELDS, setMeasured, estimatedItems, COMP_CLASSES, fromVehicleProfile, toVehicleProfile, PROFILE_SCHEMA, shockEstimated, applyShockPreset, SHK_LABEL, shockGeom } from './kernel.js';
 import { CAGE_STYLES, CAGE_LABELS, CAGE_USES, CAGE_LOCKABLE } from './cage.js';
 import { Solid } from './csg.js';
 import { GROUPS, STEP_IDS, stepState, buildModel, buildCoupon } from './assemble.js';
@@ -26,6 +26,9 @@ const K = foldKit({ key: 'flatbed', pre: 'fb', letter: 'F', tag: () => setId(sta
 const $ = (s, r = document) => r.querySelector(s.replace(/#([A-Za-z_][\w-]*)/g, '#fb-$1')); // v0.18.0: the tab's ids (fb-)
 const $$ = (s) => [...document.querySelectorAll(s.replace(/#([A-Za-z_][\w-]*)/g, '#fb-$1'))]; // v0.18.0
 const TC = (c) => (typeof Theme !== 'undefined' && Theme.tc ? Theme.tc(c) : c); // v0.18.0: a Classic colour in this theme
+// v0.27.0 (D7): the deck's Classic blue is the accent role, so it drew in the accent orange; on screen it takes the steel
+// role instead (the 3MF keeps GROUPS' own colours)
+const PC = (c) => TC(String(c).toUpperCase() === '#35A7E0' ? '#8FA3AE' : c);
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(c)); return e; };
 const getP = (o, path) => path.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
 const setP = (o, path, v) => { const ks = path.split('.'); let a = o; for (let i = 0; i < ks.length - 1; i++) a = a[ks[i]]; a[ks[ks.length - 1]] = v; };
@@ -33,7 +36,7 @@ const f1 = (v) => (v == null || !Number.isFinite(v) ? '—' : Math.abs(v - Math.
 
 // ---------------- state ----------------
 const LS = 'fbg:recipe:v1';
-const state = { recipe: null, ctx: null, model: null, building: false, pending: false, buildId: 0, sel: null, tab: '3d', cabMesh: null, layers: { chassis: true, tires: true, sweep: false, cab: true, keepouts: true, dims: true, hits: true, edges: true }, explode: 0, artic: 0, clipOn: false, clipX: -250, exportDir: null };
+const state = { recipe: null, ctx: null, model: null, building: false, pending: false, buildId: 0, sel: null, tab: '3d', cabMesh: null, layers: { chassis: true, tires: true, sweep: false, cab: true, keepouts: true, dims: true, hits: true, edges: true }, explode: 0, artic: 0, clipOn: false, clipX: -250 };
 
 // v0.18.0: the shell hands the design in (boot / applyState); a fresh tab opens at the standalone's default recipe. The
 // standalone's own browser copy (LS) is read only by "Open your last flatbed from the standalone" (Vehicle, D10).
@@ -54,7 +57,6 @@ const list = (k, label, o = {}) => ({ type: 'list', k, label, ...o });
 const ro = (label, fn, o = {}) => ({ type: 'ro', label, fn, ...o });
 const hdr = (label, o = {}) => ({ type: 'hdr', label, ...o });
 const custom = (render, o = {}) => ({ type: 'custom', render, ...o });
-const matOpts = (inherit) => [...(inherit ? [['inherit', 'Same as deck']] : []), ...Object.keys(PRESETS.materials).map((m) => [m, `${m} · ${PRESETS.materials[m].note}`])];
 
 const lipOn = (r) => r.frm.edge.lip === 'on' || (r.frm.edge.lip === 'auto' && (r.clr.mode === 'flat' || r.clr.overWheelL === 'none' || (!r.clr.overWheelLink && r.clr.overWheelR === 'none')));
 const sty = (r) => (r.body && r.body.style) || 'flatbed';
@@ -65,6 +67,22 @@ const inbR = seatedR;
 const cOn = (r) => !!r.cage.on;
 const shkOn = (r) => !!(r.shk && r.shk.on);
 const shkCutOn = (r) => shkOn(r) && r.shk.span !== 'none'; // v0.6.8: Openings = None hides the cut-out options (their values are kept)
+const shkMan = (r) => shkOn(r) && r.shk.size === 'manual'; // v0.25.1 Cut-out size = Length × width
+const shkAuto = (r) => shkOn(r) && r.shk.size !== 'manual';
+const halfUp = (v) => Math.round(v * 100) / 100; // keeps the auto hole exactly (no shift on switching)
+// v0.25.1: switching to Length × width the first time fills the size from the openings the shock gives now (so nothing
+// moves); with none (shocks under the deck), 40 × 30 on the top eye. Typed numbers are kept when switching back and forth.
+function seedShockManual(v) {
+  const r = state.recipe, q = r.shk, c = state.ctx;
+  if (v !== 'manual' || q.cutL != null) return;
+  let o = null; const wb = c ? c.wb : r.veh.wb;
+  try { const g = c && shockGeom(c, { ...r, shk: { ...q, size: 'auto', span: q.span === 'none' ? 'auto' : q.span } }); if (g && g.openings.length) o = g.openings.find((k) => k.side >= 0) || g.openings[0]; } catch (_) { o = null; }
+  if (o) {
+    // the hole as it shows (the cut, clipped to the deck), so the size matches the summary it replaces
+    const d = c.deck, x0 = Math.max(o.cut[0], d.xR), x1 = Math.min(o.cut[1], d.xF), y0 = Math.max(o.cut[2], -d.fHalf), y1 = Math.min(o.cut[3], d.fHalf);
+    Object.assign(q, { cutL: halfUp(x1 - x0), cutW: halfUp(y1 - y0), cutX: halfUp((x0 + x1) / 2 + wb), cutY: o.side === 0 ? halfUp(+q.y || 47) : halfUp((y0 + y1) / 2) });
+  } else Object.assign(q, { cutL: 40, cutW: 30, cutX: halfUp(+q.x || 60), cutY: halfUp(+q.y || 47) });
+}
 const adjR = (r) => ['saddle', 'saddle+magnets', 'inboard'].includes(r.mnt.style);
 const adjOn = (r) => adjR(r) && r.mnt.adj && r.mnt.adj.mode !== 'off', adjGrid = (r) => adjOn(r) && r.mnt.adj.mode === 'grid';
 const cUse = (k) => (r) => !!r.cage.on && (CAGE_USES[r.cage.style] || []).includes(k);
@@ -225,22 +243,28 @@ const FIELDSETS = [
     custom(renderFlatChart, { show: (r) => r.clr.mode === 'flat' }),
     // v0.6.3 rear shock clearance
     hdr('Rear shocks'),
-    bool('shk.on', 'Shock clearance', { tip: 'Rear shock towers or a shock hoop that stand above the deck underside need an opening in the deck (the deck drops on from above). Turn this on and the cut-outs are sized from the shock position, in every pose from droop to bump.' }),
+    bool('shk.on', 'Shock clearance', { tip: 'Rear shock towers or a shock hoop that stand above the deck underside need an opening in the deck (the deck drops on from above). Turn this on to cut the deck around them: sized from the shock, droop to bump, or a length and width you type.' }),
     custom(renderShockNote),
     sel('shk.kind', 'Shock mount', [['tower', 'Towers on the rails'], ['hoop', 'Hoop over the frame']], { show: shkOn, tip: 'Towers: a plate on each rail\'s outside face. Hoop: the two towers joined by a bar over the frame, so the deck needs one opening across the frame to drop over it.' }),
-    num('shk.x', 'Top eye ahead of rear axle', 'mm', -150, 400, 0.5, { show: shkOn, tip: 'Along the rail, rear axle centre to the shock top bolt.' }),
-    num('shk.y', 'Top eye from centreline', 'mm', 0, 150, 0.5, { show: shkOn, tip: 'Truck centreline to the middle of the shock top eye.' }),
-    num('shk.z', 'Top eye above rail top', 'mm', -60, 250, 0.5, { show: shkOn, tip: 'Rail top edge to the shock top bolt, at ride height. Negative when the shock top is below the rail top.' }),
-    num('shk.od', 'Shock / spring Ø', 'mm', 4, 40, 0.5, { show: shkOn, tip: 'The widest part: spring OD on a coilover (about 15–19 mm on 1/10 crawler shocks), body Ø otherwise.' }),
-    num('shk.loDx', 'Lower eye ahead of axle', 'mm', -150, 150, 0.5, { show: shkOn, tip: 'Rear axle centre to the lower shock bolt, along the truck (+ = forward).' }),
-    num('shk.loY', 'Lower eye from centreline', 'mm', 0, 150, 0.5, { show: shkOn }),
-    num('shk.loDz', 'Lower eye above axle centre', 'mm', -80, 80, 0.5, { show: shkOn, tip: 'At ride height. The shock is checked from droop to bump (the bump allowance either way).' }),
-    num('shk.towerLen', 'Tower length along the rail', 'mm', 0, 80, 0.5, { show: shkOn, tip: '0 = no tower (the shock bolts straight to the rail).' }),
-    num('shk.towerAbove', 'Tower above the top eye', 'mm', 0, 80, 0.5, { show: shkOn }),
-    num('shk.gap', 'Shock clearance gap', 'mm', 0, 15, 0.5, { show: shkOn }),
-    sel('shk.span', 'Openings', [['none', 'None (solid deck)'], ['auto', 'Auto'], ['side', 'One per shock'], ['across', 'One across the frame']], { show: shkOn, tip: 'None keeps the deck solid over the shocks. They are still checked from droop to bump: if the shock keep-out hits the deck it turns red in the 3D view and you\'ll see a warning. The deck is never raised and nothing is added under it. Auto: one per shock on towers (one across when the deck left between them would be too thin), one across for a hoop.' }),
-    custom(renderShockSolidNote, { show: (r) => shkOn(r) && r.shk.span === 'none' }),
-    sel('shk.cover', 'Over the shock', [['open', 'Open cut-out'], ['hood', 'Hood (or pocket)']], { show: shkCutOn, tip: 'Hood: a raised cover over the shock top, so cargo cannot drop through. When the shock top stays under the deck top it becomes a pocket under the deck skin instead.' }),
+    sel('shk.size', 'Cut-out size', [['auto', 'From the shock'], ['manual', 'Length × width']], { show: shkOn, onSet: seedShockManual, tip: 'From the shock: the app sizes the holes from the shock eye positions, droop to bump. Length × width: you type the hole size and position, and the shock numbers aren\'t used.' }),
+    num('shk.cutL', 'Cut-out length', 'mm', 5, 200, 0.5, { nullable: true, derived: (c) => c.shk && c.shk.cutL, show: shkMan, tip: 'The hole\'s length along the truck.' }),
+    num('shk.cutW', 'Cut-out width', 'mm', 5, 160, 0.5, { nullable: true, derived: (c) => c.shk && c.shk.cutW, show: shkMan, tip: 'Across the truck. With one opening across the frame this is the full width, centred on the centreline.' }),
+    num('shk.cutX', 'Centre ahead of rear axle', 'mm', -150, 400, 0.5, { nullable: true, derived: (c) => c.shk && c.shk.cutX, show: shkMan, tip: 'Measure from the rear axle centre to the middle of the hole you want, along the truck.' }),
+    num('shk.cutY', 'Centre from centreline', 'mm', 0, 150, 0.5, { nullable: true, derived: (c) => c.shk && c.shk.cutY, show: (r) => shkMan(r) && !(r.shk.span === 'across' || (r.shk.span === 'auto' && r.shk.kind === 'hoop')), tip: 'Truck centreline to the middle of each hole. Both sides get the same hole, mirrored.' }),
+    num('shk.x', 'Top eye ahead of rear axle', 'mm', -150, 400, 0.5, { show: shkAuto, tip: 'Along the rail, rear axle centre to the shock top bolt.' }),
+    num('shk.y', 'Top eye from centreline', 'mm', 0, 150, 0.5, { show: shkAuto, tip: 'Truck centreline to the middle of the shock top eye.' }),
+    num('shk.z', 'Top eye above rail top', 'mm', -60, 250, 0.5, { show: shkAuto, tip: 'Rail top edge to the shock top bolt, at ride height. Negative when the shock top is below the rail top.' }),
+    num('shk.od', 'Shock / spring Ø', 'mm', 4, 40, 0.5, { show: shkAuto, tip: 'The widest part: spring OD on a coilover (about 15–19 mm on 1/10 crawler shocks), body Ø otherwise.' }),
+    num('shk.loDx', 'Lower eye ahead of rear axle', 'mm', -150, 150, 0.5, { show: shkAuto, tip: 'Rear axle centre to the lower shock bolt, along the truck (+ = forward).' }),
+    num('shk.loY', 'Lower eye from centreline', 'mm', 0, 150, 0.5, { show: shkAuto }),
+    num('shk.loDz', 'Lower eye above rear axle', 'mm', -80, 80, 0.5, { show: shkAuto, tip: 'At ride height. The shock is checked from droop to bump (the bump allowance either way).' }),
+    num('shk.towerLen', 'Tower length along the rail', 'mm', 0, 80, 0.5, { show: shkAuto, tip: '0 = no tower (the shock bolts straight to the rail).' }),
+    num('shk.towerAbove', 'Tower above the top eye', 'mm', 0, 80, 0.5, { show: shkAuto }),
+    num('shk.gap', 'Gap around the shock', 'mm', 0, 15, 0.5, { show: shkAuto }),
+    sel('shk.span', 'Openings', [['none', 'None (solid deck)'], ['auto', 'Auto'], ['side', 'One per shock'], ['across', 'One across the frame']], { show: shkOn, tip: 'Where the deck opens over the shocks. None keeps the deck solid over them. The shocks are still checked from droop to bump: if the shock keep-out hits the deck it turns red in the 3D view and you\'ll see a warning. The deck is never raised and nothing is added under it. Auto: one per shock on towers (one across when the deck left between them would be too thin), one across for a hoop.' }),
+    custom(renderShockSolidNote, { show: (r) => shkAuto(r) && r.shk.span === 'none' }),
+    sel('shk.cover', 'Over the shock', () => [['open', 'Open cut-out'], ['hood', shkMan(state.recipe) ? 'Hood' : 'Hood (or pocket)']], { show: shkCutOn, tip: 'Hood: a raised cover over the shock top, so cargo cannot drop through. When the shock top stays under the deck top it becomes a pocket under the deck skin instead.' }),
+    num('shk.hoodH', 'Hood height', 'mm', 3, 60, 0.5, { show: (r) => shkMan(r) && shkCutOn(r) && r.shk.cover === 'hood', tip: 'The hood top above the deck top.' }),
     bool('shk.frame', 'Frame the shock cut-outs', { show: (r) => shkCutOn(r) && r.shk.cover === 'open', tip: 'C-channel walls around each opening, like the wheel cut-outs.' }),
   ] },
   { id: 'mounts', legend: 'Frame & mounts', rows: [
@@ -266,11 +290,10 @@ const FIELDSETS = [
     num('mnt.len', 'Saddle length', 'mm', 6, 40, 0.5, { show: (r) => r.mnt.style.includes('saddle') }),
     num('mnt.cheek', 'Cheek drop', 'mm', 6, 40, 0.5, { show: (r) => r.mnt.style.includes('saddle'), tip: 'How far the saddle cheeks reach down the rails from the frame top.' }),
     sel('mnt.bolt', 'Bolt', [[2, 'M2'], [2.5, 'M2.5'], [3, 'M3']], { show: (r) => r.mnt.style.includes('saddle') }),
-    num('mnt.fit', 'Side fit clearance', 'mm', 0, 1, 0.05, { nullable: true, derived: (c) => c.fit, show: (r) => r.mnt.style.includes('saddle') }),
+    num('mnt.fit', 'Side fit clearance', 'mm', 0, 1, 0.05, { nullable: true, derived: () => 0.25, show: (r) => r.mnt.style.includes('saddle') }),
     num('mnt.postD', 'Body-post hole Ø', 'mm', 3, 12, 0.1, { show: (r) => r.mnt.style === 'posts' }),
     num('mnt.magD', 'Magnet Ø', 'mm', 4, 20, 0.5, { show: (r) => r.mnt.style.includes('magnets') }),
     num('mnt.magT', 'Magnet thickness', 'mm', 1, 6, 0.5, { show: (r) => r.mnt.style.includes('magnets') }),
-    sel('mnt.material', 'Saddle material', () => matOpts(true), { show: (r) => r.mnt.style.includes('saddle') }),
     // v0.6.2 extra rail-hole positions on the brackets
     sel('mnt.adj.mode', 'Extra rail-hole positions', [['off', 'Off'], ['inline', 'In line (fore / aft)'], ['grid', 'Grid (fore / aft + lift)']], { show: adjR, tip: 'Extra holes in the saddles or frame tabs, so the printed bed can bolt up a step forward or back (and, with a grid, a step higher) on the same rail holes. Handy when the bed needs a small move to sit right beside the cab. The brackets grow to hold the holes, and the wheel cut-outs cover every position.' }),
     num('mnt.adj.fwd', 'Steps the bed can move forward', '', 0, 4, 1, { show: adjOn, tip: 'Toward the cab. More than the cab gap allows is flagged.' }),
@@ -343,7 +366,6 @@ const FIELDSETS = [
     num('rack.lean', 'Lean back', '°', 0, 20, 0.5, { show: (r) => r.rack.on }),
     sel('rack.topBar', 'Top light bar', [['none', 'None'], ['rect17', '17 mm bar'], ['rect22', '22 mm bar'], ['5mm4', '4 × 5 mm LEDs']], { show: (r) => r.rack.on }),
     num('rack.detailScale', 'Rack detail scale', '×', 0.5, 2, 0.05, { slider: true, show: (r) => r.rack.on, tip: 'Scales posts, slats, tabs and the light bar. Independent of the deck.' }),
-    sel('rack.material', 'Rack material', () => matOpts(true), { show: (r) => r.rack.on && r.rack.print === 'separate' }),
   ] },
   { id: 'cage', legend: 'Bed cage', rows: [
     bool('cage.on', 'Bed cage', { tip: 'A round-tube cage bolted to the deck: seven original styles, or let the randomizer pick one. Each foot takes one M3 up through the deck.' }),
@@ -379,7 +401,6 @@ const FIELDSETS = [
     num('cage.od', 'Main tube Ø', 'mm', 3, 16, 0.1, { nullable: true, derived: (c) => (c.cage ? c.cage.p.od : c.cageEnv.od), show: cOn }),
     num('cage.od2', 'Brace tube Ø', 'mm', 2.4, 16, 0.1, { nullable: true, derived: (c) => c.cage && c.cage.p.od2, show: cOn }),
     num('cage.bendR', 'Bend radius', 'mm', 0, 96, 0.5, { nullable: true, derived: (c) => c.cage && c.cage.p.bendR, show: cOn, tip: 'Auto is 2 × the tube Ø, a real tube-bender ratio.' }),
-    sel('cage.material', 'Cage material', () => matOpts(true), { show: cOn }),
   ] },
   { id: 'extras', legend: 'Toolboxes, sides & rear', rows: [
     hdr('Toolboxes'), custom(renderBoxes),
@@ -444,19 +465,17 @@ const FIELDSETS = [
     custom(renderWeldGroups, { show: wMore }),
     sel('weld.export', 'Export welds as', [['merged', 'Merged into each part'], ['separate', 'Separate bead objects (second colour)']], { show: wMore, tip: 'Separate puts the beads in their own object (3MF component, or _welds.stl beside each part) so a multi-material printer can give them their own filament.' }),
     sel('weld.preview', 'Preview', [['smooth', 'Smooth (fast)'], ['full', 'Full detail']], { show: wOn, tip: 'Ripples are always built on export.' }),
-    bool('weld.tint', 'Heat tint (view only)', { show: wOn }),
     bool('weld.draw', 'Show on Drawing', { show: wOn }),
     custom(renderWeldTools, { show: wOn }),
   ] },
-  { id: 'print', legend: 'Printer and material', rows: [ // v0.18.0: the one tab that keeps them (they change the parts: shrink, holes, the bed split)
+  { id: 'print', legend: 'Printer', rows: [ // v0.18.0: the one tab that keeps them (they change the parts: shrink, holes, the bed split); v0.24.0: no material
     sel('print.printer', 'Printer', () => Object.entries(PRESETS.printers).map(([k, v]) => [k, v.label])),
     num('print.bedX', 'Bed X', 'mm', 100, 600, 1, { show: (r) => r.print.printer === 'custom' }),
     num('print.bedY', 'Bed Y', 'mm', 100, 600, 1, { show: (r) => r.print.printer === 'custom' }),
     num('print.bedZ', 'Bed Z', 'mm', 50, 600, 1, { show: (r) => r.print.printer === 'custom' }),
-    sel('print.material', 'Material', () => matOpts(false), { tip: 'PLA for prototypes; ASA, ABS or PC for the final part. Sets fit clearance, shrink and weight.' }),
     num('print.nozzle', 'Nozzle', 'mm', 0.2, 1.0, 0.05, { hiddenPrint: true }), // v0.18.0: hidden, kept in effect (the v0.7.0 rule)
     num('print.holeComp', 'Hole compensation', 'mm', 0, 0.6, 0.05, { tip: 'Added to every hole diameter.' }),
-    num('print.shrink', 'Shrink compensation', '%', 0, 2, 0.05, { nullable: true, derived: (c) => c.mat.shrink, tip: 'XY scale-up applied on export. Starting points per material; calibrate for your printer.' }),
+    num('print.shrink', 'Shrink compensation', '%', 0, 2, 0.05, { nullable: true, derived: () => 0, tip: 'XY scale-up applied on export. Calibrate for your printer; 0 = none.' }),
     sel('print.split', 'Auto-split', [['auto', 'Split to fit the bed'], ['off', 'Off']]),
     sel('print.joint', 'Split joints', [['pins', 'Dowel-pin holes'], ['butt', 'Butt (glue)']]),
     num('print.infill', 'Infill (weight estimate)', '%', 0, 100, 1, { hiddenPrint: true }), // v0.18.0
@@ -505,7 +524,7 @@ function renderWeldTools(node) {
 }
 function exportCoupon(kind) {
   const r = JSON.parse(JSON.stringify(state.recipe));
-  const c = buildCoupon(r), o = c.parts[0], name = couponFileName(state.recipe, c.process, o.material);
+  const c = buildCoupon(r), o = c.parts[0], name = couponFileName(state.recipe, c.process);
   const items = printItems({ ...c, ctx: { ...c.ctx, r: { ...c.ctx.r, weld: { ...c.ctx.r.weld, export: kind === '3mf' ? state.recipe.weld.export : 'merged' } } } });
   if (kind === 'stl') download(name, stlBinary(items[0].mesh, 'weld coupon'), 'model/stl');
   else download(name.replace(/\.stl$/, '.3mf'), make3MF([{ name: name.replace(/\.stl$/, ''), mesh: items[0].mesh, welds: items[0].welds, color: items[0].color, offset: [0, 0] }], r), 'model/3mf');
@@ -548,7 +567,7 @@ function applyChassisPreset(v) {
 }
 function applyMountStyle(v) {
   const r = state.recipe;
-  if (v === 'inboard' && v !== r.mnt.style) r.tab = { ...defaultTab(v), at: r.tab.at, reliefs: r.tab.reliefs, material: r.tab.material };
+  if (v === 'inboard' && v !== r.mnt.style) r.tab = { ...defaultTab(v), at: r.tab.at, reliefs: r.tab.reliefs };
 }
 function renderPresetNote(node) {
   const r = state.recipe, p = PRESETS.chassis[r.veh.preset]; node.innerHTML = '';
@@ -565,9 +584,23 @@ function renderShockNote(node) {
   const r = state.recipe, c = state.ctx, pk = r.veh.preset, p = PRESETS.shocks[pk]; node.innerHTML = '';
   if (!shkOn(r)) { node.append(el('div', { class: 'hint' }, p ? 'This frame has estimated rear shock positions: turn shock clearance on to cut the deck around them.' : 'Turn on to cut the deck around the rear shock tops (towers or a hoop).')); return; }
   const g = c && c.shk, left = shockEstimated(r);
+  if (g && g.manual) { // v0.25.1 Cut-out size = Length × width
+    const f = (v) => (Math.round(v * 10) / 10).toString(), nominal = c.adj && c.adj.on ? ' (at the nominal bed position)' : '';
+    let msg;
+    if (g.solid) msg = 'Openings off: the deck stays solid. The cut-out is sized by hand, so the shocks are not checked.';
+    else if (!g.need) msg = `The cut-out is off the deck (${f(g.typed[0] + c.wb)} to ${f(g.typed[1] + c.wb)} mm ahead of the rear axle), so nothing is cut. Check Centre ahead of rear axle.`; // v0.29.0 (UX copy)
+    else {
+      const sz = g.openings.map((o) => `${f(Math.min(o.cut[1], c.deck.xF) - Math.max(o.cut[0], c.deck.xR))} × ${f(Math.min(o.cut[3], c.deck.fHalf) - Math.max(o.cut[2], -c.deck.fHalf))}`);
+      const edge = g.openings.some((o) => o.open.rear || o.open.front || o.open.out || o.open.outR);
+      const n = g.openings.length, what = g.across ? 'One opening across the frame' : `${n} opening${n > 1 ? 's' : ''}`;
+      msg = `${what}, ${[...new Set(sz)].join(', ')} mm, centre ${f(g.cutX)} ahead of the rear axle${g.across ? '' : `, ${f(g.cutY)} out`}${nominal}. ${edge ? `${n > 1 ? 'They run' : 'It runs'} off the deck edge, so ${n > 1 ? 'each opens' : 'it opens'} onto it.` : g.mode === 'hood' ? `Hooded ${f(g.hoodH)} mm above the deck.` : 'Through the deck.'} The shock numbers aren't used and the shocks aren't checked.`;
+    }
+    node.append(el('div', { class: 'hint' }, msg));
+    return;
+  }
   if (g && g.solid) node.append(el('div', { class: 'hint' }, `Openings off: the deck stays solid over the shocks, at the height you set. ${g.wouldCut ? `With the ${g.gap} mm gap they reach ${(-g.clearBelow).toFixed(1)} mm above the deck underside.` : `They stay ${g.clearBelow.toFixed(1)} mm under the deck.`} Eye to eye ${g.len.bump.toFixed(0)} at bump, ${g.len.ride.toFixed(0)} at ride, ${g.len.droop.toFixed(0)} at droop. The shocks show in the 3D view with the keep-outs.`));
   else if (g) node.append(el('div', { class: 'hint' }, !g.need ? `The shocks stay ${g.clearBelow.toFixed(1)} mm under the deck: nothing to cut. Eye to eye ${g.len.bump.toFixed(0)}–${g.len.droop.toFixed(0)} mm.` : `${g.across ? 'One opening across the frame' : `${g.openings.length} opening${g.openings.length > 1 ? 's' : ''}`}, ${g.mode === 'hood' ? `hooded ${(g.hoodTop - c.deck.topZ).toFixed(0)} mm above the deck` : g.mode === 'pocket' ? 'a pocket under the deck skin' : 'through the deck'}: ${g.openings.map((o) => `${(Math.min(o.cut[1], c.deck.xF) - Math.max(o.cut[0], c.deck.xR)).toFixed(0)} × ${(Math.min(o.cut[3], c.deck.fHalf) - Math.max(o.cut[2], -c.deck.fHalf)).toFixed(0)}`).join(', ')} mm. Eye to eye ${g.len.bump.toFixed(0)} at bump, ${g.len.ride.toFixed(0)} at ride, ${g.len.droop.toFixed(0)} at droop: check against your shock. The shocks show in the 3D view with the keep-outs.`));
-  if (p) node.append(el('div', { class: 'row' }, el('span', { class: 'chip ' + (left.length ? 'warn' : 'good') }, left.length ? `estimated: ${left.map((k) => SHK_LABEL[k]).join(', ')}` : 'your numbers'), el('button', { type: 'button', class: 'mini', onclick: () => { K.undoable('Shock positions back to the frame\'s estimates.', () => applyShockPreset(state.recipe, pk)); changed(); toast('Shock position set to this frame\'s estimate. Caliper the top and lower eyes to firm it up.'); } }, 'Frame estimate')));
+  if (p) node.append(el('div', { class: 'row' }, el('span', { class: 'chip ' + (left.length ? 'warn' : 'good') }, left.length ? `estimated: ${left.map((k) => SHK_LABEL[k]).join(', ')}` : 'your numbers'), el('button', { type: 'button', class: 'mini', onclick: () => { K.undoable('Shock positions back to the frame\'s estimates.', () => applyShockPreset(state.recipe, pk)); changed(); toast('Shock position set to this frame\'s estimate. Caliper the top and lower eyes to firm it up.'); } }, 'Use frame estimate')));
 }
 // v0.6.8: Openings = None: the inline warning under the field (from the build's shock check; a warning, never a block)
 function renderShockSolidNote(node) {
@@ -628,7 +661,7 @@ function renderCageTools(node) {
     el('button', { type: 'button', onclick: roll, title: 'A new random cage that passes the checks (feet on the deck, clear of the rails, the tires and the cab)' }, '⚄ Randomize'),
     el('button', { type: 'button', class: 'mini', onclick: prev, disabled: state.cageHist.length ? null : true }, 'Previous'),
     r.cage.seed != null ? el('button', { type: 'button', class: 'mini', onclick: reroll, title: 'Rebuild this seed with the current locks and chassis' }, `Seed ${r.cage.seed}`) : null,
-    el('button', { type: 'button', class: 'mini', onclick: () => { const on = r.cage.on, mat = r.cage.material; state.recipe.cage = { ...defaultRecipe().cage, on, style: r.cage.style, material: mat }; changed(); } }, 'Defaults')));
+    el('button', { type: 'button', class: 'mini', onclick: () => { const on = r.cage.on; state.recipe.cage = { ...defaultRecipe().cage, on, style: r.cage.style }; changed(); } }, 'Defaults')));
   const locks = el('div', { class: 'row locks' }, el('label', {}, 'Keep when randomizing', qtip('Ticked settings stay as they are; the randomizer only varies the rest.')));
   const ctl = el('div', { class: 'ctl' });
   for (const k of CAGE_LOCKABLE) {
@@ -679,7 +712,7 @@ function renderRow(row, fsId) {
     if (row.slider) { rng = el('input', { type: 'range', step: row.step, min: row.min, max: row.max }); ctl.append(rng); rng.addEventListener('input', () => { inp.value = rng.value; if (row.onSet) row.onSet(+rng.value); set(row.k, +rng.value, { quiet: true }); }); rng.addEventListener('change', () => set(row.k, +rng.value)); }
     ctl.append(inp);
     if (row.unit) ctl.append(el('span', { class: 'unit' }, row.unit));
-    if (row.nullable) ctl.append(el('button', { type: 'button', class: 'reset', title: 'Back to the derived value', onclick: () => set(row.k, null) }, '↺'));
+    if (row.nullable) ctl.append(el('button', { type: 'button', class: 'reset', title: 'Back to the derived value', 'aria-label': 'Back to the derived value', onclick: () => set(row.k, null) }, '↺'));
     if (row.after) ctl.append(row.after());
     inp.addEventListener('change', () => { const v = inp.value === '' ? (row.nullable ? null : getP(state.recipe, row.k)) : clamp(+inp.value, row.min ?? -1e9, row.max ?? 1e9); if (row.onSet) row.onSet(v); set(row.k, v); if (row.custom) state.recipe.veh.preset = 'custom'; if (row.tireCustom) state.recipe.veh.tire = ''; });
     ref.inp = inp; ref.rng = rng;
@@ -781,7 +814,7 @@ function renderImports(node) {
   node.append(el('div', { class: 'hint' }, 'Bring in the truck from the other tabs (with Undo), or from your other tools. A Body Fitter recipe sets wheelbase, track, tire, travel, frame height, keep-outs and printer; it keeps this tab\'s rail spacing.'), // v0.18.0
     el('div', { class: 'row btnrow' }, el('button', { type: 'button', onclick: () => $('#importInput').click() }, 'Import Body Fitter recipe or vehicle profile…'), el('button', { type: 'button', class: 'mini', onclick: exportProfile, title: 'Save a vehicle-profile.json the other tools can read' }, 'Save vehicle profile')),
     el('div', { class: 'row btnrow adv' }, linkIn, el('button', { type: 'button', class: 'mini', onclick: () => useSliderLink(linkIn.value).then((ok) => { if (ok) linkIn.value = ''; }) }, 'Use link')), // v0.18.0: also a #z= link
-    bridgeRow(), lastStandaloneRow()); // v0.18.0 (D7, D10)
+    ...[bridgeRow(), lastStandaloneRow()].filter(Boolean)); // v0.18.0 (D7, D10); v0.27.0: no stray "null" when there is no last standalone file
 }
 function renderCabFile(node) {
   const r = state.recipe; node.innerHTML = '';
@@ -831,8 +864,8 @@ function renderBoxes(node) {
     b.door = b.plainDoor ? 'plain' : 'panel';
   });
   node.append(el('div', { class: 'row btnrow' },
-    el('button', { type: 'button', class: 'mini', onclick: () => { r.boxes.push({ type: 'crossbox', x: null, len: 40, h: 34, w: null, side: 'both', door: 'panel', diamond: true, hollow: false, attach: 'integral' }); changed(); } }, '+ Crossbox'),
-    el('button', { type: 'button', class: 'mini', onclick: () => { r.boxes.push({ type: 'lowside', x: null, len: 50, h: 18, w: 22, side: 'both', door: 'panel', diamond: true, hollow: false, attach: 'integral' }); changed(); } }, '+ Low-side'),
+    el('button', { type: 'button', class: 'mini', onclick: () => { r.boxes.push({ type: 'crossbox', x: null, len: 40, h: 34, w: null, side: 'both', door: 'panel', diamond: true, hollow: false, attach: 'integral' }); changed(); } }, '+ Add crossbox'),
+    el('button', { type: 'button', class: 'mini', onclick: () => { r.boxes.push({ type: 'lowside', x: null, len: 50, h: 18, w: 22, side: 'both', door: 'panel', diamond: true, hollow: false, attach: 'integral' }); changed(); } }, '+ Add low side'),
     el('button', { type: 'button', class: 'mini', onclick: () => { r.boxes.push({ type: 'underbody', x: null, len: 50, h: 22, w: null, side: 'both', door: 'panel', diamond: false, hollow: false, attach: 'separate' }); changed(); } }, '+ Underbody')));
 }
 let tubChartKey = '';
@@ -915,24 +948,7 @@ function renderFlapSketch(node) {
   svg += `<text x="${X(f.xf) + 4}" y="${Z(f.ground / 2) + 3}" class="lt">${f.ground.toFixed(0)} mm</text></svg>`;
   node.insertAdjacentHTML('beforeend', svg);
 }
-function renderExport(node) {
-  if (node.dataset.built) return; node.dataset.built = '1';
-  node.append(
-    el('div', { class: 'row btnrow' },
-      el('button', { type: 'button', class: 'primary', onclick: () => doExport('3mf') }, 'Export 3MF'),
-      el('button', { type: 'button', onclick: () => doExport('zip') }, 'STL zip'),
-      el('button', { type: 'button', onclick: () => doExport('bom') }, 'BOM.txt'),
-      el('button', { type: 'button', onclick: () => doExport('pdf'), title: 'The measurement PDF on its own (the STL zip carries it too)' }, 'Measurement PDF')),
-    el('div', { class: 'row btnrow' },
-      el('button', { type: 'button', onclick: copyLink }, 'Copy design link'),
-      el('button', { type: 'button', onclick: saveRecipe }, 'Save recipe'),
-      el('button', { type: 'button', onclick: () => $('#importInput').click() }, 'Load recipe…')),
-    el('div', { class: 'row btnrow' },
-      el('button', { type: 'button', class: 'mini', onclick: pickExportDir }, 'Export folder…'),
-      el('span', { class: 'hint', id: 'exportDirLbl' }, 'Downloads only'),
-      el('button', { type: 'button', class: 'mini', onclick: () => { if (confirmReset()) { state.recipe = defaultRecipe(); changed(); } } }, 'Reset all')));
-}
-function confirmReset() { return window.confirm ? window.confirm('Reset every setting to the defaults?') : true; }
+// v0.28.0 (X2): the standalone generator's own export pane (renderExport, Export folder, Copy design link, Save recipe, Reset all) was never shown in this app; the Flatbed tab exports through the page's Files menu.
 
 // ---------------- state changes ----------------
 function set(k, v, o = {}) { setP(state.recipe, k, v); if (!o.quiet) changed(); else { state.ctx = derive(state.recipe); refreshPanel(); scheduleBuild(); } }
@@ -984,7 +1000,10 @@ let tireMesh = null, tireKey = '';
 function drawShocks(c) {
   if (!viewer) return;
   viewer.remove('g:shk');
-  if (c.shk) {
+  if (c.shk && c.shk.manual) { // v0.25.1: the typed hole as a column (deck underside to 40 mm above the deck top), no shock bodies
+    const d = c.deck, bs = c.shk.openings.map((o) => Solid.box(Math.max(o.cut[0], d.xR), Math.min(o.cut[1], d.xF), Math.max(o.cut[2], -d.fHalf), Math.min(o.cut[3], d.fHalf), d.under, Math.max(d.topZ + 40, c.shk.hoodTop || 0)));
+    if (bs.length) viewer.setMesh('g:shk', Solid.unionAll(bs).toMesh(), { color: '#D98E3B', alpha: 0.35, group: 'keepouts' });
+  } else if (c.shk) {
     const P = [], I = [], tube = (a, b, rad, n = 14) => {
       const ax = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...ax) || 1, w = ax.map((v) => v / L);
       const h = Math.abs(w[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], u0 = [w[1] * h[2] - w[2] * h[1], w[2] * h[0] - w[0] * h[2], w[0] * h[1] - w[1] * h[0]], ul = Math.hypot(...u0), u = u0.map((v) => v / ul);
@@ -1061,14 +1080,12 @@ function showModel() {
   viewer.removePrefix('p:'); viewer.removePrefix('e:');
   for (const p of m.parts) {
     const color = GROUPS[p.group]?.color || '#999';
-    const base = hexToRgb(TC(color)); /* v0.18.0: the theme's colour */ const nv = p.mesh.pos.length / 3; const cols = new Float32Array(nv * 3);
-    const wv0 = p.weld && p.weldV0 != null ? p.weldV0 : Infinity, steel = hexToRgb(WELD_COLOR), tint = state.recipe.weld && state.recipe.weld.tint;
+    const base = hexToRgb(PC(color)); /* v0.18.0: the theme's colour */ const nv = p.mesh.pos.length / 3; const cols = new Float32Array(nv * 3);
+    const wv0 = p.weld && p.weldV0 != null ? p.weldV0 : Infinity, steel = hexToRgb(WELD_COLOR);
     const beadCol = base.map((v, k) => v * 0.35 + steel[k] * 0.65);
     for (let i = 0; i < nv; i++) {
-      if (i >= wv0) { // weld beads: steel, with straw-to-blue heat-tint bands at the toes when asked
-        let col = beadCol;
-        if (tint && p.weld.tint) { const tv = p.weld.tint[i - wv0]; col = tv < 0.12 ? [0.33, 0.42, 0.72] : tv < 0.3 ? [0.55, 0.38, 0.62] : tv < 0.5 ? [0.82, 0.66, 0.36] : beadCol; }
-        cols[i * 3] = col[0]; cols[i * 3 + 1] = col[1]; cols[i * 3 + 2] = col[2]; continue;
+      if (i >= wv0) { // weld beads: steel (v0.24.0: the heat-tint option is gone)
+        cols[i * 3] = beadCol[0]; cols[i * 3 + 1] = beadCol[1]; cols[i * 3 + 2] = beadCol[2]; continue;
       }
       let col = base; const dd = p.vdist && i < p.vdist.length ? p.vdist[i] : Infinity;
       if (dd < 0) col = RED; else if (dd < c.clr.gap * 0.5) col = AMBER;
@@ -1132,7 +1149,7 @@ function applySel() {
   for (const p of state.model.parts) viewer.setTint('p:' + p.name, state.sel === p.name ? [1, 1, 1] : null, 0.28);
   const p = state.model.parts.find((q) => q.name === state.sel);
   const note = $('#note');
-  if (p) { note.className = ''; note.innerHTML = `<b>${p.label}</b> · ${p.material} · ${p.printSize.map((v) => v.toFixed(1)).join(' × ')} mm as printed (${p.ori}) · ≈ ${p.grams.toFixed(0)} g · ${p.watertight ? 'watertight' : '<span class="badc">not watertight</span>'}`; }
+  if (p) { note.className = ''; note.innerHTML = `<b>${p.label}</b> · ${p.printSize.map((v) => v.toFixed(1)).join(' × ')} mm as printed (${p.ori}) · ≈ ${p.grams.toFixed(0)} g · ${p.watertight ? 'watertight' : '<span class="badc">not watertight</span>'}`; }
 }
 function pulse(k) {
   if (!viewer || !state.model || !k) return;
@@ -1231,7 +1248,7 @@ function renderPlate() {
   let s = `<svg viewBox="0 0 ${W} ${H}" class="plateSvg">`;
   plates.forEach((pl, i) => {
     const ox = pad + i * (bx + gap), oy = pad + 14;
-    s += `<text x="${ox}" y="${oy - 5}" class="pt">PLATE ${i + 1} · ${pl.material}</text><rect x="${ox}" y="${oy}" width="${bx}" height="${by}" class="bed"/>`;
+    s += `<text x="${ox}" y="${oy - 5}" class="pt">PLATE ${i + 1}${pl.flex ? ' · mud flaps (flexible)' : ''}</text><rect x="${ox}" y="${oy}" width="${bx}" height="${by}" class="bed"/>`;
     for (const it of pl.items) {
       const p = it.item.part, col = GROUPS[p.group]?.color || '#999';
       s += `<rect x="${ox + it.x + 4}" y="${oy + it.y + 4}" width="${it.w}" height="${it.h}" fill="${col}" fill-opacity=".22" stroke="${p.fits ? col : '#E0604B'}" stroke-width="1.2" rx="2"/>`;
@@ -1241,19 +1258,14 @@ function renderPlate() {
     }
   });
   s += '</svg>';
-  const rows = state.model.parts.map((p) => `<tr><td><span class="swatch" style="background:${GROUPS[p.group]?.color}"></span>${p.label}</td><td>${p.material}</td><td>${p.printSize.map((v) => v.toFixed(1)).join(' × ')}</td><td>${p.ori}</td><td>${p.grams.toFixed(0)} g</td><td class="${p.fits ? 'okc' : 'badc'}">${p.fits ? 'fits' : 'too big'}</td><td class="${p.watertight ? 'okc' : 'badc'}">${p.watertight ? 'yes' : 'no'}</td></tr>`).join('');
-  $('#plateHost').innerHTML = s + `<table class="ptab"><thead><tr><th>Part</th><th>Material</th><th>Print size (mm)</th><th>Orientation</th><th>Weight</th><th>Bed</th><th>Watertight</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const rows = state.model.parts.map((p) => `<tr><td><span class="swatch" style="background:${GROUPS[p.group]?.color}"></span>${p.label}</td><td>${p.printSize.map((v) => v.toFixed(1)).join(' × ')}</td><td>${p.ori}</td><td>${p.grams.toFixed(0)} g</td><td class="${p.fits ? 'okc' : 'badc'}">${p.fits ? 'fits' : 'too big'}</td><td class="${p.watertight ? 'okc' : 'badc'}">${p.watertight ? 'yes' : 'no'}</td></tr>`).join('');
+  $('#plateHost').innerHTML = s + `<table class="ptab"><thead><tr><th>Part</th><th>Print size (mm)</th><th>Orientation</th><th>Weight</th><th>Bed</th><th>Watertight</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 // ---------------- export ----------------
 function download(name, data, type = 'application/octet-stream') { // v0.18.0: the page's one download (Shell.download)
   const blob = data instanceof Blob ? data : new Blob([data], { type });
   return K.download(blob, name, type);
-}
-async function writeToDir(name, blob) { const fh = await state.exportDir.getFileHandle(name, { create: true }); const w = await fh.createWritable(); await w.write(blob); await w.close(); }
-async function pickExportDir() {
-  if (!window.showDirectoryPicker) { toast('This browser can\'t write to a folder; files go to Downloads.', 'warn'); return; }
-  try { state.exportDir = await window.showDirectoryPicker({ mode: 'readwrite' }); $('#exportDirLbl').textContent = 'Also saving to: ' + state.exportDir.name; } catch (e) { /* cancelled */ }
 }
 // Export needs full weld detail (ripples); a smooth preview is rebuilt once in full first.
 function fullModel() {
@@ -1300,12 +1312,6 @@ async function makePDF(m, id, link) {
   return measurementPDF(m, rep, { date });
 }
 function rotZ(m) { const pos = new Float64Array(m.pos.length); for (let i = 0; i < pos.length; i += 3) { pos[i] = -m.pos[i + 1]; pos[i + 1] = m.pos[i]; pos[i + 2] = m.pos[i + 2]; } return { pos, idx: m.idx }; }
-function copyLink() {
-  const link = designLink(location.href, state.recipe);
-  history.replaceState(null, '', link);
-  (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => toast('Design link copied. It reopens this exact build.'), () => toast('Design link is in the address bar.'));
-}
-function saveRecipe() { download(`${setId(state.recipe)}_${(state.recipe.name || 'flatbed').replace(/[^\w.-]+/g, '-')}.recipe.json`, JSON.stringify({ ...state.recipe, saved: new Date().toISOString() }, null, 1), 'application/json'); }
 async function importFile(file) {
   try {
     const buf = new Uint8Array(await file.arrayBuffer()); let json;
@@ -1492,7 +1498,7 @@ function themeViewer() {
 function renderLegend() {
   const L = $('#legend'); if (!L) return;
   const items = [['deck', 'Deck'], ['rack', 'Rack'], ['boxes', 'Boxes'], ['mounts', 'Mounts'], ['body', 'Body'], ['stakes', 'Stakes'], ['rear', 'Rear'], ['cage', 'Cage']];
-  L.innerHTML = items.map(([g, n]) => `<span><i style="background:${TC((GROUPS[g] || {}).color || '#999')}"></i>${n}</span>`).join('') + `<span><i style="background:${TC('#E0604B')}"></i>Hits tire</span>`;
+  L.innerHTML = items.map(([g, n]) => `<span><i style="background:${PC((GROUPS[g] || {}).color || '#999')}"></i>${n}</span>`).join('') + `<span><i style="background:${TC('#E0604B')}"></i>Hits tire</span>`;
 }
 window.addEventListener('themechange', () => { if (!fbBooted) return; renderLegend(); if (!viewer) return; viewer.bg = hexToRgb(TC('#0C1216')); refreshGhosts(); if (state.model) showModel(); viewer.dirty = true; });
 

@@ -104,7 +104,7 @@ function structure(u8) {
   const variants = [K.defaultRecipe()];
   { const r = K.defaultRecipe(); K.applyChassis(r, 'fp73', { bed: true }); r.cage.on = true; r.shk.on = true; r.mnt.adj.mode = 'grid'; variants.push(r); }
   { const r = K.applyStyle(K.defaultRecipe(), 'service').recipe; r.weld.on = true; r.slider.on = true; r.comp.on = true; variants.push(r); }
-  { const r = K.applyStyle(K.defaultRecipe(), 'dump').recipe; r.print.printer = 'S1'; r.print.material = 'ASA'; variants.push(r); }
+  { const r = K.applyStyle(K.defaultRecipe(), 'dump').recipe; r.print.printer = 'S1'; r.print.shrink = 0.5; variants.push(r); } // v0.24.0: was ASA (its shrink)
   for (const v of variants) {
     const { rep } = await make(v);
     texts.push(...rep.checks.map((c) => c.msg), ...rep.holes.map((h) => h.name + h.fastener), ...[rep.summary.key, rep.vehicle, rep.mounts, rep.wheel, rep.shocks, rep.fit].flat().map((q) => q.k + q.s + (q.note || '')), ...rep.bom.map((b) => b.what + b.math + b.size), ...rep.parts.map((p) => p.label + p.file));

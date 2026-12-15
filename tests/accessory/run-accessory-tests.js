@@ -8,7 +8,7 @@
 "use strict";
 const { loadCurrent, loadOracle } = require("./load.js");
 const quick = process.argv.includes("--quick"), only = (process.argv.find(a => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
-const SUITES = ["shapes", "presets", "identity", "size", "block", "watertight", "roundtrip", "gate", "printsize"]; // v0.11.0: + gate (the gate dome); v0.11.1: + printsize
+const SUITES = ["shapes", "presets", "identity", "size", "block", "watertight", "roundtrip", "gate", "printsize", "bedgear", "cargo"]; // v0.23.0: + cargo // v0.11.0: + gate (the gate dome); v0.11.1: + printsize; v0.22.0: + bedgear
 const t0 = Date.now(), A = loadCurrent(), O = loadOracle();
 let pass = 0, fail = 0; const fails = [];
 const T = { ok(c, msg) { if (c) pass++; else { fail++; fails.push(msg); console.log("  FAIL " + msg); } }, quick, A, O };

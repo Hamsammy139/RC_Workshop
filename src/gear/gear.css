@@ -124,7 +124,6 @@ legend{max-width:100%}
   text-transform:none;letter-spacing:normal;z-index:200;opacity:0;pointer-events:none;
   transition:opacity .1s ease;box-shadow:0 8px 22px rgba(0,0,0,.45)}
 #qtipPop.show{opacity:1}
-.matnote{font-family:var(--mono);font-size:10px;color:var(--muted);line-height:1.5;margin:-2px 0 12px;padding:8px 10px;background:var(--panel2);border:1px solid var(--rule);border-radius:5px}
 
 @media (max-width:900px){
   body{grid-template-columns:1fr;grid-template-rows:auto minmax(320px,1fr);overflow:auto;height:auto;min-height:100%}

@@ -17,11 +17,13 @@
  * Needs Playwright + Chromium:  node tests/browser/link-geometry-tab.js
  */
 "use strict";
+const respell = l => l.replace(/\b([Cc])enter(s|ed|line|lines)?\b/g, (m, c, e) => c + "entre" + (e === "ed" ? "d" : e || "")).replace(/\bgray\b/g, "grey");
 const path = require("path"), fs = require("fs");
 const ROOT = path.join(__dirname, "..", "..");
 const DIST_FILE = path.join(ROOT, "dist", "rock_slider_skid_designer.html"), OLD_FILE = path.join(ROOT, "backups", "rock_slider_skid_designer_v0.15.0_pre-link-geometry.html");
 const STAND_FILE = path.join(ROOT, "oracles", "link_geometry_frozen-2026-11-30.html");
 const DIST = "file://" + DIST_FILE, OLD = "file://" + OLD_FILE, STAND = "file://" + STAND_FILE;
+const GO = require("../golden.js").golden("old-link-geometry-tab", { salt: [OLD.replace(/^file:\/\//, ""), __filename] }); // v0.28.0 (D15): old-page results, stored once (tests/golden.js); salted by the old page and this file
 const FIX = path.join(__dirname, "fixtures"), OUT = path.join(__dirname, "out");
 let fails = 0, passes = 0;
 const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + m); } };
@@ -48,7 +50,7 @@ const b64e = s => Buffer.from(s, "utf8").toString("base64");
   const fixtures = [["fresh page", ""]].concat(fs.readdirSync(FIX).filter(f => f.endsWith(".cfg")).map(f => [f, "#cfg=" + fs.readFileSync(path.join(FIX, f), "utf8").trim().replace(/^#?cfg=/, "")]));
   for (const f of fs.readdirSync(FIX).filter(f => f.endsWith(".json"))) { const d = JSON.parse(fs.readFileSync(path.join(FIX, f), "utf8")); fixtures.push([f, "#cfg=" + b64e(JSON.stringify(d.design || d))]); }
   for (const [nm, h] of fixtures) {
-    await open(OLD + h); const a = await ev(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) }));
+    const a = await GO.oracleAsync(h, async () => { await open(OLD + h); return await ev(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) })); }); // v0.28.0 (D15): the old page's side is stored once (tests/golden.js)
     await open(DIST + h); const b = await ev(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) }));
     ok(a.tag === b.tag && JSON.stringify(a.files) === JSON.stringify(b.files), `${nm}: same set tag (${a.tag} / ${b.tag}) and set files`);
   }
@@ -62,7 +64,7 @@ const b64e = s => Buffer.from(s, "utf8").toString("base64");
   const tag0 = await ev(() => Shell._test.tag());
   await setTab("geometry");
   ok(await ev(() => Shell._test.lazy().geometry === true && !document.getElementById("ge-hud").hidden && !document.getElementById("ge-app").hidden), "it boots when opened, and its drawing covers the view");
-  ok(await ev(() => /roll center, roll steer, anti-squat/.test(document.getElementById("tabPurpose").textContent)), "its purpose line: " + await ev(() => document.getElementById("tabPurpose").textContent));
+  ok(await ev(() => /roll centre, roll steer, anti-squat/.test(document.getElementById("tabPurpose").textContent)), "its purpose line: " + await ev(() => document.getElementById("tabPurpose").textContent));
   ok(await ev(() => /^K[0-9a-f]{6}$/.test(GeometryApp.tag())) && await ev(() => Shell._test.tag()) === tag0, "its own tag (" + await ev(() => GeometryApp.tag()) + "), and the set tag stays " + tag0);
   ok(await ev(() => document.getElementById("dimCtl").hidden), "the Dimensions control is hidden on this tab");
   await setTab("links"); ok(await ev(() => !document.getElementById("dimCtl").hidden && document.getElementById("ge-hud").hidden), "…and back on the next tab");
@@ -90,17 +92,21 @@ const b64e = s => Buffer.from(s, "utf8").toString("base64");
     for (let t = 0; t < 3; t++) {
       await page.goto(STAND); await ev(d => { localStorage.setItem("linkgeo-v1", JSON.stringify(Object.assign({}, d, { view: "full", flex: 20 }))); }, want);
       await page.reload(); await page.waitForTimeout(500 + 1000 * t);
-      a = await ev(ids => ids.map(i => document.getElementById(i).innerText), READ);
+      // v0.29.0 (UX copy D2): the tab says centre / grey on screen; the standalone keeps its own spelling
+      a = (await ev(ids => ids.map(i => document.getElementById(i).innerText), READ)).map(respell);
       if (JSON.stringify(a) === JSON.stringify(b)) break;
     }
     ok(JSON.stringify(a) === JSON.stringify(b), `${nm}: ride height, in flex at 20° and the build sheet read the same` + (JSON.stringify(a) === JSON.stringify(b) ? "" : (() => { const A = JSON.stringify(a), B = JSON.stringify(b); let i = 0; while (i < A.length && A[i] === B[i]) i++; return `\n      standalone: …${A.slice(Math.max(0, i - 120), i + 200)}\n      tab:        …${B.slice(Math.max(0, i - 120), i + 200)}`; })()));
   }
   // the report card (the standalone's Simple view = Basic)
   await page.goto(STAND); await ev(() => { localStorage.setItem("linkgeo-v1", JSON.stringify({ view: "simple" })); }); await page.reload(); await page.waitForTimeout(900);
-  const rcA = await ev(() => document.getElementById("report").innerText);
+  const rcA = respell(await ev(() => document.getElementById("report").innerText)); // v0.29.0: our spelling
   await open(DIST); await mode("basic"); await setTab("geometry"); await page.waitForTimeout(600);
-  const rcB = await ev(() => document.getElementById("ge-report").innerText);
-  ok(rcA === rcB && /Roll steer/.test(rcB), "the report card reads the same as the standalone's Simple view");
+  let rcB = await ev(() => document.getElementById("ge-report").innerText);
+  // v0.28.0 (D13): it failed only in full runs (a busy machine): wait up to 5 s for the card instead of a fixed 600 ms
+  for (let t = 0; t < 10 && rcB !== rcA; t++) { await page.waitForTimeout(500); rcB = await ev(() => document.getElementById("ge-report").innerText); }
+  const rcAt = (() => { let i = 0; while (i < rcA.length && rcA[i] === rcB[i]) i++; return i; })(); // v0.28.0 (D13): say where they differ
+  ok(rcA === rcB && /Roll steer/.test(rcB), "the report card reads the same as the standalone's Simple view" + (rcA === rcB ? "" : ` (${rcA.length} / ${rcB.length} chars, first difference at ${rcAt}: ${JSON.stringify(rcA.slice(rcAt, rcAt + 60))} vs ${JSON.stringify(rcB.slice(rcAt, rcAt + 60))})`));
 
   console.log("4. Basic / Advanced follow the app's switch");
   const vis = () => ev(() => ({ report: !!document.getElementById("ge-reportBlock").offsetParent, ride: !!document.getElementById("ge-results").offsetParent, simple: !!document.getElementById("ge-simplePanel").offsetParent, truck: !!document.getElementById("ge-truckRows").offsetParent }));
@@ -193,6 +199,7 @@ const b64e = s => Buffer.from(s, "utf8").toString("base64");
   ok(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.slice(0, 4).join(" | ") : ""));
 
   await browser.close();
+  console.log("  golden (old page): " + GO.stats()); GO.finish(fails);
   console.log(`\n${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

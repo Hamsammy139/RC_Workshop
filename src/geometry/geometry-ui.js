@@ -345,7 +345,7 @@ function draw(){
 
   svg.innerHTML=o;
   renderHeat(SIM);
-  $("dragHint").textContent=canDrag?'Drag any rod end or shock eye to move it. Each view moves the two directions it shows.':'Center the articulation and bump sliders to drag mounts; they are entered at ride height.';
+  $("dragHint").textContent=canDrag?'Drag any rod end or shock eye to move it. Each view moves the two directions it shows.':'Centre the articulation and bump sliders to drag mounts; they are entered at ride height.';
   renderAB(B);
   renderResults(C,SIM);
   renderFlex(SIM,F);
@@ -371,7 +371,7 @@ const limDelta=(a,b)=>{const na=limNum(a),nb=limNum(b);if(na==null||nb==null)ret
   return delta(-(na-nb),0.5,v=>String(v),'°','more flex','less flex');};
 const delta=(x,eps,fmt,unit,better,worse)=>Math.abs(x)<eps?'Same':`${sgn1(x)}${fmt(Math.abs(x))}${unit}${better?`, ${x<0?better:worse}`:''}`;
 const AB_ROWS=[
-  {k:'rc',label:'Roll center height',f:v=>`${f1(v)} mm`,d:(a,b)=>delta(a-b,0.05,f1,' mm')},
+  {k:'rc',label:'Roll centre height',f:v=>`${f1(v)} mm`,d:(a,b)=>delta(a-b,0.05,f1,' mm')},
   {k:'steer10',label:'Roll steer at 10° flex',f:v=>`${f2(Math.abs(v))}°`,d:(a,b)=>delta(Math.abs(a)-Math.abs(b),0.005,f2,'°','closer to neutral','farther from neutral')},
   {k:'as0',label:'Anti-squat',f:v=>`${f1(v)}%`,d:(a,b)=>delta(a-b,0.05,f1,' points')},
   {k:'shift30',label:'Side shift at 30° flex',f:v=>`${f1(v)} mm`,d:(a,b)=>delta(a-b,0.05,f1,' mm','less shift','more shift')},
@@ -384,7 +384,7 @@ function renderAB(B){
   const blk=$("abBlock");
   $("lgB").hidden=!B;
   $("clB").hidden=!B;
-  $("abNote").textContent=B?'B is drawn as gray dashed links.':'';
+  $("abNote").textContent=B?'B is drawn as grey dashed links.':'';
   if(!B){blk.hidden=true;return;}
   blk.hidden=false;
   $("abName").textContent=B.setup.name;
@@ -403,7 +403,7 @@ function renderAB(B){
 
 /* ---------- sensitivity ---------- */
 const SENS_M=[
-  {k:'rc',label:'Roll center height',goal:null,now:v=>`${f1(v)} mm`,unit:' mm',fmt:f1},
+  {k:'rc',label:'Roll centre height',goal:null,now:v=>`${f1(v)} mm`,unit:' mm',fmt:f1},
   {k:'steer10',label:'Roll steer at 10° flex',goal:'zero',now:v=>`${f2(Math.abs(v))}°`,unit:'°',fmt:f2},
   {k:'as0',label:'Anti-squat',goal:null,now:v=>`${f1(v)}%`,unit:' points',fmt:f1},
   {k:'rod30',label:'Worst rod end at 30° flex',goal:'min',now:v=>`${f1(v)}°`,unit:'°',fmt:f2}
@@ -439,7 +439,7 @@ function sensLine(sel){
   const r=S.d[`${sel.lk}.${sel.end}.${sel.dim}`];if(!r)return '';
   const parts=[];
   const tiny=v=>v==null||Math.abs(v)<0.002;
-  if(!tiny(r.rc))parts.push(`roll center ${sgn1(r.rc)}${f1(Math.abs(r.rc))} mm`);
+  if(!tiny(r.rc))parts.push(`roll centre ${sgn1(r.rc)}${f1(Math.abs(r.rc))} mm`);
   if(!tiny(r.steer10)){const b=S.base.steer10;parts.push(b!=null&&Math.abs(b)>=0.05?`roll steer ${f2(Math.abs(r.steer10))}° ${r.steer10*b<0?'closer to':'farther from'} neutral`:`roll steer ${sgn1(r.steer10)}${f2(Math.abs(r.steer10))}°`);}
   if(!tiny(r.as0))parts.push(`anti-squat ${sgn1(r.as0)}${f1(Math.abs(r.as0))} points`);
   if(!tiny(r.rod30))parts.push(`rod end at 30° ${sgn1(r.rod30)}${f2(Math.abs(r.rod30))}°`);
@@ -465,7 +465,7 @@ function renderResults(C,SIM){
     return `${f0(Math.abs(dd))} mm ${dd>=0?'inboard':'outboard'}<span class="sub">${f0(p.z)} mm high</span>`;
   };
   let h='<table class="res"><thead><tr><th></th><th scope="col">Front</th><th scope="col">Rear</th></tr></thead><tbody>';
-  h+=row('rc','Roll center height',c=>{
+  h+=row('rc','Roll centre height',c=>{
     if(c.rc==null)return '–';
     let sub='';
     if(state.cg>0){const df=c.rc-state.cg;sub=`<span class="sub">${f1(Math.abs(df))} mm ${df>=0?'above':'below'} CG</span>`;}
@@ -475,7 +475,7 @@ function renderResults(C,SIM){
     if(c.m==null)return '–';
     const deg=Math.atan(c.m)*DEG;
     if(Math.abs(deg)<0.05)return 'Level';
-    return `${f1(Math.abs(deg))}°<span class="sub">${c.m*c.d>0?'rises':'falls'} toward chassis center</span>`;
+    return `${f1(Math.abs(deg))}°<span class="sub">${c.m*c.d>0?'rises':'falls'} toward chassis centre</span>`;
   });
   h+=row('steer','Roll steer',(c,sim)=>{
     const m=sim.res[10];
@@ -491,7 +491,7 @@ function renderResults(C,SIM){
   });
   const UNEVEN='Uneven<span class="sub">left and right differ</span>';
   h+=row('meetL','Lowers meet',c=>c.asym?UNEVEN:meetTxt(c,c.L));
-  const offTxt=y=>Math.abs(y)<0.05?'on center':`${f1(Math.abs(y))} mm ${y>0?'left':'right'} of center`;
+  const offTxt=y=>Math.abs(y)<0.05?'on centre':`${f1(Math.abs(y))} mm ${y>0?'left':'right'} of centre`;
   h+=row('meetU','Uppers meet',c=>c.three?`Single upper<span class="sub">${offTxt(c.upper.A.y)} at the axle</span>`:c.asym?UNEVEN:meetTxt(c,c.U));
   h+=row('triL','Lower triangulation',c=>c.triL==null?UNEVEN:`${f1(c.triL)}°`);
   h+=row('triU','Upper triangulation',c=>c.three?'Single upper':c.triU==null?UNEVEN:`${f1(c.triU)}°`);
@@ -504,7 +504,7 @@ function renderResults(C,SIM){
       const ang=Math.atan2(Math.abs(dz),Math.abs(dy))*DEG;
       let cross='';
       if(Math.abs(dy)>1e-6&&(A.y*B.y<=0)){const t=-A.y/dy;cross=`<span class="sub">crosses the middle ${f1(A.z+t*dz)} mm high</span>`;}
-      else cross='<span class="sub">both ends on one side of center</span>';
+      else cross='<span class="sub">both ends on one side of centre</span>';
       return `${f1(c.lenP)} mm long<span class="sub">${Math.abs(ang)<0.05?'level':f1(ang)+'° from level'}</span>${cross}`;
     });
   }
@@ -517,7 +517,7 @@ function renderResults(C,SIM){
   cols.forEach(k=>{
     const c=C[k];
     if(c.problem)warns.push(`${NAMES[k]}: ${c.problem}`);
-    if(c.rc!=null&&c.rc-hv()<0)warns.push(`${NAMES[k]}: the roll center is below ground level.`);
+    if(c.rc!=null&&c.rc-hv()<0)warns.push(`${NAMES[k]}: the roll centre is below ground level.`);
     const m0=SIM[k].res[0];
     if(m0)m0.shocks.forEach(sh=>{if(sh.st&&sh.side>0)warns.push(`${NAMES[k]}: the shocks are already ${sh.st==='bottoms out'?'shorter than their compressed length':'longer than their extended length'} here (${f1(sh.len)} mm). Check the shock lengths and mount points.`);});
     if(m0&&m0.touch.length)warns.push(`${NAMES[k]}: a link passes through a tire here. Check the half-spacing and track width.`);
@@ -532,7 +532,7 @@ function renderFlex(SIM,F){
   $("flexTitle").textContent=flex===0?'In flex':`At ${Math.abs(flex)}° of flex`;
   $("flexCap").textContent=flex===0
     ?'Move the articulation slider to see how each axle moves. At ride height everything below reads zero except rod-end angles, which start at whatever the triangulation gives them.'
-    :`${flex>0?'Left':'Right'} tire up, axle center held ${hv()?`at ${Math.abs(hv())} mm of ${hv()>0?'bump':'droop'}`:'at ride height'}, chassis fixed.`;
+    :`${flex>0?'Left':'Right'} tire up, axle centre held ${hv()?`at ${Math.abs(hv())} mm of ${hv()>0?'bump':'droop'}`:'at ride height'}, chassis fixed.`;
   const row=(key,label,fn)=>`<tr><th scope="row">${hb(key,label)}</th>${cols.map(k=>{const f=F[k];return `<td>${f.m?fn(f.m,f,k):'–'}</td>`;}).join('')}</tr>`;
   let h='<table class="res"><thead><tr><th></th><th scope="col">Front</th><th scope="col">Rear</th></tr></thead><tbody>';
   h+=row('fsteer','Axle steer',(m,f)=>{
@@ -609,7 +609,7 @@ function renderCharts(SIM,B){
   const shLo=Math.floor((Math.min(...shAll)-2)/shStep)*shStep,shHi=Math.ceil((Math.max(...shAll)+2)/shStep)*shStep;
   chart('chShock',{title:'Shock length',cap:'Left shock, eye to eye. It shortens as the left tire lifts. Dashed lines are the travel limits.',xs,series:shk,ghost:gShk,yMin:shLo,yMax:shHi,ticks:range(shLo,shHi,shStep),hlines:hl,unit:' mm'});
   renderHeaveChart(B);
-  const asTitle='Anti-squat',asCap='Rear is anti-squat, front is anti-lift. Average of the left and right instant centers; 100% means that end neither squats nor lifts under throttle.';
+  const asTitle='Anti-squat',asCap='Rear is anti-squat, front is anti-lift. Average of the left and right instant centres; 100% means that end neither squats nor lifts under throttle.';
   if(!(state.cg>0)){$("chAS").innerHTML=`<h3>${asTitle}</h3><p class="empty">Enter a CG height to chart anti-squat.</p>`;return;}
   const as={front:pick('front',m=>m.asAvg),rear:pick('rear',m=>m.asAvg)};
   const av=[...vals(as.front),...vals(as.rear)],avAll=[...av,...gv(gAs)];
@@ -627,7 +627,7 @@ const XFLEX={min:-RANGE,max:RANGE,ticks:[-60,-30,0,30,60],lbl:d=>sgnLbl(d,'°'),
 const XHEAVE={min:-HRANGE,max:HRANGE,ticks:[-25,-10,0,10,25],lbl:d=>sgnLbl(d,' mm'),tip:d=>d===0?'Ride height':`${Math.abs(d)} mm ${d>0?'bump':'droop'}`,name:'bump and droop',cur:()=>hv()};
 const HM={
   as:{label:'Anti-squat',unit:'%',get:(h,k)=>h.as,cap:'Rear is anti-squat, front is anti-lift. Compression on the right, droop on the left.'},
-  rc:{label:'Roll center',unit:' mm',get:(h,k)=>h.rc,cap:'Roll center height above the ground as the axle moves up and down.'},
+  rc:{label:'Roll centre',unit:' mm',get:(h,k)=>h.rc,cap:'Roll centre height above the ground as the axle moves up and down.'},
   pitch:{label:'Pinion angle',unit:'°',get:(h,k)=>k==='front'?h.pitch:-h.pitch,cap:'Change in pinion angle; positive is nose up. Big changes work the driveshaft joints harder.'},
   ty:{label:'Side shift',unit:' mm',get:(h,k)=>h.ty,cap:'How far the axle moves sideways as it moves up and down; positive is toward the left.'},
   shock:{label:'Shock length',unit:' mm',get:(h,k)=>h.shock,cap:'Shock eye-to-eye length. It should stay between its compressed and extended lengths.'}
@@ -860,7 +860,7 @@ function renderSimple(){
       h+='</tbody></table></div>';
     });
   });
-  h+='<p class="sp-note">All in mm. Measure with the truck on a flat table, sitting on its wheels. Widths are center to center across the left and right rod ends.</p>';
+  h+='<p class="sp-note">All in mm. Measure with the truck on a flat table, sitting on its wheels. Widths are centre to centre across the left and right rod ends.</p>';
   h+='<p class="sp-note">Full view adds shocks, 3-link and uneven links, bump and droop, charts, saved setups and A/B comparison.</p>';
   $("simplePanel").innerHTML=h;
 }
@@ -901,7 +901,7 @@ function reportCard(k){ // v0.16.0: one axle's report card, also read by the doc
       fix:sn<need&&sh.at!==0?'Shocks mounted closer to the middle of the axle, or with more travel, allow more flex.':''});
     const tc=scanLimit(sim,touchTest),tn=limNum(tc);
     items.push(tn<=RANGE?{st:tn>=need?'watch':'bad',t:'Tire clearance',p:tc.at===0?'A link passes through a tire at ride height. Check the widths and track.':`A link touches a tire at ${tn}° of flex.`}:{st:'good',t:'Tire clearance',p:'No link touches a tire through the full range.'});
-    if(c.rc!=null)items.push({st:'info',t:'Roll center',p:`${f0(c.rc-hv())} mm high${state.cg>0?`, ${f0(Math.abs(c.rc-state.cg))} mm ${c.rc>=state.cg?'above':'below'} the CG`:''}. Higher means less lean on sidehills, but more side shift as the axle flexes.`});
+    if(c.rc!=null)items.push({st:'info',t:'Roll centre',p:`${f0(c.rc-hv())} mm high${state.cg>0?`, ${f0(Math.abs(c.rc-state.cg))} mm ${c.rc>=state.cg?'above':'below'} the CG`:''}. Higher means less lean on sidehills, but more side shift as the axle flexes.`});
     const as=sim.res[0].asAvg;
     if(as!=null){const w=k==='rear'?(as<90?'squats a little':as>110?'lifts':'stays about level'):(as<90?'rises a little':as>110?'pulls down':'stays about level');
       items.push({st:'info',t:k==='rear'?'Anti-squat':'Anti-lift',p:`${f0(as)}%. Under throttle the ${k} ${w}.`});}
@@ -942,7 +942,7 @@ function renderBuild(){
   const rows=buildRows();
   let h='<table class="res"><thead><tr><th></th><th scope="col">Front</th><th scope="col">Rear</th></tr></thead><tbody>';
   rows.forEach(([l,f,r])=>{h+=`<tr><th scope="row">${l}</th><td>${f??'–'}</td><td>${r??'–'}</td></tr>`;});
-  $("build").innerHTML=h+'</tbody></table><p class="cap">Lengths are rod-end center to rod-end center. Widths are center to center across the left and right rod ends.</p>';
+  $("build").innerHTML=h+'</tbody></table><p class="cap">Lengths are rod-end centre to rod-end centre. Widths are centre to centre across the left and right rod ends.</p>';
 }
 function buildText(){
   return ['Link build sheet'].concat(buildRows().map(([l,f,r])=>`${l}: front ${f??'–'}, rear ${r??'–'}`)).join('\n');
@@ -1161,11 +1161,11 @@ function dockInfo() {
   let C, S; try { ({ C, S } = getSims()); } catch (e) { console.warn(e); return; }
   const both = fn => ["front", "rear"].map(k => { try { const v = fn(k); return v == null ? "–" : v; } catch (_) { return "–"; } }).join(" / ");
   const tile = (id, html, tip) => { const el = $(id); if (!el) return; el.querySelector(".v").innerHTML = html; if (tip) el.title = tip; };
-  tile("tRc", both(k => C[k].rc == null ? null : f0(C[k].rc - hv())) + '<span class="u">mm</span>', "Roll center height, front / rear");
+  tile("tRc", both(k => C[k].rc == null ? null : f0(C[k].rc - hv())) + '<span class="u">mm</span>', "Roll centre height, front / rear");
   tile("tSteer", both(k => S[k].res[10] ? f2(Math.abs(S[k].res[10].effect)) : null) + '<span class="u">°</span>', "Roll steer at 10° of flex, front / rear (the axle's turn seen from above)");
   tile("tAs", both(k => S[k].res[0] && S[k].res[0].asAvg != null ? f0(S[k].res[0].asAvg) : null) + '<span class="u">%</span>', "Anti-lift (front) / anti-squat (rear)");
-  tile("tLen", both(k => { const l = S[k].links.find(x => x.lk === "upper"); return l ? f1(l.L) : null; }) + '<span class="u">mm</span>', "Upper link length, rod-end center to center, front / rear");
-  tile("tLenL", both(k => { const l = S[k].links.find(x => x.lk === "lower"); return l ? f1(l.L) : null; }) + '<span class="u">mm</span>', "Lower link length, rod-end center to center, front / rear");
+  tile("tLen", both(k => { const l = S[k].links.find(x => x.lk === "upper"); return l ? f1(l.L) : null; }) + '<span class="u">mm</span>', "Upper link length, rod-end centre to centre, front / rear");
+  tile("tLenL", both(k => { const l = S[k].links.find(x => x.lk === "lower"); return l ? f1(l.L) : null; }) + '<span class="u">mm</span>', "Lower link length, rod-end centre to centre, front / rear");
   const first = test => Math.min(...["front", "rear"].map(k => { const n = limNum(scanLimit(S[k], test)); return n == null ? RANGE + 1 : n; }));
   const fl = Math.min(first(shockTest), first(bindTest(state.limit)), first(touchTest));
   tile("tFlex", fl > RANGE ? `±${RANGE}` : String(fl) + "", "Flex before the first limit (shocks, rod ends or tires), either side");

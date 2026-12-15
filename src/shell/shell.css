@@ -3,6 +3,10 @@
   --signal:#35A7E0;--amber:#E9A13B;--bad:#E0604B;--slider:#C98A3A;--ok:#5FAF7A;
   --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   --disp:"Space Grotesk",system-ui,sans-serif;
+  /* v0.29.0 (DESIGN_SYSTEM.md): --accent and --warn are the names new code uses (themes.js sets both pairs); spacing,
+     radius and hit-size tokens for new or edited rules */
+  --accent:var(--signal);--warn:var(--amber);
+  --r-sm:3px;--r:5px;--r-pill:999px;--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:18px;--hit:24px;--btn-h:28px;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
@@ -19,25 +23,16 @@ body{background:var(--ink);color:var(--text);font-family:var(--disp);font-size:1
 #tabBar button.active{background:var(--signal);color:#06222E}
 #tabBar button[data-tab=slider].active{background:var(--slider);color:#1A1206}
 #tabBar button[data-tab=assembly].active{background:var(--ok);color:#06180C}
-#tabBar button[data-tab=bumper].active{background:#D9734E;color:#1E0C06}
-#tabBar button[data-tab=accessories].active{background:#B58AD6;color:#160C1E}
 #tabBar{flex-wrap:nowrap} #tabBar button{flex:1 1 auto;padding:8px 5px;letter-spacing:.04em;min-width:0;font-size:10.5px}
 /* v0.6.0: six tabs (Front bumper / Rear bumper): two rows of three */
 #tabBar{display:grid;grid-template-columns:repeat(3,1fr)} #tabBar button+button{border-left:0} #tabBar button{border-top:1px solid var(--rule);border-left:1px solid var(--rule);white-space:nowrap}
 #tabBar button:nth-child(3n+1){border-left:0} #tabBar button:nth-child(-n+3){border-top:0}
-#tabBar button[data-tab=rearBumper].active{background:#C9A13B;color:#1E1606}
 /* v0.8.0: seven tabs: two rows of three, and Assembly across the third */
 #tabBar button[data-tab=assembly]{grid-column:1 / -1}
-#tabBar button[data-tab=bodyMount].active{background:#5FB3A1;color:#06201B}
 /* v0.9.0: eight tabs: two rows of three, then Battery tray and Assembly (two columns) */
 #tabBar button[data-tab=assembly]{grid-column:2 / -1;border-left:1px solid var(--rule)}
-#tabBar button[data-tab=batteryTray].active{background:#6FA8DC;color:#08182A}
 /* v0.10.0: eleven tabs: rows of three, then Plate and Assembly (two columns) */
-#tabBar button[data-tab=standoff].active{background:#9BC53D;color:#14200A}
-#tabBar button[data-tab=links].active{background:#E07A5F;color:#200C06}
-#tabBar button[data-tab=plate].active{background:#F2CC8F;color:#201806}
 /* v0.11.0: the Gear tab makes twelve: four full rows of three, Assembly the last cell */
-#tabBar button[data-tab=gear].active{background:#C77DDB;color:#1C0A22}
 #tabBar button[data-tab=assembly]{grid-column:auto}
 #tabBar button:focus-visible{outline:2px solid var(--signal);outline-offset:-2px}
 .appPane{flex:1;min-height:0;display:flex;flex-direction:column}

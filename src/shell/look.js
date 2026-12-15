@@ -19,7 +19,7 @@ const Look = (() => {
     batteryTray: "A battery tray that bolts to the rails and holds the pack with a strap or a lid.",
     standoff: "Standoffs, spacers, shims and washers.",
     links: "Suspension links: straight or bent, with heads bored for the rod ends.",
-    geometry: "Link geometry: roll center, roll steer, anti-squat and flex limits for a 4-link or a 3-link with a panhard.",
+    geometry: "Link geometry: roll centre, roll steer, anti-squat and flex limits for a 4-link or a 3-link with a panhard.",
     gear: "Spur, helical, herringbone and ring gears, single or as a meshing pair.",
     accessories: "Scale cargo and trail gear for the bed or the roof rack.",
     plate: "A scale license plate with raised lettering.",

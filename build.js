@@ -12,6 +12,8 @@
  * to its own .sk-scope / .sl-scope wrappers here.
  */
 const fs = require("fs"), path = require("path");
+const { soScopeText } = require("./tools/standoff-so.js"); // v0.28.0 (R1): SO.* is generated from the Standoff tab's core
+const { kernelText } = require("./tools/kernel-libs.js"); // v0.28.0 (R2): earcut.js / csg.js are made from the Flatbed's copies
 const R = p => fs.readFileSync(path.join(__dirname, "src", p), "utf8");
 /* v0.17.0: the app's name, from src/shell/main.js (one place): the page title, the header, and the accessory kernel's files */
 const APP_NAME_PAGE = /const APP_NAME = "([^"]*)";/.exec(R("shell/main.js"))[1];
@@ -84,14 +86,14 @@ function themeCss(css) {
 const SKID_EXPORTS = `{
   core: { windingAt, orient, polyArea, circlePts, dedupePts, polyZRange, meshModel, pocketFlareInfo, pocketFlare, segDist, segSegDist, polySelfIntersects, buildModel, buildMesh, meshStats, manifoldCheck, measure,
     DEFAULTS, BODY_PRESETS, PATTERNS, APP_VERSION, endParams, relevanceOf, parseRailHoles },
-  boot, getState, applyState, readP, exportTokens, exportName, exportMesh, update, scheduleUpdate, focusControl, checkCoverage, setMode, RHO, linkMounts, readAd, tipHTML,
+  boot, getState, applyState, readP, exportTokens, exportName, exportMesh, update, scheduleUpdate, focusControl, checkCoverage, setMode, linkMounts, readAd, tipHTML,
   busy: () => !!rafId || pendDraft !== null,
   adaptor: () => (CUR && CUR.ad) || null,
   current: () => CUR
 }`;
 const SLIDER_EXPORTS = `{
   core: { buildSliderMesh, mapToWorld, mirrorY, concatTris, meshVolume, manifoldReport, bodyTopAtX, bodyFlipped, bodyTopPlane, taperedRailThicknessAt, inboardTopAt,
-    crossSectionPolygons, mountTabSpan, tabMountEntriesFor, integratedBoltSpecs, SCREW_PRESETS, clamp, MATERIALS, railPatternNormalizeP, evenMountPositions, mountTabEdgeProfile,
+    crossSectionPolygons, mountTabSpan, tabMountEntriesFor, integratedBoltSpecs, SCREW_PRESETS, clamp, railPatternNormalizeP, evenMountPositions, mountTabEdgeProfile,
     flatNormalizeP, buildTabReinforcement, tabReinfParams, endTabLayout, bodyFootprintAt, riseV, lipLine, reinfFarEdgeU },
   boot, getState, designState, applyState, applyLinkState, readP, update, requestUpdate, setMode,
   busy: () => !!updTimer,
@@ -104,7 +106,7 @@ const BUMPER_EXPORTS = `{
   boot, getState, designState, applyState, hasBumperKeys, readP, update, files, bomLines, truckPos, focusControl, exportFile, bumperJSON, setMode, reset: doReset,
   freshDefaults: () => FRESH_P, // v0.17.0: the rear's fresh values (null on the front: its fresh values are BP_UI_DEFAULTS)
   setInSetBox: v => { $("inSet").checked = !!v; },
-  skidChanged: () => { const P = readP(); if (P.bbLenMode === "rail" || P.bpPlace !== "typed") scheduleUpdate(false, 60, true); },
+  skidChanged, // v0.28.0 (E1): in bumper-ui.js, rebuilds only when a skid value the bumper reads changed
   shown: () => { if (BP_END === "rear" && CUR) rearPanel(CUR); drawView(); }, // v0.6.0: the rear's "same parts as the front" line is fresh when the tab opens
   frameInfo, copyKeys, end: BP_END, rear: () => CUR && CUR.rear, applyProfileText: (t, n) => RB ? applyProfileText(t, n) : null, frontChanged, // v0.6.0: the rear's width can follow the front (rebuilt only when the front's width changed)
   planAt: i => { if (!PL || !CUR || !CUR.BM.holes[i]) return null; const h = CUR.BM.holes[i]; return [PL.X(h.x), PL.Y(h.y)]; }, // test hook: a hole's pixel on the plan
@@ -116,7 +118,7 @@ const BUMPER_EXPORTS = `{
    assemble, export, drawing) are its own files, verbatim apart from block.js (§8.4); they register in self.__ACC like the
    shared CSG kernel. Its app.js became accessory-ui.js inside AccessoryApp; viewer.js is replaced by the shared viewport.
    Build-time only: the accessory kernel's APP_NAME / APP_VERSION become this app's (STL headers, 3MF metadata, drawings). */
-const ACC_FILES = ["kernel.js", "fields.js", "modules/pallet.js", "modules/extinguisher.js", "modules/gascan.js", "modules/block.js", "modules/tools.js", "modules/gate.js", "modules/index.js", "recipe.js", "assemble.js", "export.js", "viewer-shim.js", "drawing.js"];
+const ACC_FILES = ["kernel.js", "fields.js", "modules/pallet.js", "modules/extinguisher.js", "modules/gascan.js", "modules/block.js", "modules/tools.js", "modules/gate.js", "modules/gearkit.js", "modules/cooler.js", "modules/ammocan.js", "modules/drum.js", "modules/propane.js", "modules/traction.js", "modules/sparetire.js", "modules/tote.js", "modules/crate.js", "modules/bucket.js", "modules/waterjug.js", "modules/lumber.js", "modules/ladder.js", "modules/haybale.js", "modules/firewood.js", "modules/cone.js", "modules/index.js", "recipe.js", "assemble.js", "export.js", "viewer-shim.js", "drawing.js"];
 const accSource = ver => ACC_FILES.map(f => { let t = R("accessory/" + f);
   if (f === "kernel.js") t = t.replace(`const APP_NAME = "HamSammy's Accessory Generator";`, `const APP_NAME = "${APP_NAME_PAGE}";`).replace(`const APP_VERSION = '0.7.0';`, `const APP_VERSION = '${ver}';`);
   return t; }).join("\n");
@@ -175,7 +177,7 @@ const BUMPER_FILES = ["deps.js", "plate2d.js", "standoff.js", "bumper-core.js", 
 /* v0.12.0 (Release A): the bumper sources are in the page once, as a factory; BumperApp and RearBumperApp are two calls of it
    (BP_END, BP_PRE, BP_TAB are its parameters, so each copy still has its own closure, state and ids: the same as two IIFEs). */
 const bumperFactory = () => `function makeBumperApp(BP_END, BP_PRE, BP_TAB) {\n"use strict";\nconst $ = id => document.getElementById(BP_PRE + "-" + id);\n` +
-  BUMPER_FILES.map(f => R("bumper/" + f)).join("\n") + `\n${R("bumper/bumper-ui.js")}\nreturn ${BUMPER_EXPORTS};\n}\n` +
+  BUMPER_FILES.map(f => f === "standoff.js" ? soScopeText(R("standoff/standoff-core.js")) : R("bumper/" + f)).join("\n") + `\n${R("bumper/bumper-ui.js")}\nreturn ${BUMPER_EXPORTS};\n}\n` +
   `const BumperApp = makeBumperApp("front", "bp", "bumper");\nconst RearBumperApp = makeBumperApp("rear", "rb", "rearBumper");`;
 /* v0.12.0: the Rear bumper tab's panel, dock and HUD are the front's markup with bp- → rb-. Instead of a second copy in the page,
    a one-line script right after the front's markup copies it (the same text replace build.js used to do). */
@@ -225,7 +227,7 @@ function build() {
     ...[["so", "standoff"], ["lk", "links"], ["pl", "plate"], ["gr", "gear"]].map(([p, d]) => scopeCss(R(`${d}/${d}.css`), p)),
     "/* ---- v0.16.0 link geometry (its own, scoped; its colours per theme, not scoped) ---- */", scopeCss(R("geometry/geometry.css"), "ge"), R("geometry/geometry-theme.css"),
     "/* ---- v0.18.0 flatbed (its own, scoped) ---- */", scopeCss(R("flatbed/flatbed.css"), "fb"),
-    "/* ---- v0.7.0 shared UI layer ---- */", R("shell/ui.css"), R("shell/themes.css"), "/* ---- v0.14.0 look and words (last, so it wins) ---- */", R("shell/look.css")].join("\n");
+    "/* ---- v0.7.0 shared UI layer ---- */", R("shell/ui.css"), R("shell/themes.css"), "/* ---- v0.14.0 look and words (last, so it wins) ---- */", R("shell/look.css"), "/* ---- v0.27.0 UI audit: one visual system (last of all) ---- */", R("shell/unify.css")].join("\n");
   const cssT = themeCss(css);
   const ver = R("shell/version.js").match(/APP_VERSION = "([^"]+)"/)[1];
   // v0.7.0 (UI pass §7.2): the Guide must have this version's What's new
@@ -254,8 +256,8 @@ ${THEME_SRC}
 </head>
 <body>
 <div id="appRoot">
-<aside id="shellPanel">
-  <div id="shellHead">
+<!-- v0.27.0 (UI audit D1): the header spans the window: the title and the tools on one row, every tab on one strip under it -->
+<header id="shellHead">
     <div id="shellTop"><h1 title="Version ${ver}"><img id="appIcon" src="data:image/png;base64,${ICON_B64}" width="52" height="28" alt="">${APP_NAME_PAGE}</h1><div id="shellTools"></div></div>
     <div id="tabBar" role="tablist" aria-label="Part">
       <div class="tabGrp" role="presentation"><span class="tabGrpName">Armor</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="skid">Skid</button><button type="button" role="tab" data-tab="slider">Sliders</button><button type="button" role="tab" data-tab="bumper">Front bumper</button><button type="button" role="tab" data-tab="rearBumper">Rear bumper</button></div></div>
@@ -264,8 +266,9 @@ ${THEME_SRC}
       <div class="tabGrp" role="presentation"><span class="tabGrpName">Scale details</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="accessories">Accessories</button><button type="button" role="tab" data-tab="plate">License plate</button></div></div>
       <div class="tabGrp tabGrpSet" role="presentation"><span class="tabGrpName">The set</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="assembly">Assembly: every part together</button></div></div>
     </div>
-    <div id="tabPurpose" aria-live="polite"></div>
-  </div>
+</header>
+<aside id="shellPanel">
+  <div id="tabPurpose" aria-live="polite"></div>
   <div class="sk-scope appPane" id="sk-app">
 ${R("skid/skid-panel.html")}
   </div>
@@ -327,7 +330,7 @@ ${R("shell/assembly-panel.html")}
     <div class="ge-scope">${R("geometry/geometry-hud.html").trim()}</div>
     <div class="pl-scope">${R("plate/plate-hud.html").trim()}</div>
     <div class="gr-scope">${R("gear/gear-hud.html").trim()}</div>
-    <div class="as-scope"><div id="as-hud" class="hud" hidden><b>Drag</b> orbit · <b>Shift-drag</b> pan · <b>Wheel</b> zoom · each part in its own colour</div></div>
+    <div class="as-scope"><div id="as-hud" class="hud" hidden>Drag to orbit · Shift-drag to pan · scroll to zoom · each part in its own colour</div></div>
     <div id="glFail">3D preview unavailable (WebGL or Three.js failed to load).<br>The 2-D views, readouts and STL export still work.</div>
   </div>
   <div class="sk-scope dockPane" id="sk-dockwrap">
@@ -402,6 +405,7 @@ ${R("shell/tips.js")}
 ${R("shell/ui.js")}
 ${R("shell/tabkit.js")}
 ${R("shell/look.js")}
+${R("shell/unify.js")}
 ${R("shell/dims.js")}
 ${R("shell/guide.js")}
 </script>
@@ -413,8 +417,8 @@ ${wrap("SliderApp", "sl", R("slider/slider-core.js"), R("slider/slider-ui.js"), 
 </script>
 <script>
 self.__ACC = self.__ACC || {}; // the shared CSG kernel (from the accessory generator): earcut, csg, shapes
-${R("kernel/earcut.js")}
-${R("kernel/csg.js")}
+${kernelText("earcut.js", R)}
+${kernelText("csg.js", R)}
 ${R("kernel/shapes.js")}
 ${accSource(ver)}
 ${R("bodymount/bodymount-core.js")}

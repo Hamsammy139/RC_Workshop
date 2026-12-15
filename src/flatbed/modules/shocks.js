@@ -12,6 +12,10 @@ export const shockModule = {
   build(api) {
     const { ctx } = api, d = ctx.deck, g = ctx.shk, half = d.fHalf, t = g.wall, eg = ctx.edge;
     const est = g.est.length ? ` The shock position is the frame preset's estimate (${g.est.map((k) => SHK_LABEL[k]).join(', ')}): caliper the top eye on the truck.` : '';
+    // v0.25.1 Cut-out size = Length × width: the typed hole, nothing about the shock itself
+    const nominal = ctx.adj && ctx.adj.on ? ' (at the nominal bed position)' : '';
+    if (g.manual && g.solid) { api.check({ id: 'shkSolid', step: 'clearance', level: 'info', msg: 'Shock openings off: the deck stays solid (the cut-out is sized by hand, so the shocks are not checked).' }); return; }
+    if (g.manual && !g.need) { api.check({ id: 'shkOff', step: 'clearance', level: 'info', msg: `The shock cut-out is off the deck (x ${(g.typed[0] + ctx.wb).toFixed(0)}…${(g.typed[1] + ctx.wb).toFixed(0)} from the rear axle): nothing cut.` }); return; }
     if (g.solid) {
       // v0.6.8 Openings = None: no cut-out, walls, rail notch, hood or framing; the deck is not raised and gets no stands
       api.check({ id: 'shkSolid', step: 'clearance', level: 'info', msg: `Shock openings off: the deck stays solid over the rear shocks, at the deck height you set.${g.wouldCut ? ` The shocks (plus the ${g.gap} mm gap) reach ${(-g.clearBelow).toFixed(1)} mm above the deck underside: see the shock check.` : ` They stay ${g.clearBelow.toFixed(1)} mm below the deck underside.`}${est}` });
@@ -118,7 +122,8 @@ export const shockModule = {
     const n = g.openings.length, where = g.across ? 'one opening across the frame' : `${n} opening${n > 1 ? 's' : ''}, one per shock`;
     const why = g.kind === 'hoop' ? ' (a hoop joins the towers over the frame, so the deck has to drop over it)' : '';
     const what = g.mode === 'hood' ? `a hood ${(g.hoodTop - d.topZ).toFixed(0)} mm above the deck over ${where}` : g.mode === 'pocket' ? `a pocket under the deck skin over ${where}` : `${where} through the deck${g.frame ? ', framed' : ''}`;
-    api.check({ id: 'shkCut', step: 'clearance', level: 'info', msg: `Shock clearance: ${what}${why}, up to ${cutLen.toFixed(0)} × ${cutW.toFixed(0)} mm. Shock tops reach z ${g.zTop.toFixed(1)} (deck top ${d.topZ.toFixed(1)}), ${g.gap} mm gap, droop to bump (eye to eye ${g.len.bump.toFixed(0)}–${g.len.droop.toFixed(0)} mm, ${g.len.ride.toFixed(0)} at ride)${ctx.adj && ctx.adj.on ? ', every bed position' : ''}.${est}` });
+    if (g.manual) api.check({ id: 'shkCut', step: 'clearance', level: 'info', msg: `Shock clearance: ${what}, up to ${cutLen.toFixed(1)} × ${cutW.toFixed(1)} mm${nominal} (sized by hand, the shock position isn't checked).` });
+    else api.check({ id: 'shkCut', step: 'clearance', level: 'info', msg: `Shock clearance: ${what}${why}, up to ${cutLen.toFixed(0)} × ${cutW.toFixed(0)} mm. Shock tops reach z ${g.zTop.toFixed(1)} (deck top ${d.topZ.toFixed(1)}), ${g.gap} mm gap, droop to bump (eye to eye ${g.len.bump.toFixed(0)}–${g.len.droop.toFixed(0)} mm, ${g.len.ride.toFixed(0)} at ride)${ctx.adj && ctx.adj.on ? ', every bed position' : ''}.${est}` });
     if (g.mode === 'hood' && g.hoodTop - d.topZ > 30) api.check({ id: 'shkTall', step: 'clearance', level: 'warn', msg: `The shock hood stands ${(g.hoodTop - d.topZ).toFixed(0)} mm above the deck. Lower shock tops (a shorter tower), a higher deck, or an open cut-out would be lower.` });
     // the openings against the mounts
     const m = ctx.mnt, rl = ctx.rail, hit = [];

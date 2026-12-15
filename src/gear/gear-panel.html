@@ -16,7 +16,7 @@
     </fieldset>
 
     <fieldset class="sec collapsed" id="gr-secPreset">
-      <legend><button type="button" class="secTog" aria-expanded="false" aria-controls="gr-secPresetBody"><span class="chev" aria-hidden="true"></span><span class="legTxt">Preset</span><span class="secSum" id="gr-secPresetSum"></span></button><button type="button" class="qtip" data-tip="A full parameter bundle -- tooth system, gear sizes, hub and material. Loads over whatever you have set now. Sizes are typical RC-hobby values; confirm against your own motor shaft and mount before printing.">?</button></legend>
+      <legend><button type="button" class="secTog" aria-expanded="false" aria-controls="gr-secPresetBody"><span class="chev" aria-hidden="true"></span><span class="legTxt">Preset</span><span class="secSum" id="gr-secPresetSum"></span></button><button type="button" class="qtip" data-tip="A full parameter bundle: tooth system, gear sizes, hub and material. Loads over whatever you have set now. Sizes are typical RC-hobby values; confirm against your own motor shaft and mount before printing.">?</button></legend>
       <div class="secBody" id="gr-secPresetBody">
       <select id="gr-preset"></select>
       <div class="hint" id="gr-presetDesc" style="margin:8px 0 4px"></div>
@@ -41,11 +41,11 @@
         <div class="ctl"><select id="gr-unit" style="width:132px"><option value="mod">Module</option><option value="dp">Diametral pitch</option></select></div></div>
       <div class="row" id="gr-rowM"><label>Module<button type="button" class="qtip" data-tip="Tooth size. Mod 0.8 and Mod 1.0 are common on 1/10 crawlers. At a 0.4 mm nozzle, anything under ~0.7 gets teeth only a couple of extrusion lines thick.">?</button></label>
         <div class="ctl"><input type="range" id="gr-m" min="0.3" max="3" step="0.05" value="0.8"><span class="val" id="gr-mV">0.8</span></div></div>
-      <div class="row hide" id="gr-rowDP"><label>Diametral pitch<button type="button" class="qtip" data-tip="32P ≈ Mod 0.794 -- close to, but not the same as, Mod 0.8. Fine for a quick test, but they'll bind over a full-size spur, so don't mix them.">?</button></label>
+      <div class="row hide" id="gr-rowDP"><label>Diametral pitch<button type="button" class="qtip" data-tip="32P ≈ Mod 0.794: close to, but not the same as, Mod 0.8. Fine for a quick test, but they'll bind over a full-size spur, so don't mix them.">?</button></label>
         <div class="ctl"><select id="gr-dp" style="width:80px"><option>24</option><option selected>32</option><option>48</option><option>64</option><option value="custom">Custom</option></select><input type="number" id="gr-dpCustom" class="nb hide" min="8" max="128" step="1" value="32"></div></div>
       <div class="row"><label>Pressure angle<button type="button" class="qtip" data-tip="The angle the teeth push along. 20° is standard for almost everything. Some older 48P parts use 14.5°. Both gears in a pair must match.">?</button></label>
         <div class="ctl"><select id="gr-alpha" style="width:80px"><option value="14.5">14.5°</option><option value="20" selected>20°</option><option value="25">25°</option></select></div></div>
-      <div class="row"><label>Tooth form<button type="button" class="qtip" data-tip="Full depth: addendum 1.0 m, dedendum 1.25 m -- the standard. Stub: 0.8 m / 1.0 m -- shorter, stockier teeth that resist snapping, at the cost of a lower contact ratio.">?</button></label>
+      <div class="row"><label>Tooth form<button type="button" class="qtip" data-tip="Full depth: addendum 1.0 m, dedendum 1.25 m; the standard. Stub: 0.8 m / 1.0 m; shorter, stockier teeth that resist snapping, at the cost of a lower contact ratio.">?</button></label>
         <div class="ctl"><select id="gr-form" style="width:110px"><option value="full">Full depth</option><option value="stub">Stub</option><option value="custom">Custom</option></select></div></div>
       <div class="row adv"><label>Addendum ha*</label>
         <div class="ctl"><input type="number" id="gr-ha" min="0.5" max="1.2" step="0.05" value="1"></div></div>
@@ -85,13 +85,13 @@
         <div class="ctl"><input type="range" id="gr-b2" min="2" max="30" step="0.5" value="7"><span class="val" id="gr-b2V">7</span></div></div>
       <div class="row" id="gr-rowBoreB"><label>Bore Ø</label>
         <div class="ctl"><select id="gr-boreB" style="width:110px"><option value="2">2 mm</option><option value="2.3">2.3 mm</option><option value="3">3 mm</option><option value="3.175">3.175 (1/8")</option><option value="4">4 mm</option><option value="5" selected>5 mm</option><option value="5.4">5.4 mm</option><option value="6">6 mm</option><option value="8">8 mm</option></select></div></div>
-      <div class="row" id="gr-rowShapeB"><label>Bore shape<button type="button" class="qtip" data-tip="Round relies on the set screw alone. D and Double-D (DD) have a flat that matches the flat on your shaft, so the gear can't spin on it -- measure across the flat with calipers. Key cuts a slot for a square key (DIN 6885 sizes from 6 mm shafts up).">?</button></label>
+      <div class="row" id="gr-rowShapeB"><label>Bore shape<button type="button" class="qtip" data-tip="Round relies on the set screw alone. D and Double-D (DD) have a flat that matches the flat on your shaft, so the gear can't spin on it; measure across the flat with calipers. Key cuts a slot for a square key (DIN 6885 sizes from 6 mm shafts up).">?</button></label>
         <div class="ctl"><div class="seg small" id="gr-boreShapeBSw"><button type="button" data-v="round" class="active">Round</button><button type="button" data-v="d">D</button><button type="button" data-v="dd">DD</button><button type="button" data-v="key">Key</button></div><input type="hidden" id="gr-boreShapeB" value="round"></div></div>
       <div class="row hide" id="gr-rowFlatB"><label>Across flat<button type="button" class="qtip" data-tip="Calipers across the flat to the far side of the shaft (D), or flat to flat (Double-D). N20 gearmotors are usually 2.5 on a 3 mm shaft; NEMA 17 steppers 4.5 on 5 mm. Bore compensation is added on top.">?</button></label>
         <div class="ctl"><span class="val" id="gr-flatBHint" style="width:auto;min-width:0"></span><input type="number" id="gr-flatB" class="nb" min="0.5" max="20" step="0.05" value="4.5"></div></div>
       <div class="row hide adv" id="gr-rowKeyB"><label>Key b × t₂<button type="button" class="qtip" data-tip="Auto picks the DIN 6885 key for your bore (from 6 mm shafts up). Custom sets key width b and hub keyway depth t2, measured from the bore surface. The keyway sits 90° from the set screw.">?</button></label>
         <div class="ctl"><label class="sw"><input type="checkbox" id="gr-keyAutoB" checked> Auto</label><input type="number" id="gr-keyWB" class="nb" min="0.8" max="8" step="0.1" value="2" title="Key width b (mm)"><input type="number" id="gr-keyT2B" class="nb" min="0.3" max="4" step="0.1" value="1" title="Hub keyway depth t2 (mm)"></div></div>
-      <div class="row" id="gr-rowWebB"><label class="sw"><input type="checkbox" id="gr-webB" checked> Web + lightening holes</label><button type="button" class="qtip" data-tip="Thins the middle of a big spur to a web with round cut-outs -- less plastic and print time, same tooth rim. Uses the web settings under Hub & bore. Only applied when the gear is big enough (root Ø ≥ 30 mm).">?</button></div>
+      <div class="row" id="gr-rowWebB"><label class="sw"><input type="checkbox" id="gr-webB" checked> Web + lightening holes</label><button type="button" class="qtip" data-tip="Thins the middle of a big spur to a web with round cut-outs; less plastic and print time, same tooth rim. Uses the web settings under Hub & bore. Only applied when the gear is big enough (root Ø ≥ 30 mm).">?</button></div>
       <div class="row hide" id="gr-rowWallB"><label>Ring wall</label>
         <div class="ctl"><input type="range" id="gr-wallB" min="1.5" max="20" step="0.5" value="4"><span class="val" id="gr-wallBV">4</span></div></div>
       </div>
@@ -100,7 +100,7 @@
     <fieldset class="sec collapsed" id="gr-secHelix">
       <legend><button type="button" class="secTog" aria-expanded="false" aria-controls="gr-secHelixBody"><span class="chev" aria-hidden="true"></span><span class="legTxt">Helix</span><span class="secSum" id="gr-secHelixSum"></span></button></legend>
       <div class="secBody" id="gr-secHelixBody">
-      <div class="row"><label>Helix angle<button type="button" class="qtip" data-tip="0° is a straight-cut spur. Angled teeth engage gradually, so the mesh runs quieter and smoother -- but they push the gears apart along the shaft.">?</button></label>
+      <div class="row"><label>Helix angle<button type="button" class="qtip" data-tip="0° is a straight-cut spur. Angled teeth engage gradually, so the mesh runs quieter and smoother; but they push the gears apart along the shaft.">?</button></label>
         <div class="ctl"><input type="range" id="gr-beta" min="0" max="45" step="1" value="0"><span class="val" id="gr-betaV">0°</span></div></div>
       <div class="row" id="gr-rowHand"><label>Hand</label>
         <div class="ctl"><select id="gr-hand" style="width:90px"><option value="R">Right</option><option value="L">Left</option></select></div></div>
@@ -116,13 +116,13 @@
       <div class="secBody" id="gr-fsHubBody">
       <div class="row"><label>Bore Ø<button type="button" class="qtip" data-tip="Shaft hole. 3.175 mm is a 1/8&quot; motor shaft (most 540/550 motors); 5 mm suits many brushless crawler motors.">?</button></label>
         <div class="ctl"><select id="gr-bore" style="width:110px"><option value="2">2 mm</option><option value="2.3">2.3 mm</option><option value="3">3 mm</option><option value="3.175">3.175 (1/8")</option><option value="4">4 mm</option><option value="5">5 mm</option><option value="5.4">5.4 mm</option><option value="6">6 mm</option><option value="8">8 mm</option><option value="custom">Custom</option></select><input type="number" id="gr-boreCustom" class="nb hide" min="1" max="20" step="0.05" value="3.5"></div></div>
-      <div class="row" id="gr-rowShape"><label>Bore shape<button type="button" class="qtip" data-tip="Round relies on the set screw alone. D and Double-D (DD) have a flat that matches the flat on your shaft, so the gear can't spin on it -- measure across the flat with calipers. Key cuts a slot for a square key (DIN 6885 sizes from 6 mm shafts up).">?</button></label>
+      <div class="row" id="gr-rowShape"><label>Bore shape<button type="button" class="qtip" data-tip="Round relies on the set screw alone. D and Double-D (DD) have a flat that matches the flat on your shaft, so the gear can't spin on it; measure across the flat with calipers. Key cuts a slot for a square key (DIN 6885 sizes from 6 mm shafts up).">?</button></label>
         <div class="ctl"><div class="seg small" id="gr-boreShapeSw"><button type="button" data-v="round" class="active">Round</button><button type="button" data-v="d">D</button><button type="button" data-v="dd">DD</button><button type="button" data-v="key">Key</button></div><input type="hidden" id="gr-boreShape" value="round"></div></div>
       <div class="row hide" id="gr-rowFlat"><label>Across flat<button type="button" class="qtip" data-tip="Calipers across the flat to the far side of the shaft (D), or flat to flat (Double-D). N20 gearmotors are usually 2.5 on a 3 mm shaft; NEMA 17 steppers 4.5 on 5 mm. Bore compensation is added on top.">?</button></label>
         <div class="ctl"><span class="val" id="gr-flatHint" style="width:auto;min-width:0"></span><input type="number" id="gr-flat" class="nb" min="0.5" max="20" step="0.05" value="4.5"></div></div>
       <div class="row hide adv" id="gr-rowKey"><label>Key b × t₂<button type="button" class="qtip" data-tip="Auto picks the DIN 6885 key for your bore (from 6 mm shafts up). Custom sets key width b and hub keyway depth t2, measured from the bore surface. The keyway sits 90° from the set screw.">?</button></label>
         <div class="ctl"><label class="sw"><input type="checkbox" id="gr-keyAuto" checked> Auto</label><input type="number" id="gr-keyW" class="nb" min="0.8" max="8" step="0.1" value="2" title="Key width b (mm)"><input type="number" id="gr-keyT2" class="nb" min="0.3" max="4" step="0.1" value="1" title="Hub keyway depth t2 (mm)"></div></div>
-      <div class="row" id="gr-rowShaft"><label>Shaft preset<button type="button" class="qtip" data-tip="Fills bore, shape and flat for common motors. Values are typical -- measure your own shaft.">?</button></label>
+      <div class="row" id="gr-rowShaft"><label>Shaft preset<button type="button" class="qtip" data-tip="Fills bore, shape and flat for common motors. Values are typical: measure your own shaft.">?</button></label>
         <div class="ctl"><select id="gr-shaftPreset" style="width:150px">
           <option value="">--</option>
           <option value="3|d|2.5">N20 gearmotor · 3 D</option>
@@ -154,9 +154,9 @@
       <div class="secBody" id="gr-secFitBody">
       <div class="row"><label>Backlash per flank<button type="button" class="qtip" data-tip="Thins every tooth flank by this much (mm, along the pitch circle) so printed gears don't bind. FDM gears typically want 0.08-0.15 mm per flank.">?</button></label>
         <div class="ctl"><input type="range" id="gr-j" min="0" max="0.3" step="0.01" value="0.1"><span class="val" id="gr-jV">0.10</span></div></div>
-      <div class="row adv" id="gr-rowCd"><label>Centre-distance adjust<button type="button" class="qtip" data-tip="Moves Gear B away from (+) or toward (−) the pinion in the preview and readout -- a quick way to see how much play a slotted motor mount gives you.">?</button></label>
+      <div class="row adv" id="gr-rowCd"><label>Centre-distance adjust<button type="button" class="qtip" data-tip="Moves Gear B away from (+) or toward (−) the pinion in the preview and readout; a quick way to see how much play a slotted motor mount gives you.">?</button></label>
         <div class="ctl"><input type="range" id="gr-cdAdj" min="-0.3" max="0.5" step="0.01" value="0"><span class="val" id="gr-cdAdjV">0.00</span></div></div>
-      <div class="row"><label>Bottom chamfer<button type="button" class="qtip" data-tip="45° chamfer on the bed-side tooth edges. Elephant's foot on the first layers is the single biggest reason printed gears bind -- this takes it out. Narrow tooth tips fold the chamfer to a point automatically.">?</button></label>
+      <div class="row"><label>Bottom chamfer<button type="button" class="qtip" data-tip="45° chamfer on the bed-side tooth edges. Elephant's foot on the first layers is the single biggest reason printed gears bind; this takes it out. Narrow tooth tips fold the chamfer to a point automatically.">?</button></label>
         <div class="ctl"><input type="range" id="gr-chamB" min="0" max="0.8" step="0.05" value="0.4"><span class="val" id="gr-chamBV">0.40</span></div></div>
       <div class="row adv"><label>Top chamfer</label>
         <div class="ctl"><input type="range" id="gr-chamT" min="0" max="0.8" step="0.05" value="0.2"><span class="val" id="gr-chamTV">0.20</span></div></div>
@@ -166,18 +166,10 @@
     </fieldset>
 
     <fieldset class="sec collapsed" id="gr-secMat" data-hidden="print">
-      <legend><button type="button" class="secTog" aria-expanded="false" aria-controls="gr-secMatBody"><span class="chev" aria-hidden="true"></span><span class="legTxt">Material &amp; printing</span><span class="secSum" id="gr-secMatSum"></span></button></legend>
+      <legend><button type="button" class="secTog" aria-expanded="false" aria-controls="gr-secMatBody"><span class="chev" aria-hidden="true"></span><span class="legTxt">Printing</span><span class="secSum" id="gr-secMatSum"></span></button></legend>
       <div class="secBody" id="gr-secMatBody">
-      <div class="row"><label>Filament</label>
-        <div class="ctl"><select id="gr-material" style="width:120px">
-          <option value="PLA">PLA</option><option value="PETG" selected>PETG</option><option value="ABS">ABS</option>
-          <option value="ASA">ASA</option><option value="NYLON">Nylon</option><option value="PC">Polycarbonate</option><option value="TPU">TPU (flexible)</option>
-        </select></div></div>
-      <div id="gr-matNote" class="matnote">—</div>
       <div class="row"><label>Nozzle diameter<button type="button" class="qtip" data-tip="Tooth thickness is checked in whole extrusion lines. The readout flags teeth thinner than your nozzle can lay down cleanly.">?</button></label>
         <div class="ctl"><select id="gr-nozzle" style="width:108px"><option value="0.4" selected>0.4 mm</option><option value="0.6">0.6 mm</option><option value="0.8">0.8 mm</option><option value="1.0">1.0 mm</option></select></div></div>
-      <div class="row adv"><label>Infill<button type="button" class="qtip" data-tip="Feeds the mass estimate only -- doesn't change the exported geometry (the STL is the solid outer shape either way; infill is chosen in your slicer). Gears want 3+ perimeters so the teeth print solid; infill then only fills the hub.">?</button></label>
-        <div class="ctl"><input type="range" id="gr-infill" min="10" max="100" step="5" value="40"><span class="val" id="gr-infillV">40%</span></div></div>
       </div>
     </fieldset>
 

@@ -2,8 +2,11 @@
    src/battery/battery-core.js — v0.9.0: the Battery tray tab's geometry, VERBATIM from the standalone RC Battery Tray
    generator (battery_tray_designer.html, frozen in oracles/battery_tray_designer_frozen-2026-11-29.html): from
    "const TAU" up to its STL EXPORT section. build.js wraps it with battery-ui.js in BatteryTrayApp (prefix bt-), so its
-   names (polyArea, loftAxis, MATERIALS, QUICK_BUILDS...) never meet the other apps'. Pure: no DOM.
+   names (polyArea, loftAxis, QUICK_BUILDS...) never meet the other apps'. Pure: no DOM.
    tests/battery/battery-tests.js builds every case through this file and through the frozen standalone: same bytes.
+   v0.26.0 (Battery_Tray_Wall_Mount_Holes_Spec.md): two additions, both off on every saved tray, so the standalone's bytes
+   still come out for every design that doesn't use them: P.floorHolesOn === false (no floor holes, no bosses, the floor on
+   the bed) and wall mount holes (P.wallHolesX / P.wallHolesY, see wallHoleLayout and buildWallLattice below).
    ========================================================================== */
 const TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -343,7 +346,7 @@ function mountHolePositions(P,floorL,floorW,bossR){
       return [cx,cy];
     });
   }
-  return {pts,clampedByFit,clampedByOffset};
+  return {pts,clampedByFit,clampedByOffset,spacingUsed:2*off}; // v0.29.0: the spacing the holes got, for the check message
 }
 
 function slotRangesAlong(len,count,width){
@@ -418,17 +421,76 @@ function buildLid(P,floorL,floorW,wallZtop){
   return new Float32Array(out);
 }
 
+/* ---------- v0.26.0: wall mount holes ----------
+   Round, flush holes straight through the walls, for bolting the tray to a bulkhead or a side plate. Built the floor's
+   way (no CSG): a wall with holes is a lattice of capped boxes in its own plane (along x Z), split at every opening's
+   edges (strap slots and hole squares), and each hole's square is filled back in by a ring (annularPrism) running
+   through the wall's thickness, so the bore stays round. The square is the inscribed square of the ring (half-side
+   rW/sqrt2); rW is at least r*sqrt2 + 0.3 so the square always covers the bore. A wall with no holes keeps
+   buildWallRunX / buildWallRunY, unchanged.
+   Groups: X walls (run along X, at Y = 0 "y0" and Y = floorW "y1"); Y walls (run along Y, at X = 0 "x0" and
+   X = floorL "x1"). Each group: off / both / one wall, a count, C-C spacing, an offset along the wall and a height
+   (the hole's centre above the floor top). Both walls of a pair get the same positions. */
+const WALL_HOLE_SIDES={X:["y0","y1"],Y:["x0","x1"]};
+function wallHoleR(P){ const r=Math.max(0.5,(P.wallHoleDia||3.2)/2); return {r,rW:Math.max(r+1.5,r*Math.SQRT2+0.3)}; }
+function wallHoleLayout(P,floorL,floorW,zFloorTop,wallZtop,slots){
+  const out={X:null,Y:null,r:0,rW:0,issues:[],count:0};
+  if(!(P.wallHeight>0.001)) return out;
+  const {r,rW}=wallHoleR(P); out.r=r; out.rW=rW;
+  const wt=P.wallThickness, H=P.wallHeight;
+  for(const g of ["X","Y"]){
+    const mode=P["wallHoles"+g]; if(!mode||mode==="off") continue;
+    const sides=mode==="both"?WALL_HOLE_SIDES[g]:WALL_HOLE_SIDES[g].filter(s=>s===mode); if(!sides.length) continue;
+    const len=g==="X"?floorL:floorW, n=clamp(Math.round(P["wallHoleCount"+g]||1),1,4);
+    const sp=n>1?Math.max(0,+P["wallHoleSpacing"+g]||0):0, c=len/2+(+P["wallHoleOff"+g]||0);
+    const h=+P["wallHoleHeight"+g]||0, z=zFloorTop+h;
+    const along=[]; for(let i=0;i<n;i++) along.push(c+(i-(n-1)/2)*sp);
+    out[g]={sides,along,z,n,len}; out.count+=n*sides.length;
+    // clearances (mm of wall left round each ring; below 0 the ring runs into it)
+    const add=(kind,clear)=>out.issues.push({g,kind,clear});
+    for(const a of along){
+      add("floor",h-rW); add("top",H-h-rW);
+      add("corner",Math.min(a-rW-wt,len-wt-a-rW));
+      const sl=g==="X"?slots.fr:slots.lr;
+      for(const [s0,s1] of sl){ const dx=Math.max(s0-a,0,a-s1), dz=Math.max(slots.z0-z,0,z-slots.z1); add("slot",Math.hypot(dx,dz)-rW); }
+      if(g==="Y"&&P.saddleOn) add("divider",Math.abs(a-floorW/2)-P.dividerGap/2-rW);
+    }
+    for(let i=1;i<n;i++) add("hole",along[i]-along[i-1]-2*rW);
+  }
+  return out;
+}
+/* a wall run with openings: boxes in the (along, Z) plane, thickness [t0,t1]. axis 'x' = an X wall (extruded along X,
+   profile in (y, z)); axis 'u' = a Y wall (extruded along Y, profile in (x, z)). holes: [{a, z}] centres. */
+function buildWallLattice(axis,t0,t1,aA,aB,z0,z1,slotRanges,slotZ0,slotZ1,holes,rW,r,out){
+  if(aB-aA<0.1) return;
+  const s=rW/Math.SQRT2, rects=[];
+  for(const [s0,s1] of slotRanges) rects.push({a0:s0,a1:s1,z0:slotZ0,z1:slotZ1});
+  for(const h of holes) rects.push({a0:h.a-s,a1:h.a+s,z0:h.z-s,z1:h.z+s});
+  const as=new Set([aA,aB]), zs=new Set([z0,z1]);
+  for(const q of rects){ as.add(clamp(q.a0,aA,aB)); as.add(clamp(q.a1,aA,aB)); zs.add(clamp(q.z0,z0,z1)); zs.add(clamp(q.z1,z0,z1)); }
+  const A=[...as].sort((x,y)=>x-y), Z=[...zs].sort((x,y)=>x-y);
+  for(let i=0;i<A.length-1;i++){ const a0=A[i],a1=A[i+1]; if(a1-a0<0.05) continue;
+    for(let j=0;j<Z.length-1;j++){ const za=Z[j],zb=Z[j+1]; if(zb-za<0.05) continue;
+      const ca=(a0+a1)/2, cz=(za+zb)/2;
+      if(rects.some(q=>ca>q.a0+1e-6&&ca<q.a1-1e-6&&cz>q.z0+1e-6&&cz<q.z1-1e-6)) continue;
+      loftAxis(rectPoly(t0,t1,za,zb),axis,a0,a1,out,true,true); } }
+  // the rings run through the wall's thickness: annularPrism's axis is the wall's normal ('u' = Y for an X wall, 'x' for a Y wall)
+  for(const h of holes) annularPrism(h.a,h.z,axis==='x'?'u':'x',t0,t1,rW,r,24,out);
+}
+
 function buildTrayMesh(P){
   const out=[];
   const {floorL,floorW}=footprint(P);
   const o=ov(P), wt=P.wallThickness;
-  const z0=P.riser, zFloorTop=P.riser+P.floorThickness;
+  // v0.26.0: floor holes off -> no bosses to stand on, so the floor goes to the bed (the riser is ignored)
+  const floorHolesOn=P.floorHolesOn!==false, riser=floorHolesOn?P.riser:0;
+  const z0=riser, zFloorTop=riser+P.floorThickness;
   const wallZ0=zFloorTop-o, wallZtop=zFloorTop+P.wallHeight;
 
   // chassis-mount hole geometry computed up front -- the floor plate now
   // needs it to cut its own cutouts (see bandedFloor)
   const bossR=Math.max(P.holeDia/2+3,4.5), holeR=P.holeDia/2;
-  const {pts:holePts,clampedByFit,clampedByOffset}=mountHolePositions(P,floorL,floorW,bossR);
+  const {pts:holePts,clampedByFit,clampedByOffset,spacingUsed}=floorHolesOn?mountHolePositions(P,floorL,floorW,bossR):{pts:[],clampedByFit:false,clampedByOffset:false,spacingUsed:null};
   const bossHalf=bossR/Math.SQRT2; // inscribed square -- see bandedFloor doc comment
   const mountRects=holePts.map(([hx,hy])=>({x0:hx-bossHalf,x1:hx+bossHalf,y0:hy-bossHalf,y1:hy+bossHalf}));
   const {rects:bottomSlots,clearMin:bottomSlotClearMin,bossConflict:bottomSlotBossConflict}=
@@ -478,15 +540,25 @@ function buildTrayMesh(P){
   const frSlots=slotsFR?slotRangesAlong(floorL,P.strapSlotCount,P.strapSlotWidth):[];
   const lrSlots=slotsLR?slotRangesAlong(floorW,P.strapSlotCount,P.strapSlotWidth):[];
 
+  // v0.26.0: wall mount holes (only where a wall has some; the other walls are built exactly as before)
+  const WH=wallHoleLayout(P,floorL,floorW,zFloorTop,wallZtop,{fr:frSlots,lr:lrSlots,z0:slotZ0,z1:slotZ1});
+  const holesOn=(g,side)=>WH[g]&&WH[g].sides.includes(side)?WH[g].along.map(a=>({a,z:WH[g].z})):null;
+  const wallX=(y0,y1,side)=>{ const h=holesOn("X",side);
+    if(h) buildWallLattice('x',y0,y1,0,floorL,wallZ0,wallZtop,frSlots,slotZ0,slotZ1,h,WH.rW,WH.r,out);
+    else buildWallRunX(y0,y1,0,floorL,wallZ0,wallZtop,frSlots,slotZ0,slotZ1,o,out); };
+  const wallY=(x0,x1,side)=>{ const h=holesOn("Y",side);
+    if(h) buildWallLattice('u',x0,x1,wt-o,floorW-wt+o,wallZ0,wallZtop,lrSlots,slotZ0,slotZ1,h,WH.rW,WH.r,out);
+    else buildWallRunY(x0,x1,wt-o,floorW-wt+o,wallZ0,wallZtop,lrSlots,slotZ0,slotZ1,o,out); };
+
   if(wallsOn){
     // picture-frame wall: front/back run the tray's full length (and so
     // already cover the corners); left/right run only the inner span
     // between them, extended by `o` so they deliberately overlap into the
     // front/back walls rather than merely touching them.
-    buildWallRunX(0,wt,0,floorL,wallZ0,wallZtop,frSlots,slotZ0,slotZ1,o,out);            // front
-    buildWallRunX(floorW-wt,floorW,0,floorL,wallZ0,wallZtop,frSlots,slotZ0,slotZ1,o,out); // rear
-    buildWallRunY(0,wt,wt-o,floorW-wt+o,wallZ0,wallZtop,lrSlots,slotZ0,slotZ1,o,out);            // left
-    buildWallRunY(floorL-wt,floorL,wt-o,floorW-wt+o,wallZ0,wallZtop,lrSlots,slotZ0,slotZ1,o,out); // right
+    wallX(0,wt,"y0");                 // front (X wall at Y = 0)
+    wallX(floorW-wt,floorW,"y1");     // rear (X wall at Y = floorW)
+    wallY(0,wt,"x0");                 // left (Y wall at X = 0)
+    wallY(floorL-wt,floorL,"x1");     // right (Y wall at X = floorL)
 
     // saddle-pack center divider
     if(P.saddleOn){
@@ -499,8 +571,8 @@ function buildTrayMesh(P){
   if(P.strapStyle==='lid' && wallsOn) lidPos=buildLid(P,floorL,floorW,wallZtop);
 
   return {pos:new Float32Array(out),lidPos,floorL,floorW,zFloorTop,wallZtop,holePts,bossR,holeR,
-    clampedByFit,clampedByOffset,holeEdgeClearMin,slotZ0,slotZ1,frSlots,lrSlots,
-    bottomSlots,bottomSlotClearMin,bottomSlotBossConflict,wallsOn};
+    clampedByFit,clampedByOffset,spacingUsed,holeEdgeClearMin,slotZ0,slotZ1,frSlots,lrSlots,
+    bottomSlots,bottomSlotClearMin,bottomSlotBossConflict,wallsOn,floorHolesOn,wallHoles:WH};
 }
 
 function concatTris(...arrs){
@@ -519,15 +591,8 @@ function meshVolume(pos){
 }
 
 /* ============================================================
-   MATERIAL / PRESET / QUICK-BUILD DATA
+   PRESET / QUICK-BUILD DATA (v0.24.0: the material table is gone)
    ============================================================ */
-const MATERIALS={
-  petg:{label:"PETG",density:1.27,note:"Easiest tough filament to print well. Handles a bit of vibration and heat-soak in the cabin without the warping ABS/ASA can show."},
-  abs:{label:"ABS",density:1.04,note:"Tough, impact-resistant, easy to source. Warps more than PETG -- an enclosure or draft shield helps for a part this size."},
-  asa:{label:"ASA",density:1.05,note:"Like ABS but UV/weather stable -- a good pick if the tray ever sees direct sun."},
-  nylon:{label:"Nylon (PA)",density:1.10,note:"Flexes rather than cracks under repeated strap tension -- good for slot walls that get loaded every battery swap. Absorbs moisture fast; dry the filament."},
-  pla:{label:"PLA (prototype only)",density:1.24,note:"Prints easily for a fit-check, but softens in a hot cabin and goes brittle under strap tension over time. Swap to PETG/nylon before it lives in the truck."}
-};
 
 const BATTERY_PRESETS=[
   {label:"2S shorty (~72×35×26mm)",set:{battLength:72,battWidth:35,battHeight:26}},

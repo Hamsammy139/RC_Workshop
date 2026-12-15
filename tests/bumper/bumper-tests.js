@@ -48,9 +48,9 @@ function randMount() {
   Object.assign(P, { bpT: r2(U(1.6, 5)), bpRailL: r2(U(20, 70)), bpRailH: r2(U(6, 16)), bpRailY: r2(U(-3, 3)), bpArmW0: r2(U(8, 16)), bpArmW1: r2(U(8, 16)), bpArmSame: R() < 0.3, bpTopM: r2(U(2, 9)),
     bpArmShape: pickOf(["follow", "straight"]), bpR: r2(U(0, 4)), bpFillet: r2(U(0, 4)), bpHoleD: r2(U(2.5, 4.5)), bpBars: R() < 0.25 ? D.bpBars : randBars(),
     bpSlotX: r2(U(-40, -15)), bpSlotY: r2(U(-2, 2)), bpSlotL: r2(U(8, 32)), bpSlotW: r2(U(2.5, 4.5)), bpEarOn: R() < 0.8, bpHookX: r2(U(5, 16)), bpHookY: r2(U(-3, 12)), bpHookD: r2(U(2.5, 4.5)),
-    bpEarMode: pickOf(["auto", "typed"]), bpEarD: r2(U(5, 10)), bpEarFillet: r2(U(0, 2)), bpMat: pickOf(["PETG", "PACF", "PC", "PLA", "ASA"]), bpLineW: r2(U(0.3, 0.6)),
+    bpEarMode: pickOf(["auto", "typed"]), bpEarD: r2(U(5, 10)), bpEarFillet: r2(U(0, 2)), _mat: pickOf(["PETG", "PACF", "PC", "PLA", "ASA"]) /* v0.24.0: no material; the draw keeps the sequence */, bpLineW: r2(U(0.3, 0.6)),
     bbLenMode: pickOf(["typed", "frame"]), bbLen: r2(U(40, 160)), bbFrameW: r2(U(50, 120)), bbSpacer: r2(U(0, 4)), bbOD: r2(U(5, 12)) });
-  return P;
+  delete P._mat; return P;
 }
 section(`2. Random mounts (${quick ? 100 : 500}) against the standalone`);
 {

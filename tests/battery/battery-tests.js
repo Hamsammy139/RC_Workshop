@@ -3,7 +3,8 @@
    The core is the standalone RC Battery Tray generator's, verbatim: every case is built through this file and through the
    frozen standalone (oracles/battery_tray_designer_frozen-2026-11-29.html) and must give the same bytes. Then: every piece
    is a closed shell (each edge used once each way), the volume is positive, the checks' inputs behave, a lid is built only
-   with walls, and the presets and quick builds build.   --quick: fewer random cases. */
+   with walls, and the presets and quick builds build.   --quick: fewer random cases.
+   v0.26.0: section 4, the Floor mount holes switch and the Wall mount holes (not in the standalone: checked on their own). */
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const ROOT = path.join(__dirname, "..", "..");
@@ -11,7 +12,7 @@ const quick = process.argv.includes("--quick");
 let pass = 0, fail = 0; const t0 = Date.now();
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log("  FAIL " + m); } };
 const section = t => console.log(t);
-const NAMES = ["buildTrayMesh", "footprint", "mountHolePositions", "bottomSlotRects", "BATTERY_PRESETS", "QUICK_BUILDS", "MATERIALS", "meshVolume", "ov"];
+const NAMES = ["buildTrayMesh", "footprint", "mountHolePositions", "bottomSlotRects", "BATTERY_PRESETS", "QUICK_BUILDS", "meshVolume", "ov"];
 function load(code) { const ctx = { Math, Float32Array, Set, Object, Array, Number, JSON, isFinite, console }; vm.createContext(ctx);
   vm.runInContext(code + "\n;this.B={" + NAMES.join(",") + "};", ctx); return ctx.B; }
 const html = fs.readFileSync(path.join(ROOT, "oracles", "battery_tray_designer_frozen-2026-11-29.html"), "utf8");
@@ -34,7 +35,8 @@ const cmp = (P, label) => { const x = O.buildTrayMesh(P), y = C.buildTrayMesh(P)
   if (!eq) ok(false, `${label}: differs from the standalone`); return { eq, y }; };
 
 section("1. The port is the standalone, byte for byte");
-{ const r = cmp(DEF, "defaults"); ok(r.eq, "defaults: same bytes as the standalone");
+{ const r = cmp(DEF, "defaults"); ok(r.eq, "defaults: same bytes as the standalone"); // DEF keeps material / filamentPrice: a legacy file
+  { const { material, filamentPrice, ...bare } = DEF; ok(same(C.buildTrayMesh(bare).pos, C.buildTrayMesh(DEF).pos), "saved without material (v0.24.0): the same tray"); }
   ok(r.y.pos.length > 0 && C.meshVolume(r.y.pos) > 1000, `defaults: a tray (${r.y.pos.length / 9} triangles, ${(C.meshVolume(r.y.pos) / 1000).toFixed(1)} cm³)`);
   ok(closed(r.y.pos) === 0, "defaults: every piece is a closed shell");
   let n = 0; C.QUICK_BUILDS.forEach(q => { const P = Object.assign({}, DEF, q.set), x = cmp(P, q.name); if (x.eq && closed(x.y.pos) === 0 && (!x.y.lidPos || closed(x.y.lidPos) === 0)) n++; });
@@ -70,6 +72,61 @@ section("3. Behaviour the tab relies on");
   ok(bs.bottomSlots.length === 4 && C.meshVolume(bs.pos) < C.meshVolume(C.buildTrayMesh(DEF).pos), "bottom strap holes: 4 slots through the floor");
   const sd = C.buildTrayMesh(Object.assign({}, DEF, { saddleOn: true })); ok(C.meshVolume(sd.pos) > C.meshVolume(C.buildTrayMesh(DEF).pos), "the saddle divider adds a wall");
   const fp = C.footprint(DEF); ok(Math.abs(fp.floorL - (139 + 3 + 4.8)) < 1e-9 && Math.abs(fp.floorW - (47 + 3 + 4.8)) < 1e-9, "the floor is the pack + clearance + walls"); }
+
+section("4. v0.26.0: floor holes off, wall mount holes");
+{ // a ray along a bore: does it hit any triangle? (Möller–Trumbore)
+  const hits = (pos, o, d) => { let n = 0; for (let i = 0; i < pos.length; i += 9) {
+    const a = [pos[i], pos[i + 1], pos[i + 2]], e1 = [pos[i + 3] - a[0], pos[i + 4] - a[1], pos[i + 5] - a[2]], e2 = [pos[i + 6] - a[0], pos[i + 7] - a[1], pos[i + 8] - a[2]];
+    const p = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]], det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2]; if (Math.abs(det) < 1e-12) continue;
+    const s = [o[0] - a[0], o[1] - a[1], o[2] - a[2]], u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det; if (u < 0 || u > 1) continue;
+    const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]], v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det; if (v < 0 || u + v > 1) continue;
+    if ((e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det > 0) n++; } return n; };
+  const W = (o) => Object.assign({}, DEF, { wallHoleDia: 3.2, wallHoleCountX: 2, wallHoleSpacingX: 40, wallHoleOffX: 0, wallHoleHeightX: 9, wallHoleCountY: 2, wallHoleSpacingY: 25, wallHoleOffY: 0, wallHoleHeightY: 9 }, o);
+  // the new keys at their "off" values: the standalone's bytes
+  ok(same(C.buildTrayMesh(Object.assign({}, DEF, { floorHolesOn: true, wallHolesX: "off", wallHolesY: "off" })).pos, O.buildTrayMesh(DEF).pos), "the new keys at off: the standalone's bytes");
+  const nf = C.buildTrayMesh(Object.assign({}, DEF, { floorHolesOn: false }));
+  let zmin = Infinity; for (let i = 2; i < nf.pos.length; i += 3) zmin = Math.min(zmin, nf.pos[i]);
+  ok(nf.holePts.length === 0 && Math.abs(zmin) < 1e-9 && Math.abs(nf.zFloorTop - DEF.floorThickness) < 1e-9 && closed(nf.pos) === 0 && !nf.clampedByFit && nf.holeEdgeClearMin === null, "floor holes off: no holes or bosses, the floor on the bed, closed");
+  { const h = C.buildTrayMesh(DEF).holePts[0]; ok(hits(C.buildTrayMesh(DEF).pos, [h[0], h[1], -5], [0, 0, 1]) === 0 && hits(nf.pos, [h[0], h[1], -5], [0, 0, 1]) === 2, "floor holes off: the floor is solid where a hole was"); }
+  const nfb = C.buildTrayMesh(Object.assign({}, DEF, { floorHolesOn: false, bottomStrapOn: true, bottomStrapX: true, bottomStrapY: true }));
+  ok(nfb.bottomSlots.length === 4 && closed(nfb.pos) === 0, "floor holes off: the bottom strap slots still cut the floor");
+  // wall holes: closed shells, bores open, the right count
+  let good = 0, tot = 0;
+  for (const o of [{ wallHolesX: "both" }, { wallHolesX: "y0", wallHoleCountX: 1 }, { wallHolesY: "both" }, { wallHolesY: "x1", wallHoleCountY: 3, wallHoleSpacingY: 12, strapSlotPosition: "front-rear" },
+    { wallHolesX: "both", wallHolesY: "both", wallHoleDia: 8, wallHoleHeightX: 10, wallHoleHeightY: 10, wallHeight: 30, strapStyle: "open" }, { wallHolesX: "y1", wallHoleCountX: 4, wallHoleSpacingX: 25, strapStyle: "lid", wallHeight: 30, floorHolesOn: false }]) {
+    tot++; const P = W(o), b = C.buildTrayMesh(P), M = b.wallHoles; let open = true, n = 0;
+    for (const g of ["X", "Y"]) if (M[g]) for (const sd of M[g].sides) for (const a of M[g].along) { n++;
+      const t = g === "X" ? (sd === "y0" ? P.wallThickness / 2 : b.floorW - P.wallThickness / 2) : (sd === "x0" ? P.wallThickness / 2 : b.floorL - P.wallThickness / 2);
+      for (const [da, dz] of [[0, 0], [0.9 * M.r, 0], [-0.9 * M.r, 0], [0, 0.9 * M.r], [0, -0.9 * M.r]]) { // a short ray through just this wall
+        const o3 = g === "X" ? [a + da, t - P.wallThickness, M[g].z + dz] : [t - P.wallThickness, a + da, M[g].z + dz], d = g === "X" ? [0, 1, 0] : [1, 0, 0];
+        const far = g === "X" ? [o3[0], o3[1] + 2 * P.wallThickness, o3[2]] : [o3[0] + 2 * P.wallThickness, o3[1], o3[2]];
+        if (hits(b.pos, o3, d) !== hits(b.pos, far, d)) open = false; } }
+    const sideN = (g) => M[g] ? M[g].sides.length * M[g].n : 0;
+    if (closed(b.pos) === 0 && open && n === M.count && n === sideN("X") + sideN("Y") && n > 0) good++; else console.log("  wall-hole case", JSON.stringify(o), "closed", closed(b.pos), "open", open, "n", n, M.count); }
+  ok(good === tot, `${good}/${tot} wall-hole trays: closed shells, every bore open through its wall`);
+  const solid = C.buildTrayMesh(W({ wallHolesX: "both" })), plain = C.buildTrayMesh(DEF);
+  { // meshVolume adds overlaps twice: each ring overlaps the cells round its square by (π − 2)·rW²·t, and each bore takes π·r²·t
+    const r = 1.6, rW = solid.wallHoles.rW, wt = DEF.wallThickness, want = 4 * (Math.PI * r * r - (Math.PI - 2) * rW * rW) * wt, lost = C.meshVolume(plain.pos) - C.meshVolume(solid.pos);
+    ok(Math.abs(lost - want) < 3, `4 bores through the X walls: volume ${lost.toFixed(1)} mm³ lower (expected ${want.toFixed(1)}, overlaps counted)`); }
+  ok(C.buildTrayMesh(W({ wallHolesX: "both", wallHeight: 0 })).wallHoles.count === 0, "Wall height 0: no wall holes");
+  // the placement rules
+  const kinds = o => new Set(C.buildTrayMesh(W(o)).wallHoles.issues.filter(i => i.clear < 1.2).map(i => i.kind));
+  ok(kinds({ wallHolesX: "both", wallHoleHeightX: 2 }).has("floor"), "too low: floor");
+  ok(kinds({ wallHolesX: "both", wallHoleHeightX: 17 }).has("top"), "too high: top");
+  ok(kinds({ wallHolesX: "both", wallHoleSpacingX: 140 }).has("corner"), "too wide: corner");
+  ok(kinds({ wallHolesX: "both", wallHoleSpacingX: 4 }).has("hole"), "too close: hole");
+  ok(kinds({ wallHolesX: "both", wallHoleSpacingX: 100, strapSlotPosition: "front-rear" }).has("slot"), "on a strap slot: slot");
+  ok(kinds({ wallHolesY: "both", wallHoleCountY: 1, wallHoleHeightY: 14, saddleOn: true, strapSlotPosition: "front-rear" }).has("divider"), "on the saddle divider: divider");
+  ok(kinds({ wallHolesX: "both" }).size === 0, "the default X wall holes: clear");
+  // random wall-hole trays: closed
+  let rc = 0, rn = 0;
+  for (let i = 0; i < (quick ? 30 : 150); i++) {
+    const P = W({ battLength: U(40, 200), battWidth: U(20, 90), wallHeight: U(6, 45), wallThickness: U(1.5, 6), saddleOn: R() < 0.3, dividerGap: U(2, 8), strapStyle: pick(["velcro", "ziptie", "lid", "open"]), strapSlotPosition: pick(["sides", "front-rear"]), strapSlotCount: pick([1, 2, 3]),
+      floorHolesOn: R() < 0.7, wallHolesX: pick(["off", "both", "y0", "y1"]), wallHolesY: pick(["off", "both", "x0", "x1"]), wallHoleCountX: pick([1, 2, 3, 4]), wallHoleCountY: pick([1, 2, 3, 4]),
+      wallHoleSpacingX: U(4, 80), wallHoleSpacingY: U(4, 40), wallHoleOffX: U(-30, 30), wallHoleOffY: U(-10, 10), wallHoleHeightX: U(2, 20), wallHoleHeightY: U(2, 20), wallHoleDia: U(1.5, 8) });
+    if (P.saddleOn && P.dividerGap >= P.battWidth - 4) continue; rn++;
+    const b = C.buildTrayMesh(P); if (closed(b.pos) === 0 && (!b.lidPos || !b.lidPos.length || closed(b.lidPos) === 0)) rc++; }
+  ok(rc === rn, `${rc}/${rn} random wall-hole trays: closed shells`); }
 
 console.log(`\n${pass} passed, ${fail} failed (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 process.exit(fail ? 1 : 0);

@@ -64,7 +64,7 @@
 </fieldset>
 
 <fieldset data-fs="body">
-  <legend>Body<button type="button" class="qtip" data-tip="The full-width body: one solid across the front, on the measured mounts (they never change). Two mount bosses between the plates take M3 screws through the anchor holes. Width: overall, and the straight centre (wider than the mounts). Height: Top above B1 moves the whole body up or down; Height stretch scales its profile (face, chamfers, wing lift, lower wings) from the edge you pick. Wrap: the ends swing back toward the tyres. Wing lift: the bottom rises toward the tips (tyre clearance). Lower wings: the ends' top steps down (needs supports when printed upside down). Print pose Auto puts a flat face on the bed: the top (printed upside down) or, for a lowered bumper, the bottom. Body-panel gap: a slot through both mount bosses, right behind the body, so a body panel (1–2 mm) can drop in between the bumper and the mounts; under its floor the bosses stay joined to the body (the bridge). Auto puts the floor as low as the bridge, the bores and the hook ear allow. Depth: back to front at the centre; Depth stretch scales it with the chamfers' back sizes; only the front face moves (the back face, mounts, bosses and gap stay). Tip depth: how deep the tips are, in mm. Lift shape Auto keeps every line straight: a straight ramp upside down, a 45° bevel right way up; Smooth curve is the older lift. License-plate recess: a flush pocket in the front face sized like the RC plate generator's plates (glue the plate in).">?</button></legend>
+  <legend>Body<button type="button" class="qtip" data-tip="The full-width body: one solid across the front, on the measured mounts (they never change). Two mount bosses between the plates take M3 screws through the anchor holes. Width: overall, and the straight centre (wider than the mounts). Height: Top above B1 moves the whole body up or down; Height stretch scales its profile (face, chamfers, wing lift, lower wings) from the edge you pick. Wrap: the ends swing back toward the tires. Wing lift: the bottom rises toward the tips (tire clearance). Lower wings: the ends' top steps down (needs supports when printed upside down). Print pose Auto puts a flat face on the bed: the top (printed upside down) or, for a lowered bumper, the bottom. Body-panel gap: a slot through both mount bosses, right behind the body, so a body panel (1–2 mm) can drop in between the bumper and the mounts; under its floor the bosses stay joined to the body (the bridge). Auto puts the floor as low as the bridge, the bores and the hook ear allow. Depth: back to front at the centre; Depth stretch scales it with the chamfers' back sizes; only the front face moves (the back face, mounts, bosses and gap stay). Tip depth: how deep the tips are, in mm. Lift shape Auto keeps every line straight: a straight ramp upside down, a 45° bevel right way up; Smooth curve is the older lift. License-plate recess: a flush pocket in the front face sized like the RC plate generator's plates (glue the plate in).">?</button></legend>
   <div class="row" data-end="rear"><label for="bp-bfFace">Face</label><div class="ctl"><select id="bp-bfFace" style="width:auto"><option value="plain">Plain</option><option value="pipe">Pipe (round top edge)</option><option value="channel">Channel (a groove along the face)</option></select></div></div>
   <div class="row" data-end="rear"><label for="bp-bfPipeD">Pipe Ø</label><div class="ctl"><input type="number" id="bp-bfPipeD" step="0.1" min="4" max="20"></div></div>
   <div class="row adv" data-end="rear"><label for="bp-bfPipeP">Pipe stands proud of the face</label><div class="ctl"><input type="number" id="bp-bfPipeP" step="0.5" min="0" max="6"></div></div>
@@ -82,7 +82,7 @@
   <div class="quick" id="bp-depthQuick"><button type="button" id="bp-depthSlim">Slimmer (−2)</button><button type="button" id="bp-depthDeep">Deeper (+2)</button><button type="button" id="bp-depthSame">Same depth to the tips</button></div>
   <div class="hint" id="bp-depthInfo"></div>
   <div class="row"><label for="bp-bfSweep">Wrap back (°)</label><div class="ctl"><input type="number" id="bp-bfSweep" step="1" min="0" max="50"></div></div>
-  <div class="row"><label for="bp-bfKick">Wing lift (tyre clearance)</label><div class="ctl"><input type="number" id="bp-bfKick" step="0.5" min="0" max="40"></div></div>
+  <div class="row"><label for="bp-bfKick">Wing lift (tire clearance)</label><div class="ctl"><input type="number" id="bp-bfKick" step="0.5" min="0" max="40"></div></div>
   <div class="row"><label for="bp-bfKickMode">Lift shape</label><div class="ctl"><select id="bp-bfKickMode" style="width:auto"><option value="auto">Auto (straight upside down, 45° bevel right way up)</option><option value="straight">Straight ramp</option><option value="bevel">45° bevel at the tips</option><option value="smooth">Smooth curve (older)</option></select></div></div>
   <div class="hint" id="bp-liftInfo"></div>
   <div class="row"><label for="bp-bfDrop">Lower wings (top steps down)</label><div class="ctl"><input type="number" id="bp-bfDrop" step="0.5" min="0" max="30"></div></div>
@@ -201,7 +201,7 @@
 </fieldset>
 
 <fieldset data-fs="wings">
-  <legend>Wings<button type="button" class="qtip" data-tip="Wings reach outboard of the mounts, swept back toward the tyres. Each wing is held by the same two screws as the span part (or the first two holes), through its boss and the mount plate into the part or bar.">?</button></legend>
+  <legend>Wings<button type="button" class="qtip" data-tip="Wings reach outboard of the mounts, swept back toward the tires. Each wing is held by the same two screws as the span part (or the first two holes), through its boss and the mount plate into the part or bar.">?</button></legend>
   <div class="row"><label class="sw"><input type="checkbox" id="bp-bsWing"> Wings</label></div>
   <div class="row"><label for="bp-bsWingW">Overall width</label><div class="ctl"><input type="number" id="bp-bsWingW" step="1" min="40" max="400"></div></div>
   <div class="row"><label for="bp-bsWingS">Sweep back</label><div class="ctl"><input type="number" id="bp-bsWingS" step="1" min="0" max="60"></div></div>
@@ -269,9 +269,9 @@
 </fieldset>
 
 <fieldset data-fs="ground" data-end="rear">
-  <legend>Ground<button type="button" class="qtip" data-tip="The two numbers the departure readout needs: how high the rail slot sits above the ground at ride height, and the rear tyre's diameter. Readout only: no target and no warnings. A vehicle profile (rc-vehicle-profile, the flatbed generator's shared file) can fill them: slot height = frame top − rail height / 2; typed values always win.">?</button></legend>
+  <legend>Ground<button type="button" class="qtip" data-tip="The two numbers the departure readout needs: how high the rail slot sits above the ground at ride height, and the rear tire's diameter. Readout only: no target and no warnings. A vehicle profile (rc-vehicle-profile, the flatbed generator's shared file) can fill them: slot height = frame top − rail height / 2; typed values always win.">?</button></legend>
   <div class="row"><label for="bp-rbGroundZ">Slot above the ground</label><div class="ctl"><input type="number" id="bp-rbGroundZ" step="0.5" min="10" max="150"></div></div>
-  <div class="row"><label for="bp-rbTireD">Tyre Ø</label><div class="ctl"><input type="number" id="bp-rbTireD" step="0.1" min="40" max="250"></div></div>
+  <div class="row"><label for="bp-rbTireD">Tire Ø</label><div class="ctl"><input type="number" id="bp-rbTireD" step="0.1" min="40" max="250"></div></div>
   <div class="quick"><button type="button" id="bp-profileBtn">Import vehicle profile…</button><input type="file" id="bp-profileFile" accept=".json,application/json" hidden></div>
   <div class="hint" id="bp-groundInfo"></div>
 </fieldset>
@@ -301,7 +301,6 @@
   <div class="row adv"><label for="bp-bpArmShape">Arm shape</label><div class="ctl"><select id="bp-bpArmShape" style="width:auto"><option value="follow">Follow the holes</option><option value="straight">Straight</option></select></div></div>
   <div class="row"><label for="bp-bpR">Corner radius</label><div class="ctl"><input type="number" id="bp-bpR" step="0.25" min="0" max="10"></div></div>
   <div class="row"><label for="bp-bpFillet">Inside fillet</label><div class="ctl"><input type="number" id="bp-bpFillet" step="0.25" min="0" max="10"></div></div>
-  <div class="row" data-hidden="print"><label for="bp-bpMat">Material</label><div class="ctl"><select id="bp-bpMat" style="width:auto"><option value="PETG">PETG</option><option value="PACF">PA-CF</option><option value="PC">PC</option><option value="PLA">PLA</option><option value="ASA">ABS / ASA</option></select></div></div>
   <div class="row" data-hidden="print"><label for="bp-bpLineW">Line width</label><div class="ctl"><input type="number" id="bp-bpLineW" step="0.05" min="0.2" max="1.2"></div></div>
   <div class="hint" id="bp-bpInfo"></div>
 </fieldset>

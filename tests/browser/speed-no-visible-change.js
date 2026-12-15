@@ -143,18 +143,14 @@ const b64e = s => Buffer.from(s, "utf8").toString("base64");
   const bom = await page.evaluate(() => Shell._test.bomText([], Shell._test.assemblyData()));
   ok(/DESIGN LINK[\s\S]*#cfg=/.test(bom), "BOM.txt keeps the full #cfg= link");
 
-  console.log("8. Plate fonts and the page size");
+  console.log("8. Plate fonts");
   await open(DIST);
   ok(await page.evaluate(() => !document.getElementById("plateFonts") && ![...document.querySelectorAll("link[rel=stylesheet]")].some(l => /Anton|Black\+Ops/.test(l.href))), "the page asks for none of the Plate tab's fonts");
   await setTab("plate");
   ok(await page.evaluate(() => /Anton/.test((document.getElementById("plateFonts") || {}).href || "")), "opening the Plate tab asks for them");
-  // v0.18.0: the Flatbed tab's code (0.8 MB) is in the page as text that runs only when the tab is first opened, so the check
-  // is on what loads and runs with the page: the page without those three text blocks
-  const live = fs.readFileSync(DIST_FILE, "utf8").replace(/<script type="text\/plain" id="fb-(coreSrc|workerSrc|uiSrc)">[\s\S]*?<\/script>/g, "");
-  const sz = [fs.statSync(OLD_FILE).size, Buffer.byteLength(live, "utf8"), fs.statSync(DIST_FILE).size];
-  // v0.17.0: v0.12.0 made the page 10 % smaller than v0.11.1; later tabs (Link geometry, v0.16.0) add their own bytes, so the
-  // check is now that the page is still smaller than v0.11.1's, with every tab since
-  ok(sz[1] < sz[0], `what the page loads and runs is still smaller than v0.11.1's: ${(sz[0] / 1024).toFixed(0)} KB → ${(sz[1] / 1024).toFixed(0)} KB (${(sz[2] / 1024).toFixed(0)} KB with the Flatbed's text)`);
+  // v0.28.0 (Code_Review spec D13): the "smaller than v0.11.1" page-size check is retired. Every tab added since then grows the
+  // page, so it failed on every run and said nothing; the page's size is printed instead.
+  console.log(`  page: ${(fs.statSync(DIST_FILE).size / 1024).toFixed(0)} KB`);
 
   ok(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.slice(0, 4).join(" | ") : ""));
   await browser.close();

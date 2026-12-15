@@ -1391,8 +1391,7 @@ function counterboreCut(profileAt,mx,cu,rPilot,rCB,localTop,depth,steps,out){
 }
 
 /* Common machine-screw head dimensions (published SHCS datasheet figures,
-   same "commonly published indicative values" sourcing convention already
-   used for the MATERIALS table below) -- auto-fills pilot hole /
+   "commonly published indicative values") -- auto-fills pilot hole /
    counterbore diameter / counterbore depth from a size pick instead of
    making the user look up head dimensions by hand. Pilot hole is sized as
    a plain clearance hole for the screw's shank; counterbore diameter/depth
@@ -1807,7 +1806,6 @@ function sweepMountTabBand(profileAtBand,activeMounts,r,x0,x1,out,cutFn,extraXs)
   const dedupXs=[xs[0]];
   for(let i=1;i<xs.length;i++) if(xs[i]-dedupXs[dedupXs.length-1]>1e-6) dedupXs.push(xs[i]);
 
-  const isHitPair=(a,b)=>activeMounts.some(m=>Math.abs(a-(m.mx-r))<1e-6 && Math.abs(b-(m.mx+r))<1e-6);
 
   // Every station -- every plain solid one AND (except for its own real
   // cut value) every vBandHoleCut boundary station too -- gets notched
@@ -3243,64 +3241,7 @@ function csgSplit(plane,poly,cf,cb,front,back){
   if(f.length>=3) front.push({v:f,p:poly.p});
   if(b.length>=3) back.push({v:b,p:poly.p});
 }
-class CSGNode{
-  constructor(polys){ this.plane=null; this.front=null; this.back=null; this.polys=[]; if(polys) this.build(polys); }
-  invert(){
-    const stack=[this];
-    while(stack.length){
-      const nd=stack.pop();
-      nd.polys=nd.polys.map(csgFlipPoly);
-      if(nd.plane) nd.plane={n:[-nd.plane.n[0],-nd.plane.n[1],-nd.plane.n[2]], w:-nd.plane.w};
-      const t=nd.front; nd.front=nd.back; nd.back=t;
-      if(nd.front) stack.push(nd.front); if(nd.back) stack.push(nd.back);
-    }
-  }
-  clipPolygons(polys){
-    if(!this.plane) return polys.slice();
-    let f=[],b=[];
-    for(const p of polys) csgSplit(this.plane,p,f,b,f,b);
-    if(this.front) f=this.front.clipPolygons(f);
-    b=this.back ? this.back.clipPolygons(b) : [];
-    return f.concat(b);
-  }
-  clipTo(bsp){
-    const stack=[this];
-    while(stack.length){
-      const nd=stack.pop();
-      nd.polys=bsp.clipPolygons(nd.polys);
-      if(nd.front) stack.push(nd.front); if(nd.back) stack.push(nd.back);
-    }
-  }
-  allPolygons(){
-    const out=[], stack=[this];
-    while(stack.length){ const nd=stack.pop(); for(const p of nd.polys) out.push(p); if(nd.front) stack.push(nd.front); if(nd.back) stack.push(nd.back); }
-    return out;
-  }
-  build(polys){
-    const work=[[this,polys]];
-    while(work.length){
-      const [nd,ps]=work.pop();
-      if(!ps.length) continue;
-      if(!nd.plane) nd.plane={n:ps[0].p.n.slice(), w:ps[0].p.w};
-      const f=[],b=[];
-      for(const p of ps) csgSplit(nd.plane,p,nd.polys,nd.polys,f,b);
-      if(f.length){ if(!nd.front) nd.front=new CSGNode(); work.push([nd.front,f]); }
-      if(b.length){ if(!nd.back) nd.back=new CSGNode(); work.push([nd.back,b]); }
-    }
-  }
-}
-function csgSubtract(aPolys,bPolys){
-  const a=new CSGNode(aPolys), b=new CSGNode(bPolys);
-  a.invert(); a.clipTo(b); b.clipTo(a); b.invert(); b.clipTo(a); b.invert();
-  a.build(b.allPolygons()); a.invert();
-  return a.allPolygons();
-}
-function csgUnion(aPolys,bPolys){
-  const a=new CSGNode(aPolys), b=new CSGNode(bPolys);
-  a.clipTo(b); b.clipTo(a); b.invert(); b.clipTo(a); b.invert();
-  a.build(b.allPolygons());
-  return a.allPolygons();
-}
+// v0.28.0 (X1): the BSP solid (CSGNode, csgSubtract, csgUnion) that was here was never called; the cuts below split polygons directly.
 function trisToCsgPolys(tris){
   const out=[];
   for(let i=0;i<tris.length;i+=9){
@@ -4266,29 +4207,8 @@ function meshVolume(pos){
 }
 
 /* ============================================================
-   MATERIAL / VEHICLE / STYLE / QUICK-BUILD DATA
-   Tensile & modulus figures are commonly published indicative
-   values for FDM-printed parts (dry, well-adhered layers) -- real
-   parts vary with print settings, orientation and moisture. Use
-   the strength index to compare options here, not as a spec sheet.
+   VEHICLE / STYLE / QUICK-BUILD DATA (v0.24.0: the material table is gone)
    ============================================================ */
-const MATERIALS={
-  abs:{label:"ABS",density:1.04,tensile:38,modulus:2.1,temp:"230–250°C",hardened:false,
-    note:"Tough, impact-resistant, easy to source. Warps more than PETG -- an enclosure or draft shield helps."},
-  asa:{label:"ASA",density:1.05,tensile:40,modulus:2.0,temp:"240–260°C",hardened:false,
-    note:"Like ABS but UV/weather stable -- a good pick if the rig lives outside in the sun."},
-  petg:{label:"PETG",density:1.27,tensile:50,modulus:2.1,temp:"230–250°C",hardened:false,
-    note:"Easiest tough filament to print well. Flexes a bit under a hard hit rather than cracking."},
-  pa6cf:{label:"PA6-CF (Nylon 6, carbon fiber)",density:1.10,tensile:140,modulus:9.0,temp:"270–290°C",hardened:true,
-    note:"Strongest / stiffest option here, dry. Nylon absorbs moisture fast and strength drops sharply if it (or the print) gets wet -- dry the filament, print promptly, consider sealing the part."},
-  pa12cf:{label:"PA12-CF (Nylon 12, carbon fiber)",density:1.09,tensile:120,modulus:6.5,temp:"260–280°C",hardened:true,
-    note:"A bit weaker dry than PA6-CF, but keeps most of its strength when damp -- better choice for a rig that gets wet or lives outdoors."},
-  pc:{label:"Polycarbonate (PC)",density:1.20,tensile:65,modulus:2.3,temp:"270–310°C",hardened:false,
-    note:"Very tough and heat-resistant. Wants a hot bed/chamber to avoid layer delamination."},
-  pla:{label:"PLA (prototype only)",density:1.24,tensile:50,modulus:3.5,temp:"200–220°C",hardened:false,
-    note:"Prints easily for a fit-check, but goes brittle on impact and softens in a hot car. Swap to a tougher material before you actually crawl on it."}
-};
-const MAT_BASE="pa6cf";
 
 const VEHICLE_PRESETS=[
   {label:"1/24 micro crawler — typical",set:{chassisWidth:45,railSpacing:34,wheelbase:100,bodyWidth:70,bodyRockerHeight:18,frontOverhang:12,rearOverhang:12,sliderLength:55,sliderWidth:6,mountHoleDia:2.0,bossOD:6,thicknessFront:1.5,thicknessRear:1.5,thicknessOutboard:1.5,thicknessPeak:5,thicknessInboard:5.5}},
@@ -4723,8 +4643,6 @@ module.exports = {
   LIP_H_MAX,
   LIP_ANGLE_MAX,
   csgPoly,
-  csgSubtract,
-  csgUnion,
   cutterCylinderU,
   cutterCylinderV,
   cutterPrismV,
@@ -4757,8 +4675,6 @@ module.exports = {
   mirrorU,
   concatTris,
   meshVolume,
-  MATERIALS,
-  MAT_BASE,
   VEHICLE_PRESETS,
   QUICK_BUILDS,
   RAIL_PATTERNS,

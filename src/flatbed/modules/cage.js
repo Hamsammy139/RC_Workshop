@@ -68,8 +68,7 @@ export const cageModule = {
       }
     }
     const cg = ctx.cage, p = cg.p, G = cg.G, d = ctx.deck, W = cg.W, hc = ctx.mat.holeComp;
-    const mat = ctx.r.cage.material === 'inherit' ? ctx.mat.name : ctx.r.cage.material;
-    const part = api.part('cage', { group: 'cage', material: mat, ori: 'faceDown', split: ctx.r.cage.print === 'splitLR' ? 'y' : 'none', label: 'Bed cage' });
+    const part = api.part('cage', { group: 'cage', ori: 'faceDown', split: ctx.r.cage.print === 'splitLR' ? 'y' : 'none', label: 'Bed cage' });
     // Feet: a round boss on the deck with the M3 pilot, and a ball knuckle sitting 2.2 mm down in its top. Every
     // tube that lands on the foot ends at the ball centre, so no tube end ever touches the boss or the pilot, and
     // tubes sharing a foot meet inside the ball.

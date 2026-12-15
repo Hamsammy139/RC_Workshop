@@ -188,7 +188,8 @@ function exportSTL(pos, name) { return Shell.saveSTL(pos, name); }
    ========================================================================== */
 const FS_KEYS = { "Presets": "presets", "Plate": "plate", "Rail": "rail", "End A profile": "endA", "End B profile": "endB", "Rail / link bolts": "bolts", "Link pockets": "pockets",
   "Rail-side holes": "railholes", "Transmission pattern": "pattern", "Seat & belly angle": "angles", "Sideways tower": "tower", "Match rail (points)": "match",
-  "Material & printing": "material", "Unit converter": "units", "Measurements": "measure" };
+  "Printing": "material", // v0.24.0: was "Material & printing" (the section id stays)
+  "Unit converter": "units", "Measurements": "measure" };
 const CONTROL_IDS = ["presetBody", "patId", "lenX", "widY", "thkZ", "frontEnd",
   "aStyle", "aRampH", "aRampAng", "aNoseR", "aNoseX", "aNoseZ", "aTongue", "aTongueD", "aTongueL",
   "bSame", "bStyle", "bRampH", "bRampAng", "bNoseR", "bNoseX", "bNoseZ", "bTongue", "bTongueD", "bTongueL",
@@ -202,7 +203,7 @@ const CONTROL_IDS = ["presetBody", "patId", "lenX", "widY", "thkZ", "frontEnd",
   "rhOn", "railRef", "rhTable", "rhDepth", "rhMirror", "rhOffX", "rhOffZ", "rhNutAF", "rhNutDepth",
   "seatMode", "seatDA", "seatDB", "seatAng", "seatPivot", "seatPivotX", "seatHoleAxis", "bellyMode", "bellyDA", "bellyDB", "bellyAng", "bellyPivot", "bellyPivotX",
   "matchOn", "matchEnd", "matchTable", "matchGapB", "matchGapT", "matchFit",
-  "material", "lineW", "railThk", "engage", "exportOrient", "ucMm", "ucIn", "railPreset", "ccTarget", "ccAnchor"].concat(AD_IDS);
+  "lineW", "railThk", "engage", "exportOrient", "ucMm", "ucIn", "railPreset", "ccTarget", "ccAnchor"].concat(AD_IDS);
 /* v0.3.9 adaptor plate: its ad* keys are saved only while the plate is on (getState), so every older design keeps its tag,
    and they never reach the skid core (readP reads PERSIST_IDS only), so the skid build is byte-identical either way */
 const AD_SET = new Set(AD_IDS);
@@ -213,11 +214,10 @@ const PERSIST_IDS = CONTROL_IDS.filter(id => !TOOL_IDS.includes(id) && !AD_SET.h
 const RESET_CHECKS = PERSIST_IDS.filter(id => typeof DEFAULTS[id] === "boolean");
 const RESET_CHECKS_ON = RESET_CHECKS.filter(id => DEFAULTS[id]);
 const RESET_DEFAULTS = Object.fromEntries(PERSIST_IDS.filter(id => typeof DEFAULTS[id] !== "boolean").map(id => [id, DEFAULTS[id]]));
-const NEVER_GREY = new Set(["presetBody", "patId", "material", "bellyMode", "ucMm", "ucIn", "ccTarget", "ccAnchor"]);
+const NEVER_GREY = new Set(["presetBody", "patId", "bellyMode", "ucMm", "ucIn", "ccTarget", "ccAnchor"]);
 const RANGE_FMT = { aRampAng: v => v.toFixed(0) + "°", bRampAng: v => v.toFixed(0) + "°", patRot: v => v.toFixed(1) + "°", patSlot: v => v.toFixed(2),
   aPockAngOut: v => v.toFixed(1) + "°", aPockAngIn: v => v.toFixed(1) + "°", bPockAngOut: v => v.toFixed(1) + "°", bPockAngIn: v => v.toFixed(1) + "°", stepZ: v => v.toFixed(2), towFillet: v => v.toFixed(1),
   aTopKickAng: v => v.toFixed(0) + "°", bTopKickAng: v => v.toFixed(0) + "°", seatAng: v => (v > 0 ? "+" : "") + v.toFixed(1) + "°", bellyAng: v => (v > 0 ? "+" : "") + v.toFixed(1) + "°" };
-const RHO = { PETG: 1.27, ASA: 1.07, PA: 1.14, PACF: 1.20, PLA: 1.24 };
 const KIND = { len: "length", pos: "position", dia: "diameter", ang: "angle", chk: "on / off", opt: "choice", text: "text table", count: "count" };
 const f2 = v => (+v).toFixed(2), fT = v => String(+(+v).toFixed(2));
 const READ_LOG = new Set();
@@ -228,8 +228,9 @@ const TIPS = {
     opts: { default: "52.5 × 78 × 9.65, 40° ramps, standard 4-hole pattern", custom: "Leaves your values alone" },
     about: "Applies immediately; no confirmation. Material and print settings are never touched." },
   patId: { m: "Which rigid hole set the transmission bolts to", u: "—", k: "opt", a: "transmission holes on the floor and the tower",
-    opts: { none: "No transmission holes", std4: "pairs 11.0 / 16.5 apart, rows 21.75 apart, belly countersinks", custom: "Your own table" },
-    about: "Changing it re-centres the pattern on that pattern's reference position and clears rotation and mirrors." },
+    opts: { none: "No transmission holes", std4: "pairs 11.0 / 16.5 apart, rows 21.75 apart, belly countersinks",
+      lcg4s: "4 slots across the skid: pairs 29.5 apart, slots 7.5 apart fore-aft, 1.33 stagger, start 2.75 toward the rear and 13 to one side, 6.75 slot travel, Ø6.2 × 3.5 counterbores for M3 × 10", custom: "Your own table" },
+    about: "Changing it re-centres the pattern on that pattern's reference position and clears rotation and mirrors. LCG 4-slot starts 2.75 toward the rear of the rail-bolt midpoint and 13 off the centreline (the pair nearer the middle sits 1.75 off it), and sets its own slot travel (6.75) and recess." },
   lenX: { m: "Length of the top face, end face to end face (a bullnose sticks out beyond it)", u: "mm", k: "len", a: "ramps, bolts, pockets — all measured from the ends",
     live: (P, M) => `flat belly ${f2(M.chA[0][0] - M.chB[0][0])} mm · overall ${f2(M.xmax - M.xmin)} mm` },
   widY: { m: "Rail face to rail face (inside spacing of your frame rails)", u: "mm", k: "len", a: "plate width, bolt length, pocket limits",
@@ -315,7 +316,6 @@ const TIPS = {
   towHoleD: { m: "Tower hole diameter", u: "mm", k: "dia", a: "tower holes" },
   towFillet: { m: "Fillet where the tower meets the plate", u: "mm", k: "len", a: "tower root", about: "v8 has none; ≥3 mm is recommended." },
   floorPat: { m: "Also cut the pattern through the floor", u: "—", k: "chk", a: "floor holes", on: "holes on floor and tower", off: "tower only (v8)" },
-  material: { m: "Print material", u: "—", k: "opt", a: "mass estimate, PLA warning", opts: { PETG: "1.27 g/cm³ — good default", ASA: "1.07 g/cm³", PA: "1.14 g/cm³ — toughest", PACF: "1.20 g/cm³ — stiffest", PLA: "1.24 g/cm³ — brittle on impact" } },
   lineW: { m: "Extrusion line width", u: "mm", k: "len", a: "min wall (4×) and min land (2×) warnings" },
   railThk: { m: "Frame rail thickness (the rail sits between the skid and the slider)", u: "mm", k: "len", a: "link-bolt length, the slider's distance from the centreline (width / 2 + rail), screw lengths on the Assembly tab",
     about: "Shared by both parts. Real 1/10 rails are usually 2.5–3.0 mm." },
@@ -408,7 +408,7 @@ function setValues(obj) { for (const [k, v] of Object.entries(obj)) { const el =
    ========================================================================== */
 let tipOpen = null, tipPinned = false;
 function tipHTML(btn) {
-  const id = btn.dataset.for, esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  const id = btn.dataset.for, esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); // v0.28.0 (R5): quotes too
   if (!id) return `<div>${esc(btn.dataset.tip || "")}</div>`;
   const t = TIPS[id], el = $(id), rows = [];
   rows.push(["Measures", t.m]); if (t.u && t.u !== "—") rows.push(["Unit", t.u]); rows.push(["Kind", KIND[t.k] || t.k]);
@@ -486,7 +486,7 @@ const SUMMARY = {
     return `A ${P.aPockOn ? fT(P.aPockW) + "w ±" + fT(P.aPockY) + an("a") : "off"} · B ${P.bSame ? "=A" : P.bPockOn ? fT(P.bPockW) + "w ±" + fT(P.bPockY) + an("b") : "off"}`; },
   pattern: P => P.patId === "none" ? "none" : `${P.patId} @ (${fT(P.patX)}, ${fT(P.patY)}) r${fT(P.patRot)}${P.patMirL ? " mL" : ""}${P.patMirF ? " mF" : ""}${P.patSlot > 0 ? " s" + fT(P.patSlot) : ""}${$("adPlate").checked ? " · adaptor" : ""}`,
   tower: P => P.towOn ? `${fT(P.towH - P.thkZ)} tall · ${P.towSide}${P.towFillet ? " · fillet " + fT(P.towFillet) : ""}` : "off",
-  material: P => `${P.material} · ${fT(P.lineW)} line`,
+  material: P => `${fT(P.lineW)} line`,
   units: () => "mm ↔ in",
   railholes: P => P.rhOn ? `${CUR ? CUR.M.railHoles.length : "?"} holes · from ${P.railRef}` : "off",
   angles: P => `seat ${P.seatMode === "flat" ? "flat" : CUR ? (CUR.M.seat.theta * 180 / Math.PI).toFixed(1) + "°" : P.seatMode} · belly ${P.bellyMode === "flat" ? "flat" : CUR ? (CUR.M.belly.theta * 180 / Math.PI).toFixed(1) + "°" : P.bellyMode}`,
@@ -521,7 +521,7 @@ function initPresets() {
     let o = [0, 0];
     if (PATTERNS[id]) o = PATTERNS[id].origin; else if (id === "custom") { const pc = parseCustom($("patCustom").value); if (pc.pat) o = pc.pat.origin; }
     const pd = PATTERNS[id] && PATTERNS[id].defaults, prevPd = PATTERNS[lastPatId] && PATTERNS[lastPatId].defaults;
-    if (pd) o = [patStartX(readP(), id), 0]; // patterns with their own defaults start at the bolt midpoint (+ their start offset, v0.4.2)
+    if (pd) o = [patStartX(readP(), id), patStartY(false, id)]; // patterns with their own defaults start at the bolt midpoint (+ their start offset, v0.4.2; + a side offset, v0.21.0)
     setValues({ patX: o[0], patY: o[1], patRot: 0, patMirL: false, patMirF: !!pd && $("frontEnd").value === "B" });
     if (pd) setValues(pd);
     else if (prevPd) setValues(Object.fromEntries(Object.keys(prevPd).map(k => [k, DEFAULTS[k]]))); // leaving a pattern with its own slot / recess values: restore the defaults
@@ -533,7 +533,7 @@ function initPresets() {
     const pc = parseCustom(t); if (pc.pat) setValues({ patX: pc.pat.origin[0], patY: pc.pat.origin[1], patRot: 0, patMirL: false, patMirF: false });
     PLAN.sel = null; scheduleUpdate(false);
   });
-  $("patCentre").addEventListener("click", () => { if ($("patCentre").disabled) return; setValues({ patX: +patStartX(readP()).toFixed(3), patY: 0 }); scheduleUpdate(false); });
+  $("patCentre").addEventListener("click", () => { if ($("patCentre").disabled) return; { const P = readP(); setValues({ patX: +patStartX(P).toFixed(3), patY: patStartY(P.patMirL, P.patId) }); } scheduleUpdate(false); });
   $("slotAxBtns").addEventListener("click", e => {
     const b = e.target.closest("button[data-ax]"); if (!b || b.disabled) return;
     const P = readP(), cur = slotAxisKind(P);
@@ -808,7 +808,7 @@ function measRows(P, M) {
 function measTable(P) {
   if (!CUR) return;
   MEAS_ROWS = measRows(P, CUR.M);
-  const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); // v0.28.0 (R5): it escaped only & and <
   $("measTbl").innerHTML = "<table>" + MEAS_ROWS.map((r, i) => r.length === 1 ? `<tr><th colspan="2">${esc(r[0])}</th></tr>`
     : `<tr class="${r[4] ? "head" : ""}"><td>${esc(r[0])}</td><td class="v${r[3] ? " " + r[3] : ""}" data-i="${i}" title="Click to copy">${esc(r[1])}${r[2] ? " " + esc(r[2]) : ""}</td></tr>`).join("") + "</table>";
 }
@@ -864,6 +864,9 @@ function pocketInfo(P) {
       (i.E.boltOn && i.widthAtBolt > i.E.pockW + 2 ? " — the rod end is no longer held side to side: use washers / a spacer, or start the flare at the bolt axis." : "");
   });
 }
+/* v0.21.0: a pattern's own side offset (start.dy, plan +Y) for its start position; Mirror L/R puts it on the other side, so the
+   pair that belongs near the middle stays there. 0 for patterns without one (Y on the centreline, as before). */
+function patStartY(mirL, id) { const pat = PATTERNS[id], dy = pat && pat.start && pat.start.dy ? pat.start.dy : 0; return dy ? (mirL ? -dy : dy) : 0; }
 function slotInfo(P) {
   const el = $("slotInfo"); if (!el) return;
   const M = CUR && CUR.M, pat = activePattern(P), parts = [];
@@ -875,7 +878,7 @@ function slotInfo(P) {
     parts.push(`grows along ${k.kind === "x" ? "X (fore-aft)" : k.kind === "y" ? "Y (across)" : fT(k.deg) + "° from X"} · slot ${f2(P.patSlot + 2 * M.fHoles[0].r)} long, recess ${f2(P.patSlot + rec)}` + (m ? ` · max travel here ${m.max === null ? "none" : fT(m.max) + " mm"} (${m.limit})` : ""));
   }
   if (PATTERNS[P.patId] && PATTERNS[P.patId].start && PATTERNS[P.patId].lock) {
-    const st = PATTERNS[P.patId].start; if (st && st.dx) parts.push(`start: ${fT(Math.abs(st.dx))} toward the ${st.dx < 0 ? "rear" : "front"} of the bolt midpoint`);
+    const st = PATTERNS[P.patId].start; if (st && st.dx) parts.push(`start: ${fT(Math.abs(st.dx))} toward the ${st.dx < 0 ? "rear" : "front"} of the bolt midpoint` + (st.dy ? `, Y ${fT(patStartY(P.patMirL, P.patId))}` : ""));
     const H = floorHoles(Object.assign({}, P, { towOn: false })), fs = P.frontEnd === "B" ? -1 : 1;
     if (H.length === 4) {
       const cP = [(H[0].x + H[1].x) / 2, (H[0].y + H[1].y) / 2], cN = [(H[2].x + H[3].x) / 2, (H[2].y + H[3].y) / 2], d = (cN[0] - cP[0]) * fs;
@@ -887,7 +890,7 @@ function slotInfo(P) {
         parts.push(t);
       }
     }
-    if (P.patCsk === "cbore") parts.push(`M3×10 socket cap reaches ${f2(10 - (P.thkZ - Math.min(P.cbDepth, P.thkZ - 0.4)))} mm past the top face`);
+    if (P.patCsk === "cbore") parts.push(`an M3×10 (button or socket head) reaches ${f2(10 - (P.thkZ - Math.min(P.cbDepth, P.thkZ - 0.4)))} mm past the top face`);
   }
   el.textContent = parts.join(" · ");
 }
@@ -949,7 +952,7 @@ function update(draft) {
   RAILSP = railSpacingOf(P, R.M);
   if (!draft) lastFull = { key: JSON.stringify(P), R };
   if (glOK) { try { setMesh(R.pos, R.M, P); Shell.viewport.setAdaptor(CUR.ad && CUR.ad.ok ? { pos: CUR.ad.truck, normal: CUR.ad.info.normal } : null); } catch (e) { console.warn(e); } }
-  $("hud").innerHTML = `<b>Drag</b> orbit · <b>Wheel</b> zoom · amber arrow = front${draft ? " · <b>preview</b>" : ""}`;
+  $("hud").innerHTML = `Drag to orbit · Shift-drag to pan · scroll to zoom · amber arrow = front${draft ? " · <b>preview</b>" : ""}`;
   drawView(P, R.M);
   readouts(P, R.M, st, me);
   statusNote(P, R.M, st, me);
@@ -993,9 +996,12 @@ function getState() { // exactly the object the standalone app put in its #cfg= 
 function serializeConfig() { return "cfg=" + b64e(JSON.stringify(getState())); }
 /* Designs saved before the outside-product presets were removed: a removed body preset becomes "custom" (every value is kept), and a removed hole pattern is switched off with a note. */
 let removedSkidNote = false;
+const skFnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i) & 0xff; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0"); };
 function legacySkid(o) {
   const r = Object.assign({}, o); removedSkidNote = false;
   if (r.presetBody && !BODY_PRESETS[r.presetBody] && r.presetBody !== "custom") r.presetBody = "custom";
+  // v0.21.0: the standalone skid generator's slotted 4-slot pattern is lcg4s now (same holes): its old id (kept as a hash, so the source doesn't spell it) opens as lcg4s
+  if (r.patId && !PATTERNS[r.patId] && skFnv(String(r.patId)) === "aae6d937") r.patId = "lcg4s";
   if (r.patId && r.patId !== "none" && r.patId !== "custom" && !PATTERNS[r.patId]) { r.patId = "none"; removedSkidNote = true; }
   return r;
 }
@@ -1009,7 +1015,6 @@ function applyState(o) {
     setMode(o._mode === "advanced"); return true;
   } catch (e) { console.warn("Could not read the skid design:", e); return false; }
 }
-let hashT = 0;
 function scheduleSaveHash() { Shell.persistSoon(); }
 function copyText(txt, btn, label) {
   const done = () => { btn.textContent = "Copied!"; setTimeout(() => { btn.textContent = label; }, 1800); };
@@ -1037,28 +1042,23 @@ function linkMounts() {
     seatAngleDeg: +(M.seat.theta * 180 / Math.PI).toFixed(3), bellyAngleDeg: +(M.belly.theta * 180 / Math.PI).toFixed(3), lowerLinkMounts: out, railHoles,
     railBoltSpacing: railSpacingJSON(), adaptorPlate: adMountsJSON() }, null, 2);
 }
+/* v0.28.0 (D4): the name is strung together from exportTokens(), so the two can't drift apart (they did: B3) */
 function exportName(P) {
-  const style = { default: "std" }[P.presetBody] || "custom";
-  const pat = P.patId === "none" ? "notrans" : (P.towOn && !P.floorPat) ? `${P.patId}-tower@${fT(P.towPatX)},${fT(P.towPatZ)}r${fT(P.patRot)}${P.patMirL ? "mL" : ""}` : `${P.patId}@${fT(P.patX)},${fT(P.patY)}r${fT(P.patRot)}${P.patMirL ? "mL" : ""}${P.patMirF ? "mF" : ""}${P.patSlot && !REL.patSlot ? "s" + fT(P.patSlot) : ""}`;
-  const link = P.aPockOn ? `_link${fT(2 * P.aPockY)}z${fT(P.aBoltZ)}` : "";
-  const pa = k => { const E = endParams(Object.assign({}, P, { bSame: false }), k === "b" ? "B" : "A"); if (!E.pockOn || !(E.angOut > 0 || E.angIn > 0)) return ""; return `_p${k}${fT(E.angOut)}${Math.abs(E.angOut - E.angIn) > 1e-9 ? "-" + fT(E.angIn) : ""}`; };
-  const flareTok = pa("a") + (P.bSame ? "" : pa("b"));
-  const M = CUR ? CUR.M : null, sd = M && M.seat.active ? M.seat.theta * 180 / Math.PI : 0, bd = M && M.belly.active ? M.belly.theta * 180 / Math.PI : 0;
-  const v2 = (sd ? `_seat${sd > 0 ? "+" : ""}${sd.toFixed(1)}` : "") + (bd ? `_belly${bd > 0 ? "+" : ""}${bd.toFixed(1)}` : "") + (M && M.railHoles.length ? `_rh${M.railHoles.length}` : "");
-  return `skid_${style}_${fT(P.lenX)}x${fT(P.widY)}x${fT(P.thkZ)}_${pat}${link}${flareTok}${v2}${P.towOn ? "_tower" : ""}_${P.material}.stl`;
+  const t = exportTokens(P);
+  return `skid_${t.style}_${t.dims.join("x")}_${t.pat}${t.link ? "_" + t.link : ""}${t.flare ? "_" + t.flare : ""}${t.seat ? "_seat" + t.seat : ""}${t.belly ? "_belly" + t.belly : ""}${t.rh ? "_rh" + t.rh : ""}${t.tower ? "_tower" : ""}.stl`; // v0.24.0: no material token
 }
 /* Combined app (spec §9.2): the same pieces exportName() strings together, as
    separate tokens, so the size-identifier name keeps the skid's existing name
    intact as its middle (tests assert the two never disagree). */
-function exportTokens(P) {
+function exportTokens(P) { // v0.28.0 (B3): the tower pattern's name says mF too (Mirror front/back moves its holes)
   const style = { default: "std" }[P.presetBody] || "custom";
-  const pat = P.patId === "none" ? "notrans" : (P.towOn && !P.floorPat) ? `${P.patId}-tower@${fT(P.towPatX)},${fT(P.towPatZ)}r${fT(P.patRot)}${P.patMirL ? "mL" : ""}` : `${P.patId}@${fT(P.patX)},${fT(P.patY)}r${fT(P.patRot)}${P.patMirL ? "mL" : ""}${P.patMirF ? "mF" : ""}${P.patSlot && !REL.patSlot ? "s" + fT(P.patSlot) : ""}`;
+  const pat = P.patId === "none" ? "notrans" : (P.towOn && !P.floorPat) ? `${P.patId}-tower@${fT(P.towPatX)},${fT(P.towPatZ)}r${fT(P.patRot)}${P.patMirL ? "mL" : ""}${P.patMirF ? "mF" : ""}` : `${P.patId}@${fT(P.patX)},${fT(P.patY)}r${fT(P.patRot)}${P.patMirL ? "mL" : ""}${P.patMirF ? "mF" : ""}${P.patSlot && !REL.patSlot ? "s" + fT(P.patSlot) : ""}`;
   const link = P.aPockOn ? `link${fT(2 * P.aPockY)}z${fT(P.aBoltZ)}` : "";
   const pa = k => { const E = endParams(Object.assign({}, P, { bSame: false }), k === "b" ? "B" : "A"); if (!E.pockOn || !(E.angOut > 0 || E.angIn > 0)) return ""; return `p${k}${fT(E.angOut)}${Math.abs(E.angOut - E.angIn) > 1e-9 ? "-" + fT(E.angIn) : ""}`; };
   const flare = [pa("a"), P.bSame ? "" : pa("b")].filter(Boolean).join("_");
   const M = CUR ? CUR.M : null, sd = M && M.seat.active ? M.seat.theta * 180 / Math.PI : 0, bd = M && M.belly.active ? M.belly.theta * 180 / Math.PI : 0;
   return { style, dims: [fT(P.lenX), fT(P.widY), fT(P.thkZ)], pat, link, flare, seat: sd ? `${sd > 0 ? "+" : ""}${sd.toFixed(1)}` : "", belly: bd ? `${bd > 0 ? "+" : ""}${bd.toFixed(1)}` : "",
-    rh: M && M.railHoles.length ? String(M.railHoles.length) : "", tower: !!P.towOn, material: P.material };
+    rh: M && M.railHoles.length ? String(M.railHoles.length) : "", tower: !!P.towOn };
 }
 function exportMesh(P) {
   const key = JSON.stringify(P), R = (lastFull && lastFull.key === key) ? lastFull.R : buildMesh(P);

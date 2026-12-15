@@ -78,10 +78,10 @@ export const ladderModule = {
       bar = Solid.unionAll([bar, ...ten]);
     } else api.check({ id: 'ladderNoRear', step: 'extras', level: 'info', msg: 'Ladder rack: no rear crossbar, so the rails are tied together only at the front.' });
     let rack = Solid.subtractAll(Solid.unionAll(parts), subs);
-    const p = api.part('ladder', { group: 'rack', material: ctx.r.rack.material === 'inherit' ? ctx.mat.name : ctx.r.rack.material, ori: 'roofDown', split: 'x', label: 'Ladder rack', overCab: cant > 0 });
+    const p = api.part('ladder', { group: 'rack', ori: 'roofDown', split: 'x', label: 'Ladder rack', overCab: cant > 0 });
     p.add(0, rack);
     if (bar) {
-      const pb = api.part('ladder_bar', { group: 'rack', material: p.material, ori: 'roofDown', split: 'none', label: 'Ladder rack rear bar' });
+      const pb = api.part('ladder_bar', { group: 'rack', ori: 'roofDown', split: 'none', label: 'Ladder rack rear bar' });
       pb.add(0, bar);
     }
     api.feature({ name: 'ladder rack', group: 'rack', bb: [xRr, xF + cant, -yL - tube / 2, yL + tube / 2, maxBase, zT] });

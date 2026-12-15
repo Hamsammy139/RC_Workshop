@@ -5,7 +5,7 @@
    2. One dock layout on every tab: [status] [note] … Reset · Export ▾ · File ▾. The tab's buttons are moved, not rebuilt
       (same ids, same listeners): the main export stays a button, every other export goes in its ▾ menu, and the link /
       design-file buttons go in File ▾.
-   3. The status chip: Ready to print / Check before printing / Fix before printing, from the tab's own note and checks.
+   3. The status chip: Ready to print / Check N warnings / Fix N problems (v0.29.0), from the tab's own note and checks.
    Nothing here touches a design: no key, tag, file name or byte changes. */
 const TabKit = (() => {
   "use strict";
@@ -120,7 +120,9 @@ const TabKit = (() => {
     const nb = checks ? checks.querySelectorAll(".chk.bad").length : 0, nw = checks ? checks.querySelectorAll(".chk.warn").length : 0;
     const nc = note ? note.className : "", lvl = nb || /\bbad\b/.test(nc) ? "bad" : nw || /\bwarn\b/.test(nc) ? "warn" : "ok";
     const n = lvl === "bad" ? nb : lvl === "warn" ? nw : 0;
-    const txt = lvl === "bad" ? (n > 1 ? `${n} problems` : "Fix before printing") : lvl === "warn" ? (n > 1 ? `${n} warnings` : "Check before printing") : "Ready to print";
+    // v0.29.0 (UX copy D5): the chip says what to do and how many
+    const many = (w, k) => (n > 1 ? `${n} ${w}s` : n === 1 ? `1 ${w}` : k); // a note-only level (no listed checks) keeps the old words
+    const txt = lvl === "bad" ? "Fix " + many("problem", "before printing") : lvl === "warn" ? "Check " + many("warning", "before printing") : pre === "ge" ? "No problems" : "Ready to print"; // v0.27.0 (D6): Link geometry prints nothing
     chip.className = "tkChip " + lvl; chip.dataset.level = lvl;
     chip.querySelector(".tkIc").textContent = lvl === "bad" ? "✕" : lvl === "warn" ? "!" : "✓";
     chip.querySelector(".tkTx").textContent = txt;

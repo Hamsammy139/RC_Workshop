@@ -10,8 +10,12 @@ const path = require("path"), fs = require("fs");
 const ROOT = path.join(__dirname, "..", "..");
 const DIST = "file://" + path.join(ROOT, "dist", "rock_slider_skid_designer.html");
 const OLD = "file://" + path.join(ROOT, "backups", "rock_slider_skid_designer_v0.18.0_pre-rail-saddle.html");
+const GO = require("../golden.js").golden("old-body-mount-rail-saddle", { salt: [OLD.replace(/^file:\/\//, ""), __filename] }); // v0.28.0 (D15): old-page results, stored once (tests/golden.js); salted by the old page and this file
 const GEN = "file://" + path.join(ROOT, "oracles", "body_mount_generator_v0.5.0_frozen-2026-12-04.html");
 const FIX = path.join(__dirname, "fixtures"), RS = path.join(ROOT, "tests", "railsaddle");
+// v0.28.0 (Code_Review spec D13): the STL header carries the current version; read it from src/shell/version.js (it said v0.19.0 for good)
+const APPV = /APP_VERSION\s*=\s*"([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, "src", "shell", "version.js"), "utf8"))[1];
+const HEAD_RE = new RegExp("RSSD v" + APPV.replace(/\./g, "\\."));
 const OUT = path.join(__dirname, "out"); fs.mkdirSync(OUT, { recursive: true });
 let fails = 0, passes = 0;
 const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + m); } };
@@ -41,7 +45,7 @@ const DIG = `b => { let h1 = 0x811c9dc5, h2 = 0x01234567; for (let i = 80; i < b
   for (const f of fixtures) {
     const h = f ? "#cfg=" + fs.readFileSync(path.join(FIX, f), "utf8").trim() : "";
     const grab = () => page.evaluate(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) }));
-    await open(OLD + h); await settle(1200); const a = await grab();
+    const a = await GO.oracleAsync(h, async () => { await open(OLD + h); await settle(1200); return await grab(); }); // v0.28.0 (D15): the old page's side is stored once (tests/golden.js)
     await open(DIST + h); await settle(1200); const b = await grab();
     ok(a.tag === b.tag && JSON.stringify(a.files) === JSON.stringify(b.files), `${f || "fresh page"}: same set tag (${a.tag} / ${b.tag}) and set files`);
   }
@@ -59,7 +63,7 @@ const DIG = `b => { let h1 = 0x811c9dc5, h2 = 0x01234567; for (let i = 80; i < b
   for (const g of G) {
     const a = await gen.evaluate(new Function("cfg", `const d = ${DIG}; BodyMountApp.applyState(cfg); BodyMountApp.update(); const f = BodyMountApp.files(true)[0]; return { tag: BodyMountApp.mtag(), name: f.name, dig: d(BodyMountApp.files(false)[0].data) };`), g.config);
     const b = await page.evaluate(new Function("cfg", `const d = ${DIG}; if (!RailSaddleApp.applyState(cfg)) return null; const f = RailSaddleApp.files(false)[0]; return { tag: RailSaddleApp.tag(), name: f.name, dig: d(f.data), head: new TextDecoder().decode(f.data.slice(0, 80)) };`), g.config);
-    const good = b && a.tag === b.tag && a.dig === b.dig && noMat([a.name])[0].replace(/_[A-Z][A-Z0-9]+(?=_x)/, "") === b.name && /RSSD v0\.19\.0/.test(b.head);
+    const good = b && a.tag === b.tag && a.dig === b.dig && noMat([a.name])[0].replace(/_[A-Z][A-Z0-9]+(?=_x)/, "") === b.name && HEAD_RE.test(b.head);
     if (good) same++; else ok(false, `${g.name}: ${JSON.stringify(a)} vs ${JSON.stringify(b && { tag: b.tag, name: b.name, dig: b.dig })}`);
   }
   ok(same === G.length && G.length >= 30, `${same} / ${G.length} cases: the generator's STL bytes (past the header), tag and name (less the material)`);
@@ -74,7 +78,7 @@ const DIG = `b => { let h1 = 0x811c9dc5, h2 = 0x01234567; for (let i = 80; i < b
   ok(/Skid tab's rails are 2\.5 thick; this slot is 3\.50 \(1\.00 of slop\)/.test(s.note), "the rail line (D7): " + s.note);
   ok(/Drops over a frame rail/.test(await page.textContent("#tabPurpose")), "the purpose line");
   const vis = await page.evaluate(() => [...document.querySelectorAll("#rs-pbody > fieldset")].filter(f => getComputedStyle(f).display !== "none").map(f => f.id.slice(3)).join());
-  ok(vis === "fsSet,fsPreset,fsRsPlace,fsRsStack,fsRsBase,fsRsHoles,fsRsOut", "the saddle's sections; no mount style, material or converter (D2, D5): " + vis);
+  ok(vis.replace(/^fsSet,/, "") === "fsPreset,fsRsPlace,fsRsStack,fsRsBase,fsRsHoles,fsRsOut", "the saddle's sections; no mount style, material or converter (D2, D5; v0.27.0 moved Add to the set out of its own section): " + vis);
   ok(await page.evaluate(() => document.querySelectorAll("#rs-app .nrBox").length === 0 && document.querySelectorAll("#rs-app input[type=range]").length >= 30), "every number keeps its own slider and typed field (none doubled)");
   ok(await page.evaluate(() => [...document.querySelectorAll("#rs-pbody .row, #rs-pbody .prow")].filter(r => r.offsetParent && r.querySelector("input[id]:not([type=hidden]),select[id]")).every(r => r.querySelector(".qtip"))), "every visible control row has a ?");
   await page.click('#rs-mountSw button[data-kind="brace"]'); await settle(); s = await rs();
@@ -129,7 +133,7 @@ const DIG = `b => { let h1 = 0x811c9dc5, h2 = 0x01234567; for (let i = 80; i < b
   const z = await dl(() => page.click("#rs-dl")), zf = unzip(z.bytes), bomT = zf["BOM.txt"] ? zf["BOM.txt"].toString() : "";
   ok(z.name === "Me15e76_railsaddle.zip" && zf["Me15e76_railsaddle_left_y2.5_x0_z26.0.stl"] && zf["railsaddle.json"] && /3 × M3 × 14 rail bolts/.test(bomT) && /body clip/.test(bomT), `the ZIP ${z.name}: ${Object.keys(zf).join(", ")}`);
   const st = await dl(() => tap(page, '#rs-links button[data-act="stl"]'));
-  ok(st.name === "Me15e76_railsaddle_left_y2.5_x0_z26.0.stl" && st.bytes.length === 84 + 50 * 4562 && /RSSD v0\.19\.0/.test(st.bytes.slice(0, 80).toString()), `STL only: ${st.name}, ${st.bytes.length} bytes`);
+  ok(st.name === "Me15e76_railsaddle_left_y2.5_x0_z26.0.stl" && st.bytes.length === 84 + 50 * 4562 && HEAD_RE.test(st.bytes.slice(0, 80).toString()), `STL only: ${st.name}, ${st.bytes.length} bytes`);
   const j = await dl(() => tap(page, "#rs-exportJson")), jo = JSON.parse(j.bytes.toString());
   ok(jo.format === "rssd-design" && jo.kind === "railSaddle" && jo.tabTag === "Me15e76" && jo.design.mountType === "railsaddle" && j.name === "Me15e76_railsaddle.json", "Export JSON: " + j.name);
   await setNum("rsHoleN", 4); await settle(); const t4 = (await rs()).tag;
@@ -163,6 +167,7 @@ const DIG = `b => { let h1 = 0x811c9dc5, h2 = 0x01234567; for (let i = 80; i < b
 
   ok(errors.length === 0, "no page errors: " + errors.join(" | "));
   await browser.close();
+  console.log("  golden (old page): " + GO.stats()); GO.finish(fails);
   console.log(`\n${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

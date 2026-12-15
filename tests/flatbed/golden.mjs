@@ -368,13 +368,10 @@ eq('over-wheel: linked right follows left', (s2[1].kind !== 'box' ? 1 : 0) + (s2
   eq('…naming how far (the rub rail counts as the rearmost part)', cb ? +cb.msg.match(/sticks out ([\d.]+)/)[1] : 0, -mc.metrics.wheelPos.tireToRear, 0.051);
   const roff = K.defaultRecipe(); roff.veh.tireDia = 130;
   eq('competition off: no comp checks', buildModel(roff, { clearance: false }).checks.some((c) => /^comp/.test(c.id)) ? 0 : 1, 1, 0);
-  // A7: open-frame printer
+  // A7: open-frame printer. v0.24.0: no material choice, so the open-frame material check is gone; an old recipe with
+  // ASA on an open-frame printer loads without it
   const rp = K.defaultRecipe(); rp.print.printer = 'S1'; rp.print.material = 'ASA';
-  eq('S1 + ASA: warn', has(buildModel(rp, { clearance: false }), 'openFrameMaterial', 'warn'), 1, 0);
-  rp.print.printer = 'P2S'; eq('P2S + ASA: none', has(buildModel(rp, { clearance: false }), 'openFrameMaterial'), 0, 0);
-  rp.print.printer = 'S1'; rp.print.material = 'PLA'; rp.rack.material = 'PC';
-  eq('S1 + a PC rack (deck PLA): warn', has(buildModel(rp, { clearance: false }), 'openFrameMaterial', 'warn'), 1, 0);
-  rp.rack.material = 'inherit'; eq('S1 + PLA: none', has(buildModel(rp, { clearance: false }), 'openFrameMaterial'), 0, 0);
+  eq('S1 + an old ASA recipe: no open-frame check (v0.24.0)', has(buildModel(rp, { clearance: false }), 'openFrameMaterial'), 0, 0);
   // new blocks at their defaults don't touch file names
   eq('v0.6 defaults keep the default set ID', setId(K.defaultRecipe()) === setId(K.normalizeRecipe({ ...K.defaultRecipe(), frame: undefined, slider: undefined, comp: undefined })) ? 1 : 0, 1, 0);
 }

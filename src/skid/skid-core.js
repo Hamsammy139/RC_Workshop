@@ -16,7 +16,15 @@ const PATTERNS = {
     { dx: -5.5, dy: 10.875, d: 2.6, csk: { d: 7.10, depth: 3.05 } },
     { dx: 5.5, dy: 10.875, d: 2.6, csk: { d: 7.10, depth: 3.05 } },
     { dx: -8.25, dy: -10.875, d: 2.5, csk: { d: 6.86, depth: 3.05 } },
-    { dx: 8.25, dy: -10.875, d: 2.5, csk: { d: 6.86, depth: 3.05 } } ] }
+    { dx: 8.25, dy: -10.875, d: 2.5, csk: { d: 6.86, depth: 3.05 } } ] },
+  /* v0.21.0: the low-CG 4-slot transmission (two staggered pairs of slots running across the skid), from the owner's
+     calipered and hand-fitted layout (the standalone skid generator v0.4.2). Holes and defaults are that build's, value
+     for value; start.dy (new) puts the pair nearer the middle 1.75 off the centreline, as on every later build and on the
+     maker's own skid. */
+  lcg4s: { name: "LCG 4-slot (staggered)", origin: [0, 0], slotAx: 90, lock: "pairs 29.5 apart · slots 7.5 apart · stagger 1.33", start: { dx: -2.75, dy: 13 }, holes: [
+    { dx: -4.415, dy: 14.75, d: 3.3 }, { dx: 3.085, dy: 14.75, d: 3.3 },
+    { dx: -3.085, dy: -14.75, d: 3.3 }, { dx: 4.415, dy: -14.75, d: 3.3 } ],
+    defaults: { patSlot: 6.75, patSlotAx: "auto", patHole: "measured", patCsk: "cbore", cbDia: 6.2, cbDepth: 3.5 } }
 };
 const CLEAR_D = 3.3, TAP_D = 2.5, FHCS_D = 6.3;
 
@@ -40,7 +48,7 @@ const DEFAULTS = {
   bellyMode: "flat", bellyDA: 0, bellyDB: 0, bellyAng: 0, bellyPivot: "centre", bellyPivotX: 0,
   seatMode: "flat", seatDA: 0, seatDB: 0, seatAng: 0, seatPivot: "pattern", seatPivotX: 0, seatHoleAxis: "square",
   matchOn: false, matchTable: "", matchGapB: 0, matchGapT: 2, matchFit: "mono", matchEnd: "front",
-  material: "PETG", lineW: 0.4, railThk: 2.5, engage: 6, exportOrient: "auto"
+  lineW: 0.4, railThk: 2.5, engage: 6, exportOrient: "auto"
 };
 const BODY_KEYS = ["lenX","widY","thkZ","aStyle","aRampH","aRampAng","aNoseR","aNoseX","aNoseZ","aTongue","aTongueD","aTongueL",
   "bSame","bStyle","bRampH","bRampAng","bNoseR","bNoseX","bNoseZ","bTongue","bTongueD","bTongueL",

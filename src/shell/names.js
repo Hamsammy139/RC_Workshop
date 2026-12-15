@@ -22,7 +22,6 @@ function canonicalJSON(o) {
   return JSON.stringify(o);
 }
 function setTag(design) { return "S" + fnv1a(canonicalJSON(design)).slice(0, 6); }
-const safeMaterial = m => String(m || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 // v0.7.0: an older name ends in a material (PETG, PA6CF, …: capitals and digits only); a new one ends in a size token
 const isMatTok = s => /^[A-Z][A-Z0-9]+$/.test(String(s || ""));
 
@@ -201,7 +200,7 @@ function parseExportName(name) {
       else if ((m = s.match(new RegExp(`^pitch([+-]?${NUM.slice(2)})([rsf])$`)))) t.pitch = m[1] + m[2];
       else if ((m = s.match(new RegExp(`^cp(S${NUM.slice(2)}h${NUM.slice(2)}[to]k?)$`)))) t.cp = m[1];
       else if ((m = s.match(new RegExp(`^lip(${NUM})$`)))) t.lip = m[1];
-      else if ((m = s.match(/^straps(\d+)$/))) t.straps = m[1];
+      else if ((m = s.match(/^straps(\d+[LR]?)$/))) t.straps = m[1];
       else if ((m = s.match(/^cuts(\d+)$/))) t.cuts = m[1];
       else if ((m = s.match(new RegExp(`^flat(${NUM})$`)))) t.flat = m[1];
       else if ((m = s.match(new RegExp(`^endw(${NUM})$`)))) t.endw = m[1];
@@ -246,7 +245,7 @@ function describeTokens(r) {
     if (t.pitch) L.push(["Slider pitch (+ = front up) / turned about", `${t.pitch.slice(0, -1)}° / ${{ r: "rear end", s: "skid centre", f: "front end" }[t.pitch.slice(-1)]}`]);
     if (t.cp) { const m = t.cp.match(/^S([\d.]+)h([\d.]+)([to])(k?)$/); if (m) L.push(["Copy the skid's bottom", `smooth · corners R ${m[1]} mm · ramps ${m[2]} % · ${m[3] === "t" ? "tapers to the tips" : "keeps the slider's own shape outside the skid"}${m[4] ? " · top set, bottom kept on the skid" : ""}`]); }
     if (t.lip) L.push(["Lip", t.lip + " mm"]);
-    if (t.straps) L.push(["Strap slots", t.straps]);
+    if (t.straps) L.push(["Strap slots", /[LR]$/.test(t.straps) ? `${t.straps.slice(0, -1)} (${t.straps.slice(-1) === "L" ? "left" : "right"} slider only)` : t.straps]);
     if (t.cuts) L.push(["Fitment cuts", t.cuts]);
     if (t.flat) L.push(["Flat slider (no bottom smoothing), thickness", t.flat + " mm"]);
     if (t.endw) L.push(["End wall", t.endw + " mm thick"]);
@@ -330,6 +329,10 @@ function describeTokens(r) {
     const m = t.stem.match(/-1to([\d.]+)(?:-([\d.]+)x([\d.]+)x([\d.]+)mm)?(?:-x(\d+))?(?:\.\w+)?$/); // v0.11.1: + the printed size of a changed size
     if (m) { L.push(["Scale", "1/" + m[1]]); L.push(["Printed size", m[2] ? `${m[2]} × ${m[3]} × ${m[4]} mm (changed from the preset)` : "the preset's size at that scale"]); if (m[5]) L.push(["Copies", m[5]]); }
     else if (/^gate-dome-/.test(t.stem)) L.push(["Scale", "none: course gear, built at the size typed"]); // v0.11.0
+    else if (/^traffic-cone-/.test(t.stem)) { L.push(["Scale", "none: course gear, built at the size typed"]); // v0.23.0
+      const cm = t.stem.match(/^traffic-cone-[a-z]+-([\d.]+)x([\d.]+)/); if (cm) L.push(["Cone", `base ${cm[1]} × ${cm[1]} mm, ${cm[2]} mm tall`]); }
+    else if (/^spare-tire-/.test(t.stem)) { L.push(["Scale", "none: built at the size typed (model mm), to match the truck's tires"]); // v0.22.0
+      const tm = t.stem.match(/^spare-tire-([\d.]+)x([\d.]+)(?:-(tire|wheel))?/); if (tm) L.push(["Tire", `${tm[1]} Ø × ${tm[2]} mm${tm[3] ? ` (the ${tm[3]} only)` : ""}`]); }
     L.push(["Accessory tag", t.atag]);
   } else if (r.kind === "set") {
     if (t.skidDims) L.push(["Skid", t.skidDims.join(" × ") + " mm"]);
@@ -341,4 +344,14 @@ function describeTokens(r) {
   return L;
 }
 const NAME_CHARS = /^[A-Za-z0-9.\-_@,+]+$/;
-if (typeof module !== "undefined") module.exports = { NAME_LEVEL, nfT, fnv1a, canonicalJSON, setTag, safeMaterial, skidName, sliderName, adaptorName, BUMPER_KINDS, bumperName, accessoryName, setZipName, parseExportName, describeTokens, NAME_CHARS };
+/* v0.28.0 (Code_Review spec A3): the tab that makes each kind of file, for Identify's "Show the … tab" button.
+   Skid, slider and bumper parts are handled in main.js (they also check the set tag); this covers the rest. */
+const FOLD_TAG_TAB = { O: ["standoff", "Standoff"], L: ["links", "Links"], P: ["plate", "Plate"], G: ["gear", "Gear"], K: ["geometry", "Link geometry"] };
+const KIND_INFO = { batterytray: ["batteryTray", "Battery tray"], batterylid: ["batteryTray", "Battery tray"], bodymount: ["bodyMount", "Body mounts"], bodypost: ["bodyMount", "Body mounts"],
+  railsaddle: ["railSaddle", "Body mounts"], bodymountgen: ["railSaddle", "Body mounts"], flatbed: ["flatbed", "Flatbed"], acc: ["accessories", "Accessories"], adaptor: ["skid", "Skid"] };
+function kindTab(r) {
+  if (r && r.kind === "bodymountgen" && (r.tokens.parts || [])[0] !== "brace") return null; // the generator's other mount styles aren't made here
+  const k = r && r.kind === "fold" ? FOLD_TAG_TAB[String(r.tokens.ftag || "")[0]] : r && KIND_INFO[r.kind];
+  return k ? { tab: k[0], label: k[1] } : null;
+}
+if (typeof module !== "undefined") module.exports = { NAME_LEVEL, nfT, fnv1a, canonicalJSON, setTag, skidName, sliderName, adaptorName, BUMPER_KINDS, bumperName, accessoryName, setZipName, parseExportName, describeTokens, NAME_CHARS, kindTab };

@@ -199,7 +199,7 @@ function bumperRelevance(P) {
 const BP_DEFAULTS = {
   bpT: 2.8, bpRailL: 42.33, bpRailH: 10.2, bpRailY: -0.21, bpArmW0: 11.2, bpArmW1: 10.6, bpArmSame: false, bpTopM: 5.0, bpArmShape: "follow", bpR: 2.0, bpFillet: 2.0,
   bpHoleD: 3.4, bpBars: BUMPER_BARS_DEFAULT, bpSlotX: -24.55, bpSlotY: 0, bpSlotL: 29.25, bpSlotW: 3.4, bpEarOn: true, bpHookX: 10.30, bpHookY: 2.89, bpHookD: 3.4,
-  bpEarMode: "auto", bpEarD: 7.4, bpEarFillet: 1.0, bpMat: "PETG", bpLineW: 0.4,
+  bpEarMode: "auto", bpEarD: 7.4, bpEarFillet: 1.0, bpLineW: 0.4,
   bbCount: 3, bbPitch: 16.2, bbLenMode: "typed", bbLen: 75, bbFrameW: 75, bbSpacer: 0, bbShape: "round", bbOD: 8, bbRectW: 8, bbRectD: 6, bbFilletOn: false, bbFilletR: 1.2,
   bbFluteCount: 8, bbFluteDepth: 0.6, bbFlatCount: "1", bbFlatDepth: 1.5, bbKnurlCount: 40, bbKnurlDepth: 0.25, bbOdMode: "constant", bbStepD1: 10, bbStepL1: 8, bbStepD2: 8,
   bbTaperD0: 10, bbTaperD1: 8, bbChMode: "off", bbChSize: 0.6, bbInterior: "standoff", bbBorePreset: "custom", bbClear: 0.35, bbBoreCustom: 2.75, bbThrough: true, bbBlindDepth: 10,

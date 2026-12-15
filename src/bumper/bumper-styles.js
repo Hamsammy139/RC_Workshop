@@ -14,7 +14,7 @@
                     bpUse: per hole "auto" | "bar" | "spare" (auto: a bar unless the hole anchors a part or is a ladder hole)
    Span parts:      bsStyle "bars" (today) | "body" (v0.5.1, bumper-body.js) | "beam" | "tube" | "plate", anchored on bsA (two hole numbers, e.g. "1,2")
                     bsHoop (beam), bsTube2 (tube), bsWinch / bsLip (plate), bsWing (outboard wings), bsFair / bsDring / bsLight (beam face)
-   Geometry is CSG (src/kernel/csg.js, shapes.js: the accessory generator's kernel, shared). Every key defaults off/"bars",
+   Geometry is CSG (the shared kernel csg.js, shapes.js: the accessory generator's kernel, shared). Every key defaults off/"bars",
    so a bumper saved before v0.4.1 builds byte-identically and keeps its tag.
    ========================================================================== */
 const BS_DEFAULTS = {
@@ -344,7 +344,7 @@ function bsBuild(P, BM, L, bars) {
       const zlo = face ? face.zlo : Math.min(...ws.map(h => h.y)) - BS_MARGIN, zhi = face ? face.zhi : Math.max(...ws.map(h => h.y)) + BS_MARGIN;
       const xf = face ? face.xf : Math.max(...ws.map(h => h.x)) + BS_MARGIN, bx0 = Math.min(...ws.map(h => h.x)) - BS_MARGIN;
       const dy = y1 - y0, back = dy * Math.tan(sw);
-      if (+P.bsWingS > 45) chk("info", `A ${P.bsWingS}° sweep: check the tyres clear the wing tips at full lock.`);
+      if (+P.bsWingS > 45) chk("info", `A ${P.bsWingS}° sweep: check the tires clear the wing tips at full lock.`);
       const plan = [[xf, y0], [xf - back, y1 - Dw * 0.4], [xf - back - Dw * 0.6, y1], [xf - back - Dw, y1], [xf - Dw, y0]]; // (u = x, v = y), 45° end chamfer
       let w = Solid.prism(plan, [], zlo, zhi, "z").union(Solid.box(Math.min(bx0, xf - Dw), xf, y0 - 0.01, y0 + boss, zlo, zhi));
       ws.forEach(h => { w = w.subtract(Solid.cylinder("y", [h.x, y0 + boss / 2, h.y], 1.7, boss + 2, 24)); }); // Ø3.4 clearance: the screw passes through

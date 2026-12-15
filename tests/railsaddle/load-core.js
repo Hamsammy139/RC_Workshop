@@ -8,7 +8,7 @@ function loadCore() {
   const ctx = { console, Math, JSON, Date, Map, Set, Float32Array, Uint8Array, ArrayBuffer, DataView, TextEncoder, atob: s => Buffer.from(s, "base64").toString("binary"), escape, decodeURIComponent, isFinite, Number, String, Object, Array };
   vm.createContext(ctx);
   const src = ["src/shell/names.js", "src/shell/zip.js", "src/railsaddle/railsaddle-core.js"].map(f => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n");
-  const names = ["buildAssembly", "buildFromConfig", "paramsFromConfig", "normalizeConfig", "typedConfig", "mountTagOf", "tagState", "fileStem", "designEnvelope", "designFileText", "parseDesign", "validateDesign", "freshConfig", "PRESETS", "BM_DEFAULTS", "BM_UI_DEFAULTS", "BM_KEYS", "CTL", "CONTROL_SCHEMA", "buildSTLBuffer", "makeZip", "signedVolume", "bboxOf", "rsPartCache", "buildRailSaddleCore", "MATERIALS", "looksLikeBodyMount", "rsDerive"];
+  const names = ["buildAssembly", "buildFromConfig", "paramsFromConfig", "normalizeConfig", "typedConfig", "mountTagOf", "tagState", "fileStem", "designEnvelope", "designFileText", "parseDesign", "validateDesign", "freshConfig", "PRESETS", "BM_DEFAULTS", "BM_UI_DEFAULTS", "BM_KEYS", "CTL", "CONTROL_SCHEMA", "buildSTLBuffer", "makeZip", "signedVolume", "bboxOf", "rsPartCache", "buildRailSaddleCore", "looksLikeBodyMount", "rsDerive"];
   vm.runInContext(src + "\n;globalThis.__X={" + names.join(",") + "};", ctx);
   return ctx.__X;
 }

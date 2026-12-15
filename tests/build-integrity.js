@@ -22,7 +22,7 @@ for (const rel of inlined) {
   ok(html.includes(src), `${rel} is in the built page verbatim`);
 }
 // v0.4 / v0.5: the bumper modules and the accessory modules are read from lists in build.js, not one R() call each
-const listed = ["bumper/deps.js", "bumper/plate2d.js", "bumper/standoff.js", "bumper/bumper-core.js", "bumper/bumper-body.js", "bumper/bumper-styles.js"]
+const listed = ["bumper/deps.js", "bumper/plate2d.js", "bumper/bumper-core.js", "bumper/bumper-body.js", "bumper/bumper-styles.js"]
   .concat(((buildSrc.match(/const ACC_FILES = \[([^\]]+)\]/) || [])[1] || "").split(",").map(x => x.trim().replace(/"/g, "")).filter(Boolean).map(f => "accessory/" + f));
 ok(listed.length >= 18, `build.js lists the bumper and accessory modules (${listed.length})`);
 for (const rel of listed) {
@@ -32,9 +32,13 @@ for (const rel of listed) {
   ok(html.includes(src), `${rel} is in the built page verbatim${rel === "accessory/kernel.js" ? " (but its app name and version)" : ""}`);
 }
 // the frozen geometry cores are named explicitly, so a build.js that stopped inlining one is caught too
-for (const core of ["skid/skid-core.js", "slider/slider-core.js", "link/link.js", "link/interface.js", "link/match-tab.js", "link/smooth-copy.js", "kernel/csg.js", "kernel/shapes.js", "kernel/earcut.js", "bodymount/bodymount-core.js", "bodymount/bodymount-ui.js", "geometry/geometry-core.js", "railsaddle/railsaddle-core.js", "railsaddle/railsaddle-ui.js"])
+for (const core of ["skid/skid-core.js", "slider/slider-core.js", "link/link.js", "link/interface.js", "link/match-tab.js", "link/smooth-copy.js", "kernel/shapes.js", "bodymount/bodymount-core.js", "bodymount/bodymount-ui.js", "geometry/geometry-core.js", "railsaddle/railsaddle-core.js", "railsaddle/railsaddle-ui.js"])
   ok(inlined.includes(core), `build.js inlines ${core}`);
-for (const core of ["bumper/bumper-core.js", "bumper/plate2d.js", "bumper/standoff.js", "accessory/modules/block.js", "accessory/assemble.js"]) ok(listed.includes(core), `build.js inlines ${core}`);
+// v0.28.0 (R2): the kernel's earcut.js and csg.js are generated from the Flatbed's copies by tools/kernel-libs.js
+{ const { kernelText } = require(path.join(ROOT, "tools", "kernel-libs.js")); for (const f of ["earcut.js", "csg.js"]) ok(html.includes(kernelText(f)), `the kernel's ${f} is in the page (generated from src/flatbed/${f})`); }
+// v0.28.0 (R1): the bumper's SO.* is the Standoff core wrapped by tools/standoff-so.js, not a second copy
+ok(html.includes(require(path.join(ROOT, "tools", "standoff-so.js")).soScopeText()), "the Standoff core is in the page as the bumper's SO.* (generated)");
+for (const core of ["bumper/bumper-core.js", "bumper/plate2d.js", "accessory/modules/block.js", "accessory/assemble.js"]) ok(listed.includes(core), `build.js inlines ${core}`);
 // v0.18.0: the Flatbed's files are wrapped by build.js (fbWrap, the standalone build.mjs's wrap); each wrapped file is in the page
 // verbatim, the kernel apart from its app name and version (as the accessory kernel); and its three bundles are text until booted
 { const B = require(path.join(ROOT, "build.js")), pageVer = html.match(/APP_VERSION = "([^"]+)"/)[1];
@@ -46,5 +50,9 @@ for (const core of ["bumper/bumper-core.js", "bumper/plate2d.js", "bumper/stando
 if (fs.existsSync(top)) ok(fs.readFileSync(top, "utf8") === html, "the top-level page is the same file as dist/");
 const ver = fs.readFileSync(path.join(ROOT, "src", "shell", "version.js"), "utf8").match(/APP_VERSION = "([^"]+)"/)[1];
 ok(html.includes(`APP_VERSION = "${ver}"`), `the page carries APP_VERSION ${ver}`);
+// v0.24.0 (Remove_Colour_and_Material_Options_Spec.md §10): the retired colour and material tables are gone from the page
+for (const [re, what] of [[/\bMATERIALS\b/, "MATERIALS"], [/\bRHO_B\b/, "RHO_B"], [/\bMAT_TAG\b/, "MAT_TAG"], [/SkidApp\.RHO\b|\bconst RHO = \{/, "the skid's RHO"],
+  [/const DENSITY=\{/, "the plate's DENSITY table"], [/\bcolorRows\b/, "colorRows"], [/\bmatOpts\b/, "matOpts"], [/PRESETS\.materials/, "PRESETS.materials"], [/'weld\.tint'/, "weld.tint"]])
+  ok(!re.test(html), `${what} no longer appears in the built page`);
 console.log(`${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

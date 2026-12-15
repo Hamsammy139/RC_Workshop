@@ -22,22 +22,16 @@ function scaleFactor(pr) {
 }
 function scaleLabel(pr) { const d = pr.scale === 'custom' ? Number(pr.scaleCustom) : Number(pr.scale); return `1/${+d.toFixed(2)}`; }
 
-// same printer + material presets as the flatbed (generic names)
+// same printer presets as the flatbed (generic names); v0.24.0: no materials
 const PRINTERS = {
   enc256: { label: 'Enclosed 256 × 256 × 256', bed: [256, 256, 256], enclosed: true },
   S1: { label: 'Open frame 220 × 220 × 270', bed: [220, 220, 270], enclosed: false },
-};
-const MATERIALS = {
-  PLA: { density: 1.24, note: 'Prototype' },
-  PETG: { density: 1.27, note: 'General' },
-  ASA: { density: 1.07, note: 'Final, UV-stable', hot: true },
-  ABS: { density: 1.04, note: 'Final', hot: true },
 };
 // mount hardware (model mm): clearance hole, counterbore Ø and depth
 const SCREWS = { M2: { hole: 2.2, head: 4.0, cb: 1.4 }, M3: { hole: 3.2, head: 5.8, cb: 2.0 } };
 
 function defaultPrint() {
-  return { scale: 10, scaleCustom: 10, orient: 'auto', nozzle: 0.4, layer: 0.16, minWall: 0.8, thicken: false, printer: 'enc256', material: 'PLA', copies: 1, gapCopies: 6 };
+  return { scale: 10, scaleCustom: 10, orient: 'auto', nozzle: 0.4, layer: 0.16, minWall: 0.8, thicken: false, printer: 'enc256', copies: 1, gapCopies: 6 };
 }
 const fmtU = (mm, u, dp) => { const v = toUnit(mm, u); const d = dp ?? UNITS[u].dp; return (+v.toFixed(d)).toString(); };
 const f2 = (v) => (Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(2));
@@ -60,6 +54,6 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function parseList(s, units) { if (!s || !String(s).trim()) return []; return String(s).split(/[,;\s]+/).filter(Boolean).map(Number).filter(Number.isFinite).map((v) => +fromUnit(v, units).toFixed(4)); }
 function formatList(arr, units) { return (arr || []).map((v) => +toUnit(v, units).toFixed(UNITS[units].dp)).join(', '); }
 
-return { scaleFactor, scaleLabel, defaultPrint, encodeRecipe, decodeRecipe, parseList, formatList, APP_NAME, APP_ID, APP_VERSION, RECIPE_VERSION, IN, UNITS, toUnit, fromUnit, SCALES, PRINTERS, MATERIALS, SCREWS, fmtU, f2, clone, clamp };
+return { scaleFactor, scaleLabel, defaultPrint, encodeRecipe, decodeRecipe, parseList, formatList, APP_NAME, APP_ID, APP_VERSION, RECIPE_VERSION, IN, UNITS, toUnit, fromUnit, SCALES, PRINTERS, SCREWS, fmtU, f2, clone, clamp };
 })();
 

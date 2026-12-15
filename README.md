@@ -69,6 +69,8 @@ node tools/release.js [--dry-run]  # checks the CHANGELOG, the build, the publis
 
 - `src/` is the source; `dist/` is built. Each tab is its own folder (`src/skid`, `src/bumper`, …); `src/shell` is the
   page around them (tabs, the 3D view, the dock, themes, the Guide).
+- A new tab or control follows [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) (words, colours, type, components); `tests/design-lint.js`
+  checks the source against it.
 - The browser suites are named for what they check (`tests/browser/look-and-words.js`, `tests/browser/bumper-tab.js`, …).
 - Some suites compare against an earlier release or a frozen standalone designer. An earlier release comes from its git
   tag (`git show v0.15.0:rock_slider_skid_designer.html`); the frozen designers aren't in this repo, so those suites are

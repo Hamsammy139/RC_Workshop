@@ -17,9 +17,9 @@
 
     <fieldset>
       <legend>Presets</legend>
-      <div class="row"><label>Rod stock<button type="button" class="qtip" data-tip="Sets shaft diameter plus a matching head/bore starting point. PA-CF6 and PA-CF12 name the printed rod's diameter for PA-CF (nylon carbon-fiber) filament -- the diameters that hold up best in that material at typical crawler link lengths. Everything stays adjustable after picking one.">?</button></label></div>
+      <div class="row"><label>Rod stock<button type="button" class="qtip" data-tip="Sets shaft diameter plus a matching head/bore starting point. Everything stays adjustable after picking one.">?</button></label></div>
       <select id="lk-rodPreset"></select>
-      <div class="row"><label>Link template<button type="button" class="qtip" data-tip="Full starting designs -- length, bend count/angles, shape. Rod stock above still controls diameter/head/bore.">?</button></label></div>
+      <div class="row"><label>Link template<button type="button" class="qtip" data-tip="Full starting designs: length, bend count/angles, shape. Rod stock above still controls diameter/head/bore.">?</button></label></div>
       <select id="lk-linkTemplate"></select>
     </fieldset>
 
@@ -114,8 +114,8 @@
     </fieldset>
 
     <fieldset>
-      <legend>Rod ends<button type="button" class="qtip" data-tip="The wider boss at each end, drilled with a bore so a length of all-thread rod can be epoxied in -- rod ends (heim joints) then thread onto that stub. Not tapped: sized as a clearance hole for epoxy, not for the rod's own threads.">?</button></legend>
-      <div class="row adv"><label class="sw"><input type="checkbox" id="lk-asymEnds"> Different at each end</label><button type="button" class="qtip" data-tip="Lets end A (bend-1 side) and end B (last-bend side) use different head/bore sizes -- handy when one end takes a bigger rod end than the other.">?</button></div>
+      <legend>Rod ends<button type="button" class="qtip" data-tip="The wider boss at each end, drilled with a bore so a length of all-thread rod can be epoxied in; rod ends (heim joints) then thread onto that stub. Not tapped: sized as a clearance hole for epoxy, not for the rod's own threads.">?</button></legend>
+      <div class="row adv"><label class="sw"><input type="checkbox" id="lk-asymEnds"> Different at each end</label><button type="button" class="qtip" data-tip="Lets end A (bend-1 side) and end B (last-bend side) use different head/bore sizes; handy when one end takes a bigger rod end than the other.">?</button></div>
       <div class="row"><label>Head shape</label>
         <div class="ctl"><select id="lk-headShape" style="width:150px">
           <option value="round">Round</option>
@@ -136,7 +136,7 @@
           <div class="ctl"><input type="range" id="lk-holeD" min="2" max="11" step="0.1" value="4.4"><span class="val" id="lk-holeDV">4.4</span></div></div>
         <div class="row"><label>Bore depth</label>
           <div class="ctl"><input type="range" id="lk-holeDepth" min="3" max="30" step="0.5" value="7"><span class="val" id="lk-holeDepthV">7.0</span></div></div>
-        <div class="row"><label class="sw"><input type="checkbox" id="lk-holeDeepMax"> Maximize depth</label><button type="button" class="qtip" data-tip="Sets bore depth as deep as the head allows while leaving a safe floor thickness -- the most epoxy contact length this head size can offer.">?</button></div>
+        <div class="row"><label class="sw"><input type="checkbox" id="lk-holeDeepMax"> Maximize depth</label><button type="button" class="qtip" data-tip="Sets bore depth as deep as the head allows while leaving a safe floor thickness; the most epoxy contact length this head size can offer.">?</button></div>
       </div>
 
       <div id="lk-endsA" class="adv" style="display:none">
@@ -174,13 +174,7 @@
     </fieldset>
 
     <fieldset class="adv" data-hidden="print">
-      <legend>Material &amp; printing</legend>
-      <div class="row"><label>Material</label>
-        <div class="ctl"><select id="lk-material" style="width:150px"></select></div></div>
-      <div class="row"><label>Filament diameter</label>
-        <div class="ctl"><select id="lk-filaDiam" style="width:90px">
-          <option value="1.75" selected>1.75 mm</option><option value="2.85">2.85 mm</option>
-        </select></div></div>
+      <legend>Printing</legend>
       <div class="row"><label>Nozzle diameter</label>
         <div class="ctl"><select id="lk-nozzle" style="width:90px">
           <option value="0.4">0.4 mm</option><option value="0.6">0.6 mm</option>

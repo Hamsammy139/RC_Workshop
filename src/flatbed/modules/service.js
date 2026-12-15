@@ -105,7 +105,7 @@ export const serviceModule = {
       api.anchors.svcTop[s] = { x0: xMin, x1: xMax, yC: s * (yI + yO) / 2, top, part: `svc_${s > 0 ? 'L' : 'R'}` };
       // compartment top: outside bead round the outer and end top edges (the inner edge prints on the plate)
       api.seam({ id: `svc.${s > 0 ? 'L' : 'R'}.top`, part: `svc_${s > 0 ? 'L' : 'R'}`, kind: 'outside', cls: 'box', path: [[xMax, s * yI, top], [xMax, s * yO, top], [xMin, s * yO, top], [xMin, s * yI, top]], nAt: polyNormals(UP, [PX, PY(s), NX], false), n: [UP, null] });
-      const p = api.part(`svc_${s > 0 ? 'L' : 'R'}`, { group: 'body', material: ctx.mat.name, ori: s > 0 ? 'side' : 'sideR', split: 'x', label: `Service module ${s > 0 ? 'L' : 'R'}`, splitAt: seams });
+      const p = api.part(`svc_${s > 0 ? 'L' : 'R'}`, { group: 'body', ori: s > 0 ? 'side' : 'sideR', split: 'x', label: `Service module ${s > 0 ? 'L' : 'R'}`, splitAt: seams });
       p.add(0, mod);
       if (diamond) p.texture(tex(top, xMin - 1, xMax + 1, s));
       api.anchors.tubs.push({ side: s, x0: xMin, x1: xMax, yIn: yI, topZ: top, kind: 'service' });
@@ -127,7 +127,7 @@ export const serviceModule = {
       gate = Solid.subtractAll(gate, hk.clearA);
       gate = Solid.unionAll([gate, ...hk.B]);
       gate = gate.subtract(hk.pin);
-      const gp = api.part('tailgate', { group: 'body', material: ctx.mat.name, ori: 'faceDown', split: 'none', label: 'Tailgate' });
+      const gp = api.part('tailgate', { group: 'body', ori: 'faceDown', split: 'none', label: 'Tailgate' });
       gp.add(0, gate);
       api.bom({ kind: 'part', qty: 1, size: `1.75 mm filament × ${Math.round(2 * yw + 2)} mm`, what: 'tailgate hinge pin' });
       api.feature({ name: 'tailgate', group: 'body', bb: [xA - (g.tTyped ? gh : 0.8), xA + (g.tTyped ? gh : 0.8), -yw, yw, d.topZ, zA + H] });

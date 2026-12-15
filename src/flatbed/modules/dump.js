@@ -111,9 +111,9 @@ export const dumpModule = {
     }
     let body = Solid.subtractAll(Solid.unionAll(parts.filter((q) => !q._heavy)), [...cuts, ...tubCut]);
     for (const hv of parts.filter((q) => q._heavy)) body = body.union(Solid.subtractAll(hv, [...cuts, ...tubCut]));
-    const bp = api.part('dump_body', { group: 'body', material: ctx.mat.name, ori: 'up', split: 'x', label: 'Dump body' });
+    const bp = api.part('dump_body', { group: 'body', ori: 'up', split: 'x', label: 'Dump body' });
     bp.add(0, body);
-    for (const { s, door } of doorParts) { const p = api.part(`door_${s > 0 ? 'L' : 'R'}`, { group: 'body', material: ctx.mat.name, ori: 'faceDown', split: 'none', label: `Rear door ${s > 0 ? 'L' : 'R'}` }); p.add(0, door); }
+    for (const { s, door } of doorParts) { const p = api.part(`door_${s > 0 ? 'L' : 'R'}`, { group: 'body', ori: 'faceDown', split: 'none', label: `Rear door ${s > 0 ? 'L' : 'R'}` }); p.add(0, door); }
     api.feature({ name: 'dump body', group: 'body', bb: [xR, xF, -fh - ribO, fh + ribO, z0, zB] });
     // cab shield: a separate canopy that keys behind the bulkhead top and reaches over the cab
     if (dp.shield !== false) {
@@ -121,7 +121,7 @@ export const dumpModule = {
       const sh = [Solid.box(xF - wT - 4, xF + L, -fh, fh, zB, zB + t)];
       sh.push(Solid.box(xF - wT - fit - 1.6, xF - wT - fit, -(fh - wT - 3 * ds - fit - 0.5), fh - wT - 3 * ds - fit - 0.5, zB - 5, zB + 0.02)); // key behind the bulkhead
       for (const s of [1, -1]) sh.push(Solid.prism([[zB + 0.02, xF + fit], [zB - 0.6 * L, xF + fit], [zB + 0.02, xF + L - 2]], [], ...[s * (fh - 1.6), s * fh].sort((a, b) => a - b), 'y'));
-      const sp = api.part('dump_shield', { group: 'body', material: ctx.mat.name, ori: 'roofDown', split: 'none', label: 'Cab shield', overCab: true });
+      const sp = api.part('dump_shield', { group: 'body', ori: 'roofDown', split: 'none', label: 'Cab shield', overCab: true });
       sp.add(0, Solid.unionAll(sh));
       api.feature({ name: 'cab shield', group: 'body', bb: [xF - wT - 4, xF + L, -fh, fh, zB - 0.6 * L, zB + t] });
       const gapZ = zB - ctx.cab.roofZ;

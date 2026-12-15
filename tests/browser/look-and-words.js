@@ -20,6 +20,7 @@ const path = require("path"), fs = require("fs");
 const ROOT = path.join(__dirname, "..", "..");
 const DIST_FILE = path.join(ROOT, "dist", "rock_slider_skid_designer.html"), OLD_FILE = path.join(ROOT, "backups", "rock_slider_skid_designer_v0.13.0_pre-look-words.html");
 const DIST = "file://" + DIST_FILE, OLD = "file://" + OLD_FILE;
+const GO = require("../golden.js").golden("old-look-and-words", { salt: [OLD.replace(/^file:\/\//, ""), __filename] }); // v0.28.0 (D15): old-page results, stored once (tests/golden.js); salted by the old page and this file
 const FIX = path.join(__dirname, "fixtures"), OUT = path.join(__dirname, "out");
 const TABS = [["skid", "sk"], ["slider", "sl"], ["bumper", "bp"], ["rearBumper", "rb"], ["accessories", "ac"], ["bodyMount", "bm"], ["batteryTray", "bt"],
   ["standoff", "so"], ["links", "lk"], ["plate", "pl"], ["gear", "gr"]];
@@ -30,11 +31,26 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
 const b64e = s => Buffer.from(s, "utf8").toString("base64");
 function unzip(buf) { const out = {}; let i = 0; while (i + 4 <= buf.length && buf.readUInt32LE(i) === 0x04034b50) { const n = buf.readUInt16LE(i + 26), x = buf.readUInt16LE(i + 28), sz = buf.readUInt32LE(i + 18); const name = buf.slice(i + 30, i + 30 + n).toString(); out[name] = buf.slice(i + 30 + n + x, i + 30 + n + x + sz); i += 30 + n + x + sz; } return out; }
 // a file's content for comparison: a ZIP by its entries, text with clock times and the app version blanked
-const STAMP = /\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?Z?/g, VER = /v?0\.1\d\.\d+/g;
+const STAMP = /\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?Z?/g, VER = /v?0\.\d+\.\d+/g; // v0.22.0: any 0.x.y (the 0.1x-only pattern stopped matching at v0.20.0)
 // v0.17.0: the app's name (Release F) is in the JSON files, BOMs and 3MF metadata too
 const NAME = /Rock Slider \+ Skid Designer|Ham Sammy's RC Workshop/g;
 const norm = b => { if (b.length > 4 && b.readUInt32LE(0) === 0x04034b50) { const z = unzip(b); return Object.keys(z).sort().map(k => k + "=" + norm(z[k])).join("|"); }
-  return b.toString("latin1").replace(STAMP, "T").replace(VER, "V").replace(NAME, "APP"); };
+  return retired(b.toString("latin1")).replace(STAMP, "T").replace(VER, "V").replace(NAME, "APP"); };
+// v0.24.0: design files no longer carry colour or material keys (spec: Remove_Colour_and_Material_Options_Spec.md), so a JSON
+// text is compared without them on both sides (the meshes, names and every other key still have to match)
+// v0.25.0: slider keys added since the oracle, at their defaults (an older file without them opens the same)
+// v0.25.1: the flatbed shock block's Length × width keys, at their defaults
+// v0.26.0: the battery tray's floor-hole switch and wall-hole keys, at their defaults
+const ADDED = { strapSlotSide: "both", size: "auto", cutL: null, cutW: null, cutX: null, cutY: null, hoodH: 15,
+  floorHolesOn: true, wallHolesX: "off", wallHoleCountX: 2, wallHoleSpacingX: 40, wallHoleOffX: 0, wallHoleHeightX: 9,
+  wallHolesY: "off", wallHoleCountY: 2, wallHoleSpacingY: 25, wallHoleOffY: 0, wallHoleHeightY: 9, wallHoleDia: 3.2 };
+const RETIRED = new Set(["material", "filamentPrice", "filaDiam", "bpMat", "infill", "tint", "_tag"]);
+const retired = t => { let o; try { o = JSON.parse(t); } catch (_) { // a text file: the Gear BOM's first line no longer ends in the material
+    return t.replace(/(  Gear \w+: [^\n]*? backlash per flank), (?:Nylon|PETG|PLA|ABS|ASA|Polycarbonate|TPU \(flexible\))(?=\r?\n|$)/g, "$1")
+      .replace(/wide each side \(the long side walls\)/g, "wide each side (the end walls (Y))").replace(/wide each side \(the end walls\)/g, "wide each side (the long walls (X))"); } // v0.26.0: the battery BOM's slot words now match what's built if (!o || typeof o !== "object") return t;
+  const walk = (v, inMount) => { if (Array.isArray(v)) v.forEach(x => walk(x, false)); else if (v && typeof v === "object") for (const k of Object.keys(v)) {
+    if (RETIRED.has(k) || (inMount && /^c_|^color$/.test(k)) || ADDED[k] === v[k]) delete v[k]; else if (k === "_open" && Array.isArray(v[k])) v[k] = v[k].filter(s => s !== "secMaterial"); /* the section is gone */ else walk(v[k], k === "mount"); } };
+  walk(o, false); return JSON.stringify(o); };
 
 (async () => {
   if (!fs.existsSync(OLD_FILE)) { console.log("missing oracle " + OLD_FILE); process.exit(1); }
@@ -57,7 +73,7 @@ const norm = b => { if (b.length > 4 && b.readUInt32LE(0) === 0x04034b50) { cons
   const fixtures = [["fresh page", ""]].concat(fs.readdirSync(FIX).filter(f => f.endsWith(".cfg")).slice(0, 3).map(f => [f, "#cfg=" + fs.readFileSync(path.join(FIX, f), "utf8").trim()]));
   { const d = JSON.parse(fs.readFileSync(path.join(FIX, "saved-top-Saa57f4.json"), "utf8")); fixtures.push(["saved-top-Saa57f4.json", "#cfg=" + b64e(JSON.stringify(d.design || d))]); }
   for (const [nm, h] of fixtures) {
-    await open(OLD + h); const a = await ev(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) }));
+    const a = await GO.oracleAsync(h, async () => { await open(OLD + h); return await ev(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) })); }); // v0.28.0 (D15): the old page's side is stored once (tests/golden.js)
     await open(DIST + h); const b = await ev(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) }));
     ok(a.tag === b.tag && JSON.stringify(a.files) === JSON.stringify(b.files), `${nm}: same tag (${a.tag} / ${b.tag}) and set files`);
   }
@@ -229,6 +245,7 @@ const norm = b => { if (b.length > 4 && b.readUInt32LE(0) === 0x04034b50) { cons
 
   ok(errors.length === 0, "no page errors: " + errors.slice(0, 5).join(" | "));
   await browser.close();
+  console.log("  golden (old page): " + GO.stats()); GO.finish(fails);
   console.log(`\n${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

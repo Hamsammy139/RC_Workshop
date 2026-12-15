@@ -212,5 +212,45 @@ for (const pk of ['313', 'fp73', 'fp71l']) {
     yes('set ID changes with none', setId(r) !== setId(rec('fp73', { span: 'side' })));
     const old = JSON.parse(JSON.stringify(rec('fp73'))); delete old.shk.span; const g = derive(normalizeRecipe(old)).shk; yes('old recipe (no span): openings as before', g.need && !g.solid && g.span === 'auto'); }
 }
+
+// v0.25.1 Cut-out size = Length × width (Shock_Cutout_Length_Width_Spec.md)
+{
+  const fx = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'shock-cutout-313.recipe.json'), 'utf8'));
+  const auto = normalizeRecipe(fx), ga = derive(auto).shk, wb = derive(auto).wb;
+  yes('manual: a saved design loads as From the shock', auto.shk.size === 'auto' && !ga.manual);
+  eq('manual: saved design keeps its set ID', setId(auto), 'FBb5t37r');
+  const man = normalizeRecipe(fx); Object.assign(man.shk, { size: 'manual', cutL: 64, cutW: 40.5, cutX: 18, cutY: 58.25 });
+  const gm = derive(man).shk;
+  yes('manual: same openings as the auto ones it was filled from', gm.manual && gm.openings.length === 2 && gm.openings.every((o, i) => o.cut.every((v, k) => Math.abs(v - ga.openings[i].cut[k]) < 1e-6)), gm.openings.map((o) => o.cut.map((v) => v.toFixed(1)).join(' ')).join(' | '));
+  yes('manual: no shock solids', gm.caps.length === 0 && gm.boxes.length === 0);
+  yes('manual: set ID counts the typed hole', setId(man) !== setId(auto));
+  const m = buildModel(man, { clearance: false });
+  yes('manual: no shock checks against the shock', ![...ids(m)].some((i) => /^shk(Hit|Near|Ok|SolidHit)$/.test(i)), [...ids(m)].filter((i) => /^shk/.test(i)).join(','));
+  yes('manual: info check says sized by hand', m.checks.some((q) => q.id === 'shkCut' && /sized by hand/.test(q.msg)));
+  yes('manual: every part watertight', m.parts.every((p) => p.watertight));
+  yes('manual: report shows the typed size', JSON.stringify(buildReport(m, man)).includes('64.0 × 40.5'));
+  // placement: centre and size land where typed (away from the deck edges)
+  const r2 = normalizeRecipe(fx); Object.assign(r2.shk, { size: 'manual', cutL: 30, cutW: 20, cutX: 20, cutY: 35, span: 'side' }); const g2 = derive(r2).shk;
+  const L2 = g2.openings.find((o) => o.side === 1), R2 = g2.openings.find((o) => o.side === -1);
+  yes('manual: left hole where typed', L2 && Math.abs(L2.cut[0] + wb - 5) < 1e-6 && Math.abs(L2.cut[1] + wb - 35) < 1e-6 && Math.abs(L2.cut[2] - 25) < 1e-6 && Math.abs(L2.cut[3] - 45) < 1e-6, L2 && L2.cut.join(' '));
+  yes('manual: right hole mirrored', R2 && Math.abs(R2.cut[2] + 45) < 1e-6 && Math.abs(R2.cut[3] + 25) < 1e-6);
+  // across: one opening centred on the centreline, full width
+  Object.assign(r2.shk, { span: 'across', cutW: 60 }); const g3 = derive(r2).shk;
+  yes('manual across: one opening, ±30', g3.openings.length === 1 && g3.across && Math.abs(g3.openings[0].cut[2] + 30) < 1e-6 && Math.abs(g3.openings[0].cut[3] - 30) < 1e-6);
+  // auto on a hoop: across; on towers with a thin web between the holes: merged
+  Object.assign(r2.shk, { span: 'auto', kind: 'hoop', cutW: 20 }); yes('manual auto, hoop: across', derive(r2).shk.across);
+  Object.assign(r2.shk, { kind: 'tower', cutY: 12, cutW: 20 }); const g4 = derive(r2).shk; yes('manual auto, thin web: merged across', g4.across && g4.openings.length === 1);
+  // deck-edge rule (D6): a hole near the side edge opens onto it
+  Object.assign(r2.shk, { span: 'side', cutY: 70, cutW: 14 }); const g5 = derive(r2).shk; yes('manual: near the side edge opens onto it', g5.openings.every((o) => o.open.out || o.open.outR));
+  // hood (D7): top = deck top + hood height
+  Object.assign(r2.shk, { cutY: 35, cutW: 20, cover: 'hood', hoodH: 12 }); const c6 = derive(r2), g6 = c6.shk; eq('manual hood: top = deck top + 12', g6.hoodTop - c6.deck.topZ, 12, 1e-6); yes('manual hood: mode hood', g6.mode === 'hood');
+  yes('manual hood: every part watertight', buildModel(r2, { clearance: false }).parts.every((p) => p.watertight));
+  // off the deck: nothing cut, an info check
+  Object.assign(r2.shk, { cover: 'open', cutX: -200 }); const m7 = buildModel(r2, { clearance: false }); yes('manual off the deck: nothing cut', !m7.ctx.shk.need && ids(m7).has('shkOff'));
+  // none: solid, no shock checks
+  Object.assign(r2.shk, { cutX: 20, span: 'none' }); const m8 = buildModel(r2, { clearance: false }); yes('manual none: solid, no shock check', m8.ctx.shk.solid && !ids(m8).has('shkSolidHit') && !ids(m8).has('shkOk'));
+  // link round trip
+  yes('manual: design link keeps the typed hole', (() => { const d = normalizeRecipe(decodeRecipe(encodeRecipe(man))).shk; return d.size === 'manual' && d.cutL === 64 && d.cutY === 58.25; })());
+}
 console.log(bad ? `${bad} shock checks FAILED` : 'all shock checks pass');
 process.exit(bad ? 1 : 0);

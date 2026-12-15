@@ -90,7 +90,7 @@ export const stakesModule = {
           // board to each stake: fillets in the corners beside the stake (the inboard face prints on top)
           for (const p of ps) for (const [x, nx] of [[p.x - pw / 2 + fit, NX], [p.x + pw / 2 - fit, PX]]) api.seam({ id: `side_${s > 0 ? 'L' : 'R'}.p${Math.round(p.x)}.${zf}.${nx[0] > 0 ? 'f' : 'r'}`, part: `side_${s > 0 ? 'L' : 'R'}`, kind: 'fillet', cls: 'edge', path: [[x, yo, zc - 2.2 * ds + 0.3], [x, yo, zc + 2.2 * ds - 0.3]], n: [PY(-s), nx] });
         }
-        const side = api.part(`side_${s > 0 ? 'L' : 'R'}`, { group: 'stakes', material: ctx.mat.name, ori: 'side', split: 'x', label: `Stake side ${s > 0 ? 'L' : 'R'}` });
+        const side = api.part(`side_${s > 0 ? 'L' : 'R'}`, { group: 'stakes', ori: 'side', split: 'x', label: `Stake side ${s > 0 ? 'L' : 'R'}` });
         side.add(0, Solid.unionAll(parts));
         api.feature({ name: 'stake side', group: 'stakes', bb: [xa, xb, Math.min(yA, yo + s * bt), Math.max(yB, yo + s * bt), d.topZ, d.topZ + H] });
       }

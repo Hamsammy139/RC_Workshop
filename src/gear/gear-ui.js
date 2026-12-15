@@ -5,22 +5,16 @@
    Basic / Advanced on the tab's pane, the tab's ZIP and design file, and boot() inside the shell (src/shell/foldkit.js).
    Its geometry is gear-core.js (GearCore, verbatim). Inside GearApp ($ adds "gr-"). Made by tools/fold-gear.py.
    ========================================================================== */
-const K = foldKit({ key: "gear", pre: "gr", letter: "G", $, design: () => designState(), files: n => files(n), exportFile: k => exportFile(k), setMode: adv => setMode(!adv) });
+const K = foldKit({ key: "gear", pre: "gr", letter: "G", $, design: () => designState(), tag: () => "G" + setTag(Object.assign({}, tagLegacy, designState())).slice(1), files: n => files(n), exportFile: k => exportFile(k), setMode: adv => setMode(!adv) });
 const TAU = Math.PI * 2;
 
-/* ============================================================
-   MATERIAL DATA -- same shape as the Body Mount / Plate tools,
-   notes rewritten for gears.
-   ============================================================ */
-const MATERIALS = {
-  PLA:  { label: "PLA", density: 1.24, wallMul: 1.0, note: "Crisp teeth and easy to print, but brittle and softens near 55 °C. Fine for test fits and slow-turning gears; risky as a motor pinion." },
-  PETG: { label: "PETG", density: 1.27, wallMul: 1.0, note: "The sensible default. Tougher than PLA with good layer bonding, and a little flex that forgives small mesh errors." },
-  ABS:  { label: "ABS", density: 1.04, wallMul: 1.15, note: "Tough, but shrinks and warps. Print enclosed or the teeth on one side come out undersized." },
-  ASA:  { label: "ASA", density: 1.07, wallMul: 1.15, note: "ABS behaviour with UV stability -- for gears on a rig that lives outdoors." },
-  NYLON:{ label: "Nylon", density: 1.14, wallMul: 1.25, note: "The classic printed-gear material: self-lubricating, wear- and fatigue-resistant. Dry the filament first; it's hygroscopic." },
-  PC:   { label: "Polycarbonate", density: 1.20, wallMul: 1.3, note: "Stiffest and most heat-resistant here, but needs a hot enclosure." },
-  TPU:  { label: "TPU (flexible)", density: 1.21, wallMul: 1.4, note: "For vibration-damping hubs and toy drives only. Teeth deflect under load, so don't use it for drivetrain gears." },
-};
+// v0.24.0 (Remove_Colour_and_Material_Options_Spec.md §5): no material or infill choice. The tag still hashes them at their
+// v0.23.0 defaults (as the page read them), so every gear keeps its tag.
+// The presets set a material then, so the tag remembers the one the last preset (or a loaded design) had: it is kept with the
+// tab's state as _tag and never shown. A gear edited since hashes the material it had, as it did before.
+const PRESET_MAT = ["NYLON", "PETG", "NYLON", "PETG", "PETG", "PETG", "PLA", "PETG", "PETG", "NYLON", "PETG"]; // PRESETS' v0.23.0 materials, in order
+let tagLegacy = { material: PRESET_MAT[0], infill: "40" };
+const MIN_ROOT_LINES = 1.6; // tooth-root and bore-wall checks, in nozzle lines (PETG's, the old default)
 
 /* ============================================================
    DEFAULTS & PRESETS
@@ -37,35 +31,35 @@ const DEFAULTS = {
   boreShapeB: "round", flatB: 4.5, keyAutoB: true, keyWB: 2, keyT2B: 1,
   beta: 0, hand: "R", herring: false, slices: 0,
   bore: "3.175", boreCustom: 3.5, boreShape: "round", flat: 2.65, keyAuto: true, keyW: 2, keyT2: 1, boreComp: 0.15, hub: true, hubD: 6.2, hubL: 4, screw: "2.2", web: "solid", webT: 3, holes: 5,
-  j: 0.1, cdAdj: 0, chamB: 0.4, chamT: 0.2, res: 16, material: "PETG", nozzle: "0.4", infill: 40,
+  j: 0.1, cdAdj: 0, chamB: 0.4, chamT: 0.2, res: 16, nozzle: "0.4",
 };
 const PRESETS = [
   { name: "Mod 0.8 Pinion 11T — Shifted", desc: "A small crawler-style pinion for a 1/8\" motor shaft, with +0.36 profile shift so 11 teeth don't undercut. Slim hub with an M2 grub screw.",
-    set: { mode: "single", aType: "external", unit: "mod", m: 0.8, z1: 11, x1: 0.36, trunc1: 0.15, b1: 8, bore: "3.175", hub: true, hubD: 6.2, hubL: 4, screw: "2.2", web: "solid", material: "NYLON", beta: 0, herring: false } },
+    set: { mode: "single", aType: "external", unit: "mod", m: 0.8, z1: 11, x1: 0.36, trunc1: 0.15, b1: 8, bore: "3.175", hub: true, hubD: 6.2, hubL: 4, screw: "2.2", web: "solid", beta: 0, herring: false } },
   { name: "Mod 0.8 Spur 56T", desc: "A matching spur on a 5 mm bore, thinned to a web with five lightening holes.",
-    set: { mode: "single", aType: "external", unit: "mod", m: 0.8, z1: 56, x1: 0, b1: 7, bore: "5", hub: false, screw: "0", web: "web", webT: 3, holes: 5, material: "PETG", beta: 0, herring: false } },
+    set: { mode: "single", aType: "external", unit: "mod", m: 0.8, z1: 56, x1: 0, b1: 7, bore: "5", hub: false, screw: "0", web: "web", webT: 3, holes: 5, beta: 0, herring: false } },
   { name: "Mod 0.8 Test Pair 11:56", desc: "The two above as a pair -- checks working centre distance for your motor-mount slot and the contact ratio of the shifted pinion.",
     set: { mode: "mesh", aType: "external", unit: "mod", m: 0.8, z1: 11, x1: 0.36, trunc1: 0.15, b1: 8, bore: "3.175", hub: true, hubD: 6.2, hubL: 4, screw: "2.2", web: "solid", webT: 3, holes: 5,
-      bType: "external", z2: 56, x2: 0, b2: 7, boreB: "5", webB: true, material: "NYLON", beta: 0, herring: false } },
+      bType: "external", z2: 56, x2: 0, b2: 7, boreB: "5", webB: true, beta: 0, herring: false } },
   { name: "32P Pinion 14T", desc: "A 1/8\" shaft motor pinion in 32 pitch, with a little profile shift and an M3 set-screw hub.",
-    set: { mode: "single", aType: "external", unit: "dp", dp: "32", z1: 14, x1: 0.2, trunc1: 0.05, b1: 6, bore: "3.175", hub: true, hubD: 8, hubL: 5, screw: "3.2", web: "solid", material: "PETG", beta: 0, herring: false } },
+    set: { mode: "single", aType: "external", unit: "dp", dp: "32", z1: 14, x1: 0.2, trunc1: 0.05, b1: 6, bore: "3.175", hub: true, hubD: 8, hubL: 5, screw: "3.2", web: "solid", beta: 0, herring: false } },
   { name: "48P Pinion 20T", desc: "Fine pitch. Expect the nozzle warning at 0.4 mm -- this is where a 0.25 mm nozzle or resin starts to earn its keep.",
-    set: { mode: "single", aType: "external", unit: "dp", dp: "48", z1: 20, x1: 0, b1: 5, bore: "3.175", hub: false, screw: "0", web: "solid", material: "PETG", beta: 0, herring: false } },
+    set: { mode: "single", aType: "external", unit: "dp", dp: "48", z1: 20, x1: 0, b1: 5, bore: "3.175", hub: false, screw: "0", web: "solid", beta: 0, herring: false } },
   { name: "N20 Gearmotor Pinion Mod 0.5 16T", desc: "A D-bore pinion for the common N20 / micro metal gearmotor (3 mm shaft, 2.5 across the flat). An M1.6 grub screw bears on the flat. Measure your shaft -- flats vary.",
-    set: { mode: "single", aType: "external", unit: "mod", m: 0.5, z1: 16, x1: 0.1, trunc1: 0.1, b1: 5, bore: "3", boreShape: "d", flat: 2.5, hub: true, hubD: 5.5, hubL: 3.5, screw: "1.8", web: "solid", material: "PETG", beta: 0, herring: false } },
-  { name: "Mod 1.0 Calibration Pair 12:30", desc: "Big teeth and cheap PLA for dialling in backlash and bore compensation on a new filament before you print the real thing.",
+    set: { mode: "single", aType: "external", unit: "mod", m: 0.5, z1: 16, x1: 0.1, trunc1: 0.1, b1: 5, bore: "3", boreShape: "d", flat: 2.5, hub: true, hubD: 5.5, hubL: 3.5, screw: "1.8", web: "solid", beta: 0, herring: false } },
+  { name: "Mod 1.0 Calibration Pair 12:30", desc: "Big teeth for dialling in backlash and bore compensation on a new filament before you print the real thing.",
     set: { mode: "mesh", aType: "external", unit: "mod", m: 1, z1: 12, x1: 0.3, b1: 6, bore: "5", hub: false, screw: "0", web: "solid",
-      bType: "external", z2: 30, x2: 0, b2: 6, boreB: "5", webB: false, material: "PLA", beta: 0, herring: false } },
+      bType: "external", z2: 30, x2: 0, b2: 6, boreB: "5", webB: false, beta: 0, herring: false } },
   { name: "Helical Mod 1.0 Quiet Pair", desc: "20° right/left helical pair, 15:45. Noticeably quieter than spur -- but it pushes along the shaft, so both gears need to be held against end-float.",
     set: { mode: "mesh", aType: "external", unit: "mod", m: 1, z1: 15, x1: 0, b1: 8, bore: "5", hub: false, screw: "0", web: "solid",
-      bType: "external", z2: 45, x2: 0, b2: 8, boreB: "5", webB: true, material: "PETG", beta: 20, hand: "R", herring: false } },
+      bType: "external", z2: 45, x2: 0, b2: 8, boreB: "5", webB: true, beta: 20, hand: "R", herring: false } },
   { name: "Herringbone Mod 1.0", desc: "No net thrust and prints flat without supports -- a good printed-gear showcase.",
-    set: { mode: "single", aType: "external", unit: "mod", m: 1, z1: 24, x1: 0, b1: 10, bore: "5", hub: false, screw: "0", web: "solid", material: "PETG", beta: 25, herring: true } },
+    set: { mode: "single", aType: "external", unit: "mod", m: 1, z1: 24, x1: 0, b1: 10, bore: "5", hub: false, screw: "0", web: "solid", beta: 25, herring: true } },
   { name: "Stub Tooth Mod 0.8 Heavy", desc: "Shorter, stockier teeth in Nylon for bash duty.",
-    set: { mode: "single", aType: "external", unit: "mod", m: 0.8, form: "stub", z1: 18, x1: 0, b1: 8, bore: "5", hub: false, screw: "0", web: "solid", material: "NYLON", beta: 0, herring: false } },
+    set: { mode: "single", aType: "external", unit: "mod", m: 0.8, form: "stub", z1: 18, x1: 0, b1: 8, bore: "5", hub: false, screw: "0", web: "solid", beta: 0, herring: false } },
   { name: "Internal Ring 60T", desc: "A 60T ring with a 15T pinion -- a planetary test ring, or a ring to check print accuracy against.",
     set: { mode: "mesh", aType: "external", unit: "mod", m: 1, z1: 15, x1: 0.13, b1: 8, bore: "5", hub: false, screw: "0", web: "solid",
-      bType: "internal", z2: 60, b2: 8, wallB: 4, material: "PETG", beta: 0, herring: false } },
+      bType: "internal", z2: 60, b2: 8, wallB: 4, beta: 0, herring: false } },
 ];
 const IDS = Object.keys(DEFAULTS);
 const CHECKS = new Set(["webB", "herring", "hub", "keyAuto", "keyAutoB"]);
@@ -75,7 +69,7 @@ const FMT = {
   wallA: v => (+v).toFixed(1).replace(/\.0$/, ""), wallB: v => (+v).toFixed(1).replace(/\.0$/, ""),
   beta: v => v + "°", slices: v => (+v === 0 ? "auto" : v), boreComp: v => (+v).toFixed(2), hubD: v => (+v).toFixed(1), hubL: v => (+v).toFixed(1).replace(/\.0$/, ""),
   webT: v => (+v).toFixed(1), holes: v => v, j: v => (+v).toFixed(2), cdAdj: v => ((+v) >= 0 ? "+" : "") + (+v).toFixed(2), chamB: v => (+v).toFixed(2), chamT: v => (+v).toFixed(2),
-  res: v => v, infill: v => v + "%",
+  res: v => v,
 };
 
 let basicMode = false, focus = "A", animOn = false, animA = 0;
@@ -105,7 +99,7 @@ function readP() {
     boreShapeB: g("boreShapeB").value, flatB: num("flatB"), keyAutoB: keyAutoOn("B"), keyWB: num("keyWB"), keyT2B: num("keyT2B"),
     boreComp: num("boreComp"), hub: g("hub").checked, hubD: num("hubD"), hubL: num("hubL"), screw: parseFloat(g("screw").value), web: g("web").value, webT: num("webT"), holes: Math.round(num("holes")),
     j: num("j"), cdAdj: num("cdAdj"), chamB: num("chamB"), chamT: num("chamT"), res: Math.round(num("res")),
-    material: g("material").value, nozzle: parseFloat(g("nozzle").value), infill: num("infill") / 100,
+    nozzle: parseFloat(g("nozzle").value),
   };
 }
 
@@ -213,7 +207,7 @@ function model(P, full) {
    ============================================================ */
 function linesOf(v, P) { return v / P.nozzle; }
 function checks(o) {
-  const P = o.P, mat = MATERIALS[P.material], minL = 1.6 * mat.wallMul, sys = o.sys, notes = [];
+  const P = o.P, minL = MIN_ROOT_LINES, sys = o.sys, notes = [];
   const add = (pri, cls, text) => notes.push({ pri, cls, text });
   const names = { A: P.mode === "mesh" ? "Pinion" : "Gear", B: "Gear B" };
   for (const e of o.errors) {
@@ -230,7 +224,6 @@ function checks(o) {
       const wall = g.rIn - g.rBore;
       if (wall < minL * P.nozzle) add(4, "bad", `${nm}: only ${wall.toFixed(2)} mm of plastic between the bore and the tooth roots -- the gear will split. Pick a smaller bore or more teeth.`);
       if (spec.x < GearCore.xMin(sys, spec.z) - 0.005) add(6, "warn", `${nm}: ${spec.z} teeth at x = ${spec.x.toFixed(2)} will undercut, weakening the root. Try Auto (x ≈ ${(Math.ceil(GearCore.xMin(sys, spec.z) * 100) / 100).toFixed(2)}).`);
-      if (P.material === "PLA" && spec.z <= 20 && spec.bore <= 5 && (P.mode === "single" || key === "A")) add(8, "warn", "PLA softens near 55 °C, and motor pinions get hot. PETG or Nylon is safer.");
       if (g.hubDropped === "bore") add(9, "warn", `${nm}: hub Ø is too small for the ${spec.shape && spec.shape.kind === "key" ? "keyway" : "bore"} -- hub left off. Make the hub at least ${(2 * g.rBoreMax + 1.2).toFixed(1)} mm.`);
       else if (g.hubDropped) add(9, "warn", `${nm}: no room for a hub inside the tooth roots -- hub left off. Use a smaller bore or more teeth.`);
       else if (g.hubClamped) add(11, "warn", `${nm}: hub Ø limited to ${(2 * g.rHub).toFixed(1)} mm so it stays inside the tooth roots.`);
@@ -251,7 +244,7 @@ function checks(o) {
     }
     const rootL = linesOf(m.root, P);
     if (!g.pointed && m.tip < 0.25 * sys.mn) add(9, "warn", `${nm}: tip land is only ${m.tip.toFixed(2)} mm -- the tips are nearly pointed and will print ragged. Add a little tip truncation or use less profile shift.`);
-    if (rootL < minL) add(9, "warn", `${nm}: root is only ${rootL.toFixed(1)} nozzle lines thick for ${mat.label} -- raise the module or add positive profile shift.`);
+    if (rootL < minL) add(9, "warn", `${nm}: root is only ${rootL.toFixed(1)} nozzle lines thick -- raise the module or add positive profile shift.`);
   }
   if (o.mc && o.A && o.B) {
     if (o.eps < 1) add(2, "bad", `Contact ratio ${o.eps.toFixed(2)} means teeth lose contact before the next pair engages, which makes the mesh knock. Add teeth or reduce profile shift / truncation.`);
@@ -291,7 +284,6 @@ function syncUI(P) {
   syncShapeUI(P, "B", P.boreB, P.boreShapeB, mesh && !bInt);
   const webOn = P.web === "web" || (mesh && P.webB);
   enable("webT", webOn); enable("holes", webOn);
-  $("matNote").textContent = MATERIALS[P.material].note;
   [...$("focusSw").children].forEach(b => b.classList.toggle("active", b.dataset.v === focus));
   $("animBtn").textContent = animOn ? "Stop" : "Animate";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -337,7 +329,7 @@ function update() {
   if (mesh && focus === "B" && !o.B) focus = "A";
   if (!mesh) focus = "A";
   const fk = focus, g = o[fk], m = o[fk + "m"], spec = o.specs[fk];
-  const mat = MATERIALS[P.material], minL = 1.6 * mat.wallMul;
+  const minL = MIN_ROOT_LINES;
   if (g) {
     const f2 = v => v.toFixed(2), f3 = v => v.toFixed(3);
     setTile("tPitch", f3(m.pitchD), "mm");
@@ -346,14 +338,10 @@ function update() {
     setTile("tBase", f3(m.baseD), "mm");
     const tipL = linesOf(m.tip, P), rootL = linesOf(m.root, P);
     setTile("tTip", g.pointed ? "0" : f2(m.tip), "mm · " + tipL.toFixed(1) + "×", g.pointed ? "bad" : m.tip < 0.25 * o.sys.mn ? "warn" : "");
-    setTile("tRootT", rootL.toFixed(1), "lines", rootL < 1 ? "bad" : rootL < minL ? "warn" : "");
-    const va = GearCore.volumeArea(g.M);
-    const shell = Math.min(va.volume, va.area * 2 * P.nozzle);
-    const mass = mat.density * (shell + (va.volume - shell) * P.infill) / 1000;
-    setTile("tMass", mass.toFixed(mass < 10 ? 2 : 1), "g");
+    setTile("tRootT", f2(m.root), "mm", rootL /* v0.27.0 (D8): in mm; the warning still counts nozzle lines */ < 1 ? "bad" : rootL < minL ? "warn" : "");
     setTile("tTri", (g.M.T.length / 3).toLocaleString(), "");
   } else {
-    ["tPitch", "tOut", "tRoot", "tBase", "tTip", "tRootT", "tMass", "tTri"].forEach(id => setTile(id, "—", undefined, ""));
+    ["tPitch", "tOut", "tRoot", "tBase", "tTip", "tRootT", "tTri"].forEach(id => setTile(id, "—", undefined, ""));
   }
   show("tBase", !mesh); show("tTri", !mesh); show("tRatio", mesh); show("tCd", mesh); show("tEps", mesh);
   if (mesh) {
@@ -593,6 +581,7 @@ function applyValues(vals) {
   $("z1N").value = $("z1").value; $("z2N").value = $("z2").value;
 }
 function applyPreset(p) {
+  tagLegacy = { material: PRESET_MAT[PRESETS.indexOf(p)] || "PETG", infill: "40" }; // v0.24.0
   applyValues(Object.assign({}, DEFAULTS, p.set));
   settleFlats(p.set);
   $("presetDesc").textContent = p.desc;
@@ -652,6 +641,7 @@ function autoX(zId, xId) {
 $("autoX1").addEventListener("click", () => autoX("z1", "x1"));
 $("autoX2").addEventListener("click", () => autoX("z2", "x2"));
 function doReset() { K.undoable(`Reset the gear to the fresh page's (${PRESETS[0].name}).`, () => { // v0.11.0: Reset with Undo
+  tagLegacy = { material: PRESET_MAT[0], infill: "40" }; // v0.24.0
   applyValues(Object.assign({}, DEFAULTS, PRESETS[0].set)); settleFlats(PRESETS[0].set); $("preset").value = "0"; $("presetDesc").textContent = PRESETS[0].desc; focus = "A"; animOn = false; fitKey = ""; }); update(); K.persist(); }
 $("reset").addEventListener("click", doReset);
 // converters
@@ -685,7 +675,7 @@ function secSummaries(P) {
     secHelix: P.beta > 0 ? (P.herring ? `herringbone ${P.beta}°` : `${P.beta}° ${P.hand}`) : "spur",
     fsHub: (() => { const sh = shapeOf(P, "A"), t = shapeTag(sh); return `${n(P.bore, 3)} ${t || "round"}` + (P.hub ? ` · hub ${n(P.hubD, 1)}×${n(P.hubL, 1)}` + (P.screw > 0 ? ` · ${$("screw").selectedOptions[0].textContent}` : "") : "") + (P.web === "web" ? " · web" : ""); })(),
     secFit: `j${n(P.j)} · comp ${n(P.boreComp)}`,
-    secMat: `${MATERIALS[P.material].label} · ${P.nozzle} · ${Math.round(P.infill * 100)}%`,
+    secMat: `${P.nozzle}`,
     secConv: "mm ↔ in · mod ↔ DP",
   };
   for (const id in sum) { const el = $(id + "Sum"); if (el) el.textContent = sum[id]; }
@@ -704,6 +694,7 @@ function serializeConfig() {
   const o = {};
   for (const id of IDS) { const el = $(id); o[id] = CHECKS.has(id) ? el.checked : el.value; }
   o._ui = basicMode ? "basic" : "advanced"; o._focus = focus; o._preset = $("preset").value;
+  o._tag = { m: tagLegacy.material, i: tagLegacy.infill }; // v0.24.0: the retired material and infill, for the tag only
   return o;
 }
 // v0.11.0: the set's link keeps these settings (Shell); Copy link, the tooltips and the guide are the shell's
@@ -712,8 +703,10 @@ function serializeConfig() {
 const looksLikeGear = o => !!o && typeof o === "object" && !Array.isArray(o) && "z1" in o && ("m" in o || "dp" in o) && ("alpha" in o || "bore" in o);
 const looksLike = looksLikeGear;
 function getState() { return serializeConfig(); }
-function designState() { const o = serializeConfig(); delete o._ui; delete o._focus; delete o._preset; return o; }
+function designState() { const o = serializeConfig(); delete o._ui; delete o._focus; delete o._preset; delete o._tag; return o; }
 function applyConfig(o) { // the standalone's tryRestoreFromHash(), on a settings object
+  { const t = o._tag || {}, pm = PRESET_MAT[+o._preset]; // v0.24.0: an older design's own material and infill, else the ones it was kept with
+    tagLegacy = { material: o.material != null ? String(o.material) : t.m || pm || "PETG", infill: o.infill != null ? String(o.infill) : t.i || "40" }; }
   applyValues(o); setMode(o._ui === "basic"); focus = o._focus === "B" ? "B" : "A";
   flatTouched[""] = "flat" in o; flatTouched.B = "flatB" in o;
   if (o._preset != null) { $("preset").value = o._preset; const i = +o._preset; $("presetDesc").textContent = i >= 0 && PRESETS[i] ? PRESETS[i].desc : "Restored from link."; }
@@ -741,7 +734,7 @@ function bomLines() {
   const o = current; if (!o || !o.A) return [];
   const P = o.P, pitch = P.unit === "dp" ? `${+P.dp.toFixed(2)}P` : `module ${+P.m.toFixed(3)}`, names = pairNames(P);
   const kind = k => ((k === "A" ? P.aType : P.bType) === "internal" ? "ring" : P.beta > 0 ? (P.herring ? "herringbone" : "helical") : "spur");
-  const L = [`  Gear ${K.tag()}: ${pitch}, ${P.alpha}° pressure angle, ${P.j.toFixed(2)} mm backlash per flank, ${MATERIALS[P.material].label}`];
+  const L = [`  Gear ${K.tag()}: ${pitch}, ${P.alpha}° pressure angle, ${P.j.toFixed(2)} mm backlash per flank`];
   L.push(`      ${P.mode === "mesh" ? "Pinion" : "Gear"}: ${P.z1}T ${kind("A")}${P.aType === "internal" ? "" : `, x ${P.x1.toFixed(2)}, bore Ø${+P.bore.toFixed(3)}${shapeTag(shapeOf(P, "A")) ? " " + shapeTag(shapeOf(P, "A")) : ""}`}, ${+P.b1.toFixed(2)} wide${o.Am ? `, Ø${o.Am.outD.toFixed(2)} outside` : ""}`, `      ${names.A}.stl`);
   if (P.mode === "mesh" && o.B) {
     L.push(`      Gear B: ${P.z2}T ${kind("B")}${P.bType === "internal" ? "" : `, x ${P.x2.toFixed(2)}, bore Ø${+P.boreB.toFixed(3)}`}, ${+P.b2.toFixed(2)} wide${o.Bm ? `, Ø${o.Bm.outD.toFixed(2)} outside` : ""}`, `      ${names.B}.stl`);
@@ -761,6 +754,6 @@ function boot(state) {
   K.wire();
   initPresets();
   if (state && looksLikeGear(state)) applyConfig(state);
-  else { applyValues(Object.assign({}, DEFAULTS, PRESETS[0].set)); settleFlats(PRESETS[0].set); $("preset").value = "0"; $("presetDesc").textContent = PRESETS[0].desc; setMode(false); }
+  else { tagLegacy = { material: PRESET_MAT[0], infill: "40" }; applyValues(Object.assign({}, DEFAULTS, PRESETS[0].set)); settleFlats(PRESETS[0].set); $("preset").value = "0"; $("presetDesc").textContent = PRESETS[0].desc; setMode(false); }
   update(); K.boot(); K.after();
 }

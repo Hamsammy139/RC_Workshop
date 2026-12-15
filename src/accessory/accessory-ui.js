@@ -7,10 +7,10 @@
    (the "accessories" block) under its own tag, A + 6 hex, which leads every file name. Nothing here changes the set tag.
    ========================================================================== */
 const ACC = self.__ACC;
-const { APP_NAME: ACC_APP_NAME, UNITS, toUnit, fromUnit, SCALES, PRINTERS, MATERIALS, decodeRecipe, scaleFactor, clone, defaultPrint } = ACC['kernel.js'];
-const { MODULES, MODULE_KEYS } = ACC['modules/index.js'];
-const { defaultRecipe, normalizeRecipe, applyPreset, view, fromView, setSize, sizeLimits, naturalSize, axesOf, isOld, blockDefault, keepPrintedSizes, atPresetSize } = ACC['recipe.js'];
-const { buildModel, fileName, orientOptions, paintMeshes } = ACC['assemble.js'];
+const { APP_NAME: ACC_APP_NAME, UNITS, toUnit, fromUnit, SCALES, PRINTERS, decodeRecipe, scaleFactor, clone, defaultPrint } = ACC['kernel.js'];
+const { MODULES, MODULE_KEYS, GROUPS } = ACC['modules/index.js']; // v0.22.0: GROUPS = the sub-tab rows (Bed_Gear_Accessories_Spec.md B1)
+const { defaultRecipe, normalizeRecipe, applyPreset, view, fromView, setSize, sizeLimits, naturalSize, axesOf, isOld, blockDefault, keepPrintedSizes, atPresetSize, followOptions, tagForm } = ACC['recipe.js'];
+const { buildModel, fileName, orientOptions, paintMeshes, bodyMeshes } = ACC['assemble.js'];
 const { stlBinary, make3MF, zipStore } = ACC['export.js'];
 const { drawingSVG } = ACC['drawing.js'];
 const { sel, int, num, bool } = ACC['fields.js'];
@@ -33,7 +33,7 @@ const f1 = (v) => (Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(2));
 const truckScale = () => { const n = typeof Shell !== 'undefined' && Shell.truckScale ? Shell.truckScale() : 10; return [8, 10, 12, 18, 24].includes(n) ? n : 10; };
 function standardRecipe() { const R = defaultRecipe('block'); R.print = Object.assign(defaultPrint(), { scale: truckScale() }); return normalizeRecipe(R); }
 // v0.7.0 (UI pass §3): print-only tiles and checks are not shown
-const PRINT_TILES = new Set(['Max bridge', 'Filament', 'Copies', 'Real size']); // v0.11.1: + Real size (D4: printed sizes only)
+const PRINT_TILES = new Set(['Max bridge', 'Copies', 'Real size']); // v0.11.1: + Real size (D4: printed sizes only)
 const printCheck = (c) => /bridge|overhang|supports?\b|\bprints?\b|printing|\bbed\b|open-frame|enclosure/i.test(c.msg || '');
 const reword = (c) => Object.assign({}, c, { msg: String(c.msg || '').replace(/: thinner than the [\d.]+ mm nozzle, the slicer will drop it/, ': too thin to build').replace(/^Thickened for print:/, 'Thickened:').replace(/ min wall\./, ' minimum wall.') });
 const state = { recipe: null, model: null, undo: null, view: '3d', layers: { mount: true }, queued: false, rows: [], timer: 0, booted: false };
@@ -53,21 +53,24 @@ const PRESET = { id: 'head', legend: 'Preset', rows: [
   sel('preset', 'Preset', () => Object.entries(MODULES[mod()].presets).map(([k, v]) => [k, v.label]), { preset: true, tip: 'Built from a real full-size design. Changing the preset resets the size; scale and print settings stay.' }),
 ] };
 const SIZE = { id: 'size', legend: 'Size', rows: [
-  sel('print.scale', 'Scale', SCALES, { root: true, show: () => !modelSize(), tip: 'Sets the size each preset prints at (its full-size dimensions ÷ the scale). A size you have typed keeps its printed mm when you change the scale; Reset to preset size brings it back to the scale. Crawler tires run about 1.4× scale, so 1/8 is a common compromise for cargo.' }), // v0.7.0: Scale opens Size (it sets the model size); v0.11.0: not for course gear; v0.11.1: it sets the presets' printed size
+  sel('print.scale', 'Scale', SCALES, { root: true, show: () => !modelSize(), tip: 'Sets the size each preset prints at (its full-size dimensions ÷ the scale). A size you have typed keeps its printed mm when you change the scale; Back to the preset size brings it back to the scale. Crawler tires run about 1.4× scale, so 1/8 is a common compromise for cargo.' }), // v0.7.0: Scale opens Size (it sets the model size); v0.11.0: not for course gear; v0.11.1: it sets the presets' printed size
   num('print.scaleCustom', 'Scale 1 /', '', 1, 100, 0.1, { root: true, show: (c) => !modelSize() && c.R.print.scale === 'custom', tip: 'A custom scale: 1/n of the real size. The presets print at it; sizes you have typed keep their printed mm.' }),
   sel('units', 'Units', [['in', 'Inches'], ['mm', 'Millimetres']], { root: true, hide: 'print', tip: 'Units for the file name of a pallet. The sizes are always printed millimetres.' }), // v0.11.1: hidden (D4), kept in the recipe
   size('x'), size('y'), size('z'),
   bool('lock', 'Keep proportions', { tip: 'On: changing one size scales the other two by the same amount. Off: stretch one axis on its own.' }),
   { type: 'note', text: () => mod() === 'block' ? "Shells, webs and joints scale with the block, so the cores keep the preset's proportions." : modelSize() ? 'Course gear: built at the size you type (model size), whatever the scale.' : '' },
   bool('print.thicken', 'Thicken thin parts', { root: true, show: () => !modelSize(), tip: 'Walls, shells and webs thinner than 0.8 mm (two lines at the usual 0.4) grow to it; the outside sizes stay true where they can.' }), // v0.7.0: moved here from Scale & print (it changes the walls)
-  { type: 'button', label: 'Reset to preset size', labelFn: () => (modelSize() ? 'Reset to preset size' : `Reset to preset size (${scaleText(state.recipe.print)})`), onclick: () => undoable("Reset the size to the preset's.", () => { const R = clone(state.recipe); R[mod()].size = naturalSize(mod(), R[mod()].preset); commit(R); }) },
+  // v0.23.0 (Cargo_and_Course_Accessories_Spec.md §2.2): the cargo items' Thicken scope, shown while Thicken is on
+  sel('mount.thickenScope', 'Thicken scope', [['walls', 'Walls and bars'], ['all', 'Everything']], { dflt: 'walls', show: (c) => !modelSize() && !!MODULES[mod()].thickenScope && !!c.R.print.thicken, tip: 'Walls and bars: as Thicken always has. Everything: grooves, recesses, ribs, gaps between parts and textures also grow to a size that prints (at least the min wall wide, 0.4 mm deep or proud). The outside size never changes.' }),
+  { type: 'button', label: 'Back to the preset size', show: () => !MODULES[mod()].naturalFromOptions || !atPresetSize(state.recipe, mod()), // v0.23.0: a stack sized by its options shows it only once stretched
+    labelFn: () => (MODULES[mod()].naturalFromOptions ? "Back to the options' size" : modelSize() ? 'Back to the preset size' : `Back to the preset size (${scaleText(state.recipe.print)})`),
+    onclick: () => undoable(MODULES[mod()].naturalFromOptions ? "Reset the size to the options'." : "Reset the size to the preset's.", () => { const R = clone(state.recipe), b = R[mod()]; b.size = naturalSize(mod(), b.preset, b.mount); commit(R); }) },
 ] };
 const PRINT = { id: 'print', legend: 'Scale & print', rows: [
   sel('print.scale', 'Scale', SCALES, { root: true, tip: 'True scale. Crawler tires run about 1.4× scale, so true-scale cargo can look small beside them; 1/8 is a common compromise.' }),
   num('print.scaleCustom', 'Scale 1 /', '', 1, 100, 0.1, { root: true, show: (c) => c.R.print.scale === 'custom' }),
   sel('print.orient', 'Orientation', () => orientOptions(mod()), { root: true, tip: 'Auto picks the orientation with the shortest bridge or overhang, so nothing needs supports.' }),
   sel('print.printer', 'Printer', Object.entries(PRINTERS).map(([k, v]) => [k, v.label]), { root: true }),
-  sel('print.material', 'Material', Object.entries(MATERIALS).map(([k, v]) => [k, `${k} · ${v.note}`]), { root: true }),
   int('print.copies', 'Copies', 1, 64, { root: true, tip: 'Copies (with their mounts) are laid out on the plate in one file.' }),
   bool('print.thicken', 'Thicken thin parts to min wall', { root: true, tip: 'Thin parts grow to the min wall; outside sizes stay true where they can.' }),
 ] };
@@ -85,7 +88,9 @@ const ctx = () => ({ m: view(state.recipe), R: state.recipe, model: state.model 
 function buildPanel() {
   const body = $('pbody'); body.innerHTML = ''; state.rows = [];
   const M = MODULES[mod()];
-  const sets = [PRESET, SIZE, ...(M.mountRows ? [{ id: 'mount', legend: M.mountLegend || 'Mount', rows: M.mountRows }] : [])]; // v0.11.0: the gate dome's options are its 'Dome' section // v0.7.0: Scale & print and More print settings are hidden (UI pass §3); their values stay in the recipe
+  const sets = [PRESET, SIZE, ...(M.mountRows ? [{ id: 'mount', legend: M.mountLegend || 'Mount', rows: M.mountRows }] : []),
+    ...(M.moreRows ? [{ id: 'more', legend: M.moreLegend || 'More', rows: M.moreRows, open: false }] : []), // v0.22.0: the bed-gear items' Advanced options, collapsed
+  ]; // v0.24.0: no Colour section (Remove_Colour_and_Material_Options_Spec.md §1) // v0.11.0: the gate dome's options are its 'Dome' section // v0.7.0: Scale & print and More print settings are hidden (UI pass §3); their values stay in the recipe
   state.sets = sets.map((fs) => {
     const f = el('fieldset', { id: 'ac-fs-' + fs.id, class: 'acfs' + (fs.open === false ? ' collapsed' : '') });
     f.append(el('legend', { onclick: () => f.classList.toggle('collapsed') }, fs.legend));
@@ -98,13 +103,18 @@ function buildPanel() {
 const fieldId = (row) => 'ac-f-' + (row.type === 'size' ? 'size-' + row.axis : row.preset ? 'preset' : String(row.root ? row.k : row.k).replace(/[^A-Za-z0-9]/g, '_')); // v0.7.0: an id per field (sliders, "?" text, dimensions)
 function renderRow(row) {
   if (row.type === 'button') { const b = el('button', { type: 'button', class: 'mini', onclick: row.onclick }, row.label); row.btn = b; return el('div', { class: 'row btnrow' }, b); }
+  if (row.type === 'action') { // v0.22.0: an item's own tool (Use the truck), undoable like a fix
+    const b = el('button', { type: 'button', class: 'mini', id: 'ac-f-act-' + row.label.replace(/[^A-Za-z0-9]/g, '_'), title: row.tip || '', onclick: () => undoable(row.msg ? row.msg() : row.label + '.', () => commit(fromView(state.recipe, mod(), row.apply(view(state.recipe))))) }, row.label);
+    row.btn = b; return el('div', { class: 'row btnrow' }, b); }
   if (row.type === 'note') { row.el = el('div', { class: 'hint' }); return row.el; }
   const lab = el('label', {}, row.label, row.tip ? qtip(row.tip) : null);
   const wrap = el('div', { class: 'row' }, lab); if (row.hide) wrap.dataset.hidden = row.hide; // v0.11.1: a hidden row (?print=1 shows it)
   const ctl = el('div', { class: 'ctl' }); wrap.append(ctl);
   if (row.type === 'sel') {
-    const s = el('select', { onchange: () => { const opts = typeof row.options === 'function' ? row.options(ctx()) : row.options; const o = opts.find((p) => String(p[0]) === s.value); const v = o ? o[0] : s.value; if (row.preset) pickPreset(v); else if (row.k === 'print.scale') setScale(row.k, v); else set(pathOf(row), v); } });
-    s.id = fieldId(row); row.input = s; ctl.append(s); return wrap;
+    const s = el('select', { onchange: () => { const opts = typeof row.options === 'function' ? row.options(ctx()) : row.options; const o = opts.find((p) => String(p[0]) === s.value); const v = o ? o[0] : s.value; if (row.preset) pickPreset(v); else if (row.k === 'print.scale') setScale(row.k, v); else if (row.dflt != null && getP(state.recipe, pathOf(row)) === undefined) refreshPanel(); /* v0.23.0: an item without that option */ else set(pathOf(row), v); } });
+    s.id = fieldId(row); row.input = s; ctl.append(s);
+    if (row.dflt != null && Array.isArray(row.options)) { for (const [val, lab] of row.options) s.append(el('option', { value: val }, lab)); row.sig = row.options.map((o) => o[0] + o[1]).join('|'); s.value = String(row.dflt); } // v0.23.0: filled even while hidden
+    return wrap;
   }
   if (row.type === 'bool') { const c = el('input', { type: 'checkbox', onchange: () => set(pathOf(row), c.checked) }); c.id = fieldId(row); row.input = c; lab.prepend(c); lab.classList.add('sw'); return wrap; }
   const inp = el('input', { type: 'number', min: row.min, max: row.max }); inp.id = fieldId(row);
@@ -127,14 +137,14 @@ function renderRow(row) {
 }
 function refreshPanel() {
   const R = state.recipe, k = pf(), c = ctx(), b = R[mod()];
-  const ax = axesOf(mod(), b.preset), lim = sizeLimits(mod(), b.preset);
+  const ax = axesOf(mod(), b.preset), lim = sizeLimits(mod(), b.preset, b.mount);
   for (const { fs, node } of state.sets) node.hidden = fs.show ? !fs.show(c) : false;
   for (const row of state.rows) {
     if (row.type === 'note') { const t = row.text(); row.el.textContent = t; row.el.hidden = !t; continue; }
     const vis = !row.show || row.show(c);
     row.node.hidden = !vis;
     if (row.type === 'button' && row.labelFn && vis) row.btn.textContent = row.labelFn();
-    if (!vis || row.type === 'button') continue;
+    if (!vis || row.type === 'button' || row.type === 'action') continue;
     if (row.type === 'size') {
       const a = row.axis, v = b.size[a], linked = (ax.links || []).find((p) => p.includes(a));
       row.lab.firstChild.textContent = ax[a];
@@ -147,7 +157,7 @@ function refreshPanel() {
       row.unitEl.textContent = 'mm' + (linked ? ' ⛓' : '');
       continue;
     }
-    const v = row.preset ? b.preset : getP(R, pathOf(row));
+    const v = row.preset ? b.preset : getP(R, pathOf(row)) ?? row.dflt; // v0.23.0: a row an older item doesn't have (Thicken scope) shows its default
     if (row.type === 'sel') {
       const opts = typeof row.options === 'function' ? row.options(c) : row.options;
       const sig = opts.map((o) => o[0] + o[1]).join('|');
@@ -171,14 +181,15 @@ function setScale(path, v) {
     : `Kept the printed sizes you typed (${kept.map((m) => MODULES[m].label.toLowerCase()).join(', ')}) at ${scaleText(R.print)}.`;
   undoable(msg, () => commit(R));
 }
-function commit(R) { state.recipe = normalizeRecipe(R); schedule(); }
+function commit(R) { state.recipe = normalizeRecipe(followOptions(state.recipe, R)); schedule(); } // v0.23.0: an option that changes a stack's size keeps its stretch (spec §2.1)
 // v0.5.2: an action the tab's message line can undo, the same Undo as the other tabs (the shell keeps the state before it, until the next edit)
 function undoable(msg, fn) {
   const S = typeof Shell !== 'undefined' && Shell.snapshot ? Shell : null, pre = S ? S.snapshot() : null;
   state.quiet = true; fn(); if (S) S.offerUndo('accessories', msg, pre);
 }
 function pickPreset(key) { const P = MODULES[mod()].presets[key]; undoable(`Applied the ${P ? P.label : key} preset.`, () => commit(applyPreset(state.recipe, mod(), key))); }
-function switchModule(m) { if (m === mod()) return; const R = clone(state.recipe); R.module = m; if (!R[m]) R[m] = blockDefault(m, MODULES[m].defaultPreset); /* v0.11.0: an optional item's block */ R.units = MODULES[m].presets[R[m].preset]?.units || R.units; state.recipe = normalizeRecipe(R); buildPanel(); schedule(); fitSoon = true; }
+function switchModule(m) { if (m === mod()) return; const R = clone(state.recipe); R.module = m; if (!R[m]) { R[m] = blockDefault(m, MODULES[m].defaultPreset); /* v0.11.0: an optional item's block */
+    if (MODULES[m].truckTireD) { const D = MODULES[m].truckTireD(); if (Math.abs(D - R[m].size.x) > 0.005) R[m].size = Object.assign({}, R[m].size, { x: D, y: D }); } } /* v0.22.0: a fresh spare tire opens at the truck's tire Ø */ R.units = MODULES[m].presets[R[m].preset]?.units || R.units; state.recipe = normalizeRecipe(R); buildPanel(); schedule(); fitSoon = true; }
 let fitSoon = true;
 function schedule() { refreshPanel(); if (state.queued) return; state.queued = true; $('busy').hidden = false; state.timer = setTimeout(() => { state.queued = false; state.timer = 0; rebuild(); $('busy').hidden = true; }, 16); }
 
@@ -232,7 +243,8 @@ function setView(v) {
 }
 
 // ---------------- names, exports, recipes ----------------
-const canonAtag = (R) => 'A' + setTag(R).slice(1);
+// v0.24.0: the tag hashes tagForm(recipe), which puts the retired colour and material keys back at their v0.23.0 defaults
+const canonAtag = (R) => 'A' + setTag(tagForm(R)).slice(1);
 const atag = () => canonAtag(state.recipe);
 const name = (ext) => accessoryName({ atag: atag(), stem: fileName(state.model, ext) });
 const header = (nm) => `${nm.replace(/\.(stl|3mf)$/, '')} RSSD v${APP_VERSION}`;
@@ -250,6 +262,9 @@ function exportFile(kind) {
   const m = state.model; if (!m) return null;
   if (kind === 'stl') { const f = files()[0]; download(f.name, f.data, 'model/stl'); toast(`Exported ${f.name}${badNote()}.`, badNote() ? 'warn' : ''); return f.name; }
   if (kind === '3mf') { const f = files()[1]; download(f.name, f.data, 'model/3mf'); toast(`Exported ${f.name}: one colored part per paint${badNote()}.`); return f.name; }
+  if (kind === 'split' && bodyMeshes(m).length > 1) { const stem = name('stl').replace(/\.stl$/, ''); // v0.22.0: an item in two bodies (the two-part tire, a hollow item and its lid): one STL per body
+    const fs = bodyMeshes(m).map((p) => { const nm = `${stem}-${p.body}.stl`; return { name: nm, data: stlOf(p.mesh, nm) }; });
+    download(`${stem}_by-part.zip`, zipStore(fs), 'application/zip'); toast(`Exported ${fs.length} STLs, one per part (${fs.map((f) => f.name.replace(/^.*-(\w+)\.stl$/, '$1')).join(', ')}), as they lie on the plate.`); return `${stem}_by-part.zip`; }
   if (kind === 'split') { const stem = name('stl').replace(/\.stl$/, '');
     const fs = paintMeshes(m).map((p) => { const nm = `${stem}_${p.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.stl`; return { name: nm, data: stlOf(p.mesh, nm) }; });
     download(`${stem}_by-color.zip`, zipStore(fs), 'application/zip'); toast(`Exported ${fs.length} STLs on one origin (load them as one multi-part object).`); return `${stem}_by-color.zip`; }
@@ -260,6 +275,10 @@ function exportFile(kind) {
 function bomLines() {
   const m = state.model; if (!m) return [];
   const P = MODULES[mod()].presets[state.recipe[mod()].preset], x = m.metrics;
+  if (MODULES[mod()].group === 'bed') { // v0.22.0: the bed-gear items give their own size (not their fittings) and their own notes
+    const sz = (m.mod.measured || x.size).map((v) => v * (modelSize() ? 1 : scaleFactor(state.recipe.print)));
+    return [`  ${MODULES[mod()].label}, ${P ? P.label : 'custom'}: prints at ${f1(sz[0])} × ${f1(sz[1])} × ${f1(sz[2])} mm ${modelSize() ? '(course gear style: no scale, built at the size typed)' : atPresetSize(state.recipe, mod()) ? `(preset size at ${scaleText(state.recipe.print)})` : '(size typed)'} — accessory ${atag()}`,
+      `      ${name('stl')} (+ .3mf with paint colors${bodyMeshes(m).length > 1 ? '; Split STLs gives one file per part' : ''})`, ...(m.mod.bom || []).map((t) => `      ${t}`)]; }
   return [`  ${MODULES[mod()].label}: ${P ? P.label : 'custom'} — accessory ${atag()}`, `      ${name('stl')} (+ .3mf with paint colors)`,
     `      Prints at ${f1(x.size[0])} × ${f1(x.size[1])} × ${f1(x.size[2])} mm ${modelSize() ? '(course gear, no scale)' : atPresetSize(state.recipe, mod()) ? `(preset size at ${scaleText(state.recipe.print)})` : '(size typed)'}`]; // v0.11.1: the printed size
 }
@@ -281,7 +300,9 @@ const looksLikeRecipe = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
 
 function wire() {
   $('ver').textContent = 'v' + APP_VERSION;
-  $('modTabs').replaceChildren(...MODULE_KEYS.map((k) => el('button', { type: 'button', class: 'tab', 'data-mod': k, onclick: () => switchModule(k) }, MODULES[k].label)));
+  // v0.22.0 (Bed_Gear_Accessories_Spec.md B1): labelled rows of sub-tabs (the recipe's keys are unchanged); v0.23.0: three rows, Bed gear · Loads · Course (Cargo_and_Course_Accessories_Spec.md C1)
+  $('modTabs').replaceChildren(...GROUPS.map((g) => el('div', { class: 'acGrp', role: 'presentation' }, el('span', { class: 'acGrpName' }, g.label),
+    el('div', { class: 'tabs acGrpBtns' }, ...g.keys.map((k) => el('button', { type: 'button', class: 'tab', 'data-mod': k, onclick: () => switchModule(k) }, MODULES[k].label))))));
   for (const b of document.querySelectorAll('#ac-viewSw button')) b.addEventListener('click', () => setView(b.dataset.v));
   $('lyMount').addEventListener('change', () => { state.layers.mount = $('lyMount').checked; drawScene(); if (state.view === 'drawing') renderDrawing(); });
   $('printDrawBtn').addEventListener('click', () => { if (!state.svg) return; const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print the drawing.', 'warn'); w.document.write(`<!doctype html><title>Drawing</title><style>@page{margin:10mm}body{margin:0}</style>${state.svg}<script>onload=()=>print()<\/script>`); w.document.close(); });

@@ -11,12 +11,25 @@
      - with Lid & latch the lid is its own STL, lying cap-down on the bed (the standalone left it floating at the wall top
        inside the tray's STL); the 3D view still shows it in place;
      - Wall height 0 with Lid & latch builds as Open rails and says so, without changing the saved strap style.
+   v0.26.0 (Battery_Tray_Wall_Mount_Holes_Spec.md): a Floor mount holes switch (off: no bosses, the floor on the bed) and
+   Wall mount holes on the X walls and the Y walls. The new keys stay out of the T-tag while they're at their "nothing
+   new" values (designState), so every saved tray keeps its tag and file names.
    ========================================================================== */
 const DEFAULTS = { battLength: 139, battWidth: 47, battHeight: 25, clearance: 1.5, saddleOn: false, dividerGap: 4,
   railSpacing: 56, holeCount: 4, holeDia: 3.2, holeInset: 6, holeAxis: "x", riser: 3, holeOffX: 0, holeOffY: 0,
   strapStyle: "velcro", strapSlotWidth: 22, strapSlotCount: 2, strapSlotPosition: "sides",
   bottomStrapOn: false, bottomStrapX: false, bottomStrapY: false, bottomSlotWidth: 20, bottomSlotLength: 7, bottomSlotInset: 8,
-  wallHeight: 18, wallThickness: 2.4, floorThickness: 2.4, chamferOn: true, chamferSize: 2.5, nozzle: 0.4 };
+  wallHeight: 18, wallThickness: 2.4, floorThickness: 2.4, chamferOn: true, chamferSize: 2.5, nozzle: 0.4,
+  // v0.26.0: floor holes on/off; wall mount holes per wall pair (off / both / one wall) and one Ø for all of them
+  floorHolesOn: true,
+  wallHolesX: "off", wallHoleCountX: 2, wallHoleSpacingX: 40, wallHoleOffX: 0, wallHoleHeightX: 9,
+  wallHolesY: "off", wallHoleCountY: 2, wallHoleSpacingY: 25, wallHoleOffY: 0, wallHoleHeightY: 9,
+  wallHoleDia: 3.2 };
+const WALL_X_KEYS = ["wallHolesX", "wallHoleCountX", "wallHoleSpacingX", "wallHoleOffX", "wallHoleHeightX"],
+  WALL_Y_KEYS = ["wallHolesY", "wallHoleCountY", "wallHoleSpacingY", "wallHoleOffY", "wallHoleHeightY"];
+const WALL_MODES = { X: ["off", "both", "y0", "y1"], Y: ["off", "both", "x0", "x1"] };
+const WALL_SIDE_LABEL = { y0: "near X wall (Y = 0)", y1: "far X wall", x0: "start Y wall (X = 0)", x1: "end Y wall" };
+const SLOT_POS_LABEL = { sides: "the end walls (Y)", "front-rear": "the long walls (X)" }; // v0.26.0: the words now match what's built
 const KEYS = Object.keys(DEFAULTS);
 const STRAP_LABEL = { velcro: "velcro slots", ziptie: "zip-tie slots", lid: "lid & latch", open: "open rails" };
 const fN = v => String(+(+v).toFixed(2)), f1 = v => (+v).toFixed(1);
@@ -47,23 +60,47 @@ function checksOf(P, built, lidInvalid) {
   const wallsOn = P.wallHeight > 0.001, slotOn = wallsOn && (P.strapStyle === "velcro" || P.strapStyle === "ziptie");
   const fitMargin = P.saddleOn ? (built.floorW - 2 * P.wallThickness - P.dividerGap) / 2 - P.battWidth / 2 : P.clearance;
   const slotClear = slotOn ? P.strapSlotWidth - 20 : null, headroom = P.wallHeight - (P.battHeight + P.clearance);
-  if (bossWall < 1.2) add("bad", `Boss wall is only ${f1(bossWall)} mm round the mount hole: a smaller hole or this cracks out.`, "holeDia");
-  if (hec != null && hec < 1.2) add("bad", `A mount-hole boss is only ${f1(hec)} mm from the tray's outer edge${P.chamferOn ? " or corner chamfer" : ""}: raise the hole inset (or the X / Y offset).`, "holeInset");
-  if (built.bottomSlotBossConflict) add("bad", "A bottom strap slot overlaps a mount-hole boss: more bottom slot inset, or move the mount holes.", "bottomSlotInset");
+  if (P.floorHolesOn !== false && bossWall < 1.2) add("bad", `Boss wall is only ${f1(bossWall)} mm round each floor hole: a smaller Floor hole Ø, or it cracks out.`, "holeDia");
+  if (hec != null && hec < 1.2) add("bad", `A floor-hole boss is only ${f1(hec)} mm from the tray's outer edge${P.chamferOn ? " or corner chamfer" : ""}: raise Hole inset (or change the X / Y offset).`, "holeInset");
+  if (built.bottomSlotBossConflict) add("bad", "A floor strap slot overlaps a floor-hole boss: raise Floor slot inset, or move the floor holes.", "bottomSlotInset");
   if (P.strapStyle === "lid" && headroom < 0) add("bad", `The pack (${fN(P.battHeight)} + ${fN(P.clearance)} clearance) is ${f1(-headroom)} mm taller than the walls: the lid won't close. Raise Wall height.`, "wallHeight");
   if (fitMargin < 0) add("bad", `The divider leaves ${f1(P.battWidth / 2 + fitMargin)} mm per cell for a ${f1(P.battWidth / 2)} mm half pack: a thinner divider or a wider tray.`, "dividerGap");
   if (lines < 2) add("bad", `The wall is ${fN(P.wallThickness)} mm: under 2 lines of a ${fN(P.nozzle)} mm nozzle, it tears under strap tension. Thicken it.`, "wallThickness");
   else if (lines < 3) add("warn", `The wall is ${fN(P.wallThickness)} mm: ${f1(lines)} lines of a ${fN(P.nozzle)} mm nozzle. Thicker holds better under strap and vibration.`, "wallThickness");
-  if (bsc != null && bsc < 1.2) add("bad", `A bottom strap slot leaves only ${f1(bsc)} mm of floor at its nearest edge: more inset or a smaller slot.`, "bottomSlotInset");
-  else if (bsc != null && bsc < 2) add("warn", `A bottom strap slot leaves ${f1(bsc)} mm of floor at its nearest edge: tight but usually fine.`, "bottomSlotInset");
-  if (hec != null && hec >= 1.2 && hec < 2) add("warn", `A mount-hole boss is ${f1(hec)} mm from the tray's outer edge${P.chamferOn ? " / corner chamfer" : ""}: tight but usually fine.`, "holeInset");
-  if (slotClear != null && slotClear < 0) add("warn", `Strap slots ${fN(P.strapSlotWidth)} mm wide: under a typical 20 mm strap. Widen them or check your strap.`, "strapSlotWidth");
+  if (bsc != null && bsc < 1.2) add("bad", `A floor strap slot leaves only ${f1(bsc)} mm of floor at its nearest edge: raise Floor slot inset or shorten the slot.`, "bottomSlotInset");
+  else if (bsc != null && bsc < 2) add("warn", `A floor strap slot leaves ${f1(bsc)} mm of floor at its nearest edge: tight but usually fine.`, "bottomSlotInset");
+  if (hec != null && hec >= 1.2 && hec < 2) add("warn", `A floor-hole boss is ${f1(hec)} mm from the tray's outer edge${P.chamferOn ? " or corner chamfer" : ""}: tight but usually fine.`, "holeInset");
+  if (slotClear != null && slotClear < 0) add("warn", `Strap slots are ${fN(P.strapSlotWidth)} mm wide, narrower than a typical 20 mm strap. Widen them or check your strap.`, "strapSlotWidth");
   if (P.strapStyle !== "lid" && headroom < 0) add("info", `The pack stands ${f1(-headroom)} mm proud of the walls: fine with a strap, check it reaches over.`, "wallHeight");
-  if (built.clampedByFit) add("warn", `Rail spacing ${fN(P.railSpacing)} is wider than the tray allows with this hole inset: the holes were pulled in to stay on the floor.`, "railSpacing");
-  if (built.clampedByOffset) add("warn", "The X / Y offset would push a mount-hole boss off the tray: clamped to keep it on the floor.", "holeOffX");
+  if (built.clampedByFit) add("warn", `Rail spacing ${fN(P.railSpacing)} doesn't fit with this Hole inset, so the holes were moved in to ${fN(built.spacingUsed)} mm. Lower Hole inset or widen the tray.`, "railSpacing");
+  if (built.clampedByOffset) add("warn", "The X / Y offset would push a floor-hole boss off the tray, so it was held on the floor. Use a smaller offset.", "holeOffX");
+  // v0.26.0: wall mount holes
+  const WH = built.wallHoles, whOn = !!(WH && WH.count);
+  if (whOn) {
+    const worst = {}; WH.issues.forEach(i => { const k = i.kind + i.g; if (!worst[k] || i.clear < worst[k].clear) worst[k] = i; });
+    const into = c => c < 0.05; // overlapping (or touching): say so rather than "only -0.4 mm"
+    const MSG = {
+      // v0.29.0 (UX copy D3): each message names the field as it reads on screen (X hole height, not Hole height)
+      floor: (c, g) => [into(c) ? `a hole runs into the floor. Raise ${g} hole height.` : `a hole is only ${f1(c)} mm above the floor. Raise ${g} hole height.`, "Height"],
+      top: (c, g) => [into(c) ? `a hole runs off the wall top. Lower ${g} hole height or raise Wall height.` : `a hole is only ${f1(c)} mm from the wall top. Lower ${g} hole height or raise Wall height.`, "Height"],
+      corner: (c, g) => [`a hole runs into the corner (${f1(Math.max(0, c))} mm left). Use less ${g} hole spacing or ${g} hole offset.`, "Spacing"],
+      slot: (c, g) => [into(c) ? `a hole overlaps a strap slot. Change ${g} hole height or ${g} hole offset, or move the slot.` : `a hole is only ${f1(c)} mm from a strap slot. Change ${g} hole height or ${g} hole offset, or move the slot.`, "Off"],
+      divider: (c, g) => [into(c) ? `a hole runs into the saddle divider. Change ${g} hole offset to move it off the middle.` : `a hole is only ${f1(c)} mm from the saddle divider. Change ${g} hole offset to move it off the middle.`, "Off"],
+      hole: (c, g) => [into(c) ? `two holes overlap. Use more ${g} hole spacing.` : `two holes are only ${f1(c)} mm apart. Use more ${g} hole spacing.`, "Spacing"] };
+    const GRP = { X: "Long walls", Y: "End walls" };
+    let warnMin = Infinity, warnKey = null, warnG = null;
+    Object.values(worst).forEach(i => { const [t, k] = MSG[i.kind](i.clear, i.g), key = "wallHole" + k + i.g;
+      if (i.clear < 1.2) add("bad", `${GRP[i.g]}: ${t}`, key); else if (i.clear < 2 && i.clear < warnMin) { warnMin = i.clear; warnKey = key; warnG = i.g; } });
+    if (warnKey) add("warn", `${GRP[warnG]}: a hole is ${f1(warnMin)} mm from an edge: tight but usually fine.`, warnKey);
+    if (P.strapStyle === "lid") { const lip = Math.min(4, P.wallHeight * 0.3);
+      ["X", "Y"].forEach(g => { if (WH[g] && WH[g].z + WH.r > built.wallZtop - lip) add("warn", `${GRP[g]}: a hole sits behind the lid's skirt, so the lid covers the screw head. Lower ${g} hole height.`, "wallHoleHeight" + g); }); }
+    add("info", `Wall screw heads sit inside the pocket: use button or pan heads, and check the clearance (${fN(P.clearance)} mm).`, "clearance");
+  }
+  if (P.floorHolesOn === false && !whOn && !(P.bottomStrapOn && built.bottomSlots.length))
+    add("info", "Nothing fixes the tray to the chassis: turn on floor or wall holes, or use the floor strap slots.", "floorHolesOn");
   if (lidInvalid) add("warn", "Lid & latch needs walls: at Wall height 0 it builds as Open rails. Raise Wall height to bring the lid back.", "wallHeight");
-  if (P.strapStyle === "lid" && !lidInvalid && !(built.lidPos && built.lidPos.length)) add("warn", "The tray is too small for the lid's skirt at these wall settings: the tray only.", "wallHeight");
-  return { C, lines, bossWall, fitMargin, slotClear, headroom, hec, bsc, slotOn };
+  if (P.strapStyle === "lid" && !lidInvalid && !(built.lidPos && built.lidPos.length)) add("warn", "The lid's skirt doesn't fit inside these walls, so only the tray is exported. Use thinner walls or a bigger pocket.", "wallThickness");
+  return { C, lines, bossWall, fitMargin, slotClear, headroom, hec, bsc, slotOn, whOn };
 }
 function build() {
   const t0 = performance.now(), { P, lidInvalid } = buildP();
@@ -77,7 +114,16 @@ function build() {
     vol: meshVolume(built.pos) + (lid ? meshVolume(lid) : 0), tris: (built.pos.length + (lid ? lid.length : 0)) / 9, ms: Math.round(performance.now() - t0) };
   return CUR;
 }
-function designState() { return clone(S); }
+// v0.26.0: the new keys stay out of the T-tag while they're at their "nothing new" values, so every saved tray keeps its tag
+function designState() {
+  const d = clone(S);
+  if (d.floorHolesOn !== false) delete d.floorHolesOn;
+  const xOff = d.wallHolesX === "off", yOff = d.wallHolesY === "off";
+  if (xOff) WALL_X_KEYS.forEach(k => delete d[k]);
+  if (yOff) WALL_Y_KEYS.forEach(k => delete d[k]);
+  if (xOff && yOff) delete d.wallHoleDia;
+  return d;
+}
 function ttag() { return "T" + setTag(designState()).slice(1); }
 function schedule(wait = 60) { clearTimeout(timer); $("busy").hidden = false; timer = setTimeout(() => { timer = 0; rebuild(); $("busy").hidden = true; }, wait); }
 function rebuild() {
@@ -107,11 +153,12 @@ function renderDock() {
     $("grid").innerHTML = [
       tileHTML("Tray", `${fN(b.floorL)}×${fN(b.floorW)}`, "mm", "key", `Floor ${fN(b.floorL)} × ${fN(b.floorW)}; ${fN(H)} tall from the rail to the wall top`),
       tileHTML("Pack", `${fN(P.battLength)}×${fN(P.battWidth)}×${fN(P.battHeight)}`, "mm", "", `Pocket ${fN(P.battLength + 2 * P.clearance)} × ${fN(P.battWidth + 2 * P.clearance)} (${fN(P.clearance)} clearance all round)`),
-      tileHTML("Mount holes", `${b.holePts.length}×Ø${fN(P.holeDia)}`, "", "", `Pairs ${fN(P.railSpacing)} apart centre to centre (${fN(P.railSpacing + P.holeDia)} outside to outside)`),
+      tileHTML("Floor holes", b.floorHolesOn ? `${b.holePts.length}×Ø${fN(P.holeDia)}` : "off", "", "", b.floorHolesOn ? `Pairs ${fN(P.railSpacing)} apart centre to centre (${fN(P.railSpacing + P.holeDia)} outside to outside)` : "Floor holes are off: the floor sits on the bed"),
+      ...(K.whOn ? [tileHTML("Wall holes", `${b.wallHoles.count}×Ø${fN(P.wallHoleDia)}`, "", "", "Holes through the walls (Wall mount holes)")] : []),
       tileHTML("Wall (lines)", f1(K.lines) + "×", "", K.lines < 2 ? "bad" : K.lines < 3 ? "warn" : "", `${fN(P.wallThickness)} mm wall at a ${fN(P.nozzle)} mm nozzle`),
-      tileHTML("Boss wall", f1(K.bossWall), "mm", K.bossWall < 1.2 ? "bad" : K.bossWall < 2 ? "warn" : "", "Material round each mount hole"),
+      tileHTML("Boss wall", b.floorHolesOn ? f1(K.bossWall) : "—", b.floorHolesOn ? "mm" : "", b.floorHolesOn && K.bossWall < 1.2 ? "bad" : b.floorHolesOn && K.bossWall < 2 ? "warn" : "", "Material round each floor hole"),
       tileHTML("Hole edge clear", K.hec == null ? "—" : f1(K.hec), K.hec == null ? "" : "mm", K.hec != null && K.hec < 1.2 ? "bad" : K.hec != null && K.hec < 2 ? "warn" : "", "From a mount boss to the tray's outer edge or corner chamfer"),
-      tileHTML("Floor slot clear", K.bsc == null ? "—" : f1(K.bsc), K.bsc == null ? "" : "mm", b.bottomSlotBossConflict || (K.bsc != null && K.bsc < 1.2) ? "bad" : K.bsc != null && K.bsc < 2 ? "warn" : "", "Floor left round the bottom strap slots"),
+      tileHTML("Floor slot clear", K.bsc == null ? "—" : f1(K.bsc), K.bsc == null ? "" : "mm", b.bottomSlotBossConflict || (K.bsc != null && K.bsc < 1.2) ? "bad" : K.bsc != null && K.bsc < 2 ? "warn" : "", "Floor left round the floor strap slots"),
       tileHTML("Pack fit margin", f1(K.fitMargin), "mm", K.fitMargin < 0 ? "bad" : K.fitMargin < 0.5 ? "warn" : "", P.saddleOn ? "Room per cell beyond half the pack's width" : "The clearance all round"),
       tileHTML("Pack headroom", f1(K.headroom), "mm", K.headroom < 0 && P.strapStyle === "lid" ? "bad" : K.headroom < 0 ? "warn" : "", "Wall height minus the pack's height and clearance (below 0: the pack stands proud)"),
       tileHTML("Strap clearance", K.slotClear == null ? "—" : f1(K.slotClear), K.slotClear == null ? "" : "mm", K.slotClear != null && K.slotClear < 0 ? "warn" : "", "Slot width minus a typical 20 mm strap"),
@@ -123,12 +170,18 @@ function renderDock() {
     $("checks").appendChild(d); });
   const nb = list.filter(c => c.lvl === "bad").length, nw = list.filter(c => c.lvl === "warn").length, note = $("note");
   note.className = nb ? "bad" : nw ? "warn" : "";
-  note.innerHTML = nb ? `<b>${nb} problem${nb > 1 ? "s" : ""}</b> to fix.` : nw ? `<b>Builds</b> with ${nw} warning${nw > 1 ? "s" : ""}.`
-    : `<b>Ready.</b> ${C.P.saddleOn ? "Saddle-pack" : "Single-cell"} tray, ${C.built.holePts.length} mount holes, ${STRAP_LABEL[C.P.strapStyle]}. ${C.ms} ms`;
+  // v0.29.0 (D6): the status chip carries ready / check / fix, so the note is only the part summary (no build time)
+  note.textContent = !C.built ? (list[0] ? list[0].t : "") // the pack settings can't build a tray: the first problem
+    : `${C.P.saddleOn ? "Saddle-pack" : "Single-cell"} tray · ${holesText(C.built)} · ${STRAP_LABEL[C.P.strapStyle]}`;
   $("fileNames").innerHTML = files(true).map(f => `<div>${f.name}</div>`).join("");
   $("ttag").textContent = C.ttag; $("lidBtn").hidden = !C.lid;
   $("hudpack").textContent = S.saddleOn ? "saddle-pack" : "single-cell"; $("hudstrap").textContent = STRAP_LABEL[C.P.strapStyle] || "";
 }
+
+// v0.26.0: "4 floor holes", "no floor holes", "4 floor + 4 wall holes" (v0.29.0: "floor holes")
+function holesText(b) { const w = b.wallHoles ? b.wallHoles.count : 0, f = b.floorHolesOn ? b.holePts.length : 0;
+  if (!w) return b.floorHolesOn ? `${f} floor holes` : "no floor holes";
+  return b.floorHolesOn ? `${f} floor + ${w} wall holes` : `no floor holes, ${w} wall holes`; }
 
 /* ---------- plan (the standalone's top-down plan, on the dock canvas) ---------- */
 function drawPlan() {
@@ -147,12 +200,15 @@ function drawPlan() {
   x.fillStyle = "rgba(233,161,59,.55)";
   for (const [s0, s1] of b.frSlots) { x.fillRect(X(s0), Y(wt), (s1 - s0) * k, wt * k); x.fillRect(X(s0), Y(floorW), (s1 - s0) * k, wt * k); }
   for (const [s0, s1] of b.lrSlots) { x.fillRect(X(0), Y(s1), wt * k, (s1 - s0) * k); x.fillRect(X(floorL - wt), Y(s1), wt * k, (s1 - s0) * k); }
+  { const W = b.wallHoles; x.fillStyle = "#E9A13B"; // v0.26.0: wall holes, a tick across the wall
+    if (W && W.X) W.X.sides.forEach(sd => W.X.along.forEach(a => x.fillRect(X(a - W.r), Y(sd === "y0" ? wt : floorW) - 1, 2 * W.r * k, wt * k + 2)));
+    if (W && W.Y) W.Y.sides.forEach(sd => W.Y.along.forEach(a => x.fillRect(X(sd === "x0" ? 0 : floorL - wt) - 1, Y(a + W.r), wt * k + 2, 2 * W.r * k))); }
   x.fillStyle = b.bottomSlotBossConflict ? "rgba(224,96,75,.5)" : "rgba(53,167,224,.4)";
   for (const r of b.bottomSlots) x.fillRect(X(r.x0), Y(r.y1), (r.x1 - r.x0) * k, (r.y1 - r.y0) * k);
   x.fillStyle = "#7A929E"; x.font = "10px " + getComputedStyle(document.body).getPropertyValue("--mono"); x.textAlign = "center";
   x.fillText(`${fN(floorL)} mm`, W / 2, H - 5);
   x.save(); x.translate(10, H / 2); x.rotate(-Math.PI / 2); x.fillText(`${fN(floorW)} mm`, 0, 0); x.restore();
-  $("planCap").textContent = `Top-down plan · ${b.holePts.length} holes · ${STRAP_LABEL[P.strapStyle]}`;
+  $("planCap").textContent = `Top-down plan · ${holesText(b).replace(/^(\d+) floor holes$/, "$1 holes")} · ${STRAP_LABEL[P.strapStyle]}`;
 }
 
 /* ---------- panel ---------- */
@@ -168,10 +224,22 @@ function refreshPanel() {
   gate("dividerGap", S.saddleOn, "Only for a saddle pack.");
   ["strapSlotWidth", "strapSlotCount", "strapSlotPosition"].forEach(id => gate(id, slotOn, wallsOn ? "Only for velcro or zip-tie slots." : "No walls (Wall height 0)."));
   gate("chamferSize", S.chamferOn, "The corner chamfer is off.");
-  ["bottomStrapX", "bottomStrapY", "bottomSlotWidth", "bottomSlotLength", "bottomSlotInset"].forEach(id => gate(id, S.bottomStrapOn, "The bottom strap holes are off."));
+  ["bottomStrapX", "bottomStrapY", "bottomSlotWidth", "bottomSlotLength", "bottomSlotInset"].forEach(id => gate(id, S.bottomStrapOn, "The floor strap slots are off."));
+  // v0.26.0: floor holes off greys the floor-hole settings (kept); wall holes need walls, and each group its own switch
+  const fh = S.floorHolesOn !== false;
+  ["railSpacing", "railOOTO", "holeAxis", "holeCount", "holeDia", "holeInset", "holeOffX", "holeOffY"].forEach(id => gate(id, fh, "The floor holes are off."));
+  gate("riser", fh, "The floor holes are off: no bosses to stand on.");
+  ["X", "Y"].forEach(g => { const on = S["wallHoles" + g] !== "off";
+    gate("wallHoles" + g, wallsOn, "No walls (Wall height 0).");
+    ["Count", "Offset", "Height"].forEach(q => { const id = q === "Offset" ? "wallHoleOff" + g : "wallHole" + q + g; gate(id, wallsOn && on, wallsOn ? "This wall pair's holes are off." : "No walls (Wall height 0)."); });
+    gate("wallHoleSpacing" + g, wallsOn && on && S["wallHoleCount" + g] > 1, !wallsOn ? "No walls (Wall height 0)." : !on ? "This wall pair's holes are off." : "One hole per wall: no spacing."); });
+  gate("wallHoleDia", wallsOn && (S.wallHolesX !== "off" || S.wallHolesY !== "off"), wallsOn ? "The wall holes are off." : "No walls (Wall height 0).");
   const C = CUR; if (!C || C.bad) return;
   const b = C.built;
-  $("fitInfo").textContent = `${b.holePts.length} holes Ø${fN(S.holeDia)} on Ø${fN(2 * b.bossR)} bosses, pairs ${fN(S.railSpacing)} apart (${fN(S.railSpacing + S.holeDia)} outside to outside); the floor sits ${fN(S.riser)} above the rail.`;
+  $("fitInfo").textContent = b.floorHolesOn ? `${b.holePts.length} holes Ø${fN(S.holeDia)} on Ø${fN(2 * b.bossR)} bosses, pairs ${fN(S.railSpacing)} apart (${fN(S.railSpacing + S.holeDia)} outside to outside); the floor sits ${fN(S.riser)} above the rail.`
+    : "Floor holes off: no bosses, and the floor sits on the bed.";
+  { const W = b.wallHoles, el = $("wallInfo"); if (el) el.textContent = !wallsOn ? "No walls (Wall height 0): no wall holes."
+    : !W || !W.count ? "No wall holes." : `${W.count} holes Ø${fN(S.wallHoleDia)} through the walls` + ["X", "Y"].filter(g => W[g]).map(g => `; ${g === "X" ? "long walls" : "end walls"}: ${W[g].n} per wall${W[g].n > 1 ? `, ${fN(S["wallHoleSpacing" + g])} C-C` : ""}, ${fN(S["wallHoleHeight" + g])} above the floor${W[g].sides.length === 1 ? ` (${WALL_SIDE_LABEL[W[g].sides[0]]} only)` : ""}`).join("") + "."; }
   $("setInfo").textContent = `${fN(b.floorL)} × ${fN(b.floorW)} tray for a ${fN(S.battLength)} × ${fN(S.battWidth)} × ${fN(S.battHeight)} pack, ${STRAP_LABEL[C.P.strapStyle]}${C.lid ? " (the lid is its own STL)" : ""}.`;
 }
 function presetIndexOf() { // the preset with this pack's size (a saddle pack picks the saddle preset of the same size); else Custom
@@ -184,7 +252,7 @@ function onInput(k, el) {
   if (el.tagName === "SELECT") { S[k] = coerce(k, el.value); schedule(0); return; }
   let v = parseFloat(el.value); if (!isFinite(v)) return;
   if (el.min !== "") v = Math.max(+el.min, v); if (el.max !== "") v = Math.min(+el.max, v);
-  if (k === "holeCount" || k === "strapSlotCount") v = Math.round(v);
+  if (k === "holeCount" || k === "strapSlotCount" || k === "wallHoleCountX" || k === "wallHoleCountY") v = Math.round(v);
   S[k] = v; schedule();
 }
 function undoable(msg, fn) { if (typeof Shell !== "undefined" && Shell.withUndo) Shell.withUndo("batteryTray", msg, fn); else fn(); quiet = true; }
@@ -207,8 +275,12 @@ function bomLines() {
     `      Tray ${fN(b.floorL)} × ${fN(b.floorW)}, walls ${fN(P.wallHeight)} high × ${fN(P.wallThickness)}, floor ${fN(P.floorThickness)} on ${fN(P.riser)} mm bosses`,
     `      Pack ${fN(P.battLength)} × ${fN(P.battWidth)} × ${fN(P.battHeight)} + ${fN(P.clearance)} clearance`];
   if (CUR.lid) L.push(`      ${lidName()}  (the lid: print cap down, as exported; it drops on and friction-fits)`);
-  L.push(`  ${b.holePts.length} × ${screwOf(P.holeDia)}: through the tray's bosses into the chassis (Ø${fN(P.holeDia)} holes, pairs ${fN(P.railSpacing)} apart)`);
-  if (P.strapStyle === "velcro" || P.strapStyle === "ziptie") L.push(`  ${P.strapStyle === "velcro" ? "Velcro strap" : "Zip ties"}: ${P.strapSlotCount} slot${P.strapSlotCount > 1 ? "s" : ""} ${fN(P.strapSlotWidth)} wide each side (${P.strapSlotPosition === "sides" ? "the long side walls" : "the end walls"})`);
+  if (b.floorHolesOn) L.push(`  ${b.holePts.length} × ${screwOf(P.holeDia)}: through the tray's bosses into the chassis (Ø${fN(P.holeDia)} holes, pairs ${fN(P.railSpacing)} apart)`);
+  else L.push("  No floor mount holes (the floor sits on the bed)");
+  const W = b.wallHoles; // v0.26.0
+  if (W && W.count) ["X", "Y"].forEach(g => { if (!W[g]) return; const n = W[g].n * W[g].sides.length;
+    L.push(`  ${n} × ${screwOf(P.wallHoleDia)}: through the ${W[g].sides.length === 1 ? WALL_SIDE_LABEL[W[g].sides[0]] : g + " walls"} (Ø${fN(P.wallHoleDia)}${W[g].n > 1 ? `, ${fN(P["wallHoleSpacing" + g])} C-C` : ""}, ${fN(P["wallHoleHeight" + g])} above the floor)`); });
+  if (P.strapStyle === "velcro" || P.strapStyle === "ziptie") L.push(`  ${P.strapStyle === "velcro" ? "Velcro strap" : "Zip ties"}: ${P.strapSlotCount} slot${P.strapSlotCount > 1 ? "s" : ""} ${fN(P.strapSlotWidth)} wide each side (${SLOT_POS_LABEL[P.strapSlotPosition] || "the walls"})`);
   if (P.bottomStrapOn && (P.bottomStrapX || P.bottomStrapY)) L.push(`  Bottom strap: ${fN(P.bottomSlotWidth)} wide through the floor (${[P.bottomStrapX ? "along the length" : "", P.bottomStrapY ? "along the width" : ""].filter(Boolean).join(" and ")})`);
   return L;
 }
@@ -238,6 +310,7 @@ function applyState(o) {
   if (!["x", "y"].includes(s.holeAxis)) s.holeAxis = "x";
   if (!STRAP_LABEL[s.strapStyle]) s.strapStyle = "velcro";
   if (!["sides", "front-rear"].includes(s.strapSlotPosition)) s.strapSlotPosition = "sides";
+  ["X", "Y"].forEach(g => { if (!WALL_MODES[g].includes(s["wallHoles" + g])) s["wallHoles" + g] = "off"; }); // v0.26.0
   S = s; if (o._mode) setMode(o._mode === "advanced");
   fitSoon = true; if (booted) { quiet = true; schedule(0); }
   return true;

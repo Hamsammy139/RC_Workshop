@@ -1,12 +1,13 @@
+/* v0.29.0 (design system D9): sizes on the five-step scale (14 → 13, 17 / 18 / 22 → 19, 11.5 → 11, 12.5 → 13) */
 /* src/geometry/geometry.css — v0.16.0: the Link geometry tab. The standalone 4-link geometry page's drawing, table and
    chart styles (its colour variables renamed --g-…, set per theme in geometry-theme.css), plus the tab's own: the stage
    over the 3D view, the panel's link tables, the dock. build.js scopes all of it to .ge-scope. */
 /* the stage: the drawing and the results, over the 3D view (which this tab doesn't use) */
-#hud{position:absolute;inset:0;overflow:auto;z-index:15;pointer-events:auto;text-transform:none;letter-spacing:normal;background:var(--g-bg);color:var(--g-ink);font-family:var(--disp);font-size:14px;line-height:1.45}
+#hud{position:absolute;inset:0;overflow:auto;z-index:15;pointer-events:auto;text-transform:none;letter-spacing:normal;background:var(--g-bg);color:var(--g-ink);font-family:var(--disp);font-size:13px;line-height:1.45}
 #hud[hidden]{display:none}
 .geSheet{max-width:1180px;margin:0 auto;padding:12px 16px 32px}
 .geSheet .drawing{background:var(--g-sheet);border:1px solid var(--g-line);border-radius:6px}
-.geSheet .btn,.geSheet .modesel .seg button{font:inherit;font-size:12.5px}
+.geSheet .btn,.geSheet .modesel .seg button{font:inherit;font-size:13px}
 .geSheet .btn{padding:5px 11px;border-radius:5px;border:1px solid var(--g-line);background:var(--g-field);color:var(--g-ink);cursor:pointer}
 .geSheet .btn:hover{border-color:var(--signal);color:var(--signal)}
 .geSheet .results{background:var(--g-sheet);border:1px solid var(--g-line);border-radius:6px;padding:2px 6px}
@@ -87,22 +88,22 @@
 .lsw.dot{border-top:2px dotted var(--g-ink)}
 .ring{display:inline-block;width:12px;height:12px;border:2.5px dashed var(--g-ink);border-radius:50%}
 .block{margin-top:14px}
-.block h2{font-family:var(--disp);font-weight:600;font-size:22px;margin:0 6px 2px}
-.block .cap{margin:0 6px 6px;color:var(--g-muted);font-size:14px}
+.block h2{font-family:var(--disp);font-weight:600;font-size:19px;margin:0 6px 2px}
+.block .cap{margin:0 6px 6px;color:var(--g-muted);font-size:13px}
 .results{overflow-x:auto}
 table.res{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .res th,.res td{padding:8px;border-top:1px solid var(--g-line);text-align:left;vertical-align:top}
-.res thead th{border-top:none;font-family:var(--disp);font-weight:600;font-size:18px;padding-bottom:4px}
+.res thead th{border-top:none;font-family:var(--disp);font-weight:600;font-size:19px;padding-bottom:4px}
 .res tbody th{font-weight:500;color:var(--g-muted);width:34%}
 .res tbody th .rh{display:inline-flex;align-items:center;gap:6px}
 .res .sub{display:block;color:var(--g-muted);font-size:13px}
-.res .big{font-family:var(--disp);font-weight:600;font-size:22px;line-height:1.1;color:var(--g-axis)}
+.res .big{font-family:var(--disp);font-weight:600;font-size:19px;line-height:1.1;color:var(--g-axis)}
 .res .bad{color:var(--g-warn);font-weight:600}
 .pill{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;padding:1px 8px;border-radius:99px;border:1.5px solid currentColor;margin-top:3px}
 .pill.ok{color:var(--g-muted)}
 .pill.bind{color:var(--g-warn)}
 .overall{margin:12px 8px 0;font-weight:500}
-.geSheet p.warn{margin:10px 0 0;padding:9px 12px;border-left:3px solid var(--g-warn);background:var(--g-bg);border-radius:0 4px 4px 0;font-size:14px}
+.geSheet p.warn{margin:10px 0 0;padding:9px 12px;border-left:3px solid var(--g-warn);background:var(--g-bg);border-radius:0 4px 4px 0;font-size:13px}
 .charts{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:6px}
 @media (min-width:720px){
 .charts{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -129,7 +130,7 @@ table.res{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .globals label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--g-muted)}
 .globals .lh{display:flex;align-items:center;justify-content:space-between;gap:4px}
 .abbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:2px 2px 10px}
-.abbar .cmp{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--g-muted)}
+.abbar .cmp{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--g-muted)}
 .geSheet select{font:inherit;font-size:15px;padding:6px 8px;border:1px solid var(--g-line);border-radius:4px;background:var(--g-field);color:var(--g-ink);max-width:15em}
 .abnote{font-size:13px;color:var(--g-muted)}
 .block h2{display:flex;align-items:center;gap:8px}
@@ -141,7 +142,7 @@ table.res{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .c-shock{stroke:var(--g-muted)}
 .buildbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 6px 8px}
 .buildbar .modesel{margin:0}
-.geChk{display:flex;align-items:center;gap:8px;font-size:14px;margin:0 0 12px;cursor:pointer}
+.geChk{display:flex;align-items:center;gap:8px;font-size:13px;margin:0 0 12px;cursor:pointer}
 .geChk input{width:18px;height:18px;accent-color:var(--g-axis);margin:0}
 .report{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 @media (min-width:720px){
@@ -153,7 +154,7 @@ table.res{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .rcard li{padding:9px 0;border-top:1px solid var(--g-line)}
 .rcard li:first-child{border-top:0}
 .rcard .rt{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600}
-.rcard p{margin:3px 0 0;font-size:14px;color:var(--g-muted)}
+.rcard p{margin:3px 0 0;font-size:13px;color:var(--g-muted)}
 .rcard .fix{color:var(--g-ink)}
 .pill.good{color:var(--g-as)}
 .pill.watch{color:var(--g-warn)}
@@ -163,7 +164,7 @@ table.res{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .ft.sp td{width:46%}
 .axh{font-family:var(--disp);font-weight:600;font-size:19px;margin:6px 0 8px}
 .modesel .geChk{margin:0;flex:1}
-.sp-warn{margin:0 0 12px;padding:9px 12px;border-left:3px solid var(--g-warn);background:var(--g-bg);border-radius:0 4px 4px 0;font-size:14px}
+.sp-warn{margin:0 0 12px;padding:9px 12px;border-left:3px solid var(--g-warn);background:var(--g-bg);border-radius:0 4px 4px 0;font-size:13px}
 .sp-warn button{margin-top:6px}
 .geAxTabs{display:flex;border:1px solid var(--g-line);border-radius:6px;overflow:hidden;margin-bottom:14px}
 .geAxTabs button[aria-selected="true"]{background:var(--g-ink);color:var(--g-sheet)}
@@ -173,7 +174,7 @@ table.res{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .m-pan{stroke:var(--g-ink)}
 .modesel{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .modesel .seg{flex:1;display:flex;border:1px solid var(--g-line);border-radius:6px;overflow:hidden}
-.modesel .seg button{flex:1;font:inherit;font-size:14px;font-weight:600;padding:7px 6px;border:0;background:transparent;color:var(--g-muted);cursor:pointer}
+.modesel .seg button{flex:1;font:inherit;font-size:13px;font-weight:600;padding:7px 6px;border:0;background:transparent;color:var(--g-muted);cursor:pointer}
 .modesel .seg button[aria-checked="true"]{background:var(--g-axis);color:var(--g-sheet)}
 .grp h3{font-size:15px;font-weight:600;margin:0 0 4px}
 table.ft{width:100%;border-collapse:collapse}
@@ -185,10 +186,10 @@ table.ft{width:100%;border-collapse:collapse}
 body.basic-mode .full-only{display:none!important}
 body:not(.basic-mode) .simple-only{display:none!important}
 /* the panel */
-.geLede{font-size:12.5px;color:var(--muted);line-height:1.5;margin:0 0 10px}
+.geLede{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 10px}
 .geAxTabs{margin-bottom:12px}
 .geAxTabs button{flex:1;font:inherit;font-size:12px;font-weight:600;padding:7px;border:0;border-radius:0;background:transparent;color:var(--muted);cursor:pointer}
-.geAxTabs button[aria-selected="true"]{background:var(--signal);color:var(--on-accent,#06222E)}
+.geAxTabs button[aria-selected="true"]{background:var(--signal);color:var(--on-accent,#1A0B00)}
 .measure{background:var(--g-sheet);border:1px solid var(--g-line);border-radius:6px;padding:6px 8px}
 .ft input,#simplePanel .globals input{width:100%;text-align:right}
 .ft td{padding:3px 0 3px 6px}
@@ -201,13 +202,13 @@ body:not(.basic-mode) .simple-only{display:none!important}
 .geTruck .row label{display:flex;align-items:center;gap:4px;flex:1;min-width:0}
 .geTruck .row .ctl input[type=number]{width:64px}
 .geBtns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
-.geBtns button,.saverow button,.setups button,.sp-warn button{padding:5px 10px;font-size:11.5px}
+.geBtns button,.saverow button,.setups button,.sp-warn button{padding:5px 10px;font-size:11px}
 .saverow{display:flex;gap:8px;align-items:center}
 .saverow input{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--rule);color:var(--text);font-family:var(--mono);font-size:12px;padding:6px 7px;border-radius:4px}
 .setups{list-style:none;margin:8px 0 6px;padding:0}
 .setups li{display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--rule)}
 .setups li.empty{color:var(--muted);font-size:12px}
-.sname{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere;font-size:12.5px}
+.sname{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere;font-size:13px}
 .sname small{display:block;font-weight:400;color:var(--muted);font-size:11px}
 .codebox{min-height:0;margin:0 0 8px}
 .modesel .geChk{color:var(--text)}
@@ -217,7 +218,7 @@ body:not(.basic-mode) .simple-only{display:none!important}
 #spec{flex:1;padding:14px 18px;display:flex;flex-direction:column;min-width:0}
 #grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px 18px}
 .m .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.m .v{font-family:var(--mono);font-size:17px;font-weight:600;margin-top:3px;letter-spacing:-.02em;white-space:nowrap}
+.m .v{font-family:var(--mono);font-size:19px;font-weight:600;margin-top:3px;letter-spacing:-.02em;white-space:nowrap}
 .m .u{font-size:11px;color:var(--muted);font-weight:400;margin-left:2px}
 #checks{display:flex;flex-direction:column;gap:3px;margin-top:10px;max-height:88px;overflow:auto}
 #checks:empty{display:none}

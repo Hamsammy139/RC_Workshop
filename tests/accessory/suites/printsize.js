@@ -9,7 +9,7 @@
 //  5. older recipes (inside the old limits) normalise exactly as v0.7.0 normalised them
 //  6. names: a changed size adds -<x>x<y>x<z>mm after the scale; names.js reads it back
 const path = require("path");
-const { build, recipeOf, meshFp, presets } = require("./common.js");
+const { build, recipeOf, meshFp, presets, stripRetired } = require("./common.js");
 module.exports = T => {
   const A = T.A, O = T.O, R = A["recipe.js"], RO = O["recipe.js"], AS = A["assemble.js"], M = A["modules/index.js"].MODULES, K = A["kernel.js"];
   const AX = ["x", "y", "z"], old = presets(O); // the oracle's items: pallet, extinguisher, gas can, block, tools
@@ -90,7 +90,7 @@ module.exports = T => {
     for (const [mod, p] of old) for (let i = 0; i < (T.quick ? 1 : 3); i++) {
       const nat = R.naturalSize(mod, p), f = 0.5 + 1.5 * rnd(), lock = rnd() < 0.5, size = Object.fromEntries(AX.map(a => [a, nat[a] * (lock ? f : 0.5 + 1.5 * rnd())]));
       const ra = R.normalizeRecipe(recipeOf(A, mod, p, { scale: 12 }, size, lock)), rb = RO.normalizeRecipe(recipeOf(O, mod, p, { scale: 12 }, size, lock)); n++;
-      if (JSON.stringify(ra) === JSON.stringify(rb)) same++; else T.ok(false, `${mod}/${p}: normalised recipe differs from v0.7.0`);
+      if (JSON.stringify(ra) === JSON.stringify(stripRetired(rb))) same++; else T.ok(false, `${mod}/${p}: normalised recipe differs from v0.7.0`);
     }
     T.ok(same === n, `${same}/${n} older recipes normalise byte for byte as v0.7.0`); }
 

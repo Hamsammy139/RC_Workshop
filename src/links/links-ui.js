@@ -5,7 +5,7 @@
    Undo, Basic / Advanced on the tab's pane, and boot() inside the shell (src/shell/foldkit.js). Its geometry is
    links-core.js (verbatim). Inside LinksApp ($ adds "lk-").
    ========================================================================== */
-const K = foldKit({ key: "links", pre: "lk", letter: "L", $, design: () => designState(), files: n => files(n), exportFile: k => exportFile(k), setMode: adv => setMode(!adv) });
+const K = foldKit({ key: "links", pre: "lk", letter: "L", $, design: () => designState(), tag: () => "L" + setTag(Object.assign({}, TAG_LEGACY, designState())).slice(1), files: n => files(n), exportFile: k => exportFile(k), setMode: adv => setMode(!adv) });
 /* ============================================================
    APP LAYER — presets, viewport, plan chart, metrics, STL export,
    state persistence. Built on the geometry core above.
@@ -27,19 +27,14 @@ const THREAD_SIZES = [
   { label: "— custom —", d: null }
 ];
 
-const MATERIALS = [
-  { label: "PA-CF (nylon carbon-fiber)", density: 1.15 },
-  { label: "PA6-CF / PAHT-CF", density: 1.19 },
-  { label: "PETG-CF", density: 1.30 },
-  { label: "Nylon (unfilled)", density: 1.14 },
-  { label: "PLA", density: 1.24 },
-  { label: "ABS", density: 1.04 }
-];
+// v0.24.0 (Remove_Colour_and_Material_Options_Spec.md §5): no material or filament choice. The tag still hashes them at their
+// v0.23.0 defaults (as the page read them), so every link keeps its tag.
+const TAG_LEGACY = { material: "0", filaDiam: "1.75" };
 
 /* rod stock: diameter + a matched head/bore starting point */
 const ROD_PRESETS = [
-  { name: "PA-CF6 — 6mm (steering / tie-rod)", set: { shaftD: 6, headD: 10, headLen: 9, transLen: 4, holeD: 4.4, holeDepth: 7 } },
-  { name: "PA-CF12 — 12mm (high-clearance / heavy duty)", set: { shaftD: 12, headD: 18, headLen: 13, transLen: 5.5, holeD: 6.5, holeDepth: 12 } },
+  { name: "6 mm rod (steering / tie-rod)", set: { shaftD: 6, headD: 10, headLen: 9, transLen: 4, holeD: 4.4, holeDepth: 7 } },
+  { name: "12 mm rod (high-clearance / heavy duty)", set: { shaftD: 12, headD: 18, headLen: 13, transLen: 5.5, holeD: 6.5, holeDepth: 12 } },
   { name: "1/4\" (6.35mm) round stock", set: { shaftD: 6.35, headD: 10.5, headLen: 9, transLen: 4, holeD: 4.4, holeDepth: 7.5 } },
   { name: "5/16\" (7.94mm) round stock", set: { shaftD: 7.94, headD: 12.5, headLen: 10, transLen: 4.5, holeD: 5.4, holeDepth: 9 } },
   { name: "3/8\" (9.53mm) round stock", set: { shaftD: 9.53, headD: 15, headLen: 11, transLen: 5, holeD: 6.5, holeDepth: 10 } },
@@ -385,12 +380,6 @@ function update() {
   drawPlan(P);
 
   // ---- metrics ----
-  const mat = MATERIALS[+$("material").value] || MATERIALS[0];
-  const vol = Math.abs(signedVolume(pos));
-  const mass = vol/1000*mat.density;
-  const filaD = +$("filaDiam").value;
-  const filaArea = Math.PI*(filaD/2)**2;
-  const filaLenM = (vol/filaArea)/1000;
   const overallLen = readLength(P);
   const chord = len3v(meta.tipA_pos, meta.tipB_pos);
   const wallA = meta.headMinRA - meta.holeD_A_eff/2, wallB = meta.headMinRB - meta.holeD_B_eff/2;
@@ -398,8 +387,6 @@ function update() {
 
   $("mLen").innerHTML = overallLen.toFixed(1)+'<span class="u">mm</span>';
   $("mChord").innerHTML = chord.toFixed(1)+'<span class="u">mm</span>';
-  $("mMass").innerHTML = mass.toFixed(1)+'<span class="u">g</span>';
-  $("mFila").innerHTML = filaLenM.toFixed(2)+'<span class="u">m</span>';
   $("mWall").innerHTML = minWall.toFixed(2)+'<span class="u">mm</span>';
   $("mTri").textContent = (pos.length/9).toLocaleString();
 
@@ -509,8 +496,6 @@ function initPresets() {
     THREAD_SIZES.forEach((t,i)=>{ const o=new Option(t.label,i); if(t.d==null) o.title="Leaves the bore diameter as-is"; sel.appendChild(o); });
     sel.value = 1; // M4 default
   });
-  const mat = $("material");
-  MATERIALS.forEach((m,i)=>mat.appendChild(new Option(m.label,i)));
 
   rp.addEventListener("change", ()=>{ applyRodPreset(+rp.value); K.persist(); });
   lt.addEventListener("change", ()=>{ applyLinkTemplate(+lt.value); K.persist(); });
@@ -529,7 +514,7 @@ const LIVE_IDS = [
   "asymEnds","headShape","headD","headLen","transLen","holePreset","holeD","holeDepth","holeDeepMax",
   "headDA","headLenA","transLenA","holePresetA","holeDA","holeDepthA",
   "headDB","headLenB","transLenB","holePresetB","holeDB","holeDepthB",
-  "holeFlute","material","filaDiam","nozzle","qty","mirrorCopy","bedW","bedD"
+  "holeFlute","nozzle","qty","mirrorCopy","bedW","bedD"
 ];
 const CHECKBOX_IDS = new Set(["asymEnds","holeDeepMax","holeFlute","mirrorCopy"]);
 
@@ -558,7 +543,7 @@ const DEFAULTS = {
   asymEnds:false, headShape:"round", headD:10, headLen:9, transLen:4, holeD:4.4, holeDepth:7, holeDeepMax:false,
   headDA:10, headLenA:9, transLenA:4, holeDA:4.4, holeDepthA:7,
   headDB:10, headLenB:9, transLenB:4, holeDB:4.4, holeDepthB:7,
-  holeFlute:true, material:0, filaDiam:"1.75", nozzle:"0.8", qty:1, mirrorCopy:false, bedW:220, bedD:220
+  holeFlute:true, nozzle:"0.8", qty:1, mirrorCopy:false, bedW:220, bedD:220
 };
 function applyDefaults() {
   for (const k in DEFAULTS) {

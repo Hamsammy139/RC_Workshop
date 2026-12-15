@@ -28,10 +28,10 @@ const DIST = "file://" + path.join(__dirname, "..", "..", "dist", "rock_slider_s
   }, tab);
   const setEl = (id, v) => page.evaluate(([id, v]) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); return e.value; }, [id, v]);
   const keys = [
-    ["skid", "sk-material", "PETG", "PLA"], ["skid", "sk-lineW", "0.45", "0.6"], ["skid", "sk-adOrient", null, null],
-    ["slider", "sl-material", null, null], ["slider", "sl-filamentPrice", "20", "35"], ["slider", "sl-nozzle", null, null],
-    ["bumper", "bp-bpMat", "PETG", "PACF"], ["bumper", "bp-bpLineW", "0.45", "0.6"], ["bumper", "bp-bbGutter", "3", "8"], ["bumper", "bp-bfPose", null, null],
-    ["rearBumper", "rb-bpMat", "PETG", "PACF"], ["rearBumper", "rb-bpLineW", "0.45", "0.6"], ["rearBumper", "rb-bbGutter", "3", "8"], ["rearBumper", "rb-bfPose", null, null],
+    ["skid", "sk-lineW", "0.45", "0.6"], ["skid", "sk-adOrient", null, null], // v0.24.0: no material controls
+    ["slider", "sl-nozzle", null, null],
+    ["bumper", "bp-bpLineW", "0.45", "0.6"], ["bumper", "bp-bbGutter", "3", "8"], ["bumper", "bp-bfPose", null, null],
+    ["rearBumper", "rb-bpLineW", "0.45", "0.6"], ["rearBumper", "rb-bbGutter", "3", "8"], ["rearBumper", "rb-bfPose", null, null],
   ];
   const out = [];
   for (const [tab, id, a0, b0] of keys) {
@@ -47,7 +47,7 @@ const DIST = "file://" + path.join(__dirname, "..", "..", "dist", "rock_slider_s
   function diff(A, B) { return Object.keys(A).filter(k => A[k] !== B[k]).map(k => k + " differs").join(", "); }
   // accessories: the hidden print.* keys, through the recipe
   await open(); await page.evaluate(() => Shell._test.setTab("accessories")); await settle();
-  for (const [k, a, b, thick] of [["orient", "auto", "__last"], ["printer", "enc256", "S1"], ["material", "PETG", "PLA"], ["copies", 1, 3], ["nozzle", 0.4, 0.6], ["layer", 0.2, 0.12], ["minWall", 0.8, 1.6], ["gapCopies", 4, 10], ["minWall", 0.8, 1.6, true], ["nozzle", 0.4, 0.6, true]]) {
+  for (const [k, a, b, thick] of [["orient", "auto", "__last"], ["printer", "enc256", "S1"], ["copies", 1, 3], ["nozzle", 0.4, 0.6], ["layer", 0.2, 0.12], ["minWall", 0.8, 1.6], ["gapCopies", 4, 10], ["minWall", 0.8, 1.6, true], ["nozzle", 0.4, 0.6, true]]) {
     const r0 = await page.evaluate(() => JSON.parse(JSON.stringify(AccessoryApp.getState())));
     const rec = r0.recipe || r0; const cur = rec.print && rec.print[k];
     let vals = [a, b];

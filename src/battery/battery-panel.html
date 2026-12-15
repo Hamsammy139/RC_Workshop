@@ -26,12 +26,13 @@
 </fieldset>
 
 <fieldset data-fs="fit">
-  <legend>Chassis fit<button type="button" class="qtip" data-tip="The mount holes: pairs of holes Rail spacing apart, in columns along the tray, each on a standoff boss that lifts the floor off the rails.">?</button></legend>
+  <legend>Chassis fit<button type="button" class="qtip" data-tip="The floor holes: pairs of holes Rail spacing apart, in columns along the tray, each on a standoff boss that lifts the floor off the rails.">?</button></legend>
+  <div class="row"><label class="sw"><input type="checkbox" id="bt-floorHolesOn"> Floor mount holes</label></div>
   <div class="row"><label for="bt-railSpacing">Rail spacing (hole C-C)</label><div class="ctl"><input type="number" id="bt-railSpacing" step="0.5" min="4" max="150"><span class="unit">mm</span></div></div>
   <div class="row"><label for="bt-railOOTO">Outside to outside</label><div class="ctl"><input type="number" id="bt-railOOTO" step="0.5" min="5" max="160"><span class="unit">mm</span></div></div>
   <div class="row adv"><label for="bt-holeAxis">Hole axis</label><div class="ctl"><select id="bt-holeAxis" style="width:auto"><option value="x">Along length (X)</option><option value="y">Along width (Y)</option></select></div></div>
-  <div class="row adv"><label for="bt-holeCount">Mount holes</label><div class="ctl"><input type="number" id="bt-holeCount" step="1" min="2" max="6"></div></div>
-  <div class="row adv"><label for="bt-holeDia">Mount hole Ø</label><div class="ctl"><input type="number" id="bt-holeDia" step="0.1" min="1.5" max="8"><span class="unit">mm</span></div></div>
+  <div class="row adv"><label for="bt-holeCount">Floor hole count</label><div class="ctl"><input type="number" id="bt-holeCount" step="1" min="2" max="6"></div></div>
+  <div class="row adv"><label for="bt-holeDia">Floor hole Ø</label><div class="ctl"><input type="number" id="bt-holeDia" step="0.1" min="1.5" max="8"><span class="unit">mm</span></div></div>
   <div class="row adv"><label for="bt-holeInset">Hole inset</label><div class="ctl"><input type="number" id="bt-holeInset" step="0.5" min="0.5" max="20"><span class="unit">mm</span></div></div>
   <div class="row adv"><label for="bt-holeOffX">X offset</label><div class="ctl"><input type="number" id="bt-holeOffX" step="0.5" min="-60" max="60"><span class="unit">mm</span></div></div>
   <div class="row adv"><label for="bt-holeOffY">Y offset</label><div class="ctl"><input type="number" id="bt-holeOffY" step="0.5" min="-40" max="40"><span class="unit">mm</span></div></div>
@@ -44,17 +45,17 @@
   <div class="row"><label for="bt-strapStyle">Strap style</label><div class="ctl"><select id="bt-strapStyle" style="width:auto"><option value="velcro">Velcro loop-through slots</option><option value="ziptie">Zip-tie slots</option><option value="lid" id="bt-lidOpt">Lid &amp; latch (no strap)</option><option value="open">Open rails (no top)</option></select></div></div>
   <div class="row adv"><label for="bt-strapSlotWidth">Strap slot width</label><div class="ctl"><input type="number" id="bt-strapSlotWidth" step="0.5" min="10" max="30"><span class="unit">mm</span></div></div>
   <div class="row adv"><label for="bt-strapSlotCount">Slot count</label><div class="ctl"><input type="number" id="bt-strapSlotCount" step="1" min="1" max="4"></div></div>
-  <div class="row adv"><label for="bt-strapSlotPosition">Slot position</label><div class="ctl"><select id="bt-strapSlotPosition" style="width:auto"><option value="sides">Sides</option><option value="front-rear">Front / rear</option></select></div></div>
+  <div class="row adv"><label for="bt-strapSlotPosition">Slot position</label><div class="ctl"><select id="bt-strapSlotPosition" style="width:auto"><option value="sides">End walls (Y)</option><option value="front-rear">Long walls (X)</option></select></div></div>
 </fieldset>
 
 <fieldset data-fs="bottom" class="adv">
-  <legend>Bottom strap holes<button type="button" class="qtip" data-tip="Strap slots through the floor, for a strap that loops under the tray and over the pack. They work with any strap style above.">?</button></legend>
-  <div class="row"><label class="sw"><input type="checkbox" id="bt-bottomStrapOn"> Bottom strap holes</label></div>
+  <legend>Floor strap slots<button type="button" class="qtip" data-tip="Strap slots through the floor, for a strap that loops under the tray and over the pack. They work with any strap style above.">?</button></legend>
+  <div class="row"><label class="sw"><input type="checkbox" id="bt-bottomStrapOn"> Floor strap slots</label></div>
   <div class="row"><label class="sw"><input type="checkbox" id="bt-bottomStrapX"> Along length (X)</label></div>
   <div class="row"><label class="sw"><input type="checkbox" id="bt-bottomStrapY"> Along width (Y)</label></div>
-  <div class="row"><label for="bt-bottomSlotWidth">Bottom slot width</label><div class="ctl"><input type="number" id="bt-bottomSlotWidth" step="0.5" min="8" max="30"><span class="unit">mm</span></div></div>
-  <div class="row"><label for="bt-bottomSlotLength">Bottom slot length</label><div class="ctl"><input type="number" id="bt-bottomSlotLength" step="0.5" min="4" max="20"><span class="unit">mm</span></div></div>
-  <div class="row"><label for="bt-bottomSlotInset">Bottom slot inset</label><div class="ctl"><input type="number" id="bt-bottomSlotInset" step="0.5" min="3" max="25"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bt-bottomSlotWidth">Floor slot width</label><div class="ctl"><input type="number" id="bt-bottomSlotWidth" step="0.5" min="8" max="30"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bt-bottomSlotLength">Floor slot length</label><div class="ctl"><input type="number" id="bt-bottomSlotLength" step="0.5" min="4" max="20"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bt-bottomSlotInset">Floor slot inset</label><div class="ctl"><input type="number" id="bt-bottomSlotInset" step="0.5" min="3" max="25"><span class="unit">mm</span></div></div>
 </fieldset>
 
 <fieldset data-fs="walls">
@@ -66,8 +67,24 @@
   <div class="row adv"><label for="bt-chamferSize">Chamfer size</label><div class="ctl"><input type="number" id="bt-chamferSize" step="0.5" min="1" max="8"><span class="unit">mm</span></div></div>
 </fieldset>
 
+<fieldset data-fs="wallholes" class="adv">
+  <legend>Wall mount holes<button type="button" class="qtip" data-tip="Round holes straight through the walls, for bolting the tray to a bulkhead or a side plate. The long walls (X) run along the tray's length, at the bottom and top of the plan; the end walls (Y) run across its width, at the left and right. Both walls of a pair get the same positions, so a screw through one lines up with the other.">?</button></legend>
+  <div class="row"><label for="bt-wallHolesX">Long walls (X)</label><div class="ctl"><select id="bt-wallHolesX" style="width:auto"><option value="off">Off</option><option value="both">Both</option><option value="y0">Near (bottom of the plan)</option><option value="y1">Far (top of the plan)</option></select></div></div>
+  <div class="row"><label for="bt-wallHoleCountX">Holes per X wall</label><div class="ctl"><input type="number" id="bt-wallHoleCountX" step="1" min="1" max="4"></div></div>
+  <div class="row"><label for="bt-wallHoleSpacingX">X hole spacing (C-C)</label><div class="ctl"><input type="number" id="bt-wallHoleSpacingX" step="0.5" min="4" max="150"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bt-wallHoleOffX">X hole offset</label><div class="ctl"><input type="number" id="bt-wallHoleOffX" step="0.5" min="-100" max="100"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bt-wallHoleHeightX">X hole height</label><div class="ctl"><input type="number" id="bt-wallHoleHeightX" step="0.5" min="2" max="45"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bt-wallHolesY">End walls (Y)</label><div class="ctl"><select id="bt-wallHolesY" style="width:auto"><option value="off">Off</option><option value="both">Both</option><option value="x0">Start (left of the plan)</option><option value="x1">End (right of the plan)</option></select></div></div>
+  <div class="row"><label for="bt-wallHoleCountY">Holes per Y wall</label><div class="ctl"><input type="number" id="bt-wallHoleCountY" step="1" min="1" max="4"></div></div>
+  <div class="row"><label for="bt-wallHoleSpacingY">Y hole spacing (C-C)</label><div class="ctl"><input type="number" id="bt-wallHoleSpacingY" step="0.5" min="4" max="150"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bt-wallHoleOffY">Y hole offset</label><div class="ctl"><input type="number" id="bt-wallHoleOffY" step="0.5" min="-60" max="60"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bt-wallHoleHeightY">Y hole height</label><div class="ctl"><input type="number" id="bt-wallHoleHeightY" step="0.5" min="2" max="45"><span class="unit">mm</span></div></div>
+  <div class="row"><label for="bt-wallHoleDia">Wall hole Ø</label><div class="ctl"><input type="number" id="bt-wallHoleDia" step="0.1" min="1.5" max="8"><span class="unit">mm</span></div></div>
+  <div class="hint" id="bt-wallInfo"></div>
+</fieldset>
+
 <fieldset data-fs="print" data-hidden="print">
-  <legend>Printing<button type="button" class="qtip" data-tip="Print settings are hidden (UI pass): the nozzle only sets how much the pieces overlap so the slicer fuses them.">?</button></legend>
+  <legend>Printing<button type="button" class="qtip" data-tip="Only the nozzle size is here. It sets how much the tray's pieces overlap so the slicer fuses them.">?</button></legend>
   <div class="row" data-hidden="print"><label for="bt-nozzle">Nozzle</label><div class="ctl"><select id="bt-nozzle" style="width:auto"><option value="0.4">0.4 mm</option><option value="0.6">0.6 mm</option><option value="0.8">0.8 mm</option><option value="1">1.0 mm</option></select></div></div>
 </fieldset>
 

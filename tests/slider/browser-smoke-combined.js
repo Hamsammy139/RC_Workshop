@@ -113,9 +113,9 @@ async function main() {
   await require("../browser/helpers.js").idle(page, 300);
   const afterReset = await page.evaluate(() => ({
     note: __sl("note").textContent,
-    mMass: __sl("mMass").textContent,
+    mMass: (__sl("mTri").textContent + " · " + __sl("mTime").textContent) /* v0.24.0: no mass tile; triangles + print time stand in */,
   }));
-  assert(afterReset.mMass !== "—" && afterReset.mMass !== "", "mass estimate missing after reset");
+  assert(!/^—|^ · /.test(afterReset.mMass) && !/— *$/.test(afterReset.mMass), "triangle count / print time missing after reset: " + afterReset.mMass);
 
   // 6. Export STL (pair) produces a real, sized file
   const dlPromise = page.waitForEvent("download");
@@ -210,11 +210,11 @@ async function main() {
   // 11. §4: locking/unlocking the chassis section never moves the part
   await page.goto("file://" + htmlPath, { waitUntil: "load" });
   await require("../browser/helpers.js").idle(page, 700);
-  const massLocked = await page.evaluate(() => __sl("mMass").textContent);
+  const massLocked = await page.evaluate(() => (__sl("mTri").textContent + " · " + __sl("mTime").textContent) /* v0.24.0: no mass tile; triangles + print time stand in */);
   await page.evaluate(() => { const c = __sl("chassisGeoEnabled"); c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); });
   await require("../browser/helpers.js").idle(page, 300);
   const unlocked = await page.evaluate(() => ({
-    mass: __sl("mMass").textContent,
+    mass: (__sl("mTri").textContent + " · " + __sl("mTime").textContent) /* v0.24.0: no mass tile; triangles + print time stand in */,
     chassisDisabled: __sl("chassisWidth").disabled,
     bodyWidthDisabled: __sl("bodyWidth").disabled,
     expanded: !__sl("secChassis").classList.contains("collapsed"),
@@ -260,7 +260,7 @@ async function main() {
   assert(endDefaults.angleDisabled, "end shape controls should be dimmed while the master is off");
   assert(endDefaults.sum === "off", "collapsed summary should read off");
 
-  const massBefore = await page.evaluate(() => __sl("mMass").textContent);
+  const massBefore = await page.evaluate(() => (__sl("mTri").textContent + " · " + __sl("mTime").textContent) /* v0.24.0: no mass tile; triangles + print time stand in */);
   await setVal("endShapeEnabled", true, "change");
   await page.waitForTimeout(200);
   await setVal("endCutAngleFront", 14);
@@ -283,7 +283,7 @@ async function main() {
 
   await setVal("endShapeEnabled", false, "change");
   await require("../browser/helpers.js").idle(page, 500);
-  const massAfter = await page.evaluate(() => __sl("mMass").textContent);
+  const massAfter = await page.evaluate(() => (__sl("mTri").textContent + " · " + __sl("mTime").textContent) /* v0.24.0: no mass tile; triangles + print time stand in */);
   assert(massAfter === massBefore, "turning end shaping off should restore the original part");
 
   // per-bolt heights, through-body

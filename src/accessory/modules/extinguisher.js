@@ -278,6 +278,6 @@ const MODULE = {
   },
 };
 
-return { sizedData, MODULE };
+return { sizedData, MODULE, buildMount }; // v0.22.0: buildMount is reused by the propane cylinder (Bed_Gear_Accessories_Spec.md B7)
 })();
 

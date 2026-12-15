@@ -118,7 +118,7 @@ function baseParams(overrides) {
     taperOrientation: "away",
     counterboreEnabled: false, counterboreDiameter: 6.2, counterboreDepth: 3.4,
     tabCounterboreEnabled: false, tabCounterboreDiameter: 6.2, tabCounterboreDepth: 3.4,
-    material: "pa6cf", nozzle: 0.6, filamentPrice: 28,
+    nozzle: 0.6,
     style: "flat", refMode: "chassis",
     bodyMountHolesEnabled: true,
   };

@@ -74,7 +74,6 @@ const STYLE_PRESETS=[
    font:"oswald", topFontOn:false, topFont:"oswald", top:"KANSAS", mid:"BLK OUT 1", bottom:"SUNFLOWER TRAIL", borderOn:true}
 ];
 
-const DENSITY={PLA:1.24,PETG:1.27,ABS:1.04,TPU:1.21};
 
 /* ============================================================
    RASTER HELPERS

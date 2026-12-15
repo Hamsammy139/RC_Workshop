@@ -143,6 +143,7 @@ const Dims = (() => {
     out.push(mk("ac-X", "X", [x0, y0 - o, z0], [x1, y0 - o, z0], [[x0, y0, z0], [x1, y0, z0]], [0, 1, 0], x1 - x0, "x"));
     out.push(mk("ac-Y", "Y", [x1 + o, y0, z0], [x1 + o, y1, z0], [[x1, y0, z0], [x1, y1, z0]], [1, 0, 0], y1 - y0, "y"));
     out.push(mk("ac-Z", "Z", [x1 + o, y0 - o, z0], [x1 + o, y0 - o, z1], null, [1, 0, 0], z1 - z0, "z"));
+    for (const q of (m.mod && m.mod.dims) || []) out.push(lin({ id: "ac-" + q.id, name: q.name, a: q.a, b: q.b, n: q.n, value: q.value, cat: "H", prio: 2 })); // v0.22.0: the bed-gear items' own dimensions (lid height, hoops, tooth pitch, wheel Ø…)
     if (mt) { out.push(lin({ id: "ac-mX", name: "Mount length", a: [mt[0], mt[4] + o, mt[2]], b: [mt[3], mt[4] + o, mt[2]], n: [0, 1, 0], value: mt[3] - mt[0], cat: "H", prio: 2 }));
       out.push(lin({ id: "ac-mY", name: "Mount width", a: [mt[0] - o, mt[1], mt[2]], b: [mt[0] - o, mt[4], mt[2]], n: [1, 0, 0], value: mt[4] - mt[1], cat: "H", prio: 2 })); }
     return out;
@@ -174,6 +175,11 @@ const Dims = (() => {
     const h = b.holePts;
     if (h.length >= 2) { const [p, q] = [h[0], h[1]]; out.push(lin({ id: "bt-dRail", name: "Mount holes C-C (rail spacing)", a: [p[0], p[1], -1], b: [q[0], q[1], -1], n: [0, 0, 1], value: Math.hypot(q[0] - p[0], q[1] - p[1]), key: "bt-railSpacing", cat: "H", prio: 1 })); }
     if (h.length >= 4) { const [p, q] = [h[0], h[2]]; out.push(lin({ id: "bt-dCol", name: "Hole columns C-C", a: [p[0], p[1], -1], b: [q[0], q[1], -1], n: [0, 0, 1], value: Math.hypot(q[0] - p[0], q[1] - p[1]), key: "bt-holeInset", cat: "H", prio: 2, detail: true })); }
+    { const WH = b.wallHoles; // v0.26.0: wall mount holes: C-C and the height above the floor, for each wall pair that has them
+      if (WH) ["X", "Y"].forEach(g => { const G = WH[g]; if (!G) return; const sd = G.sides[0], out_ = g === "X" ? (sd === "y0" ? -o : W + o) : (sd === "x0" ? -o : L + o);
+        const at = (a, z) => g === "X" ? [a, out_, z] : [out_, a, z], nrm = g === "X" ? [0, sd === "y0" ? -1 : 1, 0] : [sd === "x0" ? -1 : 1, 0, 0];
+        if (G.n >= 2) out.push(lin({ id: "bt-dWh" + g, name: g + " wall holes C-C", a: at(G.along[0], G.z), b: at(G.along[1], G.z), n: [0, 0, 1], value: G.along[1] - G.along[0], key: "bt-wallHoleSpacing" + g, cat: "H", prio: 2 }));
+        out.push(lin({ id: "bt-dWz" + g, name: g + " wall hole height", a: at(G.along[0] - WH.rW - 2, b.zFloorTop), b: at(G.along[0] - WH.rW - 2, G.z), n: nrm, value: G.z - b.zFloorTop, key: "bt-wallHoleHeight" + g, cat: "H", prio: 3, detail: true })); }); }
     if (P.wallHeight > 0.001) out.push(lin({ id: "bt-dWall", name: "Wall height", a: [-o, W / 2, b.zFloorTop], b: [-o, W / 2, top], n: [1, 0, 0], value: P.wallHeight, key: "bt-wallHeight", cat: "S", prio: 3, detail: true }));
     return out;
   };

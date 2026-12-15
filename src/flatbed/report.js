@@ -32,7 +32,7 @@ export function buildReport(model, recipe, opt = {}) {
   const setId = opt.setId || 'FB';
   const pre = PRESETS.chassis[r.veh.preset];
   const frameEst = new Set(pre && pre.est ? estimatedItems(r) : []);
-  const shkEst = new Set(r.shk && r.shk.on ? shockEstimated(r) : []);
+  const shkEst = new Set(r.shk && r.shk.on && r.shk.size !== 'manual' ? shockEstimated(r) : []); // v0.25.1: none when sized by hand
   const ax = (x) => x + wb; // world x → mm forward of the rear axle
   const meta = {
     app: APP_NAME, version: opt.appVersion || '', setId, name: r.name || '', date: opt.date || '', paper: exp.paper,
@@ -134,16 +134,25 @@ export function buildReport(model, recipe, opt = {}) {
   if (r.shk && r.shk.on && g) {
     const se = (k) => shkEst.has(k);
     shocks.push(kv('Kind', null, '', false, g.kind === 'hoop' ? 'hoop across the frame' : 'towers on the rails'));
-    shocks.push(kv('Top eye: fwd of the rear axle', g.x, 'mm', se('x')));
-    shocks.push(kv('Top eye: out from the centreline', g.y, 'mm', se('y')));
-    shocks.push(kv('Top eye: above the rail top', g.z, 'mm', se('z')));
-    shocks.push(kv('Lower eye: fore/aft of the axle', g.loDx, 'mm', se('loDx')));
-    shocks.push(kv('Lower eye: out from the centreline', g.loY, 'mm', se('loY')));
-    shocks.push(kv('Lower eye: above the axle', g.loDz, 'mm', se('loDz')));
-    shocks.push(kv('Spring OD / gap', g.od, 'mm', false, `${fmt1(g.od)} / ${fmt1(g.gap)}`));
-    if (g.len) shocks.push(kv('Eye to eye: bump / ride / droop', g.len.ride, 'mm', false, `${fmt1(g.len.bump)} / ${fmt1(g.len.ride)} / ${fmt1(g.len.droop)}`));
-    shocks.push(kv('Shock tops reach (from the ground)', g.zTop, 'mm', false, null, `deck top ${fmt1(d.topZ)}`));
-    if (g.solid) {
+    if (g.manual) {
+      // v0.25.1 Cut-out size = Length × width: the typed hole; the shock eyes are not used
+      shocks.push(kv('Cut-out size', null, '', false, 'length × width (by hand; the shocks are not checked)'));
+      shocks.push(kv('Size', g.cutL, 'mm', false, `${fmt1(g.cutL)} × ${fmt1(g.cutW)}`));
+      shocks.push(kv('Centre', g.cutX, 'mm', false, `${fmt1(g.cutX)} fwd of the rear axle${g.across ? ', on the centreline' : `, ${fmt1(g.cutY)} out (mirrored)`}`));
+    } else {
+      shocks.push(kv('Top eye: fwd of the rear axle', g.x, 'mm', se('x')));
+      shocks.push(kv('Top eye: out from the centreline', g.y, 'mm', se('y')));
+      shocks.push(kv('Top eye: above the rail top', g.z, 'mm', se('z')));
+      shocks.push(kv('Lower eye: fore/aft of the axle', g.loDx, 'mm', se('loDx')));
+      shocks.push(kv('Lower eye: out from the centreline', g.loY, 'mm', se('loY')));
+      shocks.push(kv('Lower eye: above the axle', g.loDz, 'mm', se('loDz')));
+      shocks.push(kv('Spring OD / gap', g.od, 'mm', false, `${fmt1(g.od)} / ${fmt1(g.gap)}`));
+      if (g.len) shocks.push(kv('Eye to eye: bump / ride / droop', g.len.ride, 'mm', false, `${fmt1(g.len.bump)} / ${fmt1(g.len.ride)} / ${fmt1(g.len.droop)}`));
+      shocks.push(kv('Shock tops reach (from the ground)', g.zTop, 'mm', false, null, `deck top ${fmt1(d.topZ)}`));
+    }
+    if (g.manual && g.solid) shocks.push(kv('Openings', null, '', false, 'None (solid deck)'));
+    else if (g.manual && !g.need) shocks.push(kv('Openings', null, '', false, 'none: the cut-out is off the deck'));
+    else if (g.solid) {
       // v0.6.8: openings off. No opening sizes; the interference warning when the keep-out reaches the deck
       shocks.push(kv('Openings', null, '', false, 'None (solid deck)'));
       const hit = (model.checks || []).find((c) => c.id === 'shkSolidHit');
@@ -177,12 +186,11 @@ export function buildReport(model, recipe, opt = {}) {
     const fP = fits(p.printSize, PRINTERS[0][1]), fS = fits(p.printSize, PRINTERS[1][1]);
     const piece = /_(\d+)of(\d+)$/.exec(p.name);
     const tris = p.mesh && p.mesh.idx ? p.mesh.idx.length / 3 : null;
-    return { file: fn, label: p.label, group: (GROUPS[p.group] || { label: p.group }).label, material: p.material, ori: p.ori, size: p.printSize, fitsP2S: fP, fitsS1: fS, piece: piece ? `${piece[1]} of ${piece[2]}` : '', joint: piece ? (r.print.joint || 'butt') : '', grams: p.grams, volume: p.props ? p.props.volume : null, tris, watertight: !!p.watertight, welds: p.weld ? (r.weld.export === 'separate' ? 'separate' : 'merged') : '' };
+    return { file: fn, label: p.label, group: (GROUPS[p.group] || { label: p.group }).label, ori: p.ori, size: p.printSize, fitsP2S: fP, fitsS1: fS, piece: piece ? `${piece[1]} of ${piece[2]}` : '', joint: piece ? (r.print.joint || 'butt') : '', grams: p.grams, volume: p.props ? p.props.volume : null, tris, watertight: !!p.watertight, welds: p.weld ? (r.weld.export === 'separate' ? 'separate' : 'merged') : '' };
   });
 
   // ---------- fit and joints ----------
   const mat = ctx.mat, fit = [];
-  fit.push(kv('Material', null, '', false, `${mat.name}, ${mat.density} g/cm³`));
   fit.push(kv('XY shrink compensation', mat.shrink, '%', false, `${fmt2(mat.shrink)} %`));
   fit.push(kv('Side fit clearance', ctx.fit, 'mm', false, fmt2(ctx.fit)));
   fit.push(kv('Hole compensation', hc, 'mm', false, `+${fmt2(hc)} on clearance holes and sockets`));

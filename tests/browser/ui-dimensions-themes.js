@@ -10,6 +10,7 @@ const path = require("path"), fs = require("fs");
 const ROOT = path.join(__dirname, "..", "..");
 const DIST = "file://" + path.join(ROOT, "dist", "rock_slider_skid_designer.html");
 const OLD = "file://" + path.join(ROOT, "backups", "rock_slider_skid_designer_v0.6.1_pre-ui-pass.html");
+const GO = require("../golden.js").golden("old-ui-dimensions-themes", { salt: [OLD.replace(/^file:\/\//, ""), __filename] }); // v0.28.0 (D15): old-page results, stored once (tests/golden.js); salted by the old page and this file
 const FX = n => fs.readFileSync(path.join(__dirname, "fixtures", n), "utf8");
 const b64 = s => encodeURIComponent(Buffer.from(s, "utf8").toString("base64"));
 const OUT = path.join(__dirname, "out"); fs.mkdirSync(OUT, { recursive: true });
@@ -43,7 +44,7 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
 
   console.log("1. Geometry, tags and names against v0.6.1");
   for (const [nm, h] of fixtures) {
-    await open(OLD + h); await settle(); const a = await snap();
+    const a = await GO.oracleAsync(h, async () => { await open(OLD + h); await settle(); return await snap(); }); // v0.28.0 (D15): the old page's side is stored once (tests/golden.js)
     // v0.15.0 (small Release D) changed two fresh defaults on purpose (the front bumper's width follows the skid's rails; a
     // fresh accessory opens at the truck's 1/10): the new page gets the older ones back before the comparison
     await open(DIST + h); await settle(); await ev(() => { const s = BumperApp.getState(); if (s.bbLenMode === "rail") BumperApp.applyState(Object.assign(s, { bbLenMode: "frame" }));
@@ -73,7 +74,7 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   Object.entries(vis).forEach(([t, hits]) => ok(hits.length === 0, `${t}: no visible print words (${hits.join(", ")})`));
   ok(await ev(() => !!document.getElementById("sk-exportOrient") && !!document.getElementById("sk-exportOrient").closest(".dlMenu")), "Skid: STL orientation sits in the export menu");
   await open(DIST + "?print=1"); await settle();
-  ok(await ev(() => { Shell._test.setTab("skid"); const e = document.getElementById("sk-material").closest("[data-hidden]"); return getComputedStyle(e).display !== "none"; }), "?print=1 shows the hidden settings again");
+  ok(await ev(() => { Shell._test.setTab("skid"); const e = document.getElementById("sk-lineW").closest("[data-hidden]"); return getComputedStyle(e).display !== "none"; }), "?print=1 shows the hidden settings again");
 
   console.log("3. Slider + box on every number");
   await open(DIST); await settle();
@@ -150,7 +151,7 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   const legends = await ev(() => { const out = [];
     for (const t of ["skid", "slider", "bumper", "rearBumper", "accessories", "assembly"]) { Shell._test.setTab(t); const pre = { skid: "sk", slider: "sl", bumper: "bp", rearBumper: "rb", accessories: "ac", assembly: "as" }[t];
       document.querySelectorAll(`#${pre}-app fieldset`).forEach(f => { if (f.closest("[data-hidden]") || f.hidden || f.closest("fieldset") !== f) return; const lg = f.querySelector("legend"); if (!lg) return;
-        const n = (lg.querySelector(".fsName, .secbtn") || lg).textContent.replace(/\?/g, "").trim(); if (n) out.push([t, n]); }); }
+        const n = (lg.querySelector(".fsName, .secbtn, .uFoldName") || lg) /* v0.27.0: a made fold button also holds the summary */.textContent.replace(/\?/g, "").trim(); if (n) out.push([t, n]); }); }
     return out; });
   const missing = legends.filter(([, n]) => !g.txt.includes(n)).map(([t, n]) => t + ": " + n);
   ok(missing.length === 0, `the Guide names every section (${[...new Set(missing)].join("; ")})`);
@@ -183,14 +184,16 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   ok(recol[0] !== recol[1] && recol[2] === "2e9bd6", `the 3D view re-colours with the theme (${recol.join(" → ")})`);
   const css = await ev(() => { Theme.apply("classic"); const c = getComputedStyle(document.body).backgroundColor; Theme.apply("light"); const d = getComputedStyle(document.body).backgroundColor; Theme.apply("dark"); return [c, d]; });
   ok(css[0] === "rgb(12, 18, 22)" && css[1] === "rgb(239, 237, 232)", `Classic is the older page colour; a theme changes it (${css.join(" → ")})`);
-  const fonts = await ev(() => { Theme.setFont(2); const a = getComputedStyle(document.documentElement).getPropertyValue("--disp"); Theme.setFont("theme"); const b = getComputedStyle(document.documentElement).getPropertyValue("--disp"); return [a, b, localStorage.getItem("rssd.font")]; });
-  ok(/Space Grotesk/.test(fonts[0]) && /IBM Plex Sans/.test(fonts[1]), `the font (v0.14.0: one pair; setFont is kept for code) (${fonts[0].slice(0, 16)} / ${fonts[1].slice(0, 22)})`);
+  // v0.29.0 (design system D14): one font pair; the older Font setting is gone from the code
+  const fonts = await ev(() => { Theme.apply("dark"); return [getComputedStyle(document.documentElement).getPropertyValue("--disp"), typeof Theme.setFont, typeof Theme.FONTS]; });
+  ok(/IBM Plex Sans/.test(fonts[0]) && fonts[1] === "undefined" && fonts[2] === "undefined", `the font: IBM Plex only, no Font setting (${fonts[0].slice(0, 22)} / ${fonts[1]})`);
   ok(!(await ev(() => location.hash.includes("theme") || /"theme"\s*:/.test(JSON.stringify(Shell._test.fullState())))), "the theme is never in the link or the design");
   for (const id of ["dark", "light", "contrast", "classic"]) for (const t of ["skid", "bumper", "assembly"]) {
     await ev(([id, t]) => { Theme.apply(id); Shell._test.setTab(t); }, [id, t]); await settle(800); await page.screenshot({ path: path.join(OUT, `v070_${id}_${t}.png`) }); }
   await ev(() => Theme.apply("dark"));
 
   ok(errors.length === 0, "no page errors: " + errors.slice(0, 3).join(" | "));
+  console.log("  golden (old page): " + GO.stats()); GO.finish(fails);
   console.log(`\n${passes} passed, ${fails} failed`);
   await browser.close();
   process.exit(fails ? 1 : 0);

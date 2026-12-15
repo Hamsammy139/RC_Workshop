@@ -89,7 +89,7 @@ ok(X.parseDesign("x".repeat(5 * 1024 * 1024 + 1)).err, "over 5 MB refused");
 section("5. mount tag");
 const t0 = X.mountTagOf(fresh);
 ok(/^M[0-9a-f]{6}$/.test(t0), "tag format " + t0);
-for (const [k, v] of [["rsSide", "right"], ["rsExport", "pair"], ["rsGap", 20], ["rsCount", 5], ["rsStep", "0.01"], ["rsLocks", "rsPostY"], ["_mode", "basic"], ["material", "ASA"], ["nozzle", "0.6"], ["infill", 80], ["bmSaveAs", "zip"], ["offZ", 99], ["braceLength", 120]])
+for (const [k, v] of [["rsSide", "right"], ["rsExport", "pair"], ["rsGap", 20], ["rsCount", 5], ["rsStep", "0.01"], ["rsLocks", "rsPostY"], ["_mode", "basic"], ["nozzle", "0.6"], ["bmSaveAs", "zip"], ["offZ", 99], ["braceLength", 120]])
   ok(X.mountTagOf(Object.assign({}, fresh, { [k]: v })) === t0, `tag unchanged by ${k}`);
 for (const [k, v] of [["rsPostY", 3], ["rsRiserD", 12], ["rsHoleN", 4], ["rsClip", "groove"], ["mountType", "post"]])
   ok(X.mountTagOf(Object.assign({}, fresh, { [k]: v })) !== t0, `tag changes with ${k}`);

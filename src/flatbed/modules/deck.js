@@ -15,7 +15,7 @@ export const deckModule = {
   build(api) {
     const { ctx } = api, d0 = ctx.deck, f = ctx.frm, r = ctx.r.deck;
     const d = { ...d0, half: d0.fHalf, w: 2 * d0.fHalf }; // the floor (narrower than the body for the service style)
-    const deck = api.part('deck', { group: 'deck', material: ctx.mat.name, ori: 'up', split: 'x', label: 'Deck' });
+    const deck = api.part('deck', { group: 'deck', ori: 'up', split: 'x', label: 'Deck' });
     const O = 0.02; // overlap so unions merge cleanly
     // v0.6.6: members in the under-deck clear zone, or removed by click, are clipped from that member alone before it
     // joins the deck (nothing changes when the zone is off and nothing is removed)

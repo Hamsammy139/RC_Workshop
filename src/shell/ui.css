@@ -56,7 +56,7 @@ html.showPrint [data-hidden="print"]{display:revert!important;outline:1px dashed
 #dimPanel .dimSeg{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted)}
 #dimPanel .dimSeg span{margin-right:auto}
 #dimPanel .dimSeg button{padding:3px 6px;font-size:9.5px;border:1px solid var(--rule);border-radius:4px;background:transparent;color:var(--muted);cursor:pointer;font-family:var(--mono)}
-#dimPanel .dimSeg button.active{background:var(--signal);border-color:var(--signal);color:var(--on-accent,#06222E)}
+#dimPanel .dimSeg button.active{background:var(--signal);border-color:var(--signal);color:var(--on-accent,#1A0B00)}
 #dimPanel #dimCsv{padding:5px 8px;font-size:10px;border:1px solid var(--rule);border-radius:4px;background:transparent;color:var(--text);cursor:pointer;font-family:var(--mono)}
 #dimPanel #dimCsv:hover{border-color:var(--signal);color:var(--signal)}
 #dimPanel .dimMsg{font-size:10px;color:var(--muted);min-height:1em}

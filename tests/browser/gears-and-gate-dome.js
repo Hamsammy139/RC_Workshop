@@ -18,6 +18,7 @@ const path = require("path"), fs = require("fs");
 const ROOT = path.join(__dirname, "..", "..");
 const DIST = "file://" + path.join(ROOT, "dist", "rock_slider_skid_designer.html");
 const OLD = "file://" + path.join(ROOT, "backups", "rock_slider_skid_designer_v0.10.0_pre-gear-gate.html");
+const GO = require("../golden.js").golden("old-gears-and-gate-dome", { salt: [OLD.replace(/^file:\/\//, ""), __filename] }); // v0.28.0 (D15): old-page results, stored once (tests/golden.js); salted by the old page and this file
 const ORA = "file://" + path.join(ROOT, "oracles", "gear_designer_frozen-2026-11-29.html");
 const FIX = path.join(__dirname, "fixtures"), quick = process.argv.includes("--quick");
 let fails = 0, passes = 0;
@@ -50,7 +51,7 @@ const ORA_BUILD = `(() => { const o = model(readP(), true), a = o.A ? o.A.M.posi
   for (const f of fixtures) {
     const h = f ? "#cfg=" + fs.readFileSync(path.join(FIX, f), "utf8").trim() : "";
     const grab = () => page.evaluate(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name), atag: AccessoryApp.atag(), acc: AccessoryApp.files(true).map(f => f.name) }));
-    await open(OLD + h); await idle(page, 1500); const a = await grab();
+    const a = await GO.oracleAsync(h, async () => { await open(OLD + h); await idle(page, 1500); return await grab(); }); // v0.28.0 (D15): the old page's side is stored once (tests/golden.js)
     await open(DIST + h); await settle(1500); await pinScale12(page); await settle(800); const b = await grab();
     ok(a.tag === b.tag && JSON.stringify(a.files) === JSON.stringify(b.files), `${f || "fresh page"}: same set tag (${a.tag} / ${b.tag}) and set files`);
     ok(a.atag === b.atag && JSON.stringify(a.acc) === JSON.stringify(b.acc), `${f || "fresh page"}: same accessory tag (${a.atag} / ${b.atag}) and accessory files`);
@@ -70,7 +71,7 @@ const ORA_BUILD = `(() => { const o = model(readP(), true), a = o.A ? o.A.M.posi
   ok(tips.length === 0, `gear: every option has a "?" with text (${tips.slice(0, 6).join(", ")})`);
   const dims = await page.evaluate(() => [...document.querySelectorAll(".dimLbl, .dim-label, [data-dim]")].filter(e => e.offsetParent).length);
   ok(dims >= 2, `gear: dimensions are drawn (${dims} labels)`);
-  ok(await page.evaluate(() => getComputedStyle(document.getElementById("gr-secMat")).display === "none" && getComputedStyle(document.getElementById("gr-tMass")).display === "none"), "gear: Material & printing and the mass tile are hidden (print settings)");
+  ok(await page.evaluate(() => getComputedStyle(document.getElementById("gr-secMat")).display === "none" && !document.getElementById("gr-tMass") && !document.getElementById("gr-material")), "gear: Printing is hidden (print settings); no material, infill or mass (v0.24.0)");
   await page.evaluate(() => { const s = document.getElementById("gr-preset"); s.value = "2"; s.dispatchEvent(new Event("change")); }); await settle(1200);
   v = await vp(); s = await info();
   ok(v.n === 2 && s.files.length === 2 && s.files[1].includes("_z56_"), `gear: a mesh pair shows and exports both gears (${s.files.join(", ")})`);
@@ -97,7 +98,7 @@ const ORA_BUILD = `(() => { const o = model(readP(), true), a = o.A ? o.A.M.posi
     await settle(400);
     const mine = await page.evaluate(H => { try { const T = GearApp._test, P = T.readP(); return { P: JSON.stringify(P), h: eval(H)(T.build(P)) }; } catch (e) { return { err: e.message }; } }, HASH);
     if (mine.err) { diffs.push("here: " + mine.err); continue; }
-    const theirs = await ora.evaluate(([cfg, H, B]) => { try { applyValues(cfg); flatTouched[""] = "flat" in cfg; flatTouched.B = "flatB" in cfg; const P = readP(); return { P: JSON.stringify(P), h: eval(H)(eval(B)) }; } catch (e) { return { err: e.message }; } }, [cfg, HASH, ORA_BUILD]);
+    const theirs = await ora.evaluate(([cfg, H, B]) => { try { applyValues(cfg); flatTouched[""] = "flat" in cfg; flatTouched.B = "flatB" in cfg; const P = Object.assign({}, readP()); delete P.material; delete P.infill; /* v0.24.0: the tab has no material or infill */ return { P: JSON.stringify(P), h: eval(H)(eval(B)) }; } catch (e) { return { err: e.message }; } }, [cfg, HASH, ORA_BUILD]);
     if (theirs.err) { diffs.push("standalone: " + theirs.err); continue; }
     built++; if (mine.h === theirs.h && mine.P === theirs.P) same++; else diffs.push(`${C.preset != null ? "preset " + C.preset : "seed " + C.seed}: ${mine.h} vs ${theirs.h}${mine.P === theirs.P ? "" : " (settings differ)"}`);
   }
@@ -145,7 +146,7 @@ const ORA_BUILD = `(() => { const o = model(readP(), true), a = o.A ? o.A.M.posi
   await open(DIST); const atag0 = await page.evaluate(() => AccessoryApp.atag());
   await tab("accessories");
   const subs = await page.evaluate(() => [...document.querySelectorAll("#ac-modTabs .tab")].map(b => b.dataset.mod).join(","));
-  ok(subs === "pallet,extinguisher,gascan,block,tools,gate", "six sub-tabs, Gate dome last: " + subs);
+  ok(subs === "cooler,ammocan,tote,crate,bucket,waterjug,drum,propane,gascan,extinguisher,tools,lumber,ladder,haybale,firewood,sparetire,traction,pallet,block,gate,cone", "21 sub-tabs in three rows (v0.23.0), the gate dome in Course: " + subs);
   await page.evaluate(() => [...document.querySelectorAll("#ac-modTabs .tab")].find(b => b.dataset.mod === "gate").click()); await settle(2000);
   const g = () => page.evaluate(() => { const m = AccessoryApp.current(), e = Shell._test.vp().extras.accessories; return { name: AccessoryApp.name("stl"), size: m.metrics.size.map(v => +v.toFixed(2)), tris: m.metrics.tris, wt: m.metrics.watertight, vp: e ? e.list.reduce((a, x) => a + x.pos.length / 9, 0) : 0, scaleRow: !document.getElementById("ac-f-print_scale").closest(".row").hidden, legend: document.querySelector("#ac-fs-mount legend").textContent }; });
   let G = await g();
@@ -166,6 +167,7 @@ const ORA_BUILD = `(() => { const o = model(readP(), true), a = o.A ? o.A.M.posi
   void atag0;
 
   ok(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""));
+  console.log("  golden (old page): " + GO.stats()); GO.finish(fails);
   console.log(`\n${passes} passed, ${fails} failed`);
   await browser.close(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

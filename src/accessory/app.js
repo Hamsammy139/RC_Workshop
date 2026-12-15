@@ -4,7 +4,7 @@ self.__ACC['app.js'] = (function () {
 // app.js — UI shell: module tabs, panel (module field schema + shared print fields), 3D view, Drawing tab,
 // metrics + checks dock, exports (STL, colored 3MF, split-by-color STLs), links and recipes.
 const { Viewer, featureEdges } = self.__ACC['viewer.js'];
-const { APP_NAME, APP_VERSION, UNITS, toUnit, fromUnit, SCALES, PRINTERS, MATERIALS, decodeRecipe, scaleFactor, clone } = self.__ACC['kernel.js'];
+const { APP_NAME, APP_VERSION, UNITS, toUnit, fromUnit, SCALES, PRINTERS, decodeRecipe, scaleFactor, clone } = self.__ACC['kernel.js'];
 const { MODULES, MODULE_KEYS } = self.__ACC['modules/index.js'];
 const { defaultRecipe, normalizeRecipe, applyPreset, view, fromView, setSize, sizeLimits, naturalSize, axesOf, isOld } = self.__ACC['recipe.js'];
 const { buildModel, fileName, orientOptions, paintMeshes } = self.__ACC['assemble.js'];
@@ -45,14 +45,13 @@ const SIZE = { id: 'size', legend: 'Size', rows: [
   sel('units', 'Units', [['in', 'Inches'], ['mm', 'Millimetres']], { root: true, tip: 'Sizes are the real, full-size item. The grey number is the model size in mm at the current scale.' }),
   size('x'), size('y'), size('z'),
   bool('lock', 'Keep proportions', { tip: 'On: changing one size scales the other two by the same amount. Off: stretch one axis on its own.' }),
-  { type: 'button', label: 'Reset to preset size', onclick: () => { const R = clone(state.recipe); R[mod()].size = naturalSize(mod(), R[mod()].preset); state.undo = clone(state.recipe); commit(R, true); } },
+  { type: 'button', label: 'Back to the preset size', onclick: () => { const R = clone(state.recipe); R[mod()].size = naturalSize(mod(), R[mod()].preset); state.undo = clone(state.recipe); commit(R, true); } },
 ] };
 const PRINT = { id: 'print', legend: 'Scale & print', rows: [
   sel('print.scale', 'Scale', SCALES, { root: true, tip: 'True scale. Crawler tires run about 1.4× scale, so true-scale cargo can look small beside them; 1/8 is a common compromise.' }),
   num('print.scaleCustom', 'Scale 1 /', '', 1, 100, 0.1, { root: true, show: (c) => c.R.print.scale === 'custom' }),
   sel('print.orient', 'Orientation', () => orientOptions(mod()), { root: true, tip: 'Auto picks the orientation with the shortest bridge or overhang, so nothing needs supports.' }),
   sel('print.printer', 'Printer', Object.entries(PRINTERS).map(([k, v]) => [k, v.label]), { root: true }),
-  sel('print.material', 'Material', Object.entries(MATERIALS).map(([k, v]) => [k, `${k} · ${v.note}`]), { root: true }),
   int('print.copies', 'Copies', 1, 64, { root: true, tip: 'Copies (with their mounts) are laid out on the plate in one file.' }),
   bool('print.thicken', 'Thicken thin parts to min wall', { root: true, tip: 'Thin parts grow to the min wall; outside sizes stay true where they can.' }),
 ] };

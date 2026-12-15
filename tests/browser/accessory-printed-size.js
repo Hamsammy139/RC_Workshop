@@ -7,7 +7,7 @@
  *     Units hidden, every box paired with a slider.
  *  3. Typing: 40 in X on the standard block → a 40 mm Size tile and the -40x19.5x19.5mm name token; 120 (past the old 2×) is taken;
  *     dragging the X slider sets the box; 0 is floored at 0.1.
- *  4. Scale: 1/12 → 1/10 keeps 40 (message + Undo); Reset to preset size (1/10) gives 39.69; a preset-size item follows the scale.
+ *  4. Scale: 1/12 → 1/10 keeps 40 (message + Undo); Back to the preset size (1/10) gives 39.69; a preset-size item follows the scale.
  *  5. The dimensions name the printed size; the Guide has the printed-size paragraph; no page errors.
  * Needs Playwright + Chromium:  node tests/browser/accessory-printed-size.js [--quick]
  */
@@ -19,6 +19,7 @@ const path = require("path"), fs = require("fs");
 const ROOT = path.join(__dirname, "..", "..");
 const DIST = "file://" + path.join(ROOT, "dist", "rock_slider_skid_designer.html");
 const OLD = "file://" + path.join(ROOT, "backups", "rock_slider_skid_designer_v0.11.0_pre-accessory-printsize.html");
+const GO = require("../golden.js").golden("old-accessory-printed-size", { salt: [OLD.replace(/^file:\/\//, ""), __filename] }); // v0.28.0 (D15): old-page results, stored once (tests/golden.js); salted by the old page and this file
 const FIX = path.join(__dirname, "fixtures"), quick = process.argv.includes("--quick");
 let fails = 0, passes = 0;
 const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + m); } };
@@ -45,8 +46,9 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   const fixtures = [null].concat(fs.existsSync(FIX) ? fs.readdirSync(FIX).filter(f => f.endsWith(".cfg")).slice(0, quick ? 1 : 4) : []);
   for (const f of fixtures) {
     const h = f ? "#cfg=" + fs.readFileSync(path.join(FIX, f), "utf8").trim() : "";
-    const grab = () => page.evaluate(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name), atag: AccessoryApp.atag(), acc: AccessoryApp.files(true).map(f => f.name), R: JSON.stringify(AccessoryApp.recipe()) }));
-    await open(OLD + h); await idle(page, 1500); const a = await grab();
+    const grab = () => page.evaluate(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name), atag: AccessoryApp.atag(), acc: AccessoryApp.files(true).map(f => f.name), R: JSON.stringify(((r) => { r = JSON.parse(JSON.stringify(r)); if (r.print) delete r.print.material; // v0.24.0: no material or colour keys
+      for (const v of Object.values(r)) if (v && v.mount) for (const k of Object.keys(v.mount)) if (/^c_|^color$/.test(k)) delete v.mount[k]; return r; })(AccessoryApp.recipe())) }));
+    const a = await GO.oracleAsync(h, async () => { await open(OLD + h); await idle(page, 1500); return await grab(); }); // v0.28.0 (D15): the old page's side is stored once (tests/golden.js)
     await open(DIST + h); await settle(1500); await pinScale12(page); await settle(800); const b = await grab();
     ok(a.tag === b.tag && JSON.stringify(a.files) === JSON.stringify(b.files), `${f || "fresh page"}: same set tag (${a.tag} / ${b.tag}) and set files`);
     ok(a.atag === b.atag && JSON.stringify(a.acc) === JSON.stringify(b.acc) && a.R === b.R, `${f || "fresh page"}: same accessory tag (${a.atag} / ${b.atag}), files and recipe`);
@@ -55,14 +57,14 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   console.log("2. Every item: printed mm in the boxes, no real size anywhere");
   await open(DIST); await tab("accessories"); await pinScale12(page); await settle(800);
   const mods = await page.evaluate(() => [...document.querySelectorAll("#ac-modTabs button")].map(b => b.dataset.mod));
-  ok(mods.length === 6, "six items: " + mods.join(", "));
+  ok(mods.length === 21, "21 items (v0.22.0: + the six bed-gear items; v0.23.0: + the nine cargo and course items): " + mods.join(", "));
   for (const m of mods) {
     await page.click(`#ac-modTabs button[data-mod="${m}"]`); await settle(); const a = await acc();
     // the Size tile is the main group's box in the build frame; the boxes are the recipe's X / Y / Z: compare the sorted sets
     const srt = v => v.slice().sort((p, q) => p - q), sb = srt(a.box), ss = srt(a.size);
     const near = sb.every((v, i) => Math.abs(v - ss[i]) <= Math.max(0.05, ss[i] * 0.01));
     ok(a.unit.every(u => /^mm( ⛓)?$/.test(u)) && !a.grey && !a.tiles.includes("Real size"), `${m}: boxes in mm (${a.box.join(" × ")}; units ${a.unit.join(", ")}), no grey readout, no Real size tile (tiles ${a.tiles.join(", ")})`);
-    ok(near || ["tools", "pallet", "extinguisher"].includes(m), // their Size tile includes fittings (handle, hose, deck overhang): the boxes are the item's own sizes, as before
+    ok(near || ["tools", "pallet", "extinguisher", "cooler", "ammocan", "drum", "propane", "tote", "bucket", "waterjug", "ladder", "firewood"].includes(m), // v0.23.0: + the tote's side ribs, the bucket's bail, the jug's cap and spigot, the ladder's feet, the firewood's strap and handle // v0.22.0: the cooler's handles and latches, the can's lever and hinge, the drum's hoops, the propane's seam bead (held to the min wall) stand out of the item's own size // their Size tile includes fittings (handle, hose, deck overhang): the boxes are the item's own sizes, as before
        `${m}: the boxes ${a.box.join(" × ")} = the printed size ${a.size.join(" × ")}`);
   }
   const unitsRow = await page.evaluate(() => { const e = document.getElementById("ac-f-units"); const r = e && e.closest(".row"); return r ? getComputedStyle(r).display : "missing"; });
@@ -95,10 +97,10 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   await page.click("#ac-ioMsg .undoImport"); await settle(); a = await acc();
   ok(a.R.print.scale === 12 && a.box[0] === 40, `Undo: back to 1/12, 40 mm (${a.R.print.scale}, ${a.box[0]})`);
   await pick("ac-f-print_scale", 10);
-  const rb = await page.evaluate(() => [...document.querySelectorAll("#ac-pbody button")].map(b => b.textContent).find(t => /Reset to preset size/.test(t)));
-  ok(rb === "Reset to preset size (1/10)", `the reset button names the scale: "${rb}"`);
-  await page.evaluate(() => [...document.querySelectorAll("#ac-pbody button")].find(b => /Reset to preset size/.test(b.textContent)).click()); await settle(); a = await acc();
-  ok(Math.abs(a.box[0] - 39.69) < 0.01 && /8x8x16-1to10\.stl$/.test(a.name), `Reset to preset size (1/10): ${a.box.join(" × ")}, ${a.name}`);
+  const rb = await page.evaluate(() => [...document.querySelectorAll("#ac-pbody button")].map(b => b.textContent).find(t => /Back to the preset size/.test(t)));
+  ok(rb === "Back to the preset size (1/10)", `the reset button names the scale: "${rb}"`);
+  await page.evaluate(() => [...document.querySelectorAll("#ac-pbody button")].find(b => /Back to the preset size/.test(b.textContent)).click()); await settle(); a = await acc();
+  ok(Math.abs(a.box[0] - 39.69) < 0.01 && /8x8x16-1to10\.stl$/.test(a.name), `Back to the preset size (1/10): ${a.box.join(" × ")}, ${a.name}`);
   await pick("ac-f-print_scale", 12); a = await acc();
   ok(Math.abs(a.box[0] - 33.07) < 0.01 && !/Kept/.test(a.msg), `a preset-size block follows the scale back to 1/12: ${a.box[0]}`);
   await page.click('#ac-modTabs button[data-mod="gate"]'); await settle(); a = await acc();
@@ -114,6 +116,7 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   ok(errors.length === 0, `no page errors${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 
   await browser.close();
+  console.log("  golden (old page): " + GO.stats()); GO.finish(fails);
   console.log(`\n${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

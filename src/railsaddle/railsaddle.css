@@ -60,7 +60,7 @@ input[type=text]:disabled{opacity:.45}
 .rsbtns{display:flex;flex-wrap:wrap;gap:6px}
 .mini.ghost{background:transparent;color:var(--muted)}
 .mini.primary{background:var(--signal);border-color:var(--signal);color:#06222E}
-.mini.primary:hover{background:#5BB9E8;color:#06222E}
+.mini.primary:hover{background:color-mix(in srgb,var(--accent) 85%,white);color:var(--on-accent,#1A0B00)} /* v0.29.0: the one accent (was the old blue) */
 .rslr{margin:-2px 0 12px;padding:8px 10px 10px;background:var(--panel2);border:1px solid var(--rule);border-radius:5px;display:grid;gap:8px}
 .rslr table,.mw-review table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px;font-variant-numeric:tabular-nums}
 .rslr th,.mw-review th{color:var(--muted);font-weight:500;text-align:left;padding:3px 4px;font-size:10px;letter-spacing:.04em}

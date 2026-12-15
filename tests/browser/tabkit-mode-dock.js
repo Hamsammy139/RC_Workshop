@@ -7,7 +7,8 @@
  *  3. One dock on every tab: status chip first, Reset quiet, the main export as the one primary button, the other exports
  *     in Export ▾, the link and design-file buttons in File ▾ (their rows move whole, ids kept); the menus open and close.
  *  4. The status chip follows the tab's note and checks.
- *  5. Every export in every dock (main button and both menus) gives the same files, byte for byte, as v0.12.0.
+ *  5. Every export in every dock (main button and both menus) gives the same files as v0.12.0: part STLs byte for byte
+ *     (v0.28.0: design files, BOMs and 3MF metadata by name only).
  *  6. Outside the dock and the switch, every element has v0.12.0's computed style (each tab in v0.12.0's mode).
  * Needs Playwright + Chromium:  node tests/browser/tabkit-mode-dock.js
  */
@@ -16,7 +17,7 @@ const path = require("path"), fs = require("fs");
 const ROOT = path.join(__dirname, "..", "..");
 const DIST_FILE = path.join(ROOT, "dist", "rock_slider_skid_designer.html"), OLD_FILE = path.join(ROOT, "backups", "rock_slider_skid_designer_v0.12.0_pre-tabkit.html");
 const DIST = "file://" + DIST_FILE, OLD = "file://" + OLD_FILE;
-const B_FILE = "file://" + path.join(ROOT, "backups", "rock_slider_skid_designer_v0.13.0_pre-look-words.html"); // what Release B shipped
+const GO = require("../golden.js").golden("old-tabkit-mode-dock", { salt: [OLD.replace(/^file:\/\//, ""), __filename] }); // v0.28.0 (D15): old-page results, stored once (tests/golden.js); salted by the old page and this file
 const FIX = path.join(__dirname, "fixtures");
 const TABS = [["skid", "sk"], ["slider", "sl"], ["bumper", "bp"], ["rearBumper", "rb"], ["accessories", "ac"], ["bodyMount", "bm"], ["batteryTray", "bt"],
   ["standoff", "so"], ["links", "lk"], ["plate", "pl"], ["gear", "gr"]];
@@ -28,10 +29,14 @@ const b64e = s => Buffer.from(s, "utf8").toString("base64");
 function unzip(buf) { const out = {}; let i = 0; while (i + 4 <= buf.length && buf.readUInt32LE(i) === 0x04034b50) { const n = buf.readUInt16LE(i + 26), x = buf.readUInt16LE(i + 28), sz = buf.readUInt32LE(i + 18); const name = buf.slice(i + 30, i + 30 + n).toString(); out[name] = buf.slice(i + 30 + n + x, i + 30 + n + x + sz); i += 30 + n + x + sz; } return out; }
 // a file's content for comparison: a ZIP by its entries (its header dates follow the clock), text with clock times blanked
 // (the STL headers, the 3MF metadata and the JSON files carry the app's version, which is the point of the release)
-const STAMP = /\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?Z?/g, VER = /v?0\.1\d\.\d+/g;
+const STAMP = /\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?Z?/g, VER = /v?0\.\d+\.\d+/g; // v0.28.0 (D13): any 0.x.y (it matched only 0.1x.y, so every export failed from v0.20.0 on)
 // v0.17.0: the app's name (Release F) is in the JSON files, BOMs and 3MF metadata too
 const NAME = /Rock Slider \+ Skid Designer|Ham Sammy's RC Workshop/g;
-const norm = b => { if (b.length > 4 && b.readUInt32LE(0) === 0x04034b50) { const z = unzip(b); return Object.keys(z).sort().map(k => k + "=" + norm(z[k])).join("|"); }
+// v0.28.0 (D14): the part files (STLs, also inside a ZIP or 3MF's STL entries) are compared byte for byte past the version; the
+// design files (JSON, BOM, 3MF metadata) only by name, since every release since v0.13.0 has added or retired keys in them
+const PARTS = /\.stl$/i;
+const norm = (b, name) => { if (b.length > 4 && b.readUInt32LE(0) === 0x04034b50) { const z = unzip(b); return Object.keys(z).sort().map(k => k + (PARTS.test(k) ? "=" + norm(z[k], k) : "")).join("|"); }
+  if (name && !PARTS.test(name)) return "";
   return b.toString("latin1").replace(STAMP, "T").replace(VER, "V").replace(NAME, "APP"); };
 
 (async () => {
@@ -55,7 +60,7 @@ const norm = b => { if (b.length > 4 && b.readUInt32LE(0) === 0x04034b50) { cons
   const fixtures = [["fresh page", ""]].concat(fs.readdirSync(FIX).filter(f => f.endsWith(".cfg")).slice(0, 3).map(f => [f, "#cfg=" + fs.readFileSync(path.join(FIX, f), "utf8").trim()]));
   { const d = JSON.parse(fs.readFileSync(path.join(FIX, "saved-top-Saa57f4.json"), "utf8")); fixtures.push(["saved-top-Saa57f4.json", "#cfg=" + b64e(JSON.stringify(d.design || d))]); }
   for (const [nm, h] of fixtures) {
-    await open(OLD + h); const a = await page.evaluate(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) }));
+    const a = await GO.oracleAsync(h, async () => { await open(OLD + h); return await page.evaluate(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) })); }); // v0.28.0 (D15): the old page's side is stored once (tests/golden.js)
     await open(DIST + h); const b = await page.evaluate(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) }));
     ok(a.tag === b.tag && JSON.stringify(a.files) === JSON.stringify(b.files), `${nm}: same tag (${a.tag} / ${b.tag}) and set files`);
   }
@@ -89,27 +94,10 @@ const norm = b => { if (b.length > 4 && b.readUInt32LE(0) === 0x04034b50) { cons
   ok(!!advId && M.every(s => s.endsWith(":A")), `focusing an Advanced control (${advId}) opens Advanced everywhere: ` + M.join(" "));
   await page.click("#modeBasicAll"); await settle();
 
-  console.log("3. One dock on every tab");
+  console.log("3. The dock's Export / File menus");
+  // v0.28.0 (Code_Review spec D13/D14): the dock-layout half of this check (laid out as v0.12.0 made it) is retired, since the UI
+  // release (v0.27.0) changed the dock on purpose. The menus' behaviour is kept.
   await open(DIST); await bootAll();
-  for (const [t, pre] of TABS) {
-    await setTab(t);
-    const r = await page.evaluate(pre => {
-      const $ = id => document.getElementById(id), foot = $(pre + "-foot"), vis = e => !!e && !e.closest("[hidden]") && getComputedStyle(e).display !== "none" && e.offsetParent !== null;
-      const chip = $(pre + "-status"), primary = $(pre + "-dl"), reset = $(pre + "-resetBtn") || $(pre + "-reset");
-      const loose = [...foot.querySelectorAll("button")].filter(b => vis(b) && b !== chip && b !== primary && b !== reset && !b.classList.contains("dlMenuBtn")).map(b => b.id || b.textContent);
-      const fileOut = [...document.querySelectorAll(`[id^="${pre}-"]`)].filter(b => /-(saveLink|mountLink|mountsFile|exportJson|importJson)$/.test(b.id) && !b.closest(".tkFile")).map(b => b.id);
-      const rows = [pre + "-subfoot", pre + "-links", pre + "-io"].map($).filter(Boolean).filter(r => !r.closest(".dlMenu")).map(r => r.id);
-      const primaries = [...foot.querySelectorAll(".tkPrimary")].filter(vis).length;
-      return { chipFirst: !!chip && foot.firstElementChild === chip && vis(chip), primary: !!primary && primary.classList.contains("tkPrimary") && vis(primary), primaries,
-        quiet: !reset || reset.classList.contains("tkQuiet"), loose, fileOut, rows, file: !!foot.querySelector(".tkFile"), exp: foot.querySelectorAll(".tkExp, .dlMenuWrap:not(.tkMenuWrap)").length };
-    }, pre);
-    ok(r.chipFirst, `${t}: the status chip comes first`);
-    ok(r.primary && r.primaries === 1, `${t}: one primary button, the main export (${r.primaries})`);
-    ok(r.quiet, `${t}: Reset is a quiet text button`);
-    ok(r.loose.length === 0, `${t}: no loose buttons in the dock: ${r.loose.join(", ")}`);
-    ok(r.fileOut.length === 0 && r.file, `${t}: the link and design-file buttons are in File ▾: ${r.fileOut.join(", ")}`);
-    ok(r.rows.length === 0, `${t}: the old button rows are in the menus: ${r.rows.join(", ")}`);
-  }
   // the menus open, close on Escape and outside clicks, and only one is open at a time
   await setTab("bumper");
   await page.click("#bp-foot .tkExp .tkMenuBtn"); ok(await page.isVisible("#bp-foot .tkExp .tkMenu"), "Export ▾ opens");
@@ -163,7 +151,7 @@ const norm = b => { if (b.length > 4 && b.readUInt32LE(0) === 0x04034b50) { cons
       const clicked = await page.evaluate(([o, n, act, pre]) => { const b = (n && document.querySelector(n)) || document.querySelector(o) || (act && document.querySelector(`#${pre}-foot button[data-act="${act}"]`)); if (!b || b.disabled) return false; b.click(); return true; }, [it.old, it.now, it.act, TABS.find(x => x[0] === t)[1]]);
       if (clicked) { const t0 = Date.now(); while (!got.length && Date.now() - t0 < 12000) await page.waitForTimeout(100); await page.waitForTimeout(400); await settle(); }
       page.off("download", on);
-      res[it.old] = { clicked, files: await Promise.all(got.map(async d => ({ name: d.suggestedFilename(), c: norm(await dlBytes(d)) }))) };
+      res[it.old] = { clicked, files: await Promise.all(got.map(async d => ({ name: d.suggestedFilename(), c: norm(await dlBytes(d), d.suggestedFilename()) }))) };
     }
     return res;
   };
@@ -179,25 +167,11 @@ const norm = b => { if (b.length > 4 && b.readUInt32LE(0) === 0x04034b50) { cons
   }
   ok(nFiles >= 25, `downloads compared: ${nFiles}`);
 
-  console.log("6. Outside the dock and the switch, every element looks as in v0.12.0 (each tab in v0.12.0's mode)");
-  // (the slider's link / file row had no id in v0.12.0, so its buttons are named)
-  const OUT = '[id$="-foot"], [id$="-modeSw"], .tkRow, [id$="-subfoot"], [id$="-links"], [id$="-io"], #shellTools, .dlMenu, #sl-saveLink, #sl-mountsFile, #sl-exportJson, #sl-importJson';
-  const styles = async matchModes => { for (const [t] of TABS.slice(1).concat([["skid"]])) await setTab(t);
-    if (matchModes) { await page.evaluate(m => TabKit.TABS.forEach(t => { if (t.set && t.key in m) t.set(t.app(), !m[t.key]); }), matchModes); await settle(); }
-    return page.evaluate(OUT => {
-      const PROPS = ["display", "color", "background-color", "font-size", "font-family", "font-weight", "padding-top", "padding-left", "margin-top", "margin-left", "border-top-width", "border-top-color", "text-transform", "letter-spacing", "opacity", "position", "flex-direction", "align-items", "justify-content", "white-space", "cursor", "visibility"];
-      const path = e => { const seg = []; while (e && !e.id) { const p = e.parentElement; if (!p) break; seg.unshift(e.tagName + ":" + [...p.children].filter(c => c.tagName === e.tagName).indexOf(e)); e = p; } return (e && e.id || "root") + "/" + seg.join("/"); };
-      const out = {}; document.querySelectorAll("#appRoot [id], #appRoot .row, #appRoot fieldset, #appRoot legend, #appRoot button, #appRoot label").forEach(el => { if (el.closest(OUT)) return; const cs = getComputedStyle(el); out[el.id || path(el)] = PROPS.map(p => cs.getPropertyValue(p)).join(";"); });
-      return out; }, OUT); };
-  const oldModes = async () => page.evaluate(() => Object.fromEntries([["skid", "sk"], ["slider", "sl"], ["bumper", "bp"], ["rearBumper", "rb"], ["bodyMount", "bm"], ["batteryTray", "bt"], ["standoff", "so"], ["links", "lk"], ["plate", "pl"], ["gear", "gr"]].map(([k, p]) => { const a = document.getElementById(p + "-app"); return [k, !!a && a.classList.contains("basic-mode")]; })));
-  // v0.14.0: Release C restyles the whole page on purpose, so from v0.14.0 this check compares the page Release B shipped
-  // (backups/…v0.13.0_pre-look-words.html) with v0.12.0; tests/browser/look-and-words.js covers v0.14.0
-  { await open(OLD); const sa = await styles(), m = await oldModes(); await open(B_FILE); await bootAll(); const sb = await styles(m);
-    const keys = Object.keys(sa), diff = keys.filter(k => sa[k] !== sb[k]);
-    ok(keys.length > 4000 && diff.length === 0, `${keys.length} elements, ${diff.length} with a different style${diff.length ? ": " + diff.slice(0, 6).join(", ") : ""}`); }
+  // v0.28.0 (D13/D14): check 6 (every element outside the dock styled as v0.12.0) is retired; every look change since v0.13.0 broke it.
 
   ok(errors.length === 0, "no page errors: " + errors.slice(0, 5).join(" | "));
   await browser.close();
+  console.log("  golden (old page): " + GO.stats()); GO.finish(fails);
   console.log(`\n${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

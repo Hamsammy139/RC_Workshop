@@ -1,5 +1,5 @@
 /* ============================================================================
-   THEMES and FONTS (UI_Dimensions_Controls_Themes_Spec.md §9). Loaded in <head>
+   THEMES and the font (UI_Dimensions_Controls_Themes_Spec.md §9; one font pair since v0.29.0). Loaded in <head>
    so the saved theme is on before the first paint.
    How: every colour the page used before v0.7.0 (the Classic palette) has a
    role. At build time the CSS's Classic colours become var(--c-XXXXXX, #XXXXXX)
@@ -7,7 +7,7 @@
    its colour for that role, plus the named tokens (--ink, --signal, …). Canvas
    drawings are translated as they are drawn (fillStyle / strokeStyle), and the
    3D view's colours through Theme.tc. Exports (STL, 3MF, SVG, DXF) never change.
-   The choice is kept in this browser only (rssd.theme, rssd.font).
+   The choice is kept in this browser only (rssd.theme).
    ========================================================================== */
 const Theme = (() => {
   const T = {};
@@ -28,56 +28,32 @@ const Theme = (() => {
      (safety orange) and no mood blurbs. Classic (the colours the CSS is written in) stays for the tests and for anyone who
      had it saved; the five older themes open as Dark. */
   const THEMES = {
-    classic: { name: "Classic", vals: classic, accent2: "#E9A13B", info: "#7A929E", font: 2, motif: null, hidden: true },
-    dark: { name: "Dark", font: 8, motif: null,
+    classic: { name: "Classic", vals: classic, accent2: "#E9A13B", info: "#7A929E", hidden: true },
+    dark: { name: "Dark",
       vals: { ink: "#101112", panel: "#17181A", panel2: "#131416", raise: "#1D1E21", rule: "#2C2E32", rule2: "#232528", view: "#141517", text: "#ECEAE6", muted: "#A6A29B", steel: "#BFBBB3", dim: "#4F4D49", dimLine: "#E6E1D6",
         accent: "#FF7A1F", onAccent: "#1A0B00", warn: "#F0C43C", onWarn: "#1A1400", warnLight: "#F5D672", bad: "#F25C4C", badDark: "#C84332", coral: "#E88A5E", ok: "#6DCB8F", green2: "#55B479", onOk: "#061A0D",
-        slider: "#E39A4A", skid: "#8DB2DB", skidDark: "#6C91BA", adaptor: "#B9A7F0", violet2: "#A994E6", onViolet: "#120C22", ivory: "#F0ECE2", grey1: "#CCC8C0", grey2: "#A19D96", blue: "#8FA6E6", dark: "#3C3B38", sky: "#D8D3C8", ground: "#101112" },
+        slider: "#8C9A58", skid: "#8DB2DB", skidDark: "#6C91BA", adaptor: "#B9A7F0", violet2: "#A994E6", onViolet: "#120C22", ivory: "#F0ECE2", grey1: "#CCC8C0", grey2: "#A19D96", blue: "#8FA6E6", dark: "#3C3B38", sky: "#D8D3C8", ground: "#101112" },
       accent2: "#F0C43C", info: "#8DB2DB" },
-    light: { name: "Light", font: 8, motif: null,
+    light: { name: "Light",
       vals: { ink: "#EFEDE8", panel: "#FBFAF7", panel2: "#F4F2EE", raise: "#FFFFFF", rule: "#D6D2CA", rule2: "#E3DFD8", view: "#E7E4DE", text: "#1C1B19", muted: "#5C5953", steel: "#46443F", dim: "#A8A49C", dimLine: "#34322E",
         accent: "#B8420E", onAccent: "#FFFFFF", warn: "#8A5A00", onWarn: "#FFFFFF", warnLight: "#A86F0B", bad: "#B42318", badDark: "#8F1C13", coral: "#A9502B", ok: "#1D7A3C", green2: "#27894A", onOk: "#FFFFFF",
-        slider: "#C9711F", skid: "#3F72AD", skidDark: "#2D5C91", adaptor: "#7A5BC4", violet2: "#6C50B2", onViolet: "#FFFFFF", ivory: "#2A2824", grey1: "#54514B", grey2: "#77736C", blue: "#3E5FB0", dark: "#C7C2B8", sky: "#2E5E8E", ground: "#E7E4DE" },
+        slider: "#5A6E2E", skid: "#3F72AD", skidDark: "#2D5C91", adaptor: "#7A5BC4", violet2: "#6C50B2", onViolet: "#FFFFFF", ivory: "#2A2824", grey1: "#54514B", grey2: "#77736C", blue: "#3E5FB0", dark: "#C7C2B8", sky: "#2E5E8E", ground: "#E7E4DE" },
       accent2: "#8A5A00", info: "#2E5E8E" },
-    contrast: { name: "High contrast", font: 8, motif: null,
+    contrast: { name: "High contrast",
       vals: { ink: "#000000", panel: "#0A0A0A", panel2: "#050505", raise: "#141414", rule: "#8C8C8C", rule2: "#5E5E5E", view: "#000000", text: "#FFFFFF", muted: "#D9D9D9", steel: "#E8E8E8", dim: "#9E9E9E", dimLine: "#FFFFFF",
         accent: "#00D8FF", onAccent: "#000000", warn: "#FFD21F", onWarn: "#000000", warnLight: "#FFE272", bad: "#FF6161", badDark: "#FF3B3B", coral: "#FF9E6B", ok: "#45FF85", green2: "#2EE36D", onOk: "#000000",
-        slider: "#FF9C24", skid: "#69B7FF", skidDark: "#4A98E6", adaptor: "#DCA3FF", violet2: "#CB8EFA", onViolet: "#000000", ivory: "#FFFFFF", grey1: "#E6E6E6", grey2: "#C2C2C2", blue: "#8FB0FF", dark: "#4D4D4D", sky: "#C7F2FF", ground: "#000000" },
+        slider: "#C4DC6A", skid: "#69B7FF", skidDark: "#4A98E6", adaptor: "#DCA3FF", violet2: "#CB8EFA", onViolet: "#000000", ivory: "#FFFFFF", grey1: "#E6E6E6", grey2: "#C2C2C2", blue: "#8FB0FF", dark: "#4D4D4D", sky: "#C7F2FF", ground: "#000000" },
       accent2: "#FFD21F", info: "#69B7FF" }
   };
   const ORDER = ["dark", "light", "contrast"];
   const DEFAULT = "dark";
   const RETIRED = { nightdraft: "dark", sidewall: "dark", trailhead: "dark", heattint: "dark", brass: "dark" }; // older saved themes
-  // font pairs (§9.4): display + mono; "families" is the Google Fonts request for the pair
-  const FONTS = [
-    null,
-    { name: "Instrument Sans + DM Mono", disp: '"Instrument Sans",system-ui,sans-serif', mono: '"DM Mono",ui-monospace,SFMono-Regular,Menlo,monospace', families: "family=Instrument+Sans:wght@500;600&family=DM+Mono:wght@400;500" },
-    { name: "Space Grotesk + IBM Plex Mono", disp: '"Space Grotesk",system-ui,sans-serif', mono: '"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace', families: "family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;700" },
-    { name: "IBM Plex Sans Condensed + IBM Plex Mono", disp: '"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif', mono: '"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace', families: "family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500;600" },
-    { name: "Archivo Expanded + JetBrains Mono", disp: '"Archivo",system-ui,sans-serif', mono: '"JetBrains Mono",ui-monospace,Menlo,monospace', families: "family=Archivo:wdth,wght@112,500;112,700&family=JetBrains+Mono:wght@400;500", stretch: "112%" },
-    { name: "Saira Semi Condensed + Martian Mono", disp: '"Saira Semi Condensed",system-ui,sans-serif', mono: '"Martian Mono",ui-monospace,SFMono-Regular,Menlo,monospace', families: "family=Saira+Semi+Condensed:wght@500;600;700&family=Martian+Mono:wght@400;500", monoSize: ".92em" },
-    { name: "Manrope + JetBrains Mono", disp: '"Manrope",system-ui,sans-serif', mono: '"JetBrains Mono",ui-monospace,Menlo,monospace', families: "family=Manrope:wght@500;700&family=JetBrains+Mono:wght@400;500" },
-    { name: "Fraunces + DM Mono", disp: '"Fraunces",Georgia,serif', mono: '"DM Mono",ui-monospace,SFMono-Regular,Menlo,monospace', families: "family=Fraunces:opsz,wght@9..144,500;9..144,600&family=DM+Mono:wght@400;500" },
-    { name: "IBM Plex Sans + IBM Plex Mono", disp: '"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif', mono: '"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace', families: "family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600" }
-  ];
-  // the six pairs the Font setting offers (§9.4 table); Manrope (Heat Tint's own) is reached through Theme default
-  const FONT_CHOICES = [1, 2, 3, 4, 5, 7];
-  /* motifs: small inline SVG patterns in the theme's accent, ≤ 5 % alpha (§9.2) */
-  const svgUrl = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
-  function motif(kind, c) {
-    if (kind === "iso") return svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='24' height='41.57'><path d='M0 0L24 41.57M24 0L0 41.57M0 20.78H24' stroke='${c}' stroke-width='.6' opacity='.05'/></svg>`);
-    if (kind === "tread") return svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='28' height='14'><path d='M0 14L7 5L14 14M14 14L21 5L28 14' fill='none' stroke='${c}' stroke-width='3.2' opacity='.05'/></svg>`);
-    if (kind === "topo") return svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='240' height='120'><g fill='none' stroke='${c}' opacity='.05'><path d='M-10 60C40 10 100 110 160 50S260 20 280 70'/><path d='M-10 84C50 36 110 132 170 74S260 48 280 94'/><path d='M-10 36C44 -12 96 84 156 24S256 -4 280 44'/><path d='M-10 108C56 62 116 152 176 98S262 74 280 116'/></g></svg>`);
-    if (kind === "rings") return svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='320' height='160'><g fill='none' stroke='${c}' opacity='.06'>${[14, 26, 38, 50, 62, 74, 86, 98, 110].map(r => `<circle cx='290' cy='20' r='${r}'/>`).join("")}</g></svg>`);
-    if (kind === "knurl") return svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><path d='M0 8L8 0M0 0L8 8' stroke='${c}' stroke-width='.7' opacity='.06'/></svg>`);
-    return "none";
-  }
+  // v0.29.0 (design system D14): the one font pair. The older pairs, the Font setting, motifs and hex "?" marks are gone.
+  const PLEX = { name: "IBM Plex Sans + IBM Plex Mono", disp: '"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif', mono: '"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace', families: "family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600" };
   /* ---- state ---- */
   const get = (k, d) => { try { return localStorage.getItem(k) || d; } catch (_) { return d; } };
   let cur = get("rssd.theme", DEFAULT); if (RETIRED[cur]) cur = RETIRED[cur]; if (!THEMES[cur]) cur = DEFAULT;
-  let font = "theme"; // v0.14.0: one font pair; the older Font setting (rssd.font) is no longer offered or read
   let map = {}; // Classic hex (upper, no #) → this theme's hex
-  const fontOf = () => FONTS[font !== "theme" && FONTS[+font] ? +font : THEMES[cur].font];
   function loadFont(f) {
     if (!f || !f.families) return; const id = "font-" + f.families.length + "-" + f.families.slice(7, 30).replace(/\W/g, "");
     if (document.getElementById(id)) return;
@@ -90,13 +66,12 @@ const Theme = (() => {
     Object.entries(CLASSIC).forEach(([h, r]) => { if (id === "classic") st.removeProperty("--c-" + h); else st.setProperty("--c-" + h, v[r]); });
     const tok = { "--ink": v.ink, "--panel": v.panel, "--panel2": v.panel2, "--raise": v.raise, "--rule": v.rule, "--text": v.text, "--muted": v.muted, "--dim": v.dim,
       "--signal": v.accent, "--accent": v.accent, "--on-accent": v.onAccent, "--amber": v.warn, "--warn": v.warn, "--bad": v.bad, "--ok": v.ok, "--slider": v.slider,
-      "--dim-line": v.dimLine, "--dim-text": id === "classic" ? null : v.text, "--accent-2": th.accent2, "--info": th.info, "--accent-grad": th.grad || null };
+      "--dim-line": v.dimLine, "--dim-text": id === "classic" ? null : v.text, "--accent-2": th.accent2, "--info": th.info };
     Object.entries(tok).forEach(([k, x]) => { if (id === "classic" || x == null) st.removeProperty(k); else st.setProperty(k, x); });
-    const f = fontOf(); loadFont(f);
-    if (id === "classic" && font === "theme") { st.removeProperty("--disp"); st.removeProperty("--mono"); st.removeProperty("--disp-stretch"); }
-    else { st.setProperty("--disp", f.disp); st.setProperty("--mono", f.mono); if (f.stretch) st.setProperty("--disp-stretch", f.stretch); else st.removeProperty("--disp-stretch"); }
-    const m = motif(th.motif, v.accent); if (th.motif) st.setProperty("--motif", m); else st.removeProperty("--motif");
-    R.dataset.theme = id; R.classList.toggle("hexTips", !!th.hexTips);
+    loadFont(PLEX);
+    if (id === "classic") { st.removeProperty("--disp"); st.removeProperty("--mono"); }
+    else { st.setProperty("--disp", PLEX.disp); st.setProperty("--mono", PLEX.mono); }
+    R.dataset.theme = id;
     if (!preview) { cur = id; try { localStorage.setItem("rssd.theme", id); } catch (_) {} }
     try { window.dispatchEvent(new CustomEvent("themechange", { detail: { id } })); } catch (_) {}
   }
@@ -144,8 +119,8 @@ const Theme = (() => {
     document.addEventListener("click", e => { if (!pop.hidden && !pop.contains(e.target) && e.target !== btn) close(); });
     window.addEventListener("resize", () => { if (!pop.hidden) place(); });
   };
-  T.apply = apply; T.current = () => cur; T.font = () => font; T.setFont = f => { font = String(f); try { localStorage.setItem("rssd.font", font); } catch (_) {} apply(cur); };
-  T.THEMES = THEMES; T.ORDER = ORDER; T.FONTS = FONTS; T.FONT_CHOICES = FONT_CHOICES; T.CLASSIC = CLASSIC; T.DEFAULT = DEFAULT;
+  T.apply = apply; T.current = () => cur;
+  T.THEMES = THEMES; T.ORDER = ORDER; T.FONT = PLEX; T.CLASSIC = CLASSIC; T.DEFAULT = DEFAULT;
   apply(cur);
   return T;
 })();

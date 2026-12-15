@@ -19,5 +19,6 @@ cleanup.ps1
 tests/skid/index_v*.html
 tests/bumper/standoff-designer_ref.html
 tests/golden/browser-legacy-links.json
+tests/golden/old-*.json
 tests/accessory/fixtures/make-gate-fixture.js
 tools/slider-core.pristine.js

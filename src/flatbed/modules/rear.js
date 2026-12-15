@@ -101,7 +101,7 @@ export const rearModule = {
       const flange = Solid.box(d.xR, d.xR + 10, yc - pwid / 2, yc + pwid / 2, d.under - t, d.under);
       let br = Solid.unionAll([panel, flange]);
       br = br.subtract(Solid.box(d.xR - 1, d.xR + 0.6, yc - pwid / 2 + 2, yc + pwid / 2 - 2, d.under - ph + 2, d.under - 2));
-      const p = api.part('plate_bracket', { group: 'rear', material: ctx.mat.name, ori: 'plateFlat', split: 'none', label: 'Plate bracket' });
+      const p = api.part('plate_bracket', { group: 'rear', ori: 'plateFlat', split: 'none', label: 'Plate bracket' });
       p.add(0, br);
       api.seam({ id: 'rear.plate', part: 'plate_bracket', kind: 'fillet', cls: 'rear', path: [[d.xR + t, yc - pwid / 2 + 0.3, d.under - t], [d.xR + t, yc + pwid / 2 - 0.3, d.under - t]], n: [DOWN, PX] });
       api.feature({ name: 'plate bracket', group: 'rear', bb: [d.xR, d.xR + 10, yc - pwid / 2, yc + pwid / 2, d.under - ph, d.under] });
@@ -121,7 +121,7 @@ export const rearModule = {
         arc(yb - r, f.ground + r, -Math.PI / 2); o.push([yb, f.zP + 1], [ya, f.zP + 1]); arc(ya + r, f.ground + r, Math.PI);
         flap = flap.intersect(Solid.prism(o, [], f.bX1 - f.tabL - 1, f.xf + 1, 'x'));
       }
-      const fp = api.part(`mudflap_${f.name}`, { group: 'tpu', material: 'TPU 95A', ori: 'plateFlat', split: 'none', label: `Mud flap ${f.name}` });
+      const fp = api.part(`mudflap_${f.name}`, { group: 'tpu', ori: 'plateFlat', split: 'none', label: `Mud flap ${f.name}` });
       fp.add(0, flap);
       // hanger: pad on the sill, jog out to the run, run back past the tire, cross bar with the slot
       const z0 = f.zH0, z1 = d.under;
@@ -135,7 +135,7 @@ export const rearModule = {
       const slot = Solid.box(f.bX1 - f.tabL - 0.3, f.bX1 + 0.5, ...sy(f.yIn - f.fit - 0.05, f.yOut + f.fit + 0.05), f.zSlot - f.t / 2 - f.fit, f.zSlot + f.t / 2 + f.fit);
       const hx = (f.padX0 + f.padX1) / 2 + 2, hy = s * ctx.rail.sillY;
       hg = Solid.subtractAll(hg, [slot, Solid.cylinder('z', [hx, hy, (z0 + z1) / 2], (3.2 + hc) / 2, f.hh + 2, 18)]);
-      const hp = api.part(`flap_hanger_${f.name}`, { group: 'rear', material: ctx.mat.name, ori: 'roofDown', split: 'none', label: `Flap hanger ${f.name}` });
+      const hp = api.part(`flap_hanger_${f.name}`, { group: 'rear', ori: 'roofDown', split: 'none', label: `Flap hanger ${f.name}` });
       hp.add(0, hg);
       api.seam({ id: `rear.hanger.${f.name}`, part: `flap_hanger_${f.name}`, kind: 'fillet', cls: 'hidden', path: [[f.padX0 + f.armW, ...sy(f.padY1, f.padY1).slice(0, 1), z0 + 0.3], [f.padX0 + f.armW, ...sy(f.padY1, f.padY1).slice(0, 1), z1 - 0.3]], n: [PX, PY(s)] });
       deck.sub(3, Solid.cylinder('z', [hx, hy, d.under + 3.5], (2.5 + hc) / 2, 7, 16).tag({ name: `flap hanger ${f.name} pilot (sill)`, type: 'pilot', fastener: 'M3 self-tapping' })); // pilot hole in the sill

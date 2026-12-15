@@ -11,7 +11,7 @@ self.__ACC['modules/gate.js'] = (function () {
 //              per degree up (225° over the dome), fade in over the first 2 mm and out from 63 % to 88 % of the way up.
 //              Detail Fine is the original's 480 × 160 facets; Standard (the default, for a quick preview) is half that each way.
 // Options: the ridges (count, height, width, twist, hand), the geodesic frequency, a flag-pole hole in the top, a hollow
-// underneath (a 45° cone, so it prints with no supports, to fill with weight) and the colour.
+// underneath (a 45° cone, so it prints with no supports, to fill with weight). v0.24.0: always Safety orange (no colour option).
 // Frame: Ø along X and Y, height Z, base at z = 0. Built face by face (no booleans) except the geodesic's hole / hollow.
 const { Solid } = self.__ACC['csg.js'];
 const { clone, f2 } = self.__ACC['kernel.js'];
@@ -21,7 +21,7 @@ const TAU = Math.PI * 2, D2R = Math.PI / 180;
 const IN = 25.4;
 
 const COLORS = { orange: ['Safety orange', '#F26B1D'], red: ['Red', '#D23A2E'], blue: ['Blue', '#2E6FD2'], yellow: ['Yellow', '#F2C21D'], green: ['Green', '#3FA34D'], white: ['White', '#E8E8E4'], black: ['Black', '#2A2A2A'] };
-const BASE = { ridges: 12, ridgeH: 1.6, ridgeW: 42.5, twist: 225, hand: 'cw', freq: 6, detail: 'std', hole: false, holeD: 3.2, holeDepth: 15, hollow: false, wall: 3, color: 'orange' };
+const BASE = { ridges: 12, ridgeH: 1.6, ridgeW: 42.5, twist: 225, hand: 'cw', freq: 6, detail: 'std', hole: false, holeD: 3.2, holeDepth: 15, hollow: false, wall: 3 }; // v0.24.0: no colour (Safety orange, fixed)
 const dome = (style, label, extra = {}) => ({ label, units: 'mm', data: { style, d: 2.5 * IN, h: 1.25 * IN, mount: Object.assign({}, BASE, extra) } });
 const PRESETS = {
   smooth: dome('smooth', 'Smooth dome (2.5 in Ø)'),
@@ -42,7 +42,6 @@ const MOUNT_ROWS = [
   mlen('mount.holeDepth', 'Hole depth', 2, 60, 0.5, { show: (c) => c.m.mount.hole, tip: 'How deep the hole goes from the top, in mm.' }),
   bool('mount.hollow', 'Hollow underneath', { tip: 'A cone-shaped hollow in the base (45°, so it prints with no supports). Fill it with sand, BBs or a washer stack so the gate stays put, or leave it empty to save plastic.' }),
   mlen('mount.wall', 'Wall', 1, 15, 0.1, { show: (c) => c.m.mount.hollow, tip: 'Plastic left between the hollow and the outside, in mm (measured across, at the base).' }),
-  sel('mount.color', 'Colour', Object.entries(COLORS).map(([k, v]) => [k, v[0]]), { tip: 'The colour in the preview and the 3MF. Gates usually come in pairs of one colour, or red and blue for the two sides.' }),
 ];
 
 // ---------- the lat-long dome (smooth, swirl): faces built directly ----------
@@ -144,7 +143,8 @@ const MODULE = {
   axes: () => ({ x: 'X Ø', y: 'Y Ø', z: 'Z height', links: [['x', 'y']] }),
   mountRows: MOUNT_ROWS,
   mountDefault: (d) => clone(d.mount),
-  paints: (m) => ({ dome: { label: 'Dome', color: (COLORS[m.mount && m.mount.color] || COLORS.orange)[1] } }),
+  paints: () => ({ dome: { label: 'Dome', color: COLORS.orange[1] } }), // v0.24.0: fixed
+  legacyMount: () => ({ color: 'orange' }), // v0.24.0: the old colour key, counted only in the tag (§9)
   natural: (d) => natural(d),
   build(m) {
     const d = m.data, o = Object.assign({}, BASE, m.mount || {}), n0 = natural(d), size = m.size || { x: n0[0], y: n0[1], z: n0[2] };

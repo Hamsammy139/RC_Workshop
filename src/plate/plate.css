@@ -76,7 +76,7 @@ button:hover{border-color:var(--signal);color:var(--signal)}
 #dl:hover{background:#F2B355;border-color:#F2B355;color:#1A1206}
 #dl:disabled,#dl3mf:disabled{opacity:.5;cursor:wait}
 #dl3mf{background:var(--signal);border-color:var(--signal);color:#06222E}
-#dl3mf:hover{background:#5BC0F0;border-color:#5BC0F0;color:#06222E}
+#dl3mf:hover{background:color-mix(in srgb,var(--accent) 85%,white);border-color:var(--accent);color:var(--on-accent,#1A0B00)} /* v0.29.0: the one accent (was the old blue) */
 #foot{flex-wrap:wrap;row-gap:8px}
 
 @media (max-width:900px){

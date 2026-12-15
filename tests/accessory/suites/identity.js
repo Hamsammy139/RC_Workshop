@@ -9,13 +9,15 @@ module.exports = T => {
   const inOracle = O["modules/index.js"].MODULES; // v0.11.0: the gate dome is new (its own suite checks it)
   presets(A).filter(([mod]) => inOracle[mod]).forEach(([mod, p]) => [null, STANDARD].forEach(pr => {
     const a = build(A, recipeOf(A, mod, p, pr)), b = build(O, recipeOf(O, mod, p, pr)); n++;
-    if (meshFp(a.print) === meshFp(b.print) && JSON.stringify(a.checks.map(c => [c.lvl, c.msg])) === JSON.stringify(b.checks.map(c => [c.lvl, c.msg])) && JSON.stringify(a.tiles).replace(/ · same proportions as the preset/g, "") === JSON.stringify(b.tiles)) same++; // §8.4: the Cores tile adds that note
+    if (meshFp(a.print) === meshFp(b.print) && JSON.stringify(a.checks.map(c => [c.lvl, c.msg])) === JSON.stringify(b.checks.map(c => [c.lvl, c.msg])) && JSON.stringify(a.tiles).replace(/ · same proportions as the preset/g, "") === JSON.stringify(b.tiles.filter(t => t.k !== "Filament"))) same++; // §8.4: the Cores tile adds that note; v0.24.0: the Filament tile is gone
     else T.ok(false, `${mod}/${p}${pr ? " standard" : ""}: differs from v0.7.0`);
     const sa = A["export.js"].stlBinary(a.print, "x"), sb = O["export.js"].stlBinary(b.print, "x");
     if (Buffer.compare(Buffer.from(sa.slice(80)), Buffer.from(sb.slice(80))) === 0) stl++; else T.ok(false, `${mod}/${p}: STL bytes differ`);
     const pm = (X, m) => X["assemble.js"].paintMeshes(m).map(q => ({ name: q.label, mesh: q.mesh, color: q.color }));
     const za = unzipStored(A["export.js"].make3MF(pm(A, a), a.recipe, "t")), zb = unzipStored(O["export.js"].make3MF(pm(O, b), b.recipe, "t"));
     const norm = z => Object.fromEntries(Object.entries(z).map(([k, v]) => [k, v.replace(/<metadata name="Application">[^<]*<\/metadata>/, "")]));
+    // v0.24.0: the embedded recipe drops print.material and the accessory colour keys; compare it with v0.7.0's recipe loaded by today's app
+    const RJ = "Metadata/rc-accessory-recipe.json"; if (zb[RJ]) zb[RJ] = JSON.stringify(A["recipe.js"].normalizeRecipe(JSON.parse(zb[RJ])), null, 1);
     if (JSON.stringify(norm(za)) === JSON.stringify(norm(zb))) mf++; else T.ok(false, `${mod}/${p}: 3MF differs`);
   }));
   T.ok(same === n, `${same}/${n} preset builds identical to v0.7.0 (mesh, checks, tiles)`);

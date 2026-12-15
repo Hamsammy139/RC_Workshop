@@ -8,7 +8,7 @@
     <div class="abbar full-only">
       <button type="button" class="btn" id="ge-pinB">Pin current as B</button>
       <label class="cmp" for="ge-cmpSel">Compare with <select id="ge-cmpSel"></select></label>
-      <button type="button" class="qtip" data-tip="Pin your current numbers as B, then change whatever you like. B stays on the drawing as gray dashed links and on the charts as wide faint lines, and the A vs B table shows each result for both and the difference. You can also save named setups in the panel and compare against any of them. Everything is stored in this browser only." aria-label="About comparing setups">?</button>
+      <button type="button" class="qtip" data-tip="Pin your current numbers as B, then change whatever you like. B stays on the drawing as grey dashed links and on the charts as wide faint lines, and the A vs B table shows each result for both and the difference. You can also save named setups in the panel and compare against any of them. Everything is stored in this browser only." aria-label="About comparing setups">?</button>
       <span class="abnote" id="ge-abNote"></span>
     </div>
     <div class="drawing" id="ge-drawing">
@@ -18,20 +18,20 @@
     <p class="draghint" id="ge-dragHint"></p>
 
     <div class="flexbar">
-      <span class="lbl"><label for="ge-flex">Articulation</label><button type="button" class="qtip" data-tip="How far each axle rolls relative to the chassis, with the axle center held at ride height. Positive lifts the left tire, negative lifts the right. The drawing, the in-flex results and the chart markers all follow this angle. It is the roll about the axle's own axis; the axle line's tilt seen from the end differs by under 0.1° at 30° of flex." aria-label="About articulation">?</button></span>
+      <span class="lbl"><label for="ge-flex">Articulation</label><button type="button" class="qtip" data-tip="How far each axle rolls relative to the chassis, with the axle centre held at ride height. Positive lifts the left tire, negative lifts the right. The drawing, the in-flex results and the chart markers all follow this angle. It is the roll about the axle's own axis; the axle line's tilt seen from the end differs by under 0.1° at 30° of flex." aria-label="About articulation">?</button></span>
       <input type="range" id="ge-flex" min="-60" max="60" step="1" value="0" aria-describedby="ge-flexOut">
       <output id="ge-flexOut" for="ge-flex">0°, ride height</output>
-      <button type="button" class="btn" id="ge-flex0">Center</button>
+      <button type="button" class="btn" id="ge-flex0">Centre</button>
       <div class="heatwrap" id="ge-heatWrap">
         <svg id="ge-heat" role="img" aria-label="Articulation range coloured by limits" xmlns="http://www.w3.org/2000/svg"></svg>
         <p class="heattxt"><button type="button" class="qtip" data-tip="The strip under the slider covers the whole articulation range, left tire up on the right half. Solid green is clear. Amber means a rod end is within 10% of its limit or a shock is within 2 mm of the end of its travel. Hatched means something is past a limit: a rod end binds, a shock bottoms or tops out, a link touches a tire, or the links lock up. The text names what runs out first." aria-label="About the flex strip">?</button><span id="ge-heatTxt"></span></p>
       </div>
     </div>
     <div class="flexbar full-only">
-      <span class="lbl"><label for="ge-heave">Bump / droop</label><button type="button" class="qtip" data-tip="Moves both axles straight up toward the chassis (bump, positive) or down away from it (droop, negative), with no articulation. Climbs and landings compress the suspension, and anti-squat, roll center and pinion angle all change with it. Articulation and every result are solved at this setting." aria-label="About bump and droop">?</button></span>
+      <span class="lbl"><label for="ge-heave">Bump / droop</label><button type="button" class="qtip" data-tip="Moves both axles straight up toward the chassis (bump, positive) or down away from it (droop, negative), with no articulation. Climbs and landings compress the suspension, and anti-squat, roll centre and pinion angle all change with it. Articulation and every result are solved at this setting." aria-label="About bump and droop">?</button></span>
       <input type="range" id="ge-heave" min="-25" max="25" step="1" value="0" aria-describedby="ge-heaveOut">
       <output id="ge-heaveOut" for="ge-heave">Ride height</output>
-      <button type="button" class="btn" id="ge-heave0">Center</button>
+      <button type="button" class="btn" id="ge-heave0">Centre</button>
     </div>
 
     <div class="legend">
@@ -40,7 +40,7 @@
       <span><i class="lsw" style="border-top-color:var(--g-axis)"></i>Roll axis</span>
       <span><i class="lsw dash"></i>Link extended to where its pair meets</span>
       <span><i class="lsw dot"></i>Chassis roll axis, rear to front</span>
-      <span><i class="lsw" style="border-top-color:var(--g-as)"></i>Anti-squat line through the instant center (IC)</span>
+      <span><i class="lsw" style="border-top-color:var(--g-as)"></i>Anti-squat line through the instant centre (IC)</span>
       <span><i class="ring"></i>Rod end past its limit</span>
       <span><i class="lsw" style="border-top:4px solid var(--g-muted)"></i>Shocks</span>
       <span id="ge-lgP" hidden><i class="lsw" style="border-top-color:var(--g-ink)"></i>Panhard bar</span>
@@ -65,7 +65,7 @@
     </div>
 
     <div class="block full-only">
-      <h2>What moves each result <button type="button" class="qtip" data-tip="For every link measurement, the page nudges it by 1 mm, re-solves the suspension, and ranks which measurements move each result most. Where there's a clear goal (roll steer toward zero, rod ends less tilted) it tells you which way to move the mount. Roll center and anti-squat have no single right answer, so those just show the rate. The rates are measured at your current numbers and hold for a few millimeters." aria-label="About what moves each result">?</button></h2>
+      <h2>What moves each result <button type="button" class="qtip" data-tip="For every link measurement, the page nudges it by 1 mm, re-solves the suspension, and ranks which measurements move each result most. Where there's a clear goal (roll steer toward zero, rod ends less tilted) it tells you which way to move the mount. Roll centre and anti-squat have no single right answer, so those just show the rate. The rates are measured at your current numbers and hold for a few millimeters." aria-label="About what moves each result">?</button></h2>
       <p class="cap">The three link measurements that move each result most per millimeter, with everything else held. Where there's a clear goal, each line says which way to move the mount. The rates hold for a few millimeters of change.</p>
       <div class="results" id="ge-sensResults"></div>
     </div>
@@ -82,7 +82,7 @@
         <div class="chart wide">
           <div class="modesel" id="ge-hmSel" role="radiogroup" aria-label="Bump and droop chart"><div class="seg">
             <button type="button" role="radio" data-hm="as" aria-checked="true">Anti-squat</button>
-            <button type="button" role="radio" data-hm="rc" aria-checked="false">Roll center</button>
+            <button type="button" role="radio" data-hm="rc" aria-checked="false">Roll centre</button>
             <button type="button" role="radio" data-hm="pitch" aria-checked="false">Pinion</button>
             <button type="button" role="radio" data-hm="ty" aria-checked="false">Side shift</button>
             <button type="button" role="radio" data-hm="shock" aria-checked="false">Shock</button>
@@ -93,7 +93,7 @@
     </div>
 
     <div class="block full-only">
-      <h2>Build sheet <button type="button" class="qtip" data-tip="Center-to-center lengths to set each link to with its rod ends on, the widths across each pair of rod ends, and the shock length at ride height. Copy it to keep with the truck or to check against a jig, or download it from the dock." aria-label="About the build sheet">?</button></h2>
+      <h2>Build sheet <button type="button" class="qtip" data-tip="Centre-to-centre lengths to set each link to with its rod ends on, the widths across each pair of rod ends, and the shock length at ride height. Copy it to keep with the truck or to check against a jig, or download it from the dock." aria-label="About the build sheet">?</button></h2>
       <div class="buildbar">
         <div class="modesel"><div class="seg" role="radiogroup" aria-label="Units">
           <button type="button" role="radio" data-units="mm" aria-checked="true">mm</button>

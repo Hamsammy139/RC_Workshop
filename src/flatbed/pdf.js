@@ -361,8 +361,8 @@ export async function measurementPDF(model, rep, opt = {}) {
     rep.holes.map((h) => [h.id, h.part, h.name, fmt(h.x), fmt(h.y), fmt(h.z), h.axis, fmt(h.d, 2), h.dNom == null ? '—' : fmt(h.dNom, 2), h.type, fmt(h.depth), h.fastener || '']), { size: 6.5 });
   else para('No holes.');
   newPage('Parts and print');
-  table([{ h: 'File (in the zip)', f: 'C' }, { h: 'Part', w: 26 }, { h: 'Material', w: 15 }, { h: 'Orientation', w: 17 }, { h: 'Print size X × Y × Z', w: 30, a: 'r' }, { h: 'Bed 256 / 220', w: 24 }, { h: 'Piece', w: 15 }, { h: 'g', w: 8, a: 'r' }, { h: 'Tris · tight', w: 18, a: 'r' }],
-    rep.parts.map((p) => [p.file, p.label, p.material, p.ori, p.size.map((v) => fmt(v)).join(' × '), `${p.fitsP2S || 'no'} / ${p.fitsS1 || 'no'}`, p.piece ? `${p.piece} ${p.joint}` : '', fmt0(p.grams), `${p.tris ?? '?'} · ${p.watertight ? 'OK' : 'OPEN'}${p.welds ? ' · welds ' + p.welds : ''}`]), { size: 6.3 });
+  table([{ h: 'File (in the zip)', f: 'C' }, { h: 'Part', w: 41 }, { h: 'Orientation', w: 17 }, { h: 'Print size X × Y × Z', w: 30, a: 'r' }, { h: 'Bed 256 / 220', w: 24 }, { h: 'Piece', w: 15 }, { h: 'g', w: 8, a: 'r' }, { h: 'Tris · tight', w: 18, a: 'r' }], // v0.24.0
+    rep.parts.map((p) => [p.file, p.label, p.ori, p.size.map((v) => fmt(v)).join(' × '), `${p.fitsP2S || 'no'} / ${p.fitsS1 || 'no'}`, p.piece ? `${p.piece} ${p.joint}` : '', fmt0(p.grams), `${p.tris ?? '?'} · ${p.watertight ? 'OK' : 'OPEN'}${p.welds ? ' · welds ' + p.welds : ''}`]), { size: 6.3 }); // v0.24.0
   h2('Fit, joints and clearances'); kvRows(rep.fit, { kw: 52, vw: 96 });
   newPage('Hardware');
   if (rep.bom.length) table([{ h: 'Qty', w: 10, a: 'r' }, { h: 'Item', w: 34 }, { h: 'For' }, { h: 'Length math', w: 58 }],

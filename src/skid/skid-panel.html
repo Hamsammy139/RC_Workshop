@@ -1,7 +1,7 @@
 <div id="sk-panel">
   <div id="sk-phead">
     <h1>RC Skid Plate Designer</h1>
-    <div class="sub">Center skid · STL generator · <span id="sk-verTag"></span></div>
+    <div class="sub">Centre skid · STL generator · <span id="sk-verTag"></span></div>
     <div id="sk-modeSw" role="group" aria-label="Control detail"><button type="button" id="sk-modeBasic">Basic</button><button type="button" id="sk-modeAdv">Advanced</button></div>
     <button type="button" id="sk-guideBtn">Guide</button>
     <div id="sk-fsAll"><button type="button" id="sk-expandAll">Expand all</button><button type="button" id="sk-collapseAll">Collapse all</button></div>
@@ -17,6 +17,7 @@
   <select id="sk-patId">
     <option value="none">None (no transmission holes)</option>
     <option value="std4">Standard 4-hole</option>
+    <option value="lcg4s">LCG 4-slot (staggered)</option>
     <option value="custom">Custom table…</option>
   </select>
   <div style="height:12px"></div>
@@ -179,7 +180,7 @@
   <div class="quick" id="sk-rotQuick"><button type="button" data-rot="0">0°</button><button type="button" data-rot="90">90°</button><button type="button" data-rot="180">180°</button><button type="button" data-rot="-90">270°</button></div>
   <div class="row"><label class="sw"><input type="checkbox" id="sk-patMirL"> Mirror L/R</label></div>
   <div class="row adv"><label class="sw"><input type="checkbox" id="sk-patMirF"> Mirror F/R</label></div>
-  <div class="quick" id="sk-patQuick"><button type="button" id="sk-patCentre" title="Midway between the rail bolts, plus the pattern's own start offset. Y on the centreline.">Back to start position</button></div>
+  <div class="quick" id="sk-patQuick"><button type="button" id="sk-patCentre" title="Midway between the rail bolts, plus the pattern's own start offset. Y on the centreline, or the pattern's own side offset (LCG 4-slot: 13, on the other side with Mirror L/R).">Back to start position</button></div>
   <div class="row"><label for="sk-patHole">Hole size</label><div class="ctl"><select id="sk-patHole" style="width:auto"><option value="measured">As measured</option><option value="clear">Clearance Ø3.3</option><option value="tap">Tap Ø2.5</option></select></div></div>
   <div class="row"><label for="sk-patCsk">Belly recess</label><div class="ctl"><select id="sk-patCsk" style="width:auto"><option value="off">None</option><option value="measured">As measured</option><option value="fhcs">90° FHCS Ø6.3</option><option value="cbore">Counterbore</option></select></div></div>
   <div class="row adv"><label for="sk-cbDia">Counterbore Ø</label><div class="ctl"><input type="number" id="sk-cbDia" step="0.05" min="3" max="12"></div></div>
@@ -257,8 +258,7 @@
 </fieldset>
 
 <fieldset data-hidden="print">
-  <legend>Material &amp; printing<button type="button" class="qtip" data-tip="Material sets the mass estimate; line width sets the minimum-wall and land warnings; rail thickness and thread engagement size the suggested link bolt.">?</button></legend>
-  <div class="row"><label for="sk-material">Material</label><div class="ctl"><select id="sk-material" style="width:auto"><option value="PETG">PETG</option><option value="ASA">ABS / ASA</option><option value="PA">Nylon</option><option value="PACF">CF-Nylon</option><option value="PLA">PLA</option></select></div></div>
+  <legend>Printing<button type="button" class="qtip" data-tip="Line width sets the minimum-wall and land warnings; rail thickness and thread engagement size the suggested link bolt.">?</button></legend>
   <div class="row"><label for="sk-lineW">Line width</label><div class="ctl"><input type="number" id="sk-lineW" step="0.05" min="0.2" max="1.2"></div></div>
 </fieldset>
 

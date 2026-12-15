@@ -16,6 +16,7 @@ const path = require("path"), fs = require("fs");
 const ROOT = path.join(__dirname, "..", "..");
 const DIST_FILE = path.join(ROOT, "dist", "rock_slider_skid_designer.html"), OLD_FILE = path.join(ROOT, "backups", "rock_slider_skid_designer_v0.14.0_pre-truck-publish.html");
 const DIST = "file://" + DIST_FILE, OLD = "file://" + OLD_FILE;
+const GO = require("../golden.js").golden("old-truck-defaults-and-publish", { salt: [OLD.replace(/^file:\/\//, ""), __filename] }); // v0.28.0 (D15): old-page results, stored once (tests/golden.js); salted by the old page and this file
 const FIX = path.join(__dirname, "fixtures"), OUT = path.join(__dirname, "out");
 const PC = require("../../tools/publish-check.js");
 let fails = 0, passes = 0;
@@ -41,7 +42,7 @@ const b64e = s => Buffer.from(s, "utf8").toString("base64");
   const fixtures = [["fresh page", ""]].concat(fs.readdirSync(FIX).filter(f => f.endsWith(".cfg")).map(f => [f, "#cfg=" + fs.readFileSync(path.join(FIX, f), "utf8").trim().replace(/^#?cfg=/, "")]));
   for (const f of fs.readdirSync(FIX).filter(f => f.endsWith(".json"))) { const d = JSON.parse(fs.readFileSync(path.join(FIX, f), "utf8")); fixtures.push([f, "#cfg=" + b64e(JSON.stringify(d.design || d))]); }
   for (const [nm, h] of fixtures) {
-    await open(OLD + h); const a = await ev(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) }));
+    const a = await GO.oracleAsync(h, async () => { await open(OLD + h); return await ev(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) })); }); // v0.28.0 (D15): the old page's side is stored once (tests/golden.js)
     await open(DIST + h); const b = await ev(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) }));
     ok(a.tag === b.tag && JSON.stringify(a.files) === JSON.stringify(b.files), `${nm}: same set tag (${a.tag} / ${b.tag}) and set files`);
   }
@@ -107,6 +108,7 @@ const b64e = s => Buffer.from(s, "utf8").toString("base64");
   await ev(() => Theme.apply("dark"));
   ok(errors.length === 0, "no page errors: " + errors.slice(0, 5).join(" | "));
   await browser.close();
+  console.log("  golden (old page): " + GO.stats()); GO.finish(fails);
   console.log(`\n${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

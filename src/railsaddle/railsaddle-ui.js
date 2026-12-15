@@ -23,7 +23,7 @@ const root = () => $("app");
 const UNIT_TXT = { mm: "mm", deg: "°", pct: "%", count: "" };
 const LOCK_OPEN = `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7.5" width="10" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7.5V5a2.5 2.5 0 0 1 4.9-.7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
 const LOCK_CLOSED = `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7.5" width="10" height="7" rx="1.2" fill="currentColor" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
-const esc = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); // v0.28.0 (R5): and > too
 function qtip(t) { return t ? `<button type="button" class="qtip" data-tip="${esc(t)}" aria-label="About this setting">?</button>` : ""; }
 
 /* ============================================================
@@ -183,7 +183,6 @@ function rowHTML(r) {
     case "num": case "box": case "prec": return numHTML(r, adv);
     case "hint": return `<div class="hint${adv}"${r.id ? ` id="${PFX}${r.id}"` : ""}>${r.text}</div>`;
     case "read": return `<div class="rsread${adv}" id="${PFX}${r.id}"></div>`;
-    case "matnote": return `<div id="${PFX}matNote" class="matnote">—</div>`;
     case "mirror": return `<div class="row${adv}" id="${PFX}row_${r.id}"><span class="nlab"></span><div class="ctl"><button type="button" class="mini" id="${PFX}${r.id}" title="${esc(r.tip)}">${r.label}</button></div></div>`;
     case "conv": return `<div id="${PFX}conv"><input type="number" id="${PFX}cvMM" value="25.4" step="0.1" aria-label="Millimetres"><span>mm</span><span class="eq">=</span><input type="number" id="${PFX}cvIN" value="1" step="0.001" aria-label="Inches"><span>in</span></div>`;
     case "triple": {
@@ -415,7 +414,7 @@ function rsSummaryText() {
     if (fsd.fs === "fsRsBase") for (let i = 1; i <= +$("rsNotches").value; i++) rows.push(`  Notch ${i} at / wide / high: ${$(`rsNotch${i}Y`).value} / ${$(`rsNotch${i}W`).value} / ${$(`rsNotch${i}H`).value}`);
     if (rows.length) lines.push("", fsd.legend.replace("Rail saddle · ", ""), ...rows);
   }
-  lines.push("", "Filament: " + $("material").options[$("material").selectedIndex].text + " · nozzle " + $("nozzle").value + " mm");
+  lines.push("", "Nozzle " + $("nozzle").value + " mm"); // v0.24.0
   lines.push("Mount tag: " + mountTagOf(readCfg()));
   return lines.join("\n");
 }
@@ -729,8 +728,6 @@ function update() {
   lastCfg = cfg;
   $("hudtype").textContent = P.mountType;
   $("planlbl").textContent = P.mountType === "railsaddle" ? "Plan · rail runs ↕ · front ↑" : "Plan view · top-down";
-  const mat = MATERIALS[P.material];
-  $("matNote").textContent = mat.note;
   $("tag").textContent = mountTagOf(cfg); $("tag").hidden = false; // v0.19.0: the app's tag chip
 
   if (P.mountType !== "brace" && P.mountType !== "railsaddle" && (P.offZ <= P.bossH + 0.5 && P.mountType !== "adjustable" || (P.mountType === "adjustable" && P.offZ <= P.plateT + 0.5))) {
@@ -744,8 +741,7 @@ function update() {
   K.after(); // v0.19.0: the app's file-name line (files(true)), the Dimensions, the Assembly
 
   const vol = signedVolume(asm.pos);
-  const shellFrac = 0.20 + (P.infill / 100) * 0.80;
-  const mass = (vol / 1000) * mat.density * shellFrac;
+  const mass = (vol / 1000) * DENSITY * SHELL_FRAC; // v0.24.0
   const bb = bboxOf(asm.pos);
   const height = bb.mx[2] - bb.mn[2];
   const foot = Math.max(bb.mx[0] - bb.mn[0], bb.mx[1] - bb.mn[1]);
@@ -759,7 +755,7 @@ function update() {
   else if (P.mountType === "velcro") { padThick = 1.6; padLabel = "Platform lines"; }
   else if (isPinType && P.groove) { padThick = P.shaftD - 2 * P.grooveDepth; padLabel = "Groove-root lines"; }
   else { padThick = P.shaftD; padLabel = "Shaft lines"; }
-  const padLines = padThick / P.nozzle, minLines = 1.6 * mat.wallMul;
+  const padLines = padThick / P.nozzle, minLines = 1.6; // v0.24.0: PETG's, the old default
   $("mPadLinesLabel").textContent = padLabel;
   $("mMass").innerHTML = mass.toFixed(1) + '<span class="u">g</span>';
   $("mHeight").innerHTML = height.toFixed(1) + '<span class="u">mm</span>';
@@ -781,7 +777,7 @@ function update() {
     const pick = is.find(i => i.cls === "bad") || is.find(i => i.cls === "warn") || is.find(i => i.cls === "");
     const parts = asm.copies > 1 ? ` Plate: ${asm.copies} parts (${mass.toFixed(1)}g total).` : "";
     if (pick) setNote(pick.cls, pick.msg + (is.length > 1 ? `  (+${is.length - 1} more note${is.length > 2 ? "s" : ""})` : ""));
-    else setNote("", `Rail saddle, ${mat.label}, ${height.toFixed(1)}mm tall. Post ${numFmt("rsPostY", P.rs.postY)}mm from hole #${Math.round(P.rs.anchor)} along the rail, ${numFmt("rsPostX", P.rs.postX)}mm across; pin top ${asm.rs.bodyZ.toFixed(2)}mm above the rail.${parts}`);
+    else setNote("", `Rail saddle, ${height.toFixed(1)}mm tall. Post ${numFmt("rsPostY", P.rs.postY)}mm from hole #${Math.round(P.rs.anchor)} along the rail, ${numFmt("rsPostX", P.rs.postX)}mm across; pin top ${asm.rs.bodyZ.toFixed(2)}mm above the rail.${parts}`); // v0.24.0
     $("note").title = is.map(i => i.msg).join("\n");
     return;
   }
@@ -792,9 +788,9 @@ function update() {
   else if (asm.leanDeg > 50) { cls = "bad"; n = `${asm.leanDeg.toFixed(0)}° lean from vertical -- this print will need supports or a reoriented build plate. Consider reducing the X/Y offset relative to Z height.`; }
   else if (padLines < 1) { cls = "bad"; n = `Pad/plate thickness is thinner than the ${P.nozzle}mm nozzle -- raise it or drop to a finer nozzle.`; }
   else if (asm.leanDeg > 32) { cls = "warn"; n = `${asm.leanDeg.toFixed(0)}° lean from vertical -- printable, but check for overhang support in your slicer.`; }
-  else if (shaftLines < minLines) { cls = "warn"; n = `Shaft is only ${shaftLines.toFixed(1)} nozzle lines thick for ${mat.label} -- consider raising it toward ${minLines.toFixed(1)}× for this material's toughness.`; }
-  else if (padLines < minLines) { cls = "warn"; n = `Pad/plate is only ${padLines.toFixed(1)} nozzle lines thick for ${mat.label} -- consider raising it toward ${minLines.toFixed(1)}×.`; }
-  else { const nm = (CTL.mountType.row.opts.find(o => o[0] === P.mountType) || [0, P.mountType])[1]; n = `${nm}, ${mat.label}, ${height.toFixed(1)}mm tall, ${mass.toFixed(1)}g est. Most bodies need 4-6 of these -- duplicate in your slicer.`; }
+  else if (shaftLines < minLines) { cls = "warn"; n = `Shaft is only ${shaftLines.toFixed(1)} nozzle lines thick -- consider raising it toward ${minLines.toFixed(1)}×.`; } // v0.24.0
+  else if (padLines < minLines) { cls = "warn"; n = `Pad/plate is only ${padLines.toFixed(1)} nozzle lines thick -- consider raising it toward ${minLines.toFixed(1)}×.`; } // v0.24.0
+  else { const nm = (CTL.mountType.row.opts.find(o => o[0] === P.mountType) || [0, P.mountType])[1]; n = `${nm}, ${height.toFixed(1)}mm tall, ${mass.toFixed(1)}g est. Most bodies need 4-6 of these -- duplicate in your slicer.`; } // v0.24.0
   setNote(cls, n);
 }
 function rsReadouts(D, R) {
@@ -977,12 +973,8 @@ function samePostHead() {
     update(); });
   K.persist();
 }
-/* D5: the app's file names: the standalone's stem without the material token (the tag never had it) */
-function appStem(cfg, asm) {
-  const mat = String(cfg.material || ""), s = fileStem(cfg, asm);
-  if (!mat) return s;
-  return cfg.mountType === "railsaddle" ? s.replace(new RegExp("_" + mat + "$"), "") : s.replace("_" + mat + "_", "_");
-}
+/* D5: the app's file names carry no material token (v0.24.0: fileStem itself no longer writes one) */
+const appStem = (cfg, asm) => fileStem(cfg, asm);
 /* the app's screw sizes (HANDOFF §5): the clearance Ø gives the screw; stock lengths as the Post + block pane's */
 const SCREW_OF = d => d < 2.45 ? "M2.5" : d < 3.6 ? "M3" : d < 4.6 ? "M4" : d < 5.6 ? "M5" : "M6";
 const STOCK_LEN = [3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 25, 30];

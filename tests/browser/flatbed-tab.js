@@ -24,6 +24,7 @@ const ROOT = path.join(__dirname, "..", "..");
 const DIST_FILE = path.join(ROOT, "dist", "rock_slider_skid_designer.html"), OLD_FILE = path.join(ROOT, "backups", "rock_slider_skid_designer_v0.17.0_pre-flatbed.html");
 const STAND_FILE = path.join(ROOT, "oracles", "flatbed_generator_v0.6.9_frozen-2026-12-04.html");
 const DIST = "file://" + DIST_FILE, OLD = "file://" + OLD_FILE, STAND = "file://" + STAND_FILE;
+const GO = require("../golden.js").golden("old-flatbed-tab", { salt: [OLD.replace(/^file:\/\//, ""), __filename] }); // v0.28.0 (D15): old-page results, stored once (tests/golden.js); salted by the old page and this file
 const FIX = path.join(__dirname, "fixtures"), FBFIX = path.join(ROOT, "tests", "flatbed", "fixtures");
 let fails = 0, passes = 0;
 const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + m); } };
@@ -53,7 +54,7 @@ const t0 = Date.now();
   const fixtures = [["fresh page", ""]].concat(fs.readdirSync(FIX).filter(f => f.endsWith(".cfg")).map(f => [f, "#cfg=" + fs.readFileSync(path.join(FIX, f), "utf8").trim().replace(/^#?cfg=/, "")]));
   for (const f of fs.readdirSync(FIX).filter(f => f.endsWith(".json"))) { const d = JSON.parse(fs.readFileSync(path.join(FIX, f), "utf8")); fixtures.push([f, "#cfg=" + b64e(JSON.stringify(d.design || d))]); }
   for (const [nm, h] of fixtures) {
-    await open(OLD + h); const a = await ev(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) }));
+    const a = await GO.oracleAsync(h, async () => { await open(OLD + h); return await ev(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) })); }); // v0.28.0 (D15): the old page's side is stored once (tests/golden.js)
     await open(DIST + h); const b = await ev(() => ({ tag: Shell._test.tag(), files: Shell._test.setFiles().map(f => f.name) }));
     ok(a.tag === b.tag && JSON.stringify(a.files) === JSON.stringify(b.files), `${nm}: same set tag (${a.tag} / ${b.tag}) and set files`);
   }
@@ -107,10 +108,15 @@ const t0 = Date.now();
   // ladder rack's files (and their welds) differ from the standalone's and its separate rear-bar file is gone; every other file
   // is the standalone's. (tests/flatbed/svcgate.mjs checks the new rack.)
   const noLadder = out => { const k = []; let skip = false; for (const e of out) { if (/^welds /.test(e)) { if (!skip) k.push(e); continue; } skip = /_ladder(_bar)?_/.test(e); if (!skip) k.push(e); } return k; };
+  // v0.24.0 (Remove_Colour_and_Material_Options_Spec.md §7): the tab's file names end without the standalone's material token,
+  // and a recipe saved with a material that shrinks (ASA, PETG…) carries that shrink as a number now, so only its set ID changes
+  const MAT_TOK = /_(PLA|PETG|ASA|ABS|PC|PA6-CF|TPU95A)\.stl /;
+  const noMat = (out, from, to) => out.map(e => e.replace(MAT_TOK, ".stl ").split(from).join(to));
+  const keepsId = rec => !rec.print || !rec.print.material || rec.print.material === "PLA" || rec.print.material === "TPU 95A";
   let same = 0, ladders = 0;
   for (const [nm, spec] of specs) {
     const a = await FP(stand, spec), b = await FP(page, spec);
-    const eq = a.id === b.id && JSON.stringify(noLadder(a.out)) === JSON.stringify(noLadder(b.out));
+    const eq = (keepsId(a.rec) ? a.id === b.id : true) && JSON.stringify(noLadder(noMat(a.out, a.id, b.id))) === JSON.stringify(noLadder(b.out));
     if (eq) same++; else ok(false, `${nm}: tab ${b.id} (${b.out.length} files) vs standalone ${a.id} (${a.out.length} files)`);
     if (a.rec.ladder && a.rec.ladder.on) { ladders++; ok(b.out.some(e => /_ladder_/.test(e)) && !b.out.some(e => /_ladder_bar_/.test(e)), `${nm}: a ladder rack, with its rear crossbar built in (no separate bar file)`); }
   }
@@ -120,7 +126,7 @@ const t0 = Date.now();
     await ev(r => FlatbedApp.applyState(r), a.rec); await settle();
     const b = await ev(async () => { const hex = async b => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].slice(0, 8).map(x => x.toString(16).padStart(2, "0")).join("");
       const out = []; for (const f of FlatbedApp.files(false)) if (f.kind === "stl") out.push(/_welds\.stl$/.test(f.name) ? "welds " + await hex(f.data.slice(80)) : f.name + " " + await hex(f.data.slice(80))); return out; });
-    ok(JSON.stringify(a.out) === JSON.stringify(b), `the tab's files() for work-flatbed-313: the standalone's names and bytes (${b.length} files)`);
+    ok(JSON.stringify(noMat(a.out, a.id, a.id)) === JSON.stringify(b), `the tab's files() for work-flatbed-313: the standalone's names (less the material) and bytes (${b.length} files)`);
   }
 
   console.log("4. Basic / Advanced, sliders and the \"?\"");
@@ -130,9 +136,9 @@ const t0 = Date.now();
   await ev(() => document.querySelectorAll("#fb-pbody fieldset").forEach(f => f.classList.remove("collapsed")));
   ok(await vis("fb-f-veh-wb") && !(await vis("fb-f-veh-track")) && !(await vis("fb-f-deck-plateT")), "Basic: the wheelbase shows; the track and the plate thickness don't");
   ok(!(await vis("fb-fs-welds")) || await vis("fb-f-weld-on"), "Basic: a section with no Basic row is hidden, or shows its Basic row");
-  ok(!(await vis("fb-fs-print")), "Basic: Printer and material is Advanced (D5)");
+  ok(!(await vis("fb-fs-print")), "Basic: Printer is Advanced (D5)");
   await mode("advanced"); await ev(() => document.querySelectorAll("#fb-pbody fieldset").forEach(f => f.classList.remove("collapsed"))); await page.waitForTimeout(300);
-  ok(await vis("fb-f-veh-track") && await vis("fb-f-deck-plateT") && await vis("fb-f-print-material"), "Advanced: every row shows (track, plate thickness, material)");
+  ok(await vis("fb-f-veh-track") && await vis("fb-f-deck-plateT") && await vis("fb-f-print-shrink") && !(await ev(() => !!document.getElementById("fb-f-print-material"))), "Advanced: every row shows (track, plate thickness, shrink); no material row (v0.24.0)");
   ok(!(await vis("fb-f-print-nozzle")) && !(await vis("fb-f-print-infill")), "the nozzle and infill rows stay hidden (the v0.7.0 rule), kept in effect");
   const rows = await ev(() => { const out = { n: 0, noPair: [], noTip: [] };
     document.querySelectorAll("#fb-pbody .row").forEach(r => { if (!r.offsetParent || r.closest("table")) return;
@@ -285,6 +291,7 @@ const t0 = Date.now();
   ok(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.slice(0, 4).join(" | ") : ""));
 
   await browser.close();
+  console.log("  golden (old page): " + GO.stats()); GO.finish(fails);
   console.log(`\n${passes} passed, ${fails} failed (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

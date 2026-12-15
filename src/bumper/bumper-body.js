@@ -37,7 +37,7 @@ const BF_DEG = Math.PI / 180;
 const BF_WALL = 1.0;     // printed wall the sockets keep from the body's faces
 const BF_GAP = 0.15;     // socket clearance round a guard pin (the glue gap)
 const BF_INSET = 0.6;    // the glue inset: a 45° countersink this deep at each socket's mouth
-const BF_FIX = { // cross screws for the guard legs (self-tapping in PETG)
+const BF_FIX = { // cross screws for the guard legs (self-tapping)
   m2: { name: "M2", clr: 2.4, pilot: 1.7, head: 3.8, stock: [4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 25] },
   m3: { name: "M3", clr: 3.4, pilot: 2.75, head: 5.5, stock: M3_LEN }
 };
@@ -204,7 +204,7 @@ function bfGuard(P, B, chk) {
   const kind = P.bgKind; if (!BF_GUARD_LETTER[kind]) return null;
   const { Solid } = csgK(), SH = shK(), r = Math.max(1, +P.bgOD / 2), R = Math.max(0, +P.bgR), lean = Math.max(-10, Math.min(40, +P.bgLean || 0)) * BF_DEG;
   const pin0 = Math.max(4, +P.bgPin || 10), rs = r + BF_GAP, fix = BF_FIX[P.bgFix] || null, flat = -r + 0.4;
-  if (2 * r < 4) chk("warn", `Guard tube Ø${fT(2 * r)} is thin for PETG; 4 mm or more is stiffer.`, "bgOD");
+  if (2 * r < 4) chk("warn", `Guard tube Ø${fT(2 * r)} is thin; 4 mm or more is stiffer.`, "bgOD");
   if (R > 0 && R < r + 1) chk("bad", `Guard bend radius ${fT(R)} is under the tube's radius + 1 (${fT(r + 1)}): the inside of the bend folds.`, "bgR");
   if (+P.bgH > +P.bgSpan) chk("info", `The guard is taller (${fT(P.bgH)}) than its legs are apart (${fT(P.bgSpan)}): it will be springy. A middle bar or a wider stance stiffens it.`, "bgH");
   if (Math.abs(+P.bgLean) > 20) chk("info", `The guard leans ${fT(P.bgLean)}°: check it clears the body and the hood.`, "bgLean");

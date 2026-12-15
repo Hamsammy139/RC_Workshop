@@ -46,7 +46,7 @@ console.log("Skid Plate Designer v" + C.APP_VERSION + " — " + path.basename(fi
 
 // 1. presets vs reference STL volumes (measured from the reference domes; tolerance 0.5 %)
 const REF = { element31: 32173.6, element31nh: 32575.1, elementYk: 32371.0, sideways8: 27477.4 };
-ok(Object.keys(C.BODY_PRESETS).join() === "default" && Object.keys(C.PATTERNS).filter(k => k !== "yk3" && k !== SLOT).join() === "std4", "the app ships one body preset and one hole pattern");
+ok(Object.keys(C.BODY_PRESETS).join() === "default" && Object.keys(C.PATTERNS).filter(k => k !== "yk3" && k !== SLOT).join() === "std4,lcg4s", "the app ships one body preset and two hole patterns (v0.21.0: + lcg4s)");
 ok(JSON.stringify(C.BODY_PRESETS.default.set) === JSON.stringify(OR.BODY_PRESETS.element31.set), "the default body is the old baseline body, value for value");
 for (const k of Object.keys(OR.BODY_PRESETS)) {
   const P = base(k), R = C.buildMesh(P), st = C.meshStats(R), mf = C.manifoldCheck(R), dv = (st.vol - REF[k]) / REF[k] * 100;
@@ -300,6 +300,48 @@ if (C.patStartX) {
     ok(Math.abs(C.patStartX(P, SLOT) - (C.patCentreX(P) + (P.frontEnd === "B" ? 2.75 : -2.75))) < 1e-12 && C.patStartX(P, "std4") === C.patCentreX(P), "start offset follows the bolts"); }
   console.log("  v0.5 feature checks done");
 }
+// 5e. v0.21.0: the LCG 4-slot pattern (lcg4s) is the frozen v0.4.2 slot pattern, hole for hole, plus a side start offset
+{
+  const L = C.PATTERNS.lcg4s, O = OR.PATTERNS[SLOT];
+  ok(L && JSON.stringify(L.holes) === JSON.stringify(O.holes) && JSON.stringify(L.origin) === JSON.stringify(O.origin) && L.slotAx === O.slotAx &&
+    L.lock === O.lock && JSON.stringify(L.defaults) === JSON.stringify(O.defaults) && L.start.dx === O.start.dx, "lcg4s holes, defaults and start dx = the frozen pattern's");
+  ok(L.start.dy === 13, "lcg4s starts 13 to one side");
+  // the same settings build the same bytes as the frozen v0.4.2 core with its own pattern, over a random sweep
+  let n = 0, bad = 0;
+  for (let i = 0; i < N(60, 12); i++) {
+    const P = Object.assign({}, C.DEFAULTS, L.defaults, { patX: U(-6, 6), patY: U(-16, 16), patRot: pick([0, 90, 180, U(-180, 180)]), patMirL: rnd() < .5, patMirF: rnd() < .5,
+      patSlot: pick([0, 4.5, 6.75, 8.75, U(0, 12)]), patSlotAx: pick(["auto", "fa", "across"]), patHole: pick(["measured", "clear", "tap"]), patCsk: pick(["off", "cbore", "fhcs"]),
+      seatMode: pick(["flat", "flat", "angle"]), seatAng: U(-4, 4), lenX: pick([52.5, U(48, 60)]) });
+    const cur = C.buildMesh(Object.assign({}, P, { patId: "lcg4s" })).pos, old = OR.buildMesh(Object.assign({}, P, { patId: SLOT })).pos; n++;
+    if (!same(cur, old)) { bad++; if (bad < 3) console.log("  lcg4s differs from the frozen pattern:", JSON.stringify(P).slice(0, 200)); }
+  }
+  ok(bad === 0, `lcg4s builds the frozen pattern's bytes (${n - bad}/${n})`);
+  // "plate" slot axes are newer than the frozen core: there, lcg4s is compared with the same data under its old key on this core
+  for (let i = 0; i < N(20, 5); i++) {
+    const P = Object.assign({}, C.DEFAULTS, L.defaults, { patX: U(-6, 6), patY: U(-16, 16), patRot: U(-180, 180), patMirL: rnd() < .5, patSlotAx: "plate", patSlotAng: pick([0, 90, U(-90, 90)]), patSlot: U(0, 12) });
+    ok(same(C.buildMesh(Object.assign({}, P, { patId: "lcg4s" })).pos, C.buildMesh(Object.assign({}, P, { patId: SLOT })).pos), "lcg4s = the frozen data on this core (plate axis)");
+  }
+  console.log(`  lcg4s = frozen slot pattern: ${n - bad}/${n} byte-identical`);
+  // the start position: X as v0.4.2 (bolt midpoint, 2.75 toward the rear), Y 13: the pair nearer the middle 1.75 off the centreline, 1.33 forward
+  const P = Object.assign({}, C.DEFAULTS, L.defaults, { patId: "lcg4s", patX: C.patStartX(C.DEFAULTS, "lcg4s"), patY: L.start.dy });
+  const H = C.floorHoles(P), ys = H.map(h => h.y), inner = H.filter(h => Math.abs(h.y) < 5), outer = H.filter(h => Math.abs(h.y) > 20);
+  ok(Math.abs(P.patX + 2.75) < 1e-12 && inner.length === 2 && outer.length === 2 && inner.every(h => Math.abs(h.y + 1.75) < 1e-9) && outer.every(h => Math.abs(h.y - 27.75) < 1e-9),
+    "lcg4s start: inner pair at Y -1.75, outer at 27.75 (" + ys.map(y => y.toFixed(2)).join(", ") + ")");
+  const cx = a => (a[0].x + a[1].x) / 2;
+  ok(Math.abs(cx(inner) - cx(outer) - 1.33) < 1e-9 && Math.abs(Math.abs(inner[0].x - inner[1].x) - 7.5) < 1e-9, "lcg4s start: the inner pair leads by 1.33, slots 7.5 apart");
+  const R = C.buildMesh(P), st = C.meshStats(R), mf = C.manifoldCheck(R), me = C.measure(P, R.M, st);
+  ok(mf.badEdges === 0 && st.parts === 1 && !me.issues.some(i => i.lvl === "bad"), "lcg4s at its start: one watertight part, no red issue");
+  ok(Math.abs(st.vol - 30772.6) < 0.5 || (console.log("  vol", st.vol), false), "lcg4s at its start: the same volume as the fitted design (Y doesn't change it)");
+  for (const s of [6.75, 8.75, 12]) { const Q = Object.assign({}, P, { patSlot: s }), Rq = C.buildMesh(Q), mq = C.manifoldCheck(Rq), iq = C.measure(Q, Rq.M, C.meshStats(Rq)).issues;
+    ok(mq.badEdges === 0 && !iq.some(i => i.lvl === "bad"), `lcg4s at its start with ${s} travel: watertight, no red issue`); }
+  // rigidity: spacing is unchanged by any move / rotate / mirror
+  let worst = 0; const H0 = C.floorHoles(Object.assign({}, C.DEFAULTS, { patId: "lcg4s", patX: 0, patY: 0 })), d0 = H0.map(a => H0.map(b => Math.hypot(a.x - b.x, a.y - b.y)));
+  for (let i = 0; i < 100; i++) { const Hq = C.floorHoles(Object.assign({}, C.DEFAULTS, { patId: "lcg4s", patX: U(-8, 8), patY: U(-16, 16), patRot: U(-180, 180), patMirL: rnd() < .5, patMirF: rnd() < .5 }));
+    Hq.forEach((a, j) => Hq.forEach((b, k) => { worst = Math.max(worst, Math.abs(Math.hypot(a.x - b.x, a.y - b.y) - d0[j][k])); })); }
+  ok(worst < 1e-9, "lcg4s rigidity");
+  console.log("  v0.21 lcg4s checks done");
+}
+
 // 6. relevance: every greyed control must leave the mesh byte-identical
 const msig = P => { try { const M = C.buildModel(P), fr = M.frame ? [0, 1, 2].map(i => M.frame.toVeh(7.3 * i - 5, 1.7 * i + 2)) : null;
   return JSON.stringify([M, fr], (k, v) => typeof v === "function" ? undefined : ArrayBuffer.isView(v) ? Array.from(v) : v === 0 ? 0 : v); } catch (e) { return null; } };

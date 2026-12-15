@@ -11,12 +11,11 @@ export const mountsModule = {
     if (m.seated) { seatedMounts(api); return; }
     const deck = api.part('deck');
     const style = m.style;
-    const matName = ctx.r.mnt.material === 'inherit' ? ctx.mat.name : ctx.r.mnt.material;
     const clearD = m.bolt + 0.2 + hc, pilotD = m.bolt - 0.5 + hc;
     const inner = rl.outside / 2 + ctx.fit, outer = inner + m.wall, aj = ctx.adj;
     m.stations.forEach((X, i) => {
       if (style === 'saddle' || style === 'saddle+magnets') {
-        const sad = api.part(`saddle_${i + 1}`, { group: 'mounts', material: matName, ori: 'roofDown', split: 'none', label: `Saddle ${i + 1}` });
+        const sad = api.part(`saddle_${i + 1}`, { group: 'mounts', ori: 'roofDown', split: 'none', label: `Saddle ${i + 1}` });
         const roof0 = d.under - m.wall, xa = X + m.x0, xb = X + m.x1; // v0.6.2: grown along the rail for extra holes
         sad.add(0, Solid.box(xa, xb, -outer, outer, roof0, d.under));
         const cheekBot = m.cheekBot;
@@ -55,14 +54,14 @@ export const mountsModule = {
     });
     if (style === 'saddle' || style === 'saddle+magnets') {
       const boxes = m.stations.map((X) => [X + m.x0, X + m.x1]);
-      adjShims(api, boxes, m.stations, matName, true);
+      adjShims(api, boxes, m.stations, true); // v0.24.0
       adjChecks(api, 'Saddles', boxes, m.use || []);
       if (aj.on && m.cheekBot < rl.top - rl.h - 0.01) api.check({ id: 'adjCheek', step: 'mounts', level: 'warn', msg: `The saddle cheeks reach ${(rl.top - rl.h - m.cheekBot).toFixed(1)} mm below the rail bottom to hold the lift rows. Check the axle and links under them, or use fewer rows.` });
     }
     if (!ctx.r.rail.holes.length && (style === 'saddle' || style === 'saddle+magnets')) {
       api.check({ id: 'noHoles', step: 'mounts', level: 'info', msg: `No rail holes defined: drill Ø${clearD.toFixed(1)} through each rail at x = ${m.stations.map((x) => (x + ctx.wb).toFixed(0)).join(', ')} mm from the rear axle, ${(rl.top - (api.anchors.boltZ ?? rl.top)).toFixed(0)} mm below the rail top.` });
     }
-    if (style === 'saddle' || style === 'saddle+magnets') api.check({ id: 'saddleFit', step: 'mounts', level: 'ok', msg: `Saddle inner width ${(2 * inner).toFixed(2)} mm over ${rl.outside.toFixed(1)} mm rails (${ctx.fit} mm fit per side, ${ctx.mat.name}).` });
+    if (style === 'saddle' || style === 'saddle+magnets') api.check({ id: 'saddleFit', step: 'mounts', level: 'ok', msg: `Saddle inner width ${(2 * inner).toFixed(2)} mm over ${rl.outside.toFixed(1)} mm rails (${ctx.fit} mm fit per side).` }); // v0.24.0
   },
 };
 
@@ -140,7 +139,7 @@ function seatedMounts(api) {
   api.check({ id: 'tabOk', step: 'mounts', level: 'ok', msg: `${name}: ${nS} × M3 through the rails at ${xs} mm from the rear axle, ${t.drop} mm below the rail top; ${(2 * face).toFixed(1)} mm between the tab faces on ${rl.inside} mm rails.` });
   // v0.6.2 extra rail-hole positions
   const bxs = t.blocks;
-  adjShims(api, bxs, null, ctx.r.tab.material === 'inherit' ? ctx.mat.name : ctx.r.tab.material, false);
+  adjShims(api, bxs, null, false); // v0.24.0
   adjChecks(api, name, bxs, t.use ? [t.use] : []);
   if (aj.on && t.merged) api.check({ id: 'adjOverlap', step: 'mounts', level: 'info', msg: `The grown frame tabs ran into each other, so they were merged into ${t.blocks.length} block${t.blocks.length > 1 ? 's' : ''}.` });
   if (aj.on && (t.grownLen || t.grownHang)) api.check({ id: 'adjGrow', step: 'mounts', level: 'info', msg: `${name} grown to hold every hole position: ${[t.grownLen ? `tab blocks ${t.grownLen.toFixed(1)} mm long` : '', t.grownHang ? `tabs hang ${t.grownHang.toFixed(1)} mm below the rail top` : ''].filter(Boolean).join(', ')}.` });
@@ -150,12 +149,12 @@ function seatedMounts(api) {
 // ---------------- v0.6.2 extra rail-hole positions ----------------
 // Lift shims (grid only): one part per lift row, a strip on each rail top under each bracket, notched for the roof
 // screws (saddles) and with a small lip down the inside of the rail so it stays put.
-function adjShims(api, boxes, stations, mat, saddle) {
+function adjShims(api, boxes, stations, saddle) { // v0.24.0
   const { ctx } = api, aj = ctx.adj, rl = ctx.rail;
   if (!aj.on || aj.mode !== 'grid' || !aj.shims) return;
   const lipT = Math.max(0.8, 2 * ctx.lineW), headR = 5.7 / 2 + 0.5;
   for (let k = 1; k < aj.lifts.length; k++) {
-    const h = aj.lifts[k], part = api.part(`shim_${k}`, { group: 'mounts', material: mat, ori: 'up', split: 'none', label: `Lift shim ${h} mm` });
+    const h = aj.lifts[k], part = api.part(`shim_${k}`, { group: 'mounts', ori: 'up', split: 'none', label: `Lift shim ${h} mm` });
     boxes.forEach(([x0, x1], i) => {
       for (const s of [1, -1]) {
         const yi = rl.inside / 2 - ctx.fit, yo = rl.outside / 2, y0 = Math.min(s * (yi - lipT), s * yo), y1 = Math.max(s * (yi - lipT), s * yo);

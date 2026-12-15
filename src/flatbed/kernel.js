@@ -61,20 +61,10 @@ export const PRESETS = {
     late80s: { label: 'Late-80s compact cab', w: 193.6, len: 142.4, h: 151.5 },
     custom: { label: 'Custom', w: 190, len: 150, h: 145 },
   },
-  printers: { // enclosed: drives the open-frame warning for ASA / ABS / PC (v0.6); null = unknown
+  printers: { // enclosed: true / false / null (unknown); kept in the table, unused since v0.24.0
     P2S: { label: '256 mm cube (enclosed)', bed: [256, 256, 256], enclosed: true },
     S1: { label: '220 × 220 × 270 (open frame)', bed: [220, 220, 270], enclosed: false },
     custom: { label: 'Custom', bed: null, enclosed: null },
-  },
-  // density g/cm³, XY shrink compensation (start points — calibrate), side fit clearance mm
-  materials: {
-    PLA: { density: 1.24, shrink: 0.0, fit: 0.25, note: 'Prototype' },
-    PETG: { density: 1.27, shrink: 0.2, fit: 0.3, note: 'General / mounts' },
-    ASA: { density: 1.07, shrink: 0.5, fit: 0.35, note: 'Final, UV-stable' },
-    ABS: { density: 1.04, shrink: 0.7, fit: 0.35, note: 'Final' },
-    PC: { density: 1.2, shrink: 0.6, fit: 0.4, note: 'Final, toughest' },
-    'PA6-CF': { density: 1.15, shrink: 0.3, fit: 0.3, note: 'Saddles' },
-    'TPU 95A': { density: 1.21, shrink: 0.0, fit: 0.3, note: 'Mud flaps' },
   },
   screws: [6, 8, 10, 12, 14, 16, 18, 20, 25, 30, 35, 40],
 };
@@ -82,6 +72,12 @@ export const PRESETS = {
 // ---------------- v0.6 measured frame values ----------------
 // What a flat-plate preset still estimates, and where a calipered value goes in the recipe. The panel stores what was
 // measured in frame.meas[presetKey] and writes the same number into the recipe field, so derive() needs nothing new.
+// v0.24.0 (Remove_Colour_and_Material_Options_Spec.md §7.4): the material choice is gone. Only the loader reads this table,
+// so a recipe saved with a material keeps that material's shrink and saddle fit (as plain numbers) and builds the same parts.
+const LEGACY_MATERIALS = Object.freeze({
+  PLA: { shrink: 0.0, fit: 0.25 }, PETG: { shrink: 0.2, fit: 0.3 }, ASA: { shrink: 0.5, fit: 0.35 }, ABS: { shrink: 0.7, fit: 0.35 },
+  PC: { shrink: 0.6, fit: 0.4 }, 'PA6-CF': { shrink: 0.3, fit: 0.3 }, 'TPU 95A': { shrink: 0.0, fit: 0.3 },
+});
 export const MEAS_FIELDS = {
   tabAt: { label: 'Rear axle → tab hole 1', short: 'tab position', path: 'tab.at', min: -100, max: 700, tip: 'Along the rail, mm forward of the rear axle centre: the front tab hole. The one number that places the tabs.' },
   railT: { label: 'Rail thickness', short: 'rail thickness', path: 'rail.t', min: 1.5, max: 6, tip: 'Calipers on the rail at the tab holes.' },
@@ -163,8 +159,8 @@ export function defaultRecipe() {
     clr: { mode: 'tubs', gap: 4, tubWall: 1.6, tubShape: 'box', tubAsBox: true, boxFwd: 'length', boxLenFwd: 24, boxAft: 'length', boxLenAft: 24, boxH: null, boxDoors: null, flatHeight: 'notch', articLimit: null, overWheelL: 'auto', overWheelR: 'auto', overWheelLink: true, offClear: 'notch', archStyle: 'radius' },
     frm: { sillW: 6, sillH: 8, xmemPitch: 40, xmemW: 6, xmemH: 8, perimH: 8, perimT: 2, edge: { lip: 'auto', lipH: 5, lipW: 2.4, lipFront: 'auto', skirtTaper: false, notchFrame: true },
       clear: { on: false, len: null, band: 'outboard', side: 'both', frontWall: false }, off: [] }, // v0.6.6 under-deck clear zone + removed members (v0.6.7 frontWall)
-    mnt: { style: 'saddle', x: [140, 70], fit: null, wall: 3, len: 14, cheek: 18, bolt: 3, postD: 6.5, magD: 10, magT: 3, material: 'inherit', adj: defaultAdj() },
-    rack: { on: true, print: 'separate', attach: 'bolts', pegD: 4, pegL: 6, w: null, h: null, d: 10, post: 6, style: 'slats', slats: 4, slatT: 3, mesh: 4, lean: 0, topBar: 'none', detailScale: 1, material: 'inherit', corner: 'square', cornerAngle: 45, cornerSize: 20, cornerR: 20, hiddenFix: 'selfTap', hiddenHead: 'button', hiddenPad: true, hiddenDowel: false, bands: [{ h: 0.45, fill: 'perforated' }, { h: 0.55, fill: 'open' }], lights: 'none' },
+    mnt: { style: 'saddle', x: [140, 70], fit: null, wall: 3, len: 14, cheek: 18, bolt: 3, postD: 6.5, magD: 10, magT: 3, adj: defaultAdj() },
+    rack: { on: true, print: 'separate', attach: 'bolts', pegD: 4, pegL: 6, w: null, h: null, d: 10, post: 6, style: 'slats', slats: 4, slatT: 3, mesh: 4, lean: 0, topBar: 'none', detailScale: 1, corner: 'square', cornerAngle: 45, cornerSize: 20, cornerR: 20, hiddenFix: 'selfTap', hiddenHead: 'button', hiddenPad: true, hiddenDowel: false, bands: [{ h: 0.45, fill: 'perforated' }, { h: 0.55, fill: 'open' }], lights: 'none' },
     boxes: [{ type: 'crossbox', x: null, len: 40, h: 34, w: null, side: 'both', door: 'panel', diamond: true, hollow: false, attach: 'integral' }],
     stakes: { pockets: true, pitch: 40, sides: 'none', sideH: 30, rubRail: true, tiedowns: 'hooks' },
     rear: { bumper: 'step', bumperW: null, receiver: true, lights: '5mm2', plate: true, plateW: 30, plateH: 15, flapLink: true, flapL: defaultFlap(), flapR: defaultFlap(), gooseneck: 'off', gnFwd: 5, markers: false },
@@ -173,7 +169,7 @@ export function defaultRecipe() {
     ladder: { on: false, h: null, tube: null, overCab: false, overCabLen: 60, rearBar: 'fixed' }, // v0.20.0: rearBar fixed / removable / none
     stakeBody: { h: null, slats: 4, rear: 'gates' },
     dump: { sideH: null, upper: 'mesh', ribs: true, bulkheadH: null, shield: true, shieldLen: null, rearDoor: 'barn' },
-    print: { printer: 'P2S', bedX: 256, bedY: 256, bedZ: 256, material: 'PLA', nozzle: 0.4, layer: 0.2, holeComp: 0.2, shrink: null, split: 'auto', joint: 'pins', infill: 15 },
+    print: { printer: 'P2S', bedX: 256, bedY: 256, bedZ: 256, nozzle: 0.4, layer: 0.2, holeComp: 0.2, shrink: null, split: 'auto', joint: 'pins', infill: 15 },
     weld: defaultWeld(),
     tab: defaultTab('inboard'),
     cage: defaultCage(),
@@ -192,7 +188,11 @@ export function defaultExp() { return { pdf: true, paper: 'letter', oneToOne: tr
 // span: 'auto' (hoop → across, towers → each side unless the web between them is too thin), 'side', 'across';
 // v0.6.8 'none' = no openings: the deck stays solid over the shocks (the shocks are still placed and checked).
 // cover: 'open' (cut through the deck, framed), 'hood' (a raised cover over the shock top, or a blind pocket when the top stays under the deck top).
-export function defaultShk() { return { on: false, kind: 'tower', x: 60, y: 47, z: 20, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 18, towerAbove: 5, gap: 2, span: 'auto', cover: 'open', frame: true }; }
+// v0.25.1 size: 'auto' (sized from the shock, above) or 'manual' (a typed length × width: cutL along the truck, cutW across,
+// centred cutX ahead of the rear axle and cutY out from the centreline, mirrored; hoodH = hood top above the deck top).
+// null sizes = not set yet (the UI fills them from the auto openings when you switch). Left out of the set ID at 'auto'.
+export const SHK_MANUAL_KEYS = ['size', 'cutL', 'cutW', 'cutX', 'cutY', 'hoodH'];
+export function defaultShk() { return { on: false, kind: 'tower', x: 60, y: 47, z: 20, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 18, towerAbove: 5, gap: 2, span: 'auto', cover: 'open', frame: true, size: 'auto', cutL: null, cutW: null, cutX: null, cutY: null, hoodH: 15 }; }
 export const SHK_LABEL = { x: 'top eye fore/aft', y: 'top eye out', z: 'top eye height', loDx: 'lower eye fore/aft', loY: 'lower eye out', loDz: 'lower eye height' };
 export const SHK_GEOM = ['kind', 'x', 'y', 'z', 'od', 'loDx', 'loY', 'loDz', 'towerLen', 'towerAbove'];
 // shock fields still at the frame preset's estimate (none when the preset has no shock data)
@@ -212,7 +212,7 @@ export const COMP_CLASSES = { class1: { label: 'Class 1', maxTireOD: 106.4, noRe
 // null = derived from the deck front.
 export function defaultTab(style = 'inboard') {
   const t = PRESETS.tabs[style] || PRESETS.tabs.inboard;
-  const base = { at: null, pitch: 45, count: 2, drop: 6.4, pilot: 2.6, depth: 16.5, blockLen: 8, reach: 20.5, hang: 10.4, bridgeDrop: 3, locators: true, locLen: 19.3, locT: 8.4, locAhead: 25.2, reliefs: [], reliefOut: null, material: 'inherit' };
+  const base = { at: null, pitch: 45, count: 2, drop: 6.4, pilot: 2.6, depth: 16.5, blockLen: 8, reach: 20.5, hang: 10.4, bridgeDrop: 3, locators: true, locLen: 19.3, locT: 8.4, locAhead: 25.2, reliefs: [], reliefOut: null };
   const out = { ...base };
   for (const k of Object.keys(t)) if (k in base) out[k] = Array.isArray(t[k]) ? t[k].map((v) => (Array.isArray(v) ? v.slice() : v)) : t[k];
   return out;
@@ -221,7 +221,7 @@ export function defaultTab(style = 'inboard') {
 export function defaultCage() {
   return { on: false, style: 'chase', seed: null, locks: [], L: null, Wf: null, Wt: null, Wr: null, H: null, lean: 0, od: null, od2: null, bendR: null,
     hoopTop: 'flat', notch: 12, hoopBrace: 'X', planX: true, rearBar: true, rearBarH: 12, H2: null, towerSet: 14, spareD: 72, bays: 3, rearFrac: 0.55, roof: 'X',
-    Wout: null, barH: 14, midU: 0.55, Wmid: null, tailH: null, kickU: 0.45, asRack: 'behind', lightTab: false, print: 'auto', material: 'inherit', footSnap: true };
+    Wout: null, barH: 14, midU: 0.55, Wmid: null, tailH: null, kickU: 0.45, asRack: 'behind', lightTab: false, print: 'auto', footSnap: true };
 }
 
 // Deep-merge a loaded recipe over the defaults (unknown keys dropped, arrays replaced).
@@ -248,6 +248,13 @@ export function normalizeRecipe(r) {
     if (raw.clr.boxLenAft == null) out.clr.boxLenAft = +raw.clr.boxLen;
   }
   if (raw.rear && raw.rear.mudflaps === true && !raw.rear.flapL) out.rear.flapL.on = true;
+  // v0.24.0: a saved material becomes its shrink and saddle fit (only where those were left on auto); the material keys
+  // and weld.tint are not in the defaults any more, so the merge above already dropped them
+  const lm = raw.print && LEGACY_MATERIALS[raw.print.material];
+  if (lm) {
+    if (out.print.shrink == null && lm.shrink !== 0) out.print.shrink = lm.shrink;
+    if (out.mnt.fit == null && lm.fit !== 0.25) out.mnt.fit = lm.fit;
+  }
   if (!Array.isArray(out.boxes)) out.boxes = [];
   if (!Array.isArray(out.keepouts)) out.keepouts = [];
   if (!Array.isArray(out.mnt.x) || !out.mnt.x.length) out.mnt.x = [140, 70];
@@ -259,12 +266,13 @@ export function normalizeRecipe(r) {
   out.tab.reliefs = out.tab.reliefs.filter((q) => Array.isArray(q) && q.length === 2 && q.every((v) => Number.isFinite(+v))).map((q) => [+q[0], +q[1]]);
   if (!Array.isArray(out.cage.locks)) out.cage.locks = [];
   if (!out.shk || typeof out.shk !== 'object') out.shk = defaultShk();
+  if (out.shk.size !== 'manual') out.shk.size = 'auto'; // v0.25.1
   // v0.6.4: the cross-brace mount style was removed. A recipe that used it loads with between-rail tabs at the
   // tab defaults (the brace's hole pitch and drop don't carry over); the app tells the user once (lastMigrations).
   lastMigrations.length = 0;
   if (out.mnt.style === 'brace') {
     out.mnt.style = 'inboard';
-    out.tab = { ...defaultTab('inboard'), material: out.tab.material || 'inherit' };
+    out.tab = defaultTab('inboard');
     lastMigrations.push({ id: 'braceRemoved', msg: 'This design used the cross-brace mount, which was removed in v0.6.4. It now uses between-rail tabs: check the tab position and hole pitch under Frame & mounts.' });
   }
   // v0.6: frame.meas is keyed by preset (the merge above only keeps keys the defaults have)
@@ -368,7 +376,6 @@ export function derive(rIn) {
   const r = normalizeRecipe(rIn);
   if (r.cage.on && r.cage.asRack === 'replace') r.rack.on = false; // the cage hoop is the headache rack (ctx.r only)
   const veh = r.veh, rail = r.rail, deck = r.deck, cab = r.cab, frm = r.frm, mnt = r.mnt, clr = r.clr, pr = r.print;
-  const mat = PRESETS.materials[pr.material] || PRESETS.materials.PLA;
   const ctx = { r, veh, warnings: [] };
   const wb = num(veh.wb, 313);
   const R = num(veh.tireDia, 120.7) / 2, W = num(veh.tireW, 45);
@@ -382,10 +389,10 @@ export function derive(rIn) {
   const inside = num(rail.inside, 78), rt = num(rail.t, 2.5);
   ctx.rail = { inside, t: rt, outside: inside + 2 * rt, cl: inside / 2 + rt / 2, top: num(rail.top, 62), h: num(rail.h, 26) };
   ctx.rail.bot = ctx.rail.top - ctx.rail.h;
-  // material / print
+  // print calibration (v0.24.0: no material; shrink 0 % and fit 0.25 mm unless set)
   const holeComp = num(pr.holeComp, 0.2);
-  ctx.mat = { name: pr.material, ...mat, shrink: pr.shrink == null ? mat.shrink : num(pr.shrink, 0), holeComp };
-  ctx.fit = mnt.fit == null ? mat.fit : num(mnt.fit, mat.fit);
+  ctx.mat = { shrink: pr.shrink == null ? 0 : num(pr.shrink, 0), holeComp };
+  ctx.fit = mnt.fit == null ? 0.25 : num(mnt.fit, 0.25);
   ctx.bed = PRESETS.printers[pr.printer]?.bed || [num(pr.bedX, 256), num(pr.bedY, 256), num(pr.bedZ, 256)];
   ctx.lineW = num(pr.nozzle, 0.4);
   // cab
@@ -528,7 +535,7 @@ export function derive(rIn) {
   const est = estimatedItems(r);
   ctx.frameEst = est;
   if (est.length) ctx.warnings.push({ id: 'frameEstimated', step: 'vehicle', level: 'info', msg: `Frame values still estimated (caliper them under Measured on my truck): ${est.map((k) => MEAS_FIELDS[k].short).join(', ')}.${est.includes('tabAt') && r.tab.at == null && ctx.tab ? ` The tabs are placed ${PRESETS.tabs[ctx.tab.kind].autoBack} mm behind the deck front until the tab position is measured.` : ''}` });
-  // v0.6: printer enclosure (the open-frame material check runs in assemble, over the parts actually built)
+  // v0.6: printer enclosure (v0.24.0: unused since the open-frame material check went; kept for the report)
   const prn = PRESETS.printers[pr.printer] || {};
   ctx.enclosed = prn.enclosed == null ? null : !!prn.enclosed; ctx.printerLabel = prn.label || pr.printer;
   return ctx;
@@ -557,7 +564,7 @@ export function sliderGeom(ctx, sl) {
 // vr: the owner's long tab-frame work-flatbed design link (2026-10-15): skirted hauler, late-60s cab block, 160 × 130 planks deck,
 // between-rail tabs, slatted hidden-bolt rack, tube bumper with oval lights and gooseneck ball, rear shock cut-outs.
 export const BUILDS = {
-  vr: { label: 'Default long tab-frame build', recipe: {"body":{"style":"skirted","rockerZ":null},"keepouts":[],"ko":{"mode":"cut","gap":2},"cab":{"source":"block","preset":"late60s","backX":-223,"w":null,"len":null,"h":null,"rockerZ":45,"winBot":null,"winTop":null,"gap":5,"show":true,"file":null,"fileRot":[]},"deck":{"len":160,"rearOH":90,"w":130,"heightMode":"low","topZ":null,"plateT":3.5,"surface":"planks","diaPitch":3,"diaH":0.4,"plankW":10,"grooveW":0.6,"grooveD":0.4,"cornerR":2,"detailScale":1.25},"clr":{"mode":"none","gap":4,"tubWall":1.6,"tubShape":"box","tubAsBox":true,"boxFwd":"length","boxLenFwd":24,"boxAft":"length","boxLenAft":24,"boxH":null,"boxDoors":null,"flatHeight":"notch","articLimit":null,"overWheelL":"none","overWheelR":"auto","overWheelLink":true,"offClear":"notch","archStyle":"radius"},"frm":{"sillW":6,"sillH":8,"xmemPitch":40,"xmemW":6,"xmemH":8,"perimH":8,"perimT":2,"edge":{"lip":"on","lipH":5,"lipW":2.7,"lipFront":"auto","skirtTaper":false,"notchFrame":true}},"mnt":{"style":"inboard","x":[140,70],"fit":null,"wall":3,"len":14,"cheek":11,"bolt":3,"postD":6.5,"magD":10,"magT":3,"material":"inherit","adj":{"mode":"off","fwd":1,"aft":1,"pitchX":5,"rows":2,"pitchZ":5,"shims":true}},"rack":{"on":true,"print":"separate","attach":"hidden","pegD":4,"pegL":6,"w":null,"h":70,"d":10,"post":6,"style":"slats","slats":4,"slatT":3,"mesh":4,"lean":0,"topBar":"none","detailScale":1,"material":"inherit","corner":"rounded","cornerAngle":58,"cornerSize":39,"cornerR":12.5,"hiddenFix":"selfTap","hiddenHead":"socket","hiddenPad":true,"hiddenDowel":true,"bands":[{"h":1,"fill":"mesh"}],"lights":"none"},"boxes":[],"stakes":{"pockets":false,"pitch":61,"sides":"none","sideH":30,"rubRail":true,"tiedowns":"none"},"rear":{"bumper":"tube","bumperW":130,"receiver":false,"lights":"oval","plate":true,"plateW":30,"plateH":15,"flapLink":true,"flapL":{"on":false,"w":null,"h":null,"ground":15,"t":1.2,"gap":6,"yOff":0,"cornerR":2},"flapR":{"on":false,"w":null,"h":null,"ground":15,"t":1.2,"gap":6,"yOff":0,"cornerR":2},"gooseneck":"ball","gnFwd":-30,"markers":true},"skirt":{"on":false,"depth":null,"rearDepth":null,"boxes":"off","boxDepth":null,"steps":false,"wMode":"cab","print":"separate","rearCorners":"wrap","wrapMax":80},"svc":{"topZ":null,"depth":null,"frontBottomZ":null,"rearBottomZ":null,"tailgate":true},"ladder":{"on":false,"h":null,"tube":null,"overCab":false,"overCabLen":60},"stakeBody":{"h":null,"slats":4,"rear":"gates"},"dump":{"sideH":15,"upper":"mesh","ribs":true,"bulkheadH":null,"shield":true,"shieldLen":null,"rearDoor":"barn"},"weld":{"on":false,"look":"custom","skill":0.2,"seed":1,"process":"tig","pattern":"continuous","stitchLen":null,"stitchPitch":null,"leg":1.2,"ripplePitch":null,"rippleDepth":0.2,"classes":{"edge":true,"box":true,"rack":true,"rear":true,"frame":true,"hidden":false},"decorative":true,"plug":true,"spatter":"auto","pores":"auto","skips":"auto","groups":{"deck":{"skill":null,"process":null,"pattern":null},"rack":{"skill":null,"process":"stick","pattern":"stitch"},"boxes":{"skill":null,"process":null,"pattern":null},"rear":{"skill":null,"process":null,"pattern":null},"mounts":{"skill":null,"process":null,"pattern":null},"body":{"skill":null,"process":null,"pattern":null},"stakes":{"skill":null,"process":null,"pattern":null}},"export":"merged","preview":"smooth","tint":false,"draw":false,"off":["clr.frame.L","clr.frame.R"]},"tab":{"at":null,"pitch":45,"count":2,"drop":6.4,"pilot":2.6,"depth":16.5,"blockLen":8,"reach":20.5,"hang":10.4,"bridgeDrop":3,"locators":true,"locLen":19.3,"locT":8.4,"locAhead":25.2,"reliefs":[],"reliefOut":null,"material":"inherit"},"cage":{"on":false,"style":"chase","seed":90824,"locks":["H","width"],"L":null,"Wf":null,"Wt":127,"Wr":105,"H":75,"lean":0,"od":null,"od2":null,"bendR":13.5,"hoopTop":"flat","notch":15,"hoopBrace":"X","planX":true,"rearBar":true,"rearBarH":12,"H2":52,"towerSet":14,"spareD":72,"bays":4,"rearFrac":0.52,"roof":"spine","Wout":null,"barH":13,"midU":0.58,"Wmid":91,"tailH":34,"kickU":0.37,"asRack":"replace","lightTab":false,"print":"auto","material":"inherit","footSnap":true},"slider":{"on":false,"len":230,"w":38,"ref":"chassis","chassisW":83,"bodyW":150,"gap":8,"thk":12,"at":null},"comp":{"on":false,"cls":"class2","maxTireOD":120.65,"noRearSteer":true,"tireInsideBed":false,"minBreakover":null,"notes":""},"shk":{"on":true,"kind":"tower","x":60,"y":47,"z":22,"od":16,"loDx":-4,"loY":52,"loDz":-4,"towerLen":18,"towerAbove":5,"gap":2,"span":"side","cover":"open","frame":true}} },
+  vr: { label: 'Default long tab-frame build', recipe: {"body":{"style":"skirted","rockerZ":null},"keepouts":[],"ko":{"mode":"cut","gap":2},"cab":{"source":"block","preset":"late60s","backX":-223,"w":null,"len":null,"h":null,"rockerZ":45,"winBot":null,"winTop":null,"gap":5,"show":true,"file":null,"fileRot":[]},"deck":{"len":160,"rearOH":90,"w":130,"heightMode":"low","topZ":null,"plateT":3.5,"surface":"planks","diaPitch":3,"diaH":0.4,"plankW":10,"grooveW":0.6,"grooveD":0.4,"cornerR":2,"detailScale":1.25},"clr":{"mode":"none","gap":4,"tubWall":1.6,"tubShape":"box","tubAsBox":true,"boxFwd":"length","boxLenFwd":24,"boxAft":"length","boxLenAft":24,"boxH":null,"boxDoors":null,"flatHeight":"notch","articLimit":null,"overWheelL":"none","overWheelR":"auto","overWheelLink":true,"offClear":"notch","archStyle":"radius"},"frm":{"sillW":6,"sillH":8,"xmemPitch":40,"xmemW":6,"xmemH":8,"perimH":8,"perimT":2,"edge":{"lip":"on","lipH":5,"lipW":2.7,"lipFront":"auto","skirtTaper":false,"notchFrame":true}},"mnt":{"style":"inboard","x":[140,70],"fit":null,"wall":3,"len":14,"cheek":11,"bolt":3,"postD":6.5,"magD":10,"magT":3,"adj":{"mode":"off","fwd":1,"aft":1,"pitchX":5,"rows":2,"pitchZ":5,"shims":true}},"rack":{"on":true,"print":"separate","attach":"hidden","pegD":4,"pegL":6,"w":null,"h":70,"d":10,"post":6,"style":"slats","slats":4,"slatT":3,"mesh":4,"lean":0,"topBar":"none","detailScale":1,"corner":"rounded","cornerAngle":58,"cornerSize":39,"cornerR":12.5,"hiddenFix":"selfTap","hiddenHead":"socket","hiddenPad":true,"hiddenDowel":true,"bands":[{"h":1,"fill":"mesh"}],"lights":"none"},"boxes":[],"stakes":{"pockets":false,"pitch":61,"sides":"none","sideH":30,"rubRail":true,"tiedowns":"none"},"rear":{"bumper":"tube","bumperW":130,"receiver":false,"lights":"oval","plate":true,"plateW":30,"plateH":15,"flapLink":true,"flapL":{"on":false,"w":null,"h":null,"ground":15,"t":1.2,"gap":6,"yOff":0,"cornerR":2},"flapR":{"on":false,"w":null,"h":null,"ground":15,"t":1.2,"gap":6,"yOff":0,"cornerR":2},"gooseneck":"ball","gnFwd":-30,"markers":true},"skirt":{"on":false,"depth":null,"rearDepth":null,"boxes":"off","boxDepth":null,"steps":false,"wMode":"cab","print":"separate","rearCorners":"wrap","wrapMax":80},"svc":{"topZ":null,"depth":null,"frontBottomZ":null,"rearBottomZ":null,"tailgate":true},"ladder":{"on":false,"h":null,"tube":null,"overCab":false,"overCabLen":60},"stakeBody":{"h":null,"slats":4,"rear":"gates"},"dump":{"sideH":15,"upper":"mesh","ribs":true,"bulkheadH":null,"shield":true,"shieldLen":null,"rearDoor":"barn"},"weld":{"on":false,"look":"custom","skill":0.2,"seed":1,"process":"tig","pattern":"continuous","stitchLen":null,"stitchPitch":null,"leg":1.2,"ripplePitch":null,"rippleDepth":0.2,"classes":{"edge":true,"box":true,"rack":true,"rear":true,"frame":true,"hidden":false},"decorative":true,"plug":true,"spatter":"auto","pores":"auto","skips":"auto","groups":{"deck":{"skill":null,"process":null,"pattern":null},"rack":{"skill":null,"process":"stick","pattern":"stitch"},"boxes":{"skill":null,"process":null,"pattern":null},"rear":{"skill":null,"process":null,"pattern":null},"mounts":{"skill":null,"process":null,"pattern":null},"body":{"skill":null,"process":null,"pattern":null},"stakes":{"skill":null,"process":null,"pattern":null}},"export":"merged","preview":"smooth","tint":false,"draw":false,"off":["clr.frame.L","clr.frame.R"]},"tab":{"at":null,"pitch":45,"count":2,"drop":6.4,"pilot":2.6,"depth":16.5,"blockLen":8,"reach":20.5,"hang":10.4,"bridgeDrop":3,"locators":true,"locLen":19.3,"locT":8.4,"locAhead":25.2,"reliefs":[],"reliefOut":null},"cage":{"on":false,"style":"chase","seed":90824,"locks":["H","width"],"L":null,"Wf":null,"Wt":127,"Wr":105,"H":75,"lean":0,"od":null,"od2":null,"bendR":13.5,"hoopTop":"flat","notch":15,"hoopBrace":"X","planX":true,"rearBar":true,"rearBarH":12,"H2":52,"towerSet":14,"spareD":72,"bays":4,"rearFrac":0.52,"roof":"spine","Wout":null,"barH":13,"midU":0.58,"Wmid":91,"tailH":34,"kickU":0.37,"asRack":"replace","lightTab":false,"print":"auto","footSnap":true},"slider":{"on":false,"len":230,"w":38,"ref":"chassis","chassisW":83,"bodyW":150,"gap":8,"thk":12,"at":null},"comp":{"on":false,"cls":"class2","maxTireOD":120.65,"noRearSteer":true,"tireInsideBed":false,"minBreakover":null,"notes":""},"shk":{"on":true,"kind":"tower","x":60,"y":47,"z":22,"od":16,"loDx":-4,"loY":52,"loDz":-4,"towerLen":18,"towerAbove":5,"gap":2,"span":"side","cover":"open","frame":true}} },
 };
 export function applyBuild(r, key) {
   const b = BUILDS[key]; if (!b) return r;
@@ -579,7 +586,7 @@ export function applyChassis(r, key, opt = {}) {
   r.veh.tire = (PRESETS.tires.find((t) => Math.abs(t.dia - p.tireDia) < 0.05 && Math.abs(t.w - p.tireW) < 0.05) || {}).id || '';
   if (p.mount) {
     const at = r.mnt.style === p.mount && r.tab ? r.tab.at : null;
-    r.mnt.style = p.mount; r.tab = { ...defaultTab(p.mount), ...(p.tab ? JSON.parse(JSON.stringify(p.tab)) : {}), at, material: (r.tab && r.tab.material) || 'inherit' };
+    r.mnt.style = p.mount; r.tab = { ...defaultTab(p.mount), ...(p.tab ? JSON.parse(JSON.stringify(p.tab)) : {}), at };
   }
   if (opt.build && p.build && BUILDS[p.build]) applyBuild(r, p.build); // v0.6.4: the frame family's default bed design
   else if (opt.bed && p.bed) applyRefBed(r, key);
@@ -1065,6 +1072,7 @@ function wheelZones(ctx) {
 export function shockGeom(ctx, r) {
   const q = { ...defaultShk(), ...(r.shk || {}) };
   if (!q.on) return null;
+  if (q.size === 'manual') return shockGeomManual(ctx, q);
   const d = ctx.deck, rl = ctx.rail, T = ctx.tire, half = d.fHalf, t = ctx.frm.perimT;
   const kind = q.kind === 'hoop' ? 'hoop' : 'tower';
   const x = clamp(num(q.x, 60), -150, 400), y = clamp(num(q.y, 47), 0, 150), z = clamp(num(q.z, 20), -60, 250), od = clamp(num(q.od, 16), 4, 40);
@@ -1105,7 +1113,7 @@ export function shockGeom(ctx, r) {
   const len = { droop: eye(-T.bump), ride: eye(0), bump: eye(T.bump) }; // eye to eye: compare with the shock's own extended / compressed lengths
   const g = { on: true, kind, span, cover, len, frame: q.frame !== false, x, y, z, od, loDx, loY, loDz, tLen, tAbove, gap, caps, boxes, zMax, zTop: zTopAll, wall: t, est: shockEstimated(r), openings: [], need: false, clearBelow: zU - (Number.isFinite(zMax) ? zMax : zTopAll + gap) };
   // clip to the deck, then merge across when asked (or a hoop, or the web between the sides is too thin)
-  const clip = (b) => { if (!b) return null; const o = [Math.max(b[0], d.xR), Math.min(b[1], d.xF), Math.max(b[2], -half), Math.min(b[3], half)]; return o[1] - o[0] > 0.2 && o[3] - o[2] > 0.2 ? o : null; };
+  const clip = (b) => shkClip(d, b);
   let L = clip(bbs[1]), R = clip(bbs[-1]); const bar = clip(bbs[0]);
   // v0.6.8: openings off. Nothing is cut and nothing is added: the deck, rails and under-frame build as if no shock
   // crossed the deck, at the height the user set (never raised, no stands). assemble only warns when the shock + gap
@@ -1113,15 +1121,27 @@ export function shockGeom(ctx, r) {
   if (span === 'none') { g.solid = true; g.wouldCut = !!(L || R || bar); return g; }
   if (!L && !R && !bar) return g;
   g.need = true;
+  shkOpenings(ctx, g, L, R, bar, span === 'across' || (span === 'auto' && (kind === 'hoop' || !!bar)));
+  // cover: hood = a raised cover when the shock stands above the deck top, else a blind pocket under the deck skin
+  const skin = Math.max(1.2, 3 * ctx.lineW);
+  g.mode = cover === 'open' ? 'through' : zMax <= d.topZ - skin ? 'pocket' : 'hood';
+  g.hoodTop = g.mode === 'hood' ? zMax + d.plateT : null;
+  return g;
+}
+// plan box clipped to the deck (null when nothing of it is left)
+function shkClip(d, b) { if (!b) return null; const half = d.fHalf, o = [Math.max(b[0], d.xR), Math.min(b[1], d.xF), Math.max(b[2], -half), Math.min(b[3], half)]; return o[1] - o[0] > 0.2 && o[3] - o[2] > 0.2 ? o : null; }
+// the openings from the per-side boxes: merged across when asked (or a hoop bar, or the web between the sides is too
+// thin), then an opening that comes within a wall + 2 mm of a deck edge opens onto that edge (no sliver of deck left)
+function shkOpenings(ctx, g, L, R, bar, wantAcross) {
+  const d = ctx.deck, half = d.fHalf, t = ctx.frm.perimT;
   const web = L && R ? L[2] - R[3] : Infinity;
-  const across = span === 'across' || (span === 'auto' && (kind === 'hoop' || !!bar || web < 2 * t + 6)) || !!bar;
+  const across = wantAcross || (g.span === 'auto' && web < 2 * t + 6) || !!bar;
   g.across = across;
   const list = [];
   if (across) {
     const all = [L, R, bar].filter(Boolean), ym = Math.max(...all.map((b) => Math.max(Math.abs(b[2]), Math.abs(b[3]))));
     list.push({ side: 0, bb: [Math.min(...all.map((b) => b[0])), Math.max(...all.map((b) => b[1])), -ym, ym] });
   } else { if (L) list.push({ side: 1, bb: L }); if (R) list.push({ side: -1, bb: R }); }
-  // an opening that comes within a wall + 2 mm of a deck edge opens onto that edge (no sliver of deck left)
   const m = t + 2;
   for (const o of list) {
     const [x0, x1, y0, y1] = o.bb;
@@ -1129,10 +1149,35 @@ export function shockGeom(ctx, r) {
     o.cut = [o.open.rear ? d.xR - 1 : x0, o.open.front ? d.xF + 1 : x1, o.open.outR ? -half - 1 : y0, o.open.out ? half + 1 : y1];
   }
   g.openings = list;
-  // cover: hood = a raised cover when the shock stands above the deck top, else a blind pocket under the deck skin
-  const skin = Math.max(1.2, 3 * ctx.lineW);
-  g.mode = cover === 'open' ? 'through' : zMax <= d.topZ - skin ? 'pocket' : 'hood';
-  g.hoodTop = g.mode === 'hood' ? zMax + d.plateT : null;
+}
+// v0.25.1 Cut-out size = Length × width: the opening is the rectangle typed, at the nominal bed position. No shock solids
+// (caps / boxes empty), so nothing checks the shock itself; everything that reads ctx.shk.openings works as before.
+export function shkManualSize(q) {
+  const kind = q.kind === 'hoop' ? 'hoop' : 'tower';
+  const L = clamp(num(q.cutL, 40), 5, 200), W = clamp(num(q.cutW, 30), 5, 160);
+  const X = clamp(num(q.cutX, num(q.x, 60)), -150, 400), Y = clamp(num(q.cutY, num(q.y, 47)), 0, 150);
+  return { kind, L, W, X, Y, hoodH: clamp(num(q.hoodH, 15), 3, 60) };
+}
+function shockGeomManual(ctx, q) {
+  const d = ctx.deck, half = d.fHalf, t = ctx.frm.perimT, eg = ctx.edge || {};
+  const { kind, L, W, X, Y, hoodH } = shkManualSize(q);
+  const span = ['side', 'across', 'none'].includes(q.span) ? q.span : 'auto', cover = q.cover === 'hood' ? 'hood' : 'open';
+  const ax = -ctx.wb, x0 = ax + X - L / 2, x1 = ax + X + L / 2;
+  const across = span === 'across' || (span === 'auto' && kind === 'hoop');
+  const g = { on: true, manual: true, kind, span, cover, frame: q.frame !== false, cutL: L, cutW: W, cutX: X, cutY: Y, hoodH, x: num(q.x, 60), y: num(q.y, 47), gap: 0, caps: [], boxes: [], wall: t, est: [], openings: [], need: false, len: null, typed: across ? [x0, x1, -W / 2, W / 2] : [x0, x1, Y - W / 2, Y + W / 2] };
+  g.zMax = cover === 'hood' ? d.topZ + hoodH : d.topZ + (eg.lip ? eg.lipH : 0);
+  g.zTop = g.zMax; g.clearBelow = 0;
+  if (span === 'none') { g.solid = true; g.wouldCut = false; return g; }
+  let Lb = null, Rb = null;
+  if (across) Lb = shkClip(d, [x0, x1, -W / 2, W / 2]);
+  else { Lb = shkClip(d, [x0, x1, Y - W / 2, Y + W / 2]); Rb = shkClip(d, [x0, x1, -Y - W / 2, -Y + W / 2]); }
+  // a hole that straddles the centreline: one opening, not two overlapping
+  if (!across && Lb && Rb && Lb[2] < Rb[3]) { Lb = shkClip(d, [x0, x1, -(Y + W / 2), Y + W / 2]); Rb = null; g.span = 'across'; }
+  if (!Lb && !Rb) { g.offDeck = true; return g; }
+  g.need = true;
+  shkOpenings(ctx, g, Lb, Rb, null, across || g.span === 'across');
+  g.mode = cover === 'open' ? 'through' : 'hood';
+  g.hoodTop = g.mode === 'hood' ? d.topZ + hoodH : null;
   return g;
 }
 // Distance from a point to the shocks (bodies, towers, eye hardware; no gap): < 0 inside.
@@ -1456,7 +1501,6 @@ export function fromBodyFitter(bf, cur) {
   if (ch.frameTop) r.rail.top = +ch.frameTop; if (ch.railH) r.rail.h = +ch.railH;
   if (Array.isArray(s.cuts)) r.keepouts = s.cuts.map((c) => ({ name: c.name || 'cut', pos: c.pos, size: c.size, mirror: !!c.mirror }));
   if (pr.printer && PRESETS.printers[pr.printer]) r.print.printer = pr.printer;
-  if (pr.material && PRESETS.materials[pr.material]) r.print.material = pr.material;
   r.veh.preset = 'custom';
   return r;
 }
@@ -1532,7 +1576,7 @@ export function fromVehicleProfile(pf, cur) {
   if (n(b.rockerZ)) r.body.rockerZ = n(b.rockerZ); if (n(b.rearOverhang)) r.deck.rearOH = n(b.rearOverhang);
   if (fr.meas && typeof fr.meas === 'object') { r.frame = normalizeRecipe({ frame: { meas: fr.meas } }).frame; if (PRESETS.chassis[r.veh.preset]) applyMeasured(r, r.veh.preset); }
   if (pf.tab && (pf.tab.style === 'inboard' || pf.tab.style === 'brace')) { // v0.6.4: a 'brace' profile maps to between-rail tabs (only the position carries over)
-    if (r.mnt.style !== 'inboard') { r.mnt.style = 'inboard'; r.tab = { ...defaultTab('inboard'), material: r.tab.material }; }
+    if (r.mnt.style !== 'inboard') { r.mnt.style = 'inboard'; r.tab = defaultTab('inboard'); }
     if (pf.tab.at != null && n(pf.tab.at) != null) r.tab.at = n(pf.tab.at);
     if (pf.tab.style === 'inboard') for (const k of ['pitch', 'count', 'drop']) if (n(pf.tab[k])) r.tab[k] = n(pf.tab[k]);
   }
