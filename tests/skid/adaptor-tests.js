@@ -149,6 +149,12 @@ console.log("7. Screws (§6.4)");
   ok(t.screws.skid.stock === 10 && t.issues.some(x => /thread in the plate/.test(x.msg)), `thin plate (2.5) → M3×10 with ${t.screws.skid.thread.toFixed(2)} mm and the thread warning`);
   const ins = build(Object.assign({}, D, { adThk: 2.5, adHole: "insert" }), P0).r.info;
   ok(!ins.issues.some(x => /thread in the plate/.test(x.msg)), "no thread warning with inserts");
+  // v0.30.0: a counterbored skid seats cap heads cbDepth up, so the screw is measured from the counterbore floor
+  const cbP = Object.assign({}, P0, { patCsk: "cbore", cbDia: 6.2, cbDepth: 3.5 }), cbM = SK.buildModel(cbP);
+  const seat = cbM.fHoles.map(h => h.csk && h.csk.type === "cb" ? h.csk.depth : 0);
+  const cb = AP.buildAdaptorPlate(D, { pat: SK.PATTERNS.std4, P: cbP, M: cbM, skidThk: skidThk(cbM), headSeat: seat }).info.screws;
+  ok(seat.every(v => v === 3.5) && cb.skid.stock === 8 && cb.skid.head === "cap" && Math.abs(cb.skid.limit - 8.85) < 1e-9, `counterbored skid: M3×8 cap head (limit ${cb.skid.limit.toFixed(2)} = 9.65 − 3.5 + 3.0 − 0.3)`);
+  ok(s.skid.head === "flat" && build(D, Object.assign({}, P0, { patCsk: "measured" })).r.info.screws.skid.stock === 12, "cones / no headSeat: flat head, M3×12 as before");
 }
 
 console.log("8. Names (§6.2)");

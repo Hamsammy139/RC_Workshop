@@ -58,6 +58,7 @@ const SUITES = [
   { id: "browser:shock-cutout", run: ["tests/browser/shock-cutout.js"], inputs: [...PAGE, "tests/browser/shock-cutout.js", "tests/flatbed/fixtures/shock-cutout-313.recipe.json"], tiers: "sr", browser: true }, // v0.25.1
   { id: "browser:slider-smooth-copy", run: ["tests/browser/slider-smooth-copy.js"], inputs: [...PAGE, "tests/browser/slider-smooth-copy.js", "tests/browser/fixtures"], tiers: "sr", browser: true },
   { id: "browser:skid-lcg-pattern", run: ["tests/browser/skid-lcg-pattern.js"], inputs: [...PAGE, "tests/browser/skid-lcg-pattern.js", "tests/browser/helpers.js", "oracles/skid_plate_designer_v0.4.2_frozen-2026-10-04.html"], tiers: "sr", browser: true }, // v0.21.0
+  { id: "browser:skid-inset-cbore", run: ["tests/browser/skid-inset-cbore.js"], inputs: [...PAGE, "tests/browser/skid-inset-cbore.js", "tests/browser/helpers.js", "tests/browser/fixtures/skid-std4-slots-Sedc79c.json", "backups/rock_slider_skid_designer_v0.29.0_pre-inset-cbore.html"], tiers: "sr", browser: true }, // v0.30.0
   { id: "browser:skid-adaptor-plate", run: ["tests/browser/skid-adaptor-plate.js", ...V], inputs: [...PAGE, "tests/browser/skid-adaptor-plate.js", "tests/browser/fixtures", "tests/browser/golden"], tiers: "sr", browser: true },
   { id: "browser:bumper-tab", run: ["tests/browser/bumper-tab.js"], inputs: [...PAGE, "tests/browser/bumper-tab.js"], tiers: "sr", browser: true, optional: true },
   { id: "browser:accessories-tab", run: ["tests/browser/accessories-tab.js"], inputs: [...PAGE, "tests/browser/accessories-tab.js"], tiers: "sr", browser: true, optional: true },
@@ -108,7 +109,7 @@ const SHARED_SRC = ["src/shell", "src/kernel", "src/vendor", "src/flatbed/earcut
 const SET = ["skid", "slider", "link"], BUMP = ["bumper", "skid"];
 const TABS_OF = {
   "browser:combined": SET.concat("bumper"), "browser:skip-rebuilds": SET.concat("bumper"), "browser:slider": SET, "browser:slider-height-lip-json": SET, "browser:slider-pitch": SET, "browser:strap-side": SET,
-  "browser:slider-smooth-copy": SET, "browser:slider-top-height": SET, "browser:skid-lcg-pattern": SET, "browser:skid-adaptor-plate": SET,
+  "browser:slider-smooth-copy": SET, "browser:slider-top-height": SET, "browser:skid-lcg-pattern": SET, "browser:skid-inset-cbore": SET, "browser:skid-adaptor-plate": SET,
   "browser:battery-wall-holes": ["battery"], "browser:battery-tray-tab": ["battery"], "browser:shock-cutout": ["flatbed"], "browser:flatbed-tab": ["flatbed"],
   "browser:bumper-tab": BUMP, "browser:bumper-body-styles": BUMP, "browser:bumper-gap-hook-bores": BUMP, "browser:bumper-rail-wings-plate": BUMP,
   "browser:rear-bumper-tab": BUMP, "browser:bumper-json-reload": BUMP, "browser:accessories-tab": ["accessory"], "browser:accessory-printed-size": ["accessory"],

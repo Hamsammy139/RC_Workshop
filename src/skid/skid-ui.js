@@ -273,11 +273,11 @@ const TIPS = {
   patMirL: { m: "Mirror the pattern across its own fore-aft axis", u: "—", k: "chk", a: "pattern handedness", on: "mirrored left/right", off: "as defined" },
   patMirF: { m: "Mirror the pattern across its own lateral axis", u: "—", k: "chk", a: "pattern handedness", on: "mirrored front/back", off: "as defined" },
   patHole: { m: "Through-hole diameter", u: "—", k: "opt", a: "transmission holes", opts: { measured: "pattern's own sizes (Ø2.6/2.5 standard)", clear: "Ø3.3 — screw passes freely", tap: "Ø2.5 — screw threads into the skid" } },
-  patCsk: { m: "Recess for screw heads on the belly", u: "—", k: "opt", a: "transmission holes", opts: { off: "none", measured: "as in the reference (≈73° cone, Ø7.1/6.86 × 3.05)", fhcs: "90° for M3 flat-head, Ø6.3", cbore: "flat-bottom counterbore" } },
+  patCsk: { m: "Recess for screw heads on the belly", u: "—", k: "opt", a: "transmission holes", opts: { off: "none", measured: "as in the reference (≈73° cone, Ø7.1/6.86 × 3.05)", fhcs: "90° for M3 flat-head, Ø6.3", cbore: "flat-bottom recess (inset) for button or socket heads, as on the LCG 4-slot preset; it runs the whole slot" } },
   cbDia: { m: "Counterbore diameter", u: "mm", k: "dia", a: "belly recess" },
   cbDepth: { m: "Counterbore depth from the belly", u: "mm", k: "len", a: "belly recess" },
   patSlot: { m: "Slot travel: each hole becomes a slot this much longer, centred on its locked position", u: "mm", k: "len", a: "transmission holes and their recesses",
-    live: () => { const m = CUR && CUR.me && CUR.me.slotMax ? CUR.me.slotMax() : null; return m ? (m.max === null ? "no travel fits here" : `max travel here ${fT(m.max)} mm (${m.limit})`) : ""; },
+    live: () => { const m = CUR && CUR.me && CUR.me.slotMax ? CUR.me.slotMax() : null; return m ? (m.max === null ? "no travel fits here" : `max travel here ${fT(m.max)} mm (${m.limit})`) + (m.again ? `, and ${fT(m.again[0])} to ${fT(m.again[1])} mm with the counterbores joined` : "") : ""; },
     about: "Lets you slide the transmission to tune its position or driveshaft angles. The spacing between hole centres never changes." },
   patSlotAx: { m: "Which way the slots run", u: "—", k: "opt", a: "transmission holes",
     opts: { auto: "the pattern's own (Standard and Custom: fore-aft on the plate)", plate: "a fixed plate axis: X, Y or the angle below, measured on the plate (ignores Rotate)", fa: "fore-aft in the pattern's frame (turns with Rotate)", across: "across in the pattern's frame (turns with Rotate)", angle: "the angle below, in the pattern's frame" },
@@ -285,7 +285,7 @@ const TIPS = {
   patSlotAng: { m: "Slot angle, measured from fore-aft (X): 0 = X, 90 = Y. With a plate axis it is measured on the plate; otherwise in the pattern's frame", u: "°", k: "ang", a: "transmission holes using the global slot" },
   adPlate: { m: "Print an adaptor plate with this skid: 4 outer holes on the skid's standard 4-hole pattern, 2 centre slots for a 2-bolt inline transmission", u: "—", k: "chk", a: "a separate part: preview, Assembly, exports, BOM, mounts file",
     on: "plate built and exported with the skid", off: "no plate (nothing is saved for it)",
-    about: "All screws go in from the bottom: 4 flat heads up through the skid into the plate, 2 flat heads up through the plate slots into the transmission. Fit the transmission to the plate first, then the plate to the skid. Only for the standard 4-hole pattern." },
+    about: "All screws go in from the bottom: 4 up through the skid into the plate (flat heads, or button / socket heads when Belly recess is Counterbore), 2 flat heads up through the plate slots into the transmission. Fit the transmission to the plate first, then the plate to the skid. Only for the standard 4-hole pattern." },
   adThk: { m: "Adaptor plate thickness", u: "mm", k: "len", a: "plate, screw lengths", live: () => CUR && CUR.ad && CUR.ad.ok ? `countersink ${f2(CUR.ad.info.cskDepth)} deep · skid → plate ${CUR.ad.info.screws.skid.stock ? "M3×" + CUR.ad.info.screws.skid.stock : "—"}` : "" },
   adSlotCC: { m: "Centre-to-centre of the two slots = the transmission's bolt spacing", u: "mm", k: "len", a: "slot positions" },
   adSlotOff: { m: "Midpoint of the two slots from the pattern centre, along the plate (+ = toward the narrow hole pair, the tongue end)", u: "mm", k: "pos", a: "slot positions, tongue length" },
@@ -382,10 +382,10 @@ let AD_CACHE = { key: null, r: null };
 function skidThkAt(M) { return M.fHoles.map(h => { const r = polyZRange(M.Aouter, vehX(M, h.x)); return isFinite(r[0]) ? r[1] - r[0] : M.T; }); }
 function adaptorBuild(P, M) {
   const A = readAd(); if (!A.adPlate) { AD_CACHE = { key: null, r: null }; return null; }
-  const thk = skidThkAt(M), sk = M.seat || {};
-  const key = JSON.stringify([A, P.patId, P.patX, P.patY, P.patRot, P.patMirL, P.patMirF, M.T, M.fHoles.length, sk.active ? [sk.theta, sk.xo, sk.zo] : 0, thk]);
+  const thk = skidThkAt(M), sk = M.seat || {}, seat = M.fHoles.map((h, i) => h.csk && h.csk.type === "cb" ? Math.max(0, Math.min(h.csk.depth, thk[i] - 0.4)) : 0); // v0.30.0: cap heads sit in a counterbore
+  const key = JSON.stringify([A, P.patId, P.patX, P.patY, P.patRot, P.patMirL, P.patMirF, M.T, M.fHoles.length, sk.active ? [sk.theta, sk.xo, sk.zo] : 0, thk, seat]);
   if (AD_CACHE.key === key) return AD_CACHE.r;
-  let r; try { r = buildAdaptorPlate(A, { pat: PATTERNS.std4, P, M, skidThk: thk }); } catch (e) { console.error(e); r = { ok: false, reason: "Adaptor plate error: " + e.message, info: { issues: [] } }; }
+  let r; try { r = buildAdaptorPlate(A, { pat: PATTERNS.std4, P, M, skidThk: thk, headSeat: seat }); } catch (e) { console.error(e); r = { ok: false, reason: "Adaptor plate error: " + e.message, info: { issues: [] } }; }
   r.A = A; AD_CACHE = { key, r }; return r;
 }
 function readP() {
@@ -504,6 +504,10 @@ function initPresets() {
   Object.entries(BODY_PRESETS).forEach(([k, p]) => { const o = document.createElement("option"); o.value = k; o.textContent = p.name; o.title = p.desc; s.appendChild(o); });
   const c = document.createElement("option"); c.value = "custom"; c.textContent = "Custom (keep my values)"; c.title = "Leaves every value as it is."; s.appendChild(c);
   s.addEventListener("change", () => { const p = BODY_PRESETS[s.value]; if (p) setValues(p.set); scheduleUpdate(false); });
+  // v0.30.0 (D2): picking Counterbore fills the LCG preset's Ø6.2 × 3.5 while both boxes are still at the untouched defaults
+  $("patCsk").addEventListener("change", () => {
+    if ($("patCsk").value === "cbore" && Math.abs(parseFloat($("cbDia").value) - DEFAULTS.cbDia) < 1e-9 && Math.abs(parseFloat($("cbDepth").value) - DEFAULTS.cbDepth) < 1e-9) setValues(CBORE_PICK);
+  });
   $("patId").addEventListener("change", () => {
     const id = $("patId").value;
     PLAN.sel = null; prevCustom = null;
@@ -875,7 +879,7 @@ function slotInfo(P) {
     const rec = M.fHoles[0].csk ? 2 * M.fHoles[0].csk.R : 2 * M.fHoles[0].r;
     const m = CUR.me.slotMax ? CUR.me.slotMax() : null;
     const k = slotAxisKind(P);
-    parts.push(`grows along ${k.kind === "x" ? "X (fore-aft)" : k.kind === "y" ? "Y (across)" : fT(k.deg) + "° from X"} · slot ${f2(P.patSlot + 2 * M.fHoles[0].r)} long, recess ${f2(P.patSlot + rec)}` + (m ? ` · max travel here ${m.max === null ? "none" : fT(m.max) + " mm"} (${m.limit})` : ""));
+    parts.push(`grows along ${k.kind === "x" ? "X (fore-aft)" : k.kind === "y" ? "Y (across)" : fT(k.deg) + "° from X"} · slot ${f2(P.patSlot + 2 * M.fHoles[0].r)} long, recess ${f2(P.patSlot + rec)}` + (m ? ` · max travel here ${m.max === null ? "none" : fT(m.max) + " mm"} (${m.limit})` + (m.again ? `, and ${fT(m.again[0])} to ${fT(m.again[1])} mm with the counterbores joined` : "") : ""));
   }
   if (PATTERNS[P.patId] && PATTERNS[P.patId].start && PATTERNS[P.patId].lock) {
     const st = PATTERNS[P.patId].start; if (st && st.dx) parts.push(`start: ${fT(Math.abs(st.dx))} toward the ${st.dx < 0 ? "rear" : "front"} of the bolt midpoint` + (st.dy ? `, Y ${fT(patStartY(P.patMirL, P.patId))}` : ""));
@@ -890,12 +894,15 @@ function slotInfo(P) {
         parts.push(t);
       }
     }
-    if (P.patCsk === "cbore") parts.push(`an M3×10 (button or socket head) reaches ${f2(10 - (P.thkZ - Math.min(P.cbDepth, P.thkZ - 0.4)))} mm past the top face`);
   }
+  // v0.30.0: for every pattern, not only the LCG preset
+  { const cb = M.fHoles.find(h => h.csk && h.csk.type === "cb"); // only when a counterbore is built (a Ø no wider than the hole cuts none)
+    if (cb) parts.push(`an M3×10 (button or socket head) reaches ${f2(10 - (P.thkZ - cb.csk.depth))} mm past the top face`); }
   el.textContent = parts.join(" · ");
 }
 /* v0.3.9 adaptor plate: show / hide the block, and the hint line under it (info lines never take the headline) */
-const adScrewTxt = sc => ({ skid: sc.skid.stock ? `M3×${sc.skid.stock}` : "none fits", trans: sc.trans.stock ? `M3×${sc.trans.stock}` : "none fits" });
+const adScrewTxt = sc => ({ skid: sc.skid.stock ? `M3×${sc.skid.stock}` : "none fits", trans: sc.trans.stock ? `M3×${sc.trans.stock}` : "none fits",
+  skidHead: sc.skid.head === "cap" ? "button / socket head" : "flat head" }); // v0.30.0: counterbored skid holes take cap heads
 function adInfo(P) {
   const on = $("adPlate").checked, ad = CUR && CUR.ad, el = $("adInfo");
   $("adBlock").style.display = P.patId === "std4" || on ? "" : "none";
@@ -905,7 +912,7 @@ function adInfo(P) {
   if (!ad || !ad.ok) { el.textContent = (ad && ad.reason) || "Adaptor plate needs the standard 4-hole pattern"; el.className = "hint warnTxt"; return; }
   const i = ad.info, sc = adScrewTxt(i.screws), parts = [];
   parts.push(`slots ${f2(i.A.adSlotCC)} C-C · travel ${f2(i.travel)}${i.clamped ? " (clamped)" : ""} · transmission midpoint ${sgn2(i.transRange[0])} … ${sgn2(i.transRange[1])} from the pattern centre`);
-  parts.push(`4× ${sc.skid} flat head skid → plate (${f2(i.screws.skid.thread)} mm thread in the plate) · 2× ${sc.trans} flat head plate → transmission (${f2(i.screws.trans.engage)} mm)`);
+  parts.push(`4× ${sc.skid} ${sc.skidHead} skid → plate (${f2(i.screws.skid.thread)} mm thread in the plate) · 2× ${sc.trans} flat head plate → transmission (${f2(i.screws.trans.engage)} mm)`);
   parts.push(`${f2(i.size[0])} × ${f2(i.size[1])} × ${f2(i.T)} · countersink ${f2(i.cskDepth)} deep · smallest wall ${f2(i.minWall)} (${i.minWho})`);
   if (P.patHole !== "clear") parts.push("tip: set Hole size to Clearance Ø3.3 so the skid → plate screws clamp the plate instead of threading into the skid too");
   el.textContent = parts.join(" · "); el.className = "hint";
@@ -922,7 +929,7 @@ function adMeasRows(R) {
   R.push(["Transmission midpoint Y range on the skid", `${num(Math.min(i.transRangePlan[0][1], i.transRangePlan[1][1]))} … ${num(Math.max(i.transRangePlan[0][1], i.transRangePlan[1][1]))}`, "mm"]);
   R.push(["Plate thickness / countersink depth", `${num(i.T)} / ${num(i.cskDepth)}`, "mm"]);
   R.push(["Smallest wall", num(i.minWall), "mm", i.minWall < i.A.adMinWall - 0.02 ? "warn" : ""]);
-  R.push(["Skid → plate screws", `4× ${sc.skid} flat head, ${num(i.screws.skid.thread)} in the plate`, ""]);
+  R.push(["Skid → plate screws", `4× ${sc.skid} ${sc.skidHead}, ${num(i.screws.skid.thread)} in the plate`, ""]);
   R.push(["Plate → transmission screws", `2× ${sc.trans} flat head, ${num(i.screws.trans.engage)} thread`, ""]);
 }
 function adMountsJSON() {
@@ -933,7 +940,7 @@ function adMountsJSON() {
     outerHoles: i.holesPlate.map(h => { const q = pt(h[0], h[1], 0); return { x: q[0], y: q[1], z: q[2], d: r3(i.holeD) }; }),
     slots: i.slotCentres.map(y => ({ centre: pt(0, y, 0), axis: ax, travel: r3(i.travel), w: r3(i.A.adSlotW), cskD: r3(i.A.adCskD), cskAngleDeg: i.A.adCskAng })),
     transRange: [r3(i.transRange[0]), r3(i.transRange[1])], transRangeAlong: "transmission midpoint along the slot axis, from the pattern centre",
-    screws: { skidToPlate: { n: 4, size: "M3", length: i.screws.skid.stock, head: "flat" }, plateToTransmission: { n: 2, size: "M3", length: i.screws.trans.stock, head: "flat" } } };
+    screws: { skidToPlate: { n: 4, size: "M3", length: i.screws.skid.stock, head: i.screws.skid.head === "cap" ? "button or socket" : "flat" }, plateToTransmission: { n: 2, size: "M3", length: i.screws.trans.stock, head: "flat" } } };
 }
 function seatEq(P) {
   const el = $("seatEq"); if (!CUR) return; const M = CUR.M;

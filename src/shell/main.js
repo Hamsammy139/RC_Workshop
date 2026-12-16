@@ -722,7 +722,7 @@ const Shell = (() => {
     if (!A.rows.length) L.push("  (none — no interface holes)");
     A.groups.forEach(g => L.push(`  ${g.n} × ${g.size} × ${g.stock} ${g.head}: holes ${[...g.ids].join(", ")}, ${[...g.sides].map(s => s === "L" ? "left" : "right").join(" and ")}`));
     { const a = adaptorOn(); if (a) { const sc = a.info.screws, ins = a.info.A.adHole === "insert"; // v0.3.9
-      L.push(`  4 × M3 × ${sc.skid.stock || "?"} flat head: skid → adaptor plate (${ins ? "into heat-set inserts" : `self-tap Ø${fT(a.info.A.adPilotD)}`}, ${f2(sc.skid.thread)} mm ${ins ? "into the plate" : "thread in the plate"}), from the belly`);
+      L.push(`  4 × M3 × ${sc.skid.stock || "?"} ${sc.skid.head === "cap" ? "button / socket head" : "flat head"}: skid → adaptor plate (${ins ? "into heat-set inserts" : `self-tap Ø${fT(a.info.A.adPilotD)}`}, ${f2(sc.skid.thread)} mm ${ins ? "into the plate" : "thread in the plate"}), from the belly`);
       L.push(`  2 × M3 × ${sc.trans.stock || "?"} flat head: adaptor plate → transmission (${f2(sc.trans.engage)} mm thread engagement), up through the slots`);
       L.push("  Fit the transmission to the plate first (set its position in the slots), then the plate to the skid."); } }
     if (A.rows.length) {

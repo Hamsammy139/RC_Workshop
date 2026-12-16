@@ -13,7 +13,7 @@
 
    buildAdaptorPlate(A, ctx) -> { ok, reason, local, truck, print, info }
      A   : the ad* settings (AD_DEFAULTS keys)
-     ctx : { pat, P, M, skidThk: [thickness of the skid at each hole] }
+     ctx : { pat, P, M, skidThk: [thickness of the skid at each hole], headSeat: [counterbore depth at each hole, v0.30.0; optional] }
    Uses THREE.ShapeUtils.triangulateShape for the two flat caps (the app and
    the tests both load Three.js r128).
    ========================================================================== */
@@ -294,12 +294,15 @@ function adOpenEdges(pos) { // directed edges without exactly one reverse partne
   return bad;
 }
 
-/* ---------- screws (both flat heads, from the bottom) ---------- */
-function adScrews(A, L, skidThk) {
+/* ---------- screws (from the bottom: flat heads, or button / socket heads when the skid is counterbored) ---------- */
+/* v0.30.0: headSeat[i] = depth of a flat-bottom counterbore under skid hole i (0 for a cone or no recess). A cap screw's length is
+   measured under its head, so the skid it passes through is the thickness above the counterbore floor. */
+function adScrews(A, L, skidThk, headSeat) {
   const largest = lim => { let s = null; for (const v of AD_STOCK) if (v <= lim + 1e-9) s = v; return s; };
-  const tMin = Math.min(...skidThk), tMax = Math.max(...skidThk);
+  const seat = skidThk.map((t, i) => (headSeat && headSeat[i]) || 0), eff = skidThk.map((t, i) => t - seat[i]);
+  const tMin = Math.min(...eff), tMax = Math.max(...eff);
   const sLim = tMin + L.T - 0.3, sStock = largest(sLim);
-  const skid = { limit: sLim, stock: sStock, thread: sStock === null ? 0 : sStock - tMax, skidThk: tMax, skidThkMin: tMin };
+  const skid = { limit: sLim, stock: sStock, thread: sStock === null ? 0 : sStock - tMax, skidThk: tMax, skidThkMin: tMin, head: seat.some(v => v > 0) ? "cap" : "flat" };
   const tLim = L.T + A.adEngage, tStock = largest(tLim);
   const trans = { limit: tLim, stock: tStock, engage: tStock === null ? 0 : tStock - L.T };
   return { skid, trans };
@@ -348,7 +351,7 @@ function buildAdaptorPlate(Ain, ctx) {
   const mx = (bx0 + bx1) / 2, my = (by0 + by1) / 2;
   const print = A.adOrient === "csk" ? adPack(mm.tris, p => [p[0] - mx, -(p[1] - my), T - p[2]], false) : adPack(mm.tris, p => [p[0] - mx, p[1] - my, p[2]], false);
   // screws
-  const sc = adScrews(A, L, ctx.skidThk && ctx.skidThk.length ? ctx.skidThk : [T0]);
+  const sc = adScrews(A, L, ctx.skidThk && ctx.skidThk.length ? ctx.skidThk : [T0], ctx.headSeat);
   if (sc.skid.stock === null) issue("warn", "No stock M3 length is short enough for the skid → plate screws (the tip would reach the transmission)", "adThk");
   else if (A.adHole === "tap" && sc.skid.thread < 2.0 - 1e-9) issue("warn", `Skid → plate screws have only ${sc.skid.thread.toFixed(1)} mm of thread in the plate — thicken the plate or use inserts`, "adThk");
   if (sc.trans.stock === null) issue("warn", "No stock M3 length fits the plate → transmission screws", "adEngage");

@@ -4,6 +4,33 @@ Every release keeps the parts the same unless it says so: the same settings give
 link and design file still opens. Each release is a git tag (`v0.15.0`, …). The regression suites compare against the
 page at an earlier tag (`tests/run-all.js` fetches it with `git show`).
 
+## v0.30.0: inset (counterbored) transmission holes on the skid
+
+From `Skid_Inset_Transmission_Holes_Spec.md` (D1 answered: the skid's own holes; D2-D6 at the recommended answers), built on
+v0.29.0. The fresh page, every saved design, set tag, file name and STL are unchanged; only a design that picks
+*Counterbore* (or has the adaptor plate on a counterbored skid) gets new results.
+
+- **Belly recess** option renamed *Counterbore (inset, flat bottom)*; its tip and the skid guide say it is the LCG-style inset
+  for button / socket heads on any pattern. The value stays `cbore`.
+- **D2**: picking Counterbore fills Ø6.2 × 3.5 (the LCG preset's, `CBORE_PICK`) while *Counterbore Ø* / *depth* are still at
+  the untouched 5.8 / 3. `DEFAULTS` are unchanged, so the fresh-page set tag is too.
+- **Checks for every pattern** (`measure`): the counterbore Ø / depth warnings ran for the LCG preset only.
+- **D6, joined counterbores**: two counterbores of the same depth whose recesses overlap, while their through-slots keep two
+  line widths of land, are one flat pocket: the land check uses the through-slots and an amber note names the pair.
+  Recesses that stop short of each other (a sliver wall under two line widths) stay red, and so do overlapping cones.
+  The travel line reports the band where the joined pocket passes too (std4 at Ø6.2 with clearance holes: "max travel
+  here 3.75 mm …, and 5 to 6.75 mm with the counterbores joined"). `slotMax()` returns `again: [from, to]`.
+- Code review fixes: the mounts JSON names the skid → plate head; the counterbore depth warning and the reach line use the
+  built depth (a thin skid caps it at thickness − 0.4), and the reach line shows only when a counterbore is built; the
+  adaptor's head seat is capped at the local skid thickness.
+- **D5**: amber warning when a slotted hole is under Ø3.1 (an M3 can't slide): use *Clearance Ø3.3*.
+- **Screw-reach line** ("an M3×10 … reaches … past the top face") shows whenever Belly recess is Counterbore.
+- **Adaptor plate**: `adScrews` takes the counterbore depth under each skid hole (`ctx.headSeat`); a cap screw's length starts
+  at the counterbore floor. Before, a counterbored skid got a skid → plate screw ~`cbDepth` too long (M3×12 instead of M3×8
+  on a 9.65 skid with a 3.0 plate and 3.5 recess). Panel, measurements and BOM.txt say *button / socket head* then.
+- `measure` has its own number formatter (`fT`), so its messages also work in the headless core.
+- `package.json` version brought up to date.
+
 ## v0.29.0: UX copy and design system
 
 From `UX_Copy_and_Design_System_Spec.md` (D1-D16 at the recommended answers), built on v0.28.0. Words, CSS and tests only:

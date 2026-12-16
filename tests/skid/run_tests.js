@@ -342,6 +342,38 @@ if (C.patStartX) {
   console.log("  v0.21 lcg4s checks done");
 }
 
+// 5f. v0.30.0 (Skid_Inset_Transmission_Holes_Spec.md): counterbores on std4, joined slotted counterbores, the new warnings
+if (C.measure) {
+  const ex = Object.assign({}, C.DEFAULTS, { patSlot: 6.5 }); // the owner's example: std4, 6.5 slot travel (fore-aft), As measured
+  const run = o => { const P = Object.assign({}, ex, o), R = C.buildMesh(P), m = C.measure(P, R.M); return { P, R, m, st: C.meshStats(R) }; };
+  const iss = (m, re) => m.issues.filter(i => re.test(i.msg));
+  { const { m } = run({}); // As measured: overlapping cones stay red, and the narrow slots are flagged
+    ok(iss(m, /^Hole land/).some(i => i.lvl === "bad") && !m.joins.length, "cones that overlap at 6.5 travel: red Hole land, no join");
+    ok(iss(m, /an M3 screw can't slide/).length === 1, "6.5 travel at tap size: the narrow-slot warning"); }
+  for (const t of [0, 3.75, 6.5, 12]) {
+    const { R, m, st } = run({ patCsk: "cbore", cbDia: 6.2, cbDepth: 3.5, patHole: "clear", patSlot: t });
+    ok(st.vol > 0 && C.manifoldCheck(R).badEdges === 0 && (st.parts || 1) === 1, `std4 + counterbore at travel ${t}: one watertight part (vol ${st.vol.toFixed(1)})`);
+    R.M.fHoles.forEach((h, i) => ok(h.csk && h.csk.type === "cb" && Math.abs(h.csk.R - 3.1) < 1e-9 && Math.abs(h.csk.depth - 3.5) < 1e-9 && Math.abs(h.hl - t / 2) < 1e-9, `travel ${t}: T${i + 1} has a Ø6.2 × 3.5 counterbore along the whole slot`));
+    if (t === 6.5) ok(m.joins.join() === "T1–T2" && !iss(m, /^Hole land/).length && iss(m, /join into one 3\.5 mm deep pocket/).length === 1 && Math.abs(m.minLand - 1.2) < 1e-6, `6.5: the narrow pair joins (amber), land on the slots 1.20 (${m.minLand.toFixed(2)})`);
+    if (t === 3.75 || t === 0) ok(!m.joins.length && !iss(m, /join into one/).length, `travel ${t}: no join`);
+    if (t === 12) ok(iss(m, /^Hole land/).some(i => i.lvl === "bad"), "12: the through-slots themselves overlap, still red");
+    if (t === 6.5) { const sm = m.slotMax(12); ok(sm.max === 3.75 && sm.again && sm.again[0] === 5 && sm.again[1] === 6.75, "travel limit: up to 3.75, then 5 to 6.75 joined: " + JSON.stringify(sm)); }
+    ok(!iss(m, /an M3 screw can't slide/).length, `travel ${t} at Clearance Ø3.3: no narrow-slot warning`);
+  }
+  { const { m } = run({ patCsk: "cbore", cbDia: 6.2, cbDepth: 3.5, patHole: "clear", patSlot: 4.5 }); // recesses 0.3 apart: a sliver wall, not a join
+    ok(!m.joins.length && iss(m, /^Hole land/).some(i => i.lvl === "bad"), "4.5: counterbores 0.3 apart stay a red land issue (no join)"); }
+  { const { m } = run({ patSlot: 6.5, thkZ: 3.2, patCsk: "cbore", cbDia: 6.2, cbDepth: 3.5 }); // the built depth is capped at thkZ - 0.4
+    ok(iss(m, /2\.8 deep: an M3 socket-cap head/).length === 1, "thin skid: the depth warning uses the built 2.8, not the typed 3.5"); }
+  { const { m } = run({ patCsk: "cbore", cbDia: 5.8, cbDepth: 3, patSlot: 0 });
+    ok(iss(m, /Counterbore Ø5\.8 may not clear/).length === 1, "std4 + counterbore Ø5.8: the socket-head warning (was LCG-only)"); }
+  { const { m } = run({ patCsk: "cbore", cbDia: 6.2, cbDepth: 2.5, patSlot: 0 });
+    ok(iss(m, /2\.5 deep: an M3 socket-cap head/).length === 1, "std4 + counterbore 2.5 deep: the head-height warning"); }
+  { const { m } = run({ patSlot: 0 });
+    ok(!iss(m, /Counterbore|counterbore|can't slide|join into one/).length, "std4 defaults: none of the new messages"); }
+  { const m = C.measure(Object.assign({}, C.DEFAULTS), C.buildMesh(Object.assign({}, C.DEFAULTS)).M);
+    ok(!m.joins.length && !m.issues.some(i => /can't slide|join into one|Counterbore/.test(i.msg)), "fresh defaults: no new messages"); }
+  console.log("  v0.30 counterbore checks done");
+}
 // 6. relevance: every greyed control must leave the mesh byte-identical
 const msig = P => { try { const M = C.buildModel(P), fr = M.frame ? [0, 1, 2].map(i => M.frame.toVeh(7.3 * i - 5, 1.7 * i + 2)) : null;
   return JSON.stringify([M, fr], (k, v) => typeof v === "function" ? undefined : ArrayBuffer.isView(v) ? Array.from(v) : v === 0 ? 0 : v); } catch (e) { return null; } };

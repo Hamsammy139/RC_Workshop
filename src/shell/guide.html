@@ -167,13 +167,12 @@
 </ul>
 
 <h3 id="g-new">What's new</h3>
-<h4>What's new in v0.29.0</h4>
+<h4>What's new in v0.30.0</h4>
 <ul>
-<li><b>Clearer words on the Battery tray.</b> The tray's holes are now <b>Floor holes</b> and <b>Wall mount holes</b>, the slots under it are <b>Floor strap slots</b>, and the wall pairs are <b>Long walls (X)</b> and <b>End walls (Y)</b>. Each warning names the exact field to change, and the rail-spacing warning says where the holes ended up.</li>
-<li><b>Flatbed shock clearance</b> labels say which axle they measure from, and the off-deck note says where the cut-out is.</li>
-<li>The status chip in every dock says what to do and how many: <b>Ready to print</b>, <b>Check 2 warnings</b>, <b>Fix 1 problem</b>.</li>
-<li>Buttons say what they do: <b>Reset heights</b>, <b>Reset insets</b>, <b>Export mounts (JSON)</b>, <b>+ Add crossbox</b>, <b>Back to the preset size</b>.</li>
-<li>One spelling everywhere: centre, colour, tire, cut-out, grey. The older slider, gear, standoff and link tips now say what the setting does first, with the step size at the end.</li>
-<li>Buttons and the tab bar are 13 px, dock values come in two sizes instead of four, and a few leftover colours now follow the theme (Light mode's flatbed sketches, the plate and rail-saddle hover).</li>
-<li>Nothing about the parts changes: the same settings give the same STL, 3MF and ZIP files, tags and file names.</li>
+<li><b>Inset transmission holes on any skid.</b> On the Skid tab, set <b>Belly recess</b> to <b>Counterbore (inset, flat bottom)</b> and the standard 4-hole pattern gets flat-bottom recesses for button or socket heads, like the LCG 4-slot preset. Picking it fills Ø6.2 × 3.5 (unless you already changed the sizes), and with <b>Slot travel</b> the recess runs the whole slot so the heads slide.</li>
+<li>When two counterbores of a slotted pair overlap they join into one flat pocket, with an amber note, instead of a red <i>Hole land</i> problem. Recesses that nearly touch (a sliver wall) and cones that overlap are still red, and the slot line shows the travel range where the joined pocket works.</li>
+<li>The counterbore size warnings and the "an M3×10 reaches … past the top face" line now show for every pattern.</li>
+<li>A new amber warning when slots are narrower than an M3 screw (tap-size holes with Slot travel): use <b>Hole size: Clearance Ø3.3</b>.</li>
+<li><b>Adaptor plate fix:</b> with a counterbored skid, the skid → plate screw length is measured from the counterbore floor and says button / socket head (before, it could suggest a screw about 3.5 mm too long).</li>
+<li>Nothing else changes: saved designs open with the same settings, set tags and files; As measured stays the default.</li>
 </ul>

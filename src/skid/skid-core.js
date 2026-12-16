@@ -27,6 +27,7 @@ const PATTERNS = {
     defaults: { patSlot: 6.75, patSlotAx: "auto", patHole: "measured", patCsk: "cbore", cbDia: 6.2, cbDepth: 3.5 } }
 };
 const CLEAR_D = 3.3, TAP_D = 2.5, FHCS_D = 6.3;
+const CBORE_PICK = { cbDia: PATTERNS.lcg4s.defaults.cbDia, cbDepth: PATTERNS.lcg4s.defaults.cbDepth }; // v0.30.0 (D2): sizes filled when Counterbore is picked
 
 
 /* ---------- defaults & body presets (pure data, shared by app + harness) ---------- */
@@ -1096,8 +1097,9 @@ function manifoldCheck(R) { // every directed edge must have exactly one opposit
 
 /* ---------- measurements & checks (pure) ---------- */
 function measure(P, M, st) {
+  const fT = v => String(+(+v).toFixed(2)); // v0.30.0: the core runs headless too (no page fT there)
   const lw = Math.max(0.2, P.lineW), minWall = Math.max(1.6, 4 * lw), minLand = 2 * lw;
-  const out = { minBoltWall: Infinity, minBoltWho: null, minLand: Infinity, minLandWho: null, minThick: Infinity, minThickX: 0, issues: [] };
+  const out = { minBoltWall: Infinity, minBoltWho: null, minLand: Infinity, minLandWho: null, minThick: Infinity, minThickX: 0, joins: [], issues: [] };
   const issue = (lvl, msg, id, pr) => out.issues.push({ lvl, msg, id, pr: pr || 5 });
   const F = M.frame, toM = F ? (x, z) => F.toSeat(x, z) : (x, z) => [x, z];
   const seatId = P.seatMode === "angle" ? "seatAng" : P.seatMode === "ends" ? "seatDA" : P.bellyMode === "angle" ? "bellyAng" : P.bellyMode === "ends" ? "bellyDA" : "thkZ";
@@ -1128,7 +1130,14 @@ function measure(P, M, st) {
     const inMat = windingAt(planPolys, h.x, h.y) > 0;
     let land = Infinity;
     planEdges.forEach(([p, q]) => { land = Math.min(land, segSegDist(a, b, p, q) - rB); });
-    fh.forEach((g, j) => { if (j > i) { const rg = g.csk ? Math.max(g.r, g.csk.R) : g.r, ge = slotEnds(g); const d = segSegDist(a, b, ge[0], ge[1]) - rB - rg; if (d < out.minLand) { out.minLand = d; out.minLandWho = "T" + (i + 1) + "–T" + (j + 1); } } });
+    fh.forEach((g, j) => { if (j > i) {
+      const rg = g.csk ? Math.max(g.r, g.csk.R) : g.r, ge = slotEnds(g), cc = segSegDist(a, b, ge[0], ge[1]); let d = cc - rB - rg;
+      // v0.30.0 (D6): two counterbores of the same depth that overlap make one flat pocket; the land that matters is then the through-slots'.
+      // Recesses that stop short of each other (0 <= d < minLand) leave a sliver wall: that stays a red land issue.
+      if (d < 0 && out.joins && h.csk && g.csk && h.csk.type === "cb" && g.csk.type === "cb" && Math.abs(h.csk.depth - g.csk.depth) < 1e-6 && cc - h.r - g.r >= minLand) {
+        out.joins.push("T" + (i + 1) + "–T" + (j + 1)); d = cc - h.r - g.r;
+      }
+      if (d < out.minLand) { out.minLand = d; out.minLandWho = "T" + (i + 1) + "–T" + (j + 1); } } });
     if (!inMat) land = -1;
     if (land < out.minLand) { out.minLand = land; out.minLandWho = "T" + (i + 1); }
     yFeat.forEach(ft => { // 3D: radius of the hole in the z band of the feature, overlapping y range
@@ -1143,16 +1152,23 @@ function measure(P, M, st) {
   });
   // longest slot travel that keeps every floor-hole check green at the current position (0.25 steps up to the slider limit)
   out.slotMax = (lim) => {
-    lim = lim || 12; let last = null;
+    lim = lim || 12; let last = null, res = null;
     for (let t = 0; t <= lim + 1e-9; t += 0.25) {
-      const o = { minLand: Infinity, minLandWho: null }, iss = [];
+      const o = { minLand: Infinity, minLandWho: null, joins: [] }, iss = [];
       holeChecks(fh.map(h => h.own ? h : Object.assign({}, h, { hl: t / 2 })), o, (lvl, msg) => { if (lvl === "bad") iss.push(msg); });
-      if (iss.length || o.minLand < minLand) return { max: last, limit: iss.length ? iss[0].replace(/^Transmission hole (T\d+) hits the (.*?) \(.*$/, "$1 meets the $2").replace(/ is outside the plate or inside a link pocket\./, " leaves the plate / enters a pocket") : `land at ${o.minLandWho}` };
-      last = t;
+      const bad = iss.length || o.minLand < minLand;
+      if (!res) {
+        if (bad) {
+          res = { max: last, limit: iss.length ? iss[0].replace(/^Transmission hole (T\d+) hits the (.*?) \(.*$/, "$1 meets the $2").replace(/ is outside the plate or inside a link pocket\./, " leaves the plate / enters a pocket") : `land at ${o.minLandWho}` };
+          if (!fh.some(h => h.csk && h.csk.type === "cb")) return res; // v0.30.0: only counterbores can pass again further on (once they join)
+        } else last = t;
+      } else if (!bad) { if (!res.again) res.again = [t, t]; else res.again[1] = t; } // v0.30.0 (D6): the band where the recesses have joined
+      else if (res.again) break;
     }
-    return { max: last, limit: "slider limit" };
+    return res || { max: last, limit: "slider limit" };
   };
   holeChecks(fh, out, issue);
+  if (out.joins.length) issue("warn", `${out.joins.join(", ")}: the counterbores join into one ${fT(fh.find(h => h.csk).csk.depth)} mm deep pocket. The heads still slide; there is less skid under them.`, "patSlot", 7);
   fh.forEach((h, i) => {
     if (M.seat && M.seat.active || M.belly && M.belly.active || M.match) {
       const xv = F ? F.toVeh(h.x, M.T)[0] : h.x, r = polyZRange(outer, xv), th = r[1] - r[0];
@@ -1210,10 +1226,14 @@ function measure(P, M, st) {
   if (M.seat && M.seat.active && Math.abs(M.seat.theta) * 180 / Math.PI > 12) issue("warn", `Seat angle ${(M.seat.theta * 180 / Math.PI).toFixed(1)}° — check transmission-to-skid clearance at the low end.`, "seatAng", 6);
   if (M.seat && M.seat.active && P.seatPivot === "custom" && Math.abs(P.seatPivotX) > M.xe) issue("warn", "Seat pivot is outside the plate.", "seatPivotX", 6);
   [...new Set(M.warns || [])].forEach(id => issue("warn", `${WARN_TEXT[id.slice(1)] || "Value"} at End ${id[0] === "a" ? "A" : "B"} was limited to fit the profile.`, id, 6));
-  if (PATTERNS[P.patId] && PATTERNS[P.patId].defaults && PATTERNS[P.patId].defaults.patCsk === "cbore" && fh.length) {
-    if (P.patCsk !== "cbore") issue("warn", "Slotted pattern: the socket-cap heads need a counterbore recess, or they stand proud of the belly.", "patCsk", 6);
+  if (fh.length) { // v0.30.0: the counterbore checks run for every pattern (they were the LCG preset's only)
+    const cbs = fh.filter(h => h.csk && h.csk.type === "cb"), cbBuilt = cbs.length ? Math.min(...cbs.map(h => h.csk.depth)) : P.cbDepth;
+    if (P.patCsk !== "cbore") { if (PATTERNS[P.patId] && PATTERNS[P.patId].defaults && PATTERNS[P.patId].defaults.patCsk === "cbore") issue("warn", "Slotted pattern: the socket-cap heads need a counterbore recess, or they stand proud of the belly.", "patCsk", 6); }
     else if (P.cbDia < 6.0) issue("warn", `Counterbore Ø${fT(P.cbDia)} may not clear an M3 socket-cap head (Ø5.5) — use 6.0 or more.`, "cbDia", 6);
-    else if (P.cbDepth < 3.0) issue("warn", `Counterbore ${fT(P.cbDepth)} deep: an M3 socket-cap head (3.0 tall) will stand proud of the belly.`, "cbDepth", 6);
+    else if (cbBuilt < 3.0) issue("warn", `Counterbore ${fT(cbBuilt)} deep: an M3 socket-cap head (3.0 tall) will stand proud of the belly.`, "cbDepth", 6); // the built depth (a thin skid caps it)
+    // v0.30.0 (D5): a slot narrower than an M3 screw can't slide
+    const narrow = fh.filter(h => h.hl > 1e-9 && 2 * h.r < 3.1 - 1e-9);
+    if (narrow.length) issue("warn", `Slots are only Ø${fT(2 * Math.min(...narrow.map(h => h.r)))} wide: an M3 screw can't slide in them. Use Hole size: Clearance Ø3.3.`, "patHole", 6);
   }
   if (P.towOn && P.patSlot > 0 && M.tHoles.length) issue("warn", "Slots are not put on the tower — the tower holes are round, at the slot centres.", "patSlot", 7);
   return out;
