@@ -1,5 +1,5 @@
 /* ============================================================================
-   src/accessory/accessory-ui.js — the Accessories tab (v0.5.0; Bumper_Foldin_and_Test_Speedup_Spec.md §8).
+   src/accessory/accessory-ui.js, the Accessories tab (v0.5.0; Bumper_Foldin_and_Test_Speedup_Spec.md §8).
    The standalone generator's app.js, moved into AccessoryApp's scope ($ adds the "ac-" prefix): the same four-section panel
    (Preset · Size · Mount · Scale & print) built from each item's field schema, the same checks, tiles, fixes, Undo and exports.
    What changed: the five items are sub-tabs; the parts are drawn in the shared viewport (Shell.setExtra, its own group, shown on
@@ -222,8 +222,10 @@ function renderDock() {
   const nb = list.filter((c) => c.lvl === 'bad').length, nw = list.filter((c) => c.lvl === 'warn').length, x = m.metrics;
   const note = $('note'); note.className = nb ? 'bad' : nw ? 'warn' : '';
   const pieces = new Set(m.print.shells.map((p) => p.group)).size;
-  note.innerHTML = nb ? `<b>${nb} problem${nb > 1 ? 's' : ''}</b> to fix.` : nw ? `<b>Builds</b> with ${nw} warning${nw > 1 ? 's' : ''}.` : `<b>Ready.</b> ${pieces > 1 ? `${pieces} pieces` : 'One piece'}.`; // v0.7.0: no print wording (UI pass §3)
-  $('buildTime').textContent = `${x.ms} ms`;
+  // v0.31.0 (Unslop spec D1): the note is the part summary; the status chip carries ready / warnings / problems
+  const P = MODULES[mod()].presets[state.recipe[mod()].preset];
+  note.textContent = dockNote([MODULES[mod()].label, P ? P.label : 'custom size', pieces > 1 ? `${pieces} pieces` : 'one piece']);
+  $('buildTime').textContent = '';
   $('fileName').textContent = name('stl');
   const used = new Set(m.parts.map((p) => p.paint));
   $('legend').replaceChildren(...Object.entries(m.paints).filter(([k]) => used.has(k)).map(([, v]) => el('span', {}, el('i', { style: `background:${v.color}` }), v.label)), el('span', {}, el('i', { style: 'background:#E0604B' }), 'Problem'));
@@ -277,9 +279,9 @@ function bomLines() {
   const P = MODULES[mod()].presets[state.recipe[mod()].preset], x = m.metrics;
   if (MODULES[mod()].group === 'bed') { // v0.22.0: the bed-gear items give their own size (not their fittings) and their own notes
     const sz = (m.mod.measured || x.size).map((v) => v * (modelSize() ? 1 : scaleFactor(state.recipe.print)));
-    return [`  ${MODULES[mod()].label}, ${P ? P.label : 'custom'}: prints at ${f1(sz[0])} × ${f1(sz[1])} × ${f1(sz[2])} mm ${modelSize() ? '(course gear style: no scale, built at the size typed)' : atPresetSize(state.recipe, mod()) ? `(preset size at ${scaleText(state.recipe.print)})` : '(size typed)'} — accessory ${atag()}`,
+    return [`  ${MODULES[mod()].label}, ${P ? P.label : 'custom'}: prints at ${f1(sz[0])} × ${f1(sz[1])} × ${f1(sz[2])} mm ${modelSize() ? '(course gear style: no scale, built at the size typed)' : atPresetSize(state.recipe, mod()) ? `(preset size at ${scaleText(state.recipe.print)})` : '(size typed)'} — accessory ${atag()}`, // file text: keeps its dash (exports stay byte-identical)
       `      ${name('stl')} (+ .3mf with paint colors${bodyMeshes(m).length > 1 ? '; Split STLs gives one file per part' : ''})`, ...(m.mod.bom || []).map((t) => `      ${t}`)]; }
-  return [`  ${MODULES[mod()].label}: ${P ? P.label : 'custom'} — accessory ${atag()}`, `      ${name('stl')} (+ .3mf with paint colors)`,
+  return [`  ${MODULES[mod()].label}: ${P ? P.label : 'custom'} — accessory ${atag()}`, `      ${name('stl')} (+ .3mf with paint colors)`, // file text: keeps its dash (exports stay byte-identical)
     `      Prints at ${f1(x.size[0])} × ${f1(x.size[1])} × ${f1(x.size[2])} mm ${modelSize() ? '(course gear, no scale)' : atPresetSize(state.recipe, mod()) ? `(preset size at ${scaleText(state.recipe.print)})` : '(size typed)'}`]; // v0.11.1: the printed size
 }
 function toast(msg, cls = '') { const t = $('toast'); t.textContent = msg; t.className = 'show ' + cls; clearTimeout(toast.t); toast.t = setTimeout(() => { t.className = ''; }, 4200); }

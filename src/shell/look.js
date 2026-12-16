@@ -11,7 +11,7 @@ const Look = (() => {
     slider: "Rock sliders that bolt to the frame rails or to the body.",
     bumper: "A front bumper: two mount plates on the rails, with crossing bars or a one-piece body.",
     rearBumper: "A rear bumper on the same mount plates, at the back of the rails.",
-    flatbed: "A work-truck bed that bolts to the frame rails behind the cab: deck, rack, boxes, cage and rear end, checked against the tires.",
+    flatbed: "A work-truck bed that bolts to the frame rails behind the cab, checked against the tires. Click a part in the view for its print size and weight.",
     bodyMount: "Body mounts: a block on the chassis and a post you can set to any body height.",
     // v0.19.0: the Body mounts tab's other two mounts (one pane, its mount style picks the line)
     railSaddle: () => (typeof Shell !== "undefined" && Shell.mountKind && Shell.mountKind() === "brace") ? "A flat bar with two bolts at each end that ties two chassis mount points together."
@@ -20,7 +20,7 @@ const Look = (() => {
     standoff: "Standoffs, spacers, shims and washers.",
     links: "Suspension links: straight or bent, with heads bored for the rod ends.",
     geometry: "Link geometry: roll centre, roll steer, anti-squat and flex limits for a 4-link or a 3-link with a panhard.",
-    gear: "Spur, helical, herringbone and ring gears, single or as a meshing pair.",
+    gear: "Spur, helical, herringbone and ring gears, single or as a meshing pair. Print them flat, chamfered face down.",
     accessories: "Scale cargo and trail gear for the bed or the roof rack.",
     plate: "A scale license plate with raised lettering.",
     assembly: "Every part of the set together: check the fit, then export the set's ZIP."

@@ -21,7 +21,10 @@ How the RC Workshop page looks and reads, written down so a new tab matches the 
    - *Export …* writes a file. *Copy …* goes to the clipboard. *Import …* reads one.
 7. **One word per thing.** See the glossary (2.5).
 8. **Numbers:** `mm` after the value with a space, `Ø` for diameter, `C-C` for centre to centre, `×` for sizes (not `x`). No build times in user-facing text.
-9. **No em dashes** in words on screen. Unify swaps them at runtime; new copy shouldn't rely on that.
+9. **No em dashes** in words on screen: options, labels, tips, notes and the Guide. Ranges use `–` with no spaces (`10–12`). Unify still swaps a stray one at runtime, but the lint fails it in the source.
+10. **Short tips.** A tip is at most about 160 characters. Longer explanations go in a Guide section, and the tip's button carries `data-guide="<section>"` so the pinned tip shows *More in the Guide*. No tip repeats a sentence.
+11. **No developer words** in user text: *today's*, *reproduces*, *Reference only*, build times, triangle counts. Say what 0 or Off does instead ("0 keeps the tab level").
+12. **`·` is for summaries** (dock notes, fold summaries, dimension hints), not inside sentences.
 
 ### Glossary (one word per thing)
 
@@ -40,7 +43,7 @@ How the RC Workshop page looks and reads, written down so a new tab matches the 
 
 ### Status chip and dock note
 
-The chip in each tab's dock says what to do and how many: *Ready to print*, *Check 1 warning* / *Check N warnings*, *Fix 1 problem* / *Fix N problems* (Link geometry, which prints nothing, says *No problems*). The dock note beside it is a short summary of the part, never a status word or a build time.
+The chip in each tab's dock says what to do and how many: *Ready to print*, *Check 1 warning* / *Check N warnings*, *Fix 1 problem* / *Fix N problems* (Link geometry, which prints nothing, says *No problems*). The dock note beside it is a short summary of the part, never a status word, a build time or an instruction. It reads `Part · main size · main option · hardware`, sentence case, with no full stop, and is built with `dockNote([...])` (in `src/shell/tabkit.js`), which drops empty parts and joins the rest with ` · `. Instructions that matter go in the tab's purpose line or the export button's tip.
 
 ## Tokens
 
@@ -128,6 +131,8 @@ Each tab uses these. Prefix ids with the tab's two letters (`bt-`). `build.js` s
 ## The lint
 
 `node tests/design-lint.js` runs in every test tier. Per source file it counts font sizes off the scale, hex colours that are not Classic colours or `var()` fallbacks, the legacy fold classes (`fsToggle`, `secbtn`, `secTog`), `!important`, and inputs with no label. Each count may go down and never up against `tests/design-lint-baseline.json`, and a new file must be clean. After a clean-up, `--lower-baseline` locks the lower counts in. Every tip (`tips.js` and `data-tip`) must lead with what the setting does: no range line first, no ` -- `, no CAPS words outside the allowlist.
+
+The words rules (§Words 8-11) run over every tip, the visible text of each tab's HTML and the strings in each tab's `*-ui.js`: no ` — `, no developer words, `Ø` not `⌀`, `×` between numbers, a space before `mm`, no doubled sentence. Tips over 160 characters without a `data-guide` are a ratchet per file in `tests/design-lint-longtips.json`; `--lower-baseline` lowers it too. A line that writes file text (BOM.txt, SVG titles) keeps its old words so exports stay byte-identical; it carries a `// file text` comment and the lint skips it.
 
 `browser:ui-audit` and `browser:look-and-words` check the rendered page.
 

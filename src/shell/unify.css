@@ -143,3 +143,5 @@ body:not(.tkAdvanced) .m.uAdvTile{display:none!important}
 :is(.bt-scope,.bm-scope,.ge-scope,.as-scope,.ac-scope,.bp-scope,.rb-scope) .m .v{font-size:15px!important}
 .bt-scope .unit,.bm-scope .unit{font-size:11px!important;color:var(--muted)!important}
 .lk-scope .grp{font-size:13px!important}
+/* v0.31.0 (Unslop D15): the export file names under the dock show in Advanced only (the Assembly tab's list stays) */
+body:not(.tkAdvanced) [id$="-fileNames"]:not(#as-fileNames),body:not(.tkAdvanced) #ac-fileName{display:none}

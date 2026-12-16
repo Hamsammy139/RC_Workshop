@@ -1,0 +1,17 @@
+/* ---- v0.32.0 printed-part photos in the Guide (src/shell/photos.js) ---- */
+#guideBody .gPhotoGrid{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 14px}
+#guideBody .gPhoto{display:flex;flex-direction:column;gap:4px;padding:0;border:1px solid var(--rule);border-radius:6px;background:var(--panel2);color:var(--text);cursor:zoom-in;overflow:hidden;text-align:left}
+#guideBody .gPhoto:hover,#guideBody .gPhoto:focus-visible{border-color:var(--signal);outline:none}
+#guideBody .gPhoto img{display:block;height:150px;width:auto;max-width:240px;object-fit:cover}
+#guideBody .gPhotoCap{font-size:12px;line-height:1.35;padding:0 8px 7px;max-width:224px;color:var(--muted)}
+#guideBody .gPhotoLink{margin:6px 0 0;font-size:13px}
+#guideBody .gPhotoLink a{color:var(--signal)}
+#gPhotoBox{position:fixed;inset:0;z-index:510;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:48px 64px}
+#gPhotoBox[hidden]{display:none}
+#gPhotoBox figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:100%;max-height:100%}
+#gPhotoBox img{display:block;max-width:100%;max-height:calc(100vh - 140px);width:auto;height:auto;border-radius:6px;box-shadow:0 12px 32px rgba(0,0,0,.6)}
+#gPhotoBox figcaption{font-family:var(--disp);font-size:15px;color:rgba(255,255,255,.92);text-align:center}
+#gPhotoBox .gPhPrev,#gPhotoBox .gPhNext{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:56px;border:1px solid rgba(255,255,255,.25);border-radius:6px;background:rgba(0,0,0,.45);color:rgba(255,255,255,.92);font-size:19px;line-height:1;cursor:pointer}
+#gPhotoBox .gPhPrev{left:12px} #gPhotoBox .gPhNext{right:12px}
+#gPhotoBox .gPhPrev:hover,#gPhotoBox .gPhNext:hover,#gPhotoBox .gPhPrev:focus-visible,#gPhotoBox .gPhNext:focus-visible{border-color:var(--signal);color:var(--signal);outline:none}
+#gPhotoBox .gPhClose{top:12px;right:12px}

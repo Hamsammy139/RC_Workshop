@@ -112,4 +112,45 @@ for (const [, k, t] of tipEntries) { const p = tipProblems(t); if (p.length) { b
 for (const f of files.filter(f => f.endsWith(".html"))) for (const m of R(f).matchAll(/data-tip="([^"]*)"/g)) {
   const p = tipProblems(m[1]); if (p.length) { bad++; C.ok(false, `${rel(f)} data-tip "${m[1].slice(0, 50)}…": ${p.join(", ")}`); } }
 C.ok(bad === 0, "every tip leads with what the setting does");
+
+/* v0.31.0 (Unslop_Look_and_Words_Spec.md §4): the words rules. Every tip in tips.js and every data-tip, plus the visible text
+   of the tab HTML (options, labels, hints) and the strings in the tabs' *-ui.js (dock notes, warnings):
+     no " — " (ranges use "–" with no spaces); no developer words ("today's", "reproduces", "Reference only", "built in N ms",
+     triangle counts); Ø not ⌀; × between numbers; a space between a number and mm; no sentence twice in one tip.
+   Tip length is a ratchet (longtip per file in the baseline): a tip over 160 characters needs data-guide (More in the Guide). */
+C.section("Words: no em dashes, no developer words, Ø / × / unit spacing, no doubled sentence, short tips");
+const BANNED = [[/ — /, "' — '"], [/\btoday's\b/i, "today's"], [/\breproduces\b/i, "reproduces"], [/\bReference only\b/i, "Reference only"],
+  [/\bbuilt in \d+ ?ms\b/i, "build time"], [/\b\d[\d,]* triangles\b/i, "triangle count"], [/⌀/, "⌀ (use Ø)"], [/\d x \d/, "x between numbers (use ×)"],
+  [/(?<![\w.])\d+(?:\.\d+)?mm\b/, "no space before mm"]];
+const wordProblems = t => BANNED.filter(([re]) => re.test(t)).map(([, w]) => w);
+const doubled = t => { const ss = t.split(/(?<=[.!?])\s+/).map(x => x.trim().toLowerCase()).filter(x => x.length > 20); return ss.length !== new Set(ss).size; };
+let wbad = 0; const long = {};
+const tipCheck = (where, t, hasGuide) => {
+  const p = wordProblems(t); if (doubled(t)) p.push("a sentence twice");
+  if (p.length) { wbad++; C.ok(false, `${where} "${t.slice(0, 50)}…": ${p.join(", ")}`); }
+  return t.replace(/<[^>]+>/g, "").length > 160 && !hasGuide;
+};
+for (const [, k, t] of tipEntries) if (tipCheck("tips.js " + k, t, false)) long["src/shell/tips.js"] = (long["src/shell/tips.js"] || 0) + 1;
+for (const f of files.filter(f => f.endsWith(".html"))) {
+  const h = R(f);
+  for (const m of h.matchAll(/<[^>]*\bdata-tip="([^"]*)"[^>]*>/g)) if (tipCheck(rel(f) + " data-tip", m[1], /\bdata-guide="/.test(m[0]))) long[rel(f)] = (long[rel(f)] || 0) + 1;
+  const vis = h.replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style)\b[\s\S]*?<\/\1>/g, "");
+  for (const m of vis.matchAll(/>([^<>]+)</g)) { const p = wordProblems(m[1]); if (p.length) { wbad++; C.ok(false, `${rel(f)} text "${m[1].trim().slice(0, 50)}": ${p.join(", ")}`); } }
+}
+for (const f of files.filter(f => /-ui\.js$/.test(f))) R(f).split("\n").forEach((l, i) => {
+  if (/^\s*(\/\/|\*|\/\*)/.test(l) || /\/\/ file text\b/.test(l)) return; // "// file text": BOM / SVG words that must stay byte-identical
+  const code = l.replace(/\s\/\/ .*$/, "");
+  if (/ — /.test(code)) { wbad++; C.ok(false, `${rel(f)}:${i + 1} has ' — ' in a string`); }
+});
+C.ok(wbad === 0, "the words follow DESIGN_SYSTEM.md §Words");
+const LB = path.join(__dirname, "design-lint-longtips.json");
+if (process.argv.includes("--lower-baseline") || !fs.existsSync(LB)) {
+  const prev = fs.existsSync(LB) ? JSON.parse(R(LB)) : null, out = {};
+  for (const [f, n] of Object.entries(long)) { const v = prev ? Math.min(n, prev[f] || 0) : n; if (v) out[f] = v; }
+  fs.writeFileSync(LB, JSON.stringify(out, null, 1) + "\n");
+}
+const lbase = JSON.parse(R(LB));
+let lworse = 0;
+for (const [f, n] of Object.entries(long)) if (n > (lbase[f] || 0)) { lworse++; C.ok(false, `${f}: tips over 160 characters ${lbase[f] || 0} → ${n} (shorten it, or move the rest to the Guide with data-guide)`); }
+C.ok(lworse === 0, `no file adds a tip over 160 characters without a Guide section (${Object.values(long).reduce((a, b) => a + b, 0)} legacy long tips tracked)`);
 C.finish();

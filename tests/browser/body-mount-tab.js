@@ -68,7 +68,7 @@ function unzip(buf) { const out = {}; let i = 0; while (buf.readUInt32LE(i) === 
   console.log("4. Base holes 8 deep: the bore check and its fix");
   await page.fill("#bm-baseDepth", "8"); await page.dispatchEvent("#bm-baseDepth", "change"); await settle(); s = await bm();
   ok(s.checks.some(c => /^bad:Base holes 8 deep break into the post bore by 0\.44/.test(c)), "8 deep: bad");
-  ok(await page.evaluate(() => /problem/.test(document.getElementById("bm-note").textContent)), "the note says there is a problem");
+  ok(await page.evaluate(() => document.getElementById("bm-note").classList.contains("bad")), "the note is marked as a problem (v0.31.0: its words are the summary)");
   await page.click("#bm-checks .fix"); await settle(); s = await bm();
   ok(s.st.block.baseDepth === 6.7 && !s.checks.some(c => /^bad/.test(c)), `fixed: ${s.st.block.baseDepth} deep, no bad check`);
   ok(await page.evaluate(() => /M3 × 8 up through a 2 mm tab/.test(document.getElementById("bm-baseInfo").textContent)), "base screw readout: M3 × 8 through a 2 mm tab");

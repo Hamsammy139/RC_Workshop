@@ -47,7 +47,7 @@ const stlZ = buf => { const n = buf.readUInt32LE(80); let lo = Infinity, hi = -I
   let s = await bt();
   ok(!s.bad && /^T[0-9a-f]{6}$/.test(s.ttag) && s.files.length === 1 && s.files[0] === `${s.ttag}_batterytray_139x47x25_velcro.stl`, "the fresh tray: " + s.files.join(", "));
   ok(await page.evaluate(() => { const v = Shell._test.vp(); return v.extras.batteryTray.list.length === 1 && v.extras.batteryTray.list[0].part === "tray" && v.extras.batteryTray.opts.place === null; }), "the 3D view shows the tray (not on Assembly)");
-  ok(await page.evaluate(() => { const C = BatteryTrayApp.current(), P = Object.assign({}, BatteryTrayApp.core.DEFAULTS); const r = BatteryTrayApp.core.buildTrayMesh(P); return r.pos.length === C.built.pos.length && r.pos.every((v, i) => v === C.built.pos[i]); }), "the tab's tray is the core's tray for the defaults");
+  ok(await page.evaluate(() => { const C = BatteryTrayApp.current(), P = Object.assign({}, BatteryTrayApp.core.DEFAULTS, { railSpacing: 56, holeInset: 6 }); /* v0.31.1: the older fresh tray (helpers.js offline()) */ const r = BatteryTrayApp.core.buildTrayMesh(P); return r.pos.length === C.built.pos.length && r.pos.every((v, i) => v === C.built.pos[i]); }), "the tab's tray is the core's tray for the defaults");
   ok(await page.evaluate(() => document.getElementById("bt-ttag").hidden && document.getElementById("ac-atag").hidden && document.getElementById("bm-mtag").hidden), "no tag beside the Battery tray, Accessories and Body mount titles");
   const tips = await page.evaluate(() => { const miss = []; document.querySelectorAll("#bt-app .row").forEach(r => { const c = r.querySelector("input[id]:not(.nrRange):not(.nrBox),select[id]"); if (!c) return; const q = r.querySelector(".qtip"); if (!q) { miss.push(c.id + " (no ?)"); return; } if (!q.getAttribute("data-tip") && !TIPS_UI[c.id]) miss.push(c.id); }); return miss; });
   ok(tips.length === 0, `every Battery tray option has a "?" with text (${tips.join(", ")})`);
@@ -115,6 +115,18 @@ const stlZ = buf => { const n = buf.readUInt32LE(80); let lo = Infinity, hi = -I
   const rq = await page.evaluate(() => [...document.getElementById("rb-quick").options].map(o => o.value)); good = 0;
   for (const k of rq.filter(k => k !== "measured")) { await qb("rb", k); await idle(page, 1500); const x = await bst("rb"); if (x.hook === "none" && x.n === 2 && !x.bad.length) good++; else console.log("    rear", k, JSON.stringify(x)); }
   ok(good === rq.length - 1, `rear: ${good}/${rq.length - 1} quick builds with no hook, 2 bar holes and no errors`);
+
+  console.log("v0.31.1. The real fresh tray (rail spacing 36, hole inset 7) opens with no warnings (Unslop spec D13)");
+  { const c2 = await browser.newContext({ viewport: { width: 1400, height: 900 } }); await offline(c2, { oldBatteryFresh: false }); const p2 = await c2.newPage();
+    p2.on("pageerror", e => errors.push("pageerror: " + e.message));
+    await p2.goto(DIST, { waitUntil: "load" }); await p2.waitForFunction(() => window.__shellReady === true, null, { timeout: 60000 }); await idle(p2, 800);
+    await p2.evaluate(() => Shell._test.setTab("batteryTray")); await idle(p2, 1500); await p2.waitForFunction(() => !BatteryTrayApp.busy() && BatteryTrayApp.current(), null, { timeout: 30000 }).catch(() => {});
+    const f = await p2.evaluate(() => { const C = BatteryTrayApp.current(), S = BatteryTrayApp.getState(), chip = document.querySelector("#bt-status .tkTx");
+      return { rs: S.railSpacing, hi: S.holeInset, lv: C.checks.filter(c => c.lvl === "warn" || c.lvl === "bad").map(c => c.lvl + ":" + c.t), sp: C.built.spacingUsed, hec: C.built.holeEdgeClearMin, chip: chip ? chip.textContent.trim() : "" }; });
+    ok(f.rs === 36 && f.hi === 7, `fresh: rail spacing ${f.rs}, hole inset ${f.hi}`);
+    ok(f.lv.length === 0 && Math.abs(f.sp - 36) < 1e-9 && f.hec >= 2, `fresh: no warnings or problems (${f.lv.join(" | ") || "none"}), holes ${f.sp} apart, ${(+f.hec).toFixed(1)} mm boss clearance`);
+    ok(/^Ready/.test(f.chip), `fresh: the chip reads Ready (${f.chip || "no chip found"})`);
+    await c2.close(); }
 
   ok(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""));
   console.log("  golden (old page): " + GO.stats()); GO.finish(fails);

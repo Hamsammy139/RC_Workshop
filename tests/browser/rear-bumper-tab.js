@@ -43,7 +43,7 @@ const b64e = s => Buffer.from(s, "utf8").toString("base64");
 
   console.log("2. The tab bar and the panels");
   await open(DIST); await settle();
-  ok(await cur(() => [...document.querySelectorAll("#tabBar button")].map(b => b.textContent).join("|")) === "Skid|Sliders|Front bumper|Rear bumper|Flatbed|Body mounts|Battery tray|Standoffs|Suspension links|Link geometry|Gears|Accessories|License plate|Assembly: every part together", "the tabs: Front bumper / Rear bumper (v0.14.0: grouped and renamed)");
+  ok(await cur(() => [...document.querySelectorAll("#tabBar button")].map(b => b.textContent).join("|")) === "Skid|Sliders|Front bumper|Rear bumper|Flatbed|Body mounts|Battery tray|Standoffs|Suspension links|Link geometry|Gears|Accessories|License plate|Assembly", "the tabs: Front bumper / Rear bumper (v0.14.0: grouped and renamed)");
   await page.evaluate(() => { if (Shell.ensure) Shell.ensure("rearBumper"); }); await settle(); // v0.12.0: the Rear bumper tab boots when first needed (its section ids are set at boot)
   ok(await cur(() => !document.getElementById("bp-rhPos") && !document.getElementById("bp-fs_details") && !!document.getElementById("rb-rhPos") && !!document.getElementById("rb-fs_hitch")), "rear rows only on the rear");
   ok(await cur(() => !document.querySelector('#bp-bgKind option[value="corners"]') && !!document.querySelector('#rb-bgKind option[value="corners"]')), "Corner tubes only on the rear");

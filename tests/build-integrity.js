@@ -54,5 +54,13 @@ ok(html.includes(`APP_VERSION = "${ver}"`), `the page carries APP_VERSION ${ver}
 for (const [re, what] of [[/\bMATERIALS\b/, "MATERIALS"], [/\bRHO_B\b/, "RHO_B"], [/\bMAT_TAG\b/, "MAT_TAG"], [/SkidApp\.RHO\b|\bconst RHO = \{/, "the skid's RHO"],
   [/const DENSITY=\{/, "the plate's DENSITY table"], [/\bcolorRows\b/, "colorRows"], [/\bmatOpts\b/, "matOpts"], [/PRESETS\.materials/, "PRESETS.materials"], [/'weld\.tint'/, "weld.tint"]])
   ok(!re.test(html), `${what} no longer appears in the built page`);
+// v0.32.0 (Printed_Part_Photos_Spec.md §8): every listed photo is in the page, as built; no image in media/ holds metadata
+{ const { problems, IMAGE } = require(path.join(ROOT, "tools", "image-meta.js"));
+  const B = require(path.join(ROOT, "build.js")), ph = B.photoBlock();
+  ok(html.includes(ph.html), `the page carries the photo block as built (${(ph.bytes / 1024).toFixed(0)} KB of photos)`);
+  const m = html.match(/<script type="application\/json" id="photoData"[^>]*>([^<]*)<\/script>/), meta = JSON.parse(fs.readFileSync(path.join(ROOT, "media", "photos", "photos.json"), "utf8"));
+  ok(m && JSON.parse(m[1]).photos.length === meta.photos.length, `the page has all ${meta.photos.length} photos in photos.json`);
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+  for (const f of walk(path.join(ROOT, "media")).filter(f => IMAGE.test(f))) { const p = problems(fs.readFileSync(f), f); ok(!p.length, `${path.relative(ROOT, f)} holds no metadata${p.length ? " (" + p.join(", ") + ")" : ""}`); } }
 console.log(`${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

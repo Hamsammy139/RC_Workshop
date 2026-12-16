@@ -1,5 +1,5 @@
 /* ============================================================================
-   src/battery/battery-ui.js — the Battery tray tab (v0.9.0). Inside BatteryTrayApp ($ adds the "bt-" prefix), after
+   src/battery/battery-ui.js, the Battery tray tab (v0.9.0). Inside BatteryTrayApp ($ adds the "bt-" prefix), after
    battery-core.js (the standalone RC Battery Tray generator's geometry, verbatim). This file replaces the standalone's UI:
    the shared viewport (Shell.setExtra), the shared "?" tips, slider + box pairs and Dimensions, Undo, links, JSON files and
    the set ZIP. Like the Accessories and Body mount tabs, the tray has its own tag (T + 6 hex) leading its file names and
@@ -16,7 +16,8 @@
    new" values (designState), so every saved tray keeps its tag and file names.
    ========================================================================== */
 const DEFAULTS = { battLength: 139, battWidth: 47, battHeight: 25, clearance: 1.5, saddleOn: false, dividerGap: 4,
-  railSpacing: 56, holeCount: 4, holeDia: 3.2, holeInset: 6, holeAxis: "x", riser: 3, holeOffX: 0, holeOffY: 0,
+  // v0.31.1 (Unslop spec D13): rail spacing 36 and hole inset 7 (were 56 and 6, which opened with 2 warnings)
+  railSpacing: 36, holeCount: 4, holeDia: 3.2, holeInset: 7, holeAxis: "x", riser: 3, holeOffX: 0, holeOffY: 0,
   strapStyle: "velcro", strapSlotWidth: 22, strapSlotCount: 2, strapSlotPosition: "sides",
   bottomStrapOn: false, bottomStrapX: false, bottomStrapY: false, bottomSlotWidth: 20, bottomSlotLength: 7, bottomSlotInset: 8,
   wallHeight: 18, wallThickness: 2.4, floorThickness: 2.4, chamferOn: true, chamferSize: 2.5, nozzle: 0.4,
@@ -34,7 +35,10 @@ const KEYS = Object.keys(DEFAULTS);
 const STRAP_LABEL = { velcro: "velcro slots", ziptie: "zip-tie slots", lid: "lid & latch", open: "open rails" };
 const fN = v => String(+(+v).toFixed(2)), f1 = v => (+v).toFixed(1);
 const clone = o => JSON.parse(JSON.stringify(o));
-const freshState = () => clone(DEFAULTS);
+// v0.31.1: the browser suites that compare this tab with older pages open with the older fresh tray (56 / 6): tests/browser/
+// helpers.js offline() sets the flag; { oldBatteryFresh: false } leaves the real defaults (browser:battery-tray-tab checks them)
+const OLD_FRESH = { railSpacing: 56, holeInset: 6 };
+const freshState = () => Object.assign(clone(DEFAULTS), typeof window !== "undefined" && window.__rssdOldBatteryFresh ? OLD_FRESH : {});
 let S = freshState(), ui = { adv: false };
 let CUR = null, timer = 0, booted = false, quiet = false, fitSoon = true, ootoBusy = false;
 
@@ -291,7 +295,7 @@ function exportFile(kind) {
   if (kind === "tray") return download(fs[0].data, fs[0].name, "model/stl");
   if (kind === "lid") return fs[1] ? download(fs[1].data, fs[1].name, "model/stl") : null;
   if (kind === "zip") {
-    const bom = [`${APP_NAME} v${APP_VERSION} — battery tray ${CUR.ttag}`, `Exported ${new Date().toISOString().replace("T", " ").slice(0, 16)} UTC`, "", "BATTERY TRAY (not part of the set tag)", ...bomLines(), "",
+    const bom = [`${APP_NAME} v${APP_VERSION} — battery tray ${CUR.ttag}`, `Exported ${new Date().toISOString().replace("T", " ").slice(0, 16)} UTC`, "", "BATTERY TRAY (not part of the set tag)", ...bomLines(), "", // file text: keeps its dash (exports stay byte-identical)
       "Design: batterytray.json in this ZIP holds these settings: load it with Import JSON (Battery tray tab)."].join("\n") + "\n";
     const df = Shell.designFile("batteryTray"), enc = t => new TextEncoder().encode(t), nm = `${CUR.ttag}_batterytray.zip`;
     download(makeZip([...fs.map(f => ({ name: f.name, data: f.data })), { name: "BOM.txt", data: enc(bom) }, { name: "batterytray.json", data: enc(df.text) }]), nm, "application/zip");
@@ -306,7 +310,9 @@ function getState() { return Object.assign(clone(S), { _mode: ui.adv ? "advanced
 const looksLikeBatteryTray = o => !!o && typeof o === "object" && !Array.isArray(o) && ("battLength" in o || "battWidth" in o) && !("lenX" in o) && !("sliderLength" in o);
 function applyState(o) {
   if (!looksLikeBatteryTray(o)) return false;
-  const s = freshState(); KEYS.forEach(k => { if (k in o) s[k] = coerce(k, o[k]); });
+  // v0.31.1: a link or file that leaves out Rail spacing or Hole inset (the standalone generator's, or one typed by hand) was
+  // written when the defaults were 56 / 6, so it keeps those; this tab's own state always carries both
+  const s = Object.assign(freshState(), OLD_FRESH); KEYS.forEach(k => { if (k in o) s[k] = coerce(k, o[k]); });
   if (!["x", "y"].includes(s.holeAxis)) s.holeAxis = "x";
   if (!STRAP_LABEL[s.strapStyle]) s.strapStyle = "velcro";
   if (!["sides", "front-rear"].includes(s.strapSlotPosition)) s.strapSlotPosition = "sides";

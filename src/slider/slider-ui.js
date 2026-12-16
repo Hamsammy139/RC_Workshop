@@ -1,5 +1,5 @@
 /* ============================================================
-   STL EXPORT (binary) — identical convention to insert-designer:
+   STL EXPORT (binary), identical convention to insert-designer:
    normals recomputed per triangle from vertex winding.
    ============================================================ */
 function exportSTL(pos,name){ return Shell.saveSTL(pos,name); }
@@ -396,7 +396,7 @@ function initSelects(){
   });
 
   const qb=$("quickBuild");
-  qb.appendChild(new Option("— pick a quick build —",""));
+  qb.appendChild(new Option("Pick a quick build…",""));
   QUICK_BUILDS.forEach((b,i)=>qb.appendChild(new Option(b.name,i)));
   qb.addEventListener("change",()=>{
     if(qb.value==="") return;
@@ -432,7 +432,7 @@ function initSelects(){
   });
 
   const rp=$("railPattern");
-  rp.appendChild(new Option("— none (edit holes by hand) —",""));
+  rp.appendChild(new Option("None (edit holes by hand)",""));
   RAIL_PATTERNS.forEach(pat=>rp.appendChild(new Option(pat.name,pat.id)));
   // no shipped patterns: the whole section stays out of the way until one is added to RAIL_PATTERNS
   if(!RAIL_PATTERNS.length){ const sec=$("secRailPattern"); if(sec) sec.style.display="none"; }
@@ -541,7 +541,7 @@ function drawRailPatternView(P){
   g.font="10px system-ui,sans-serif"; g.textBaseline="middle";
   if(!pe.length){
     g.globalAlpha=.55; g.fillStyle=ink;
-    g.fillText("No pattern selected — hole positions come from the lists above.",10,ch/2);
+    g.fillText("No pattern selected, hole positions come from the lists above.",10,ch/2);
     g.globalAlpha=1; return;
   }
   const tabOn=P.frameMountStyle!=='integrated';
@@ -601,7 +601,7 @@ function railPatternReport(P){
   const issues=[], rows=[];
   const need=railPatternMinLength(P);
   const shortSlider=P.sliderLength<need-1e-6;
-  if(shortSlider) issues.push(`the slider is ${P.sliderLength.toFixed(0)}mm but this pattern spans ${need.toFixed(1)}mm of it — lengthen the slider or pick a smaller hole set`);
+  if(shortSlider) issues.push(`the slider is ${P.sliderLength.toFixed(0)}mm but this pattern spans ${need.toFixed(1)}mm of it, lengthen the slider or pick a smaller hole set`);
   // only worth saying when the TYPED position was the one overridden --
   // under an align policy the position is meant to be computed
   const anchorMoved=(P.railPatternAlign||'fixed')==='fixed'
@@ -624,11 +624,11 @@ function railPatternReport(P){
   // apart, and an exactly-tangent pair cuts cleanly -- only a real overlap
   // is worth a warning
   if(closest && recess>closest.d+0.05)
-    issues.push(`the Ø${recess.toFixed(1)}mm ${tabOn?"counterbores":"head pockets"} at ${closest.a} and ${closest.b} overlap — those holes are ${closest.d.toFixed(2)}mm apart, so ${closest.d.toFixed(1)}mm is the widest that fits`);
+    issues.push(`the Ø${recess.toFixed(1)}mm ${tabOn?"counterbores":"head pockets"} at ${closest.a} and ${closest.b} overlap, those holes are ${closest.d.toFixed(2)}mm apart, so ${closest.d.toFixed(1)}mm is the widest that fits`);
   const routed={}; for(const b of railPatternBodySpecs(P,P.sliderWidth)) routed[b.patId]=true;
   for(const h of railPatternHoleFit(P,P.sliderWidth)){
     if(!h.blocked) continue;
-    issues.push(`${h.id} (${RAIL_ROLE_LABEL[h.role]||h.role}) sits level with the body's own material but can't be bored through it — a screw can't reach it. Use Sink skid screws into body, or move Body rise off that hole`);
+    issues.push(`${h.id} (${RAIL_ROLE_LABEL[h.role]||h.role}) sits level with the body's own material but can't be bored through it, a screw can't reach it. Use Sink skid screws into body, or move Body rise off that hole`);
   }
   if(tabOn){
     const sp=mountTabSpan(P), reach=Math.max(1,P.mountTabWidth);
@@ -639,7 +639,7 @@ function railPatternReport(P){
       const topWall=e.inset-holeR;                 // material left above the hole
       const inBand=e.inset+holeR<=reach+overlap+1e-6;
       if(!inSpan) issues.push(`${e.id} (${RAIL_ROLE_LABEL[e.role]||e.role}) falls outside the tab at x=${e.x.toFixed(1)}mm`);
-      else if(topWall<0.4) issues.push(`${e.id} leaves only ${Math.max(0,topWall).toFixed(1)}mm of tab above it — raise Material above top hole`);
+      else if(topWall<0.4) issues.push(`${e.id} leaves only ${Math.max(0,topWall).toFixed(1)}mm of tab above it, raise Material above top hole`);
       else if(!inBand) issues.push(`${e.id} hangs off the bottom of the tab band`);
       rows.push({id:e.id,role:e.role,x:e.x,v:e.inset,ok:inSpan&&topWall>=0.4&&inBand,inRail:e.inRail,unit:"in",body:!!routed[e.id]});
     }
@@ -653,8 +653,8 @@ function railPatternReport(P){
       else if(!b.fitsWall){
         if(fitHint===undefined) fitHint=railPatternBodyFit(P,P.sliderWidth,+$("thicknessInboard").max||40);
         issues.push(`${e.id} needs ${(e.inset+(+P.intBoltDia||3.2)/2+0.8).toFixed(1)}mm of frame-side material below the body's top face, but there is only ${b.localH.toFixed(1)}mm there`+
-          (fitHint?` — Inboard thickness ${fitHint.thicknessInboard.toFixed(1)}mm${fitHint.tipsRaised?` with the tips raised to ${fitHint.thicknessFront.toFixed(1)}/${fitHint.thicknessRear.toFixed(1)}mm`:""} holds the whole set (Fit body to pattern)`
-                   :` — no through-body shape reaches this hole set; it needs the standoff tab`));
+          (fitHint?`, Inboard thickness ${fitHint.thicknessInboard.toFixed(1)}mm${fitHint.tipsRaised?` with the tips raised to ${fitHint.thicknessFront.toFixed(1)}/${fitHint.thicknessRear.toFixed(1)}mm`:""} holds the whole set (Fit body to pattern)`
+                   :`, no through-body shape reaches this hole set; it needs the standoff tab`));
       }
       rows.push({id:e.id,role:e.role,x:e.x,v:b?b.vc:e.inset,ok:!!(b&&b.fitsWall),inRail:e.inRail,unit:b?"v":"in"});
     }
@@ -863,7 +863,7 @@ function update(){
     const fmt=(h,raw)=>{ const c=Math.abs(h-raw)>1e-6; return `<span class="${c?'warnTxt':''}">${h.toFixed(1)} mm${c?' (limit)':''}</span>`; };
     const sgn=ln.angle>0?"+":"";
     $("lipAngleHint").innerHTML=!P.lipEnabled?"Lip off."
-      : ln.flat ? `Level — ${ln.front.toFixed(1)} mm all along. To match a tilted body, measure the gap between the slider's top and the body at each end, then use Front &amp; rear heights (or angle = atan((rear − front) ÷ ${P.sliderLength.toFixed(0)})).`
+      : ln.flat ? `Level, ${ln.front.toFixed(1)} mm all along. To match a tilted body, measure the gap between the slider's top and the body at each end, then use Front &amp; rear heights (or angle = atan((rear − front) ÷ ${P.sliderLength.toFixed(0)})).`
       : `Front ${fmt(ln.front,ln.rawFront)} · Rear ${fmt(ln.rear,ln.rawRear)} · ${sgn}${ln.angle.toFixed(2)}° (${ln.angle>0?'rear':'front'} higher)`
         +(hm?``:` · pivot at x = ${ln.xp.toFixed(0)} mm`);
   }
@@ -1256,9 +1256,9 @@ function update(){
       const xk=ln.kinks.length?ln.kinks.find(x=>Math.abs(ln.raw(x)-lim)<1e-6):null;
       lipWarn=`Lip ${ln.mode==='heights'?'heights':'angle'} ${low?'bottoms the lip out at':'tops the lip out at'} ${lim.toFixed(0)} mm`
         +(xk!=null?` from x = ${xk.toFixed(0)} mm to the ${endLow} end`:` at the ${endLow} end`)
-        +(low?` — it never goes below the flat face. Reduce the angle, raise Lip height, or move the pivot toward the ${endLow} end.`:` — reduce the angle or Lip height.`);
+        +(low?`, it never goes below the flat face. Reduce the angle, raise Lip height, or move the pivot toward the ${endLow} end.`:`, reduce the angle or Lip height.`);
     } else if(!ln.flat && Math.max(ln.front,ln.rear)>8*Math.max(0.4,P.lipThickness)){
-      lipWarn=`The lip stands ${Math.max(ln.front,ln.rear).toFixed(1)} mm tall on a ${P.lipThickness.toFixed(1)} mm wall at its high end — likely to flex or snap. Thicken the lip or lower that end.`;
+      lipWarn=`The lip stands ${Math.max(ln.front,ln.rear).toFixed(1)} mm tall on a ${P.lipThickness.toFixed(1)} mm wall at its high end, likely to flex or snap. Thicken the lip or lower that end.`;
     }
   }
   const skidMode=!!(SK&&SK.skidMode);
@@ -1278,43 +1278,43 @@ function update(){
   let n="", cls="";
   if(bossWall!=null && bossWall<1.2){
     cls="bad";
-    n=`Boss wall is only ${bossWall.toFixed(1)} mm around the ${P.insertMode?"insert bore":"mounting hole"} — raise Boss diameter or shrink the hole before this cracks out.`;
+    n=`Boss wall is only ${bossWall.toFixed(1)} mm around the ${P.insertMode?"insert bore":"mounting hole"}, raise Boss diameter or shrink the hole before this cracks out.`;
   } else if(lines<3){
     cls="bad";
-    n=`The ${needsTube?"rail":"plate"} is only ${minSection.toFixed(1)} mm at its thinnest — too thin for a load-bearing slider. Thicken it.`;
+    n=`The ${needsTube?"rail":"plate"} is only ${minSection.toFixed(1)} mm at its thinnest, too thin for a load-bearing slider. Thicken it.`;
   } else if(integratedOn && !intBoltSpecsUI.length){
     cls="bad";
-    n=`Through-body frame mount is selected but there are no frame bolt positions — add at least one bolt.`;
+    n=`Through-body frame mount is selected but there are no frame bolt positions, add at least one bolt.`;
   } else if(railRep.n && P.sliderLength<railPatternMinLength(P)-1e-6){
     cls="bad";
-    n=`Frame hardware pattern needs ${railPatternMinLength(P).toFixed(1)}mm of slider and this one is ${P.sliderLength.toFixed(0)}mm — the group can't fit at any position. Lengthen the slider, or switch Holes used to a smaller set.`;
+    n=`Frame hardware pattern needs ${railPatternMinLength(P).toFixed(1)}mm of slider and this one is ${P.sliderLength.toFixed(0)}mm, the group can't fit at any position. Lengthen the slider, or switch Holes used to a smaller set.`;
   } else if(railRep.issues.length){
     cls="warn";
-    n=`Frame hardware pattern: ${railRep.issues[0]}${railRep.issues.length>1?` — plus ${railRep.issues.length-1} more hole${railRep.issues.length>2?"s":""}`:""}. A pattern hole is never moved to make it fit, so give the part the material it needs (Inboard thickness, tab span, pad boost) or pick a smaller hole set.`;
+    n=`Frame hardware pattern: ${railRep.issues[0]}${railRep.issues.length>1?`, plus ${railRep.issues.length-1} more hole${railRep.issues.length>2?"s":""}`:""}. A pattern hole is never moved to make it fit, so give the part the material it needs (Inboard thickness, tab span, pad boost) or pick a smaller hole set.`;
   } else if(intBadBolt&&!railRep.n){
     cls="warn";
-    n=`Frame bolt at x=${intBadBolt.mx.toFixed(0)}mm only has ${intBadBolt.localH.toFixed(1)}mm of frame-side material for a ${(intBadBolt.r*2).toFixed(1)}mm bore at ${intBadBolt.want.toFixed(1)}mm high${intBadBolt.custom?" (this bolt's own height)":" (the default height)"} — the bore was pulled down/clamped. Raise Mount pad boost or Inboard thickness, or lower ${intBadBolt.custom?"that bolt's height":"Bolt height"}.`;
+    n=`Frame bolt at x=${intBadBolt.mx.toFixed(0)}mm only has ${intBadBolt.localH.toFixed(1)}mm of frame-side material for a ${(intBadBolt.r*2).toFixed(1)}mm bore at ${intBadBolt.want.toFixed(1)}mm high${intBadBolt.custom?" (this bolt's own height)":" (the default height)"}, the bore was pulled down/clamped. Raise Mount pad boost or Inboard thickness, or lower ${intBadBolt.custom?"that bolt's height":"Bolt height"}.`;
   } else if(integratedOn && P.intHeadDia>P.intBoltDia && P.intSeatWall>=P.sliderWidth-0.5){
     cls="warn";
-    n=`Seat wall thickness (${P.intSeatWall.toFixed(1)}mm) is as wide as the slider itself — the head pocket never opens. Reduce Seat wall thickness.`;
+    n=`Seat wall thickness (${P.intSeatWall.toFixed(1)}mm) is as wide as the slider itself, the head pocket never opens. Reduce Seat wall thickness.`;
   } else if(fitHitsBolt){
     cls="warn";
-    n=`A body fitment cut removes the frame-side edge at a frame bolt (x=${fitHitsBolt.mx.toFixed(0)}mm) — the bolt no longer bears on the frame rail there. Move the cut or the bolt.`;
+    n=`A body fitment cut removes the frame-side edge at a frame bolt (x=${fitHitsBolt.mx.toFixed(0)}mm), the bolt no longer bears on the frame rail there. Move the cut or the bolt.`;
   } else if(fitHitsTab){
     cls="warn";
-    n=`A through fitment cut on the ${P.wallPosition==='outboard'?'outboard':'inboard'} edge overlaps the standoff frame-mount tab, which still attaches at the original edge line — the tab will float there. Use a relief cut or shorten the tab.`;
+    n=`A through fitment cut on the ${P.wallPosition==='outboard'?'outboard':'inboard'} edge overlaps the standoff frame-mount tab, which still attaches at the original edge line, the tab will float there. Use a relief cut or shorten the tab.`;
   } else if(strapHitsBolt){
     cls="warn";
-    n=`A battery strap slot overlaps a frame bolt — move the straps (Strap offset/spacing) or the bolt positions so the slot doesn't cut into the bolt shoulder.`;
+    n=`A battery strap slot overlaps a frame bolt, move the straps (Strap offset/spacing) or the bolt positions so the slot doesn't cut into the bolt shoulder.`;
   } else if(!P.bodyMountHolesEnabled && !tabOn && !integratedOn){
     cls="warn";
-    n=`Body mount holes are off and no frame-mount tab is enabled — this slider has no way to bolt to the frame yet.`;
+    n=`Body mount holes are off and no frame-mount tab is enabled, this slider has no way to bolt to the frame yet.`;
   } else if(endCutFeather){
     cls="warn";
-    n=`${endCutFeather.end} tip height (${endCutFeather.raw.toFixed(1)}mm) is below the ${endCutFeather.min.toFixed(1)}mm set by Thinnest end tip — raised automatically, since a thinner tip prints as a feather edge.`;
+    n=`${endCutFeather.end} tip height (${endCutFeather.raw.toFixed(1)}mm) is below the ${endCutFeather.min.toFixed(1)}mm set by Thinnest end tip, raised automatically, since a thinner tip prints as a feather edge.`;
   } else if(endCutUnderTab){
     cls="warn";
-    n=`The ${endCutUnderTab} end cut leaves under ${Math.max(1.5,(P.nozzle||0.6)*2.5).toFixed(1)}mm of body for the frame-mount tab to bond to inside the tab's span — the tab follows the cut down, but there's little holding it there. Shorten the tab (custom span) or reduce the cut angle.`;
+    n=`The ${endCutUnderTab} end cut leaves under ${Math.max(1.5,(P.nozzle||0.6)*2.5).toFixed(1)}mm of body for the frame-mount tab to bond to inside the tab's span, the tab follows the cut down, but there's little holding it there. Shorten the tab (custom span) or reduce the cut angle.`;
   } else if(removedPresetNote){
     cls="warn";
     n="This design used a frame-hardware preset that has been removed. Hole positions came from that preset and were reset to the editable lists. Check the holes before printing.";
@@ -1328,47 +1328,55 @@ function update(){
     cls="warn"; n=lipWarn;
   } else if(P.bodyMountHolesEnabled && !P.mountPositions.length){
     cls="warn";
-    n=`Body mount holes are on but there are no mounting points — the body is building holeless. Add a point, or switch Body mount holes off.`;
+    n=`Body mount holes are on but there are no mounting points, the body is building holeless. Add a point, or switch Body mount holes off.`;
   } else if(tabOn && tabHoleCountUI===0){
-    if(skidMode){ cls="bad"; n=`Match skid: the skid's rail face has no holes on it — turn a rail/link bolt on (Skid tab), or add rail-side holes.`; }
+    if(skidMode){ cls="bad"; n=`Match skid: the skid's rail face has no holes on it, turn a rail/link bolt on (Skid tab), or add rail-side holes.`; }
     else {
     cls="warn";
-    n=`Frame-mount tab has no holes — add tab mounting points, or body mounting points inside the tab's span.`; }
+    n=`Frame-mount tab has no holes, add tab mounting points, or body mounting points inside the tab's span.`; }
   } else if(P.mountAxis==="u" && P.bracketEnabled){
     cls="warn";
-    n=`Horizontal mount axis skips frame L-brackets — the bolt already points straight at the frame rail, so none are added.`;
+    n=`Horizontal mount axis skips frame L-brackets, the bolt already points straight at the frame rail, so none are added.`;
   } else if(tabHoleOOR&&!railRep.n&&!skidMode){
     cls="bad";
-    n=`Frame-mount tab hole inset (${P.mountTabHoleInset.toFixed(1)}mm) plus hole radius doesn't fit inside a ${P.mountTabWidth.toFixed(1)}mm tab reach — shrink the inset or widen the tab.`;
+    n=`Frame-mount tab hole inset (${P.mountTabHoleInset.toFixed(1)}mm) plus hole radius doesn't fit inside a ${P.mountTabWidth.toFixed(1)}mm tab reach, shrink the inset or widen the tab.`;
   } else if(tabOn && tabLines<3){
     cls="bad";
-    n=`Frame-mount tab is only ${P.mountTabThickness.toFixed(1)} mm thick — too thin to hold its own bolt. Thicken the tab.`;
+    n=`Frame-mount tab is only ${P.mountTabThickness.toFixed(1)} mm thick, too thin to hold its own bolt. Thicken the tab.`;
   } else if(tabOn && tabLines<4){
     cls="warn";
-    n=`Frame-mount tab is ${P.mountTabThickness.toFixed(1)} mm thick — on the thin side for a load-bearing bracket.`;
+    n=`Frame-mount tab is ${P.mountTabThickness.toFixed(1)} mm thick, on the thin side for a load-bearing bracket.`;
   } else if(tabDisconnected){
     cls="warn";
-    n=`Tab vertical drop (${P.mountTabDropZ.toFixed(1)}mm) is enough to separate the frame-mount tab from the slider body — turn on Bridge drop gap to keep it one printed part, or rely on the frame rail itself to join them once bolted.`;
+    n=`Tab vertical drop (${P.mountTabDropZ.toFixed(1)}mm) is enough to separate the frame-mount tab from the slider body, turn on Bridge drop gap to keep it one printed part, or rely on the frame rail itself to join them once bolted.`;
   } else if(tabTiltClamped){
     cls="warn";
-    n=`Frame-mount tab edge tilt is steep enough to pinch the tab's vertical reach — softened automatically to keep a safe minimum. Dial back Attach/Free edge tilt for the full requested angle.`;
+    n=`Frame-mount tab edge tilt is steep enough to pinch the tab's vertical reach, softened automatically to keep a safe minimum. Dial back Attach/Free edge tilt for the full requested angle.`;
   } else if(tabCbClamped&&!skidMode){
     cls="warn";
-    n=`Tab counterbore depth (${P.tabCounterboreDepth.toFixed(1)}mm) is deeper than the frame-mount tab's own material (${tabThickForClamp.toFixed(1)}mm thick) can take with a safe wall left below it — clamped automatically at the tab's holes. Shrink Tab counterbore depth or thicken the tab to get the full requested depth there.`;
+    n=`Tab counterbore depth (${P.tabCounterboreDepth.toFixed(1)}mm) is deeper than the frame-mount tab's own material (${tabThickForClamp.toFixed(1)}mm thick) can take with a safe wall left below it, clamped automatically at the tab's holes. Shrink Tab counterbore depth or thicken the tab to get the full requested depth there.`;
   } else if(!mRep.ok){
     cls="warn";
-    n=`This combination builds a mesh with ${mRep.unpaired} unpaired edge${mRep.unpaired===1?"":"s"} — not fully watertight. Most slicers repair this automatically, but if yours complains, nudge the frame-mount tab's hole inset (or turn off Attach/Free edge tilt) and it should close up.`;
+    n=`This combination builds a mesh with ${mRep.unpaired} unpaired edge${mRep.unpaired===1?"":"s"}, not fully watertight. Most slicers repair this automatically, but if yours complains, nudge the frame-mount tab's hole inset (or turn off Attach/Free edge tilt) and it should close up.`;
   } else if(cbOn && cbClamped){
     cls="warn";
-    n=`Counterbore depth (${P.counterboreDepth.toFixed(1)}mm) is deeper than the local material can take with a safe wall left below it — clamped automatically at each hole that's too thin. Shrink Counterbore depth or thicken the material there to get the full requested depth.`;
+    n=`Counterbore depth (${P.counterboreDepth.toFixed(1)}mm) is deeper than the local material can take with a safe wall left below it, clamped automatically at each hole that's too thin. Shrink Counterbore depth or thicken the material there to get the full requested depth.`;
   } else {
-    n=`Tapered Boat Rail, ${P.refMode} fit, ${P.bodyMountHolesEnabled?built.mounts.length+' body mounts, ':''}thinnest ${minSection.toFixed(1)} mm`+(P.bodyMountHolesEnabled?``:` (body mount holes off — holeless body)`)+(P.taperOrientation==='toward'?` (toward rocks)`:``)+(skidMode?` + Match-skid tab (${tabHoleCountUI} hole${tabHoleCountUI===1?'':'s'} per side, mirrors the skid's rail face${SK.same?'':' — left and right differ'})`:``)+(tabOn&&!skidMode?` + frame-mount tab (${P.wallPosition==='outboard'?'outboard':'inboard'} edge${P.tabMountStyle==='boss'?', boss cylinders':''}${P.mountTabDropZ>0?`, dropped ${P.mountTabDropZ.toFixed(1)}mm${P.mountTabBridgeGap&&P.mountTabDropZ>overlapBody?' + bridge':''}`:''})`:``)
-      +(integratedOn?` + through-body frame mount (${intBoltSpecsUI.length} bolt${intBoltSpecsUI.length===1?'':'s'}${(P.intBoreStyle!=='plain'&&P.intHeadDia>P.intBoltDia)?', recessed head pockets':', plain through bores'})`:``)
-      +(railRep.n?` + ${railPatternOf(P).name} pattern (${railRep.n} fixed hole${railRep.n===1?'':'s'})`:``)
-      +(P.strapSlotsEnabled?` + ${strapSpecsUI.length} strap slot${strapSpecsUI.length===1?'':'s'}${P.strapSlotSide==='L'?' (left slider)':P.strapSlotSide==='R'?' (right slider)':''}`:``)
-      +(fitCutsFor(P,P.sliderWidth).length?` + ${fitCutsFor(P,P.sliderWidth).length} fitment cut${fitCutsFor(P,P.sliderWidth).length===1?'':'s'}`:``)
-      +`.` // v0.7.0: no mass or material (UI pass §3)
-      +v3Info(P,built,v3Notes);
+    // v0.31.0 (Unslop D1): one summary shape, "a · b · c".
+    const fitN=fitCutsFor(P,P.sliderWidth).length;
+    n=dockNote([
+      "Tapered Boat Rail", `${P.refMode} fit`,
+      P.bodyMountHolesEnabled?`${built.mounts.length} body mount${built.mounts.length===1?'':'s'}`:'no body mount holes',
+      `thinnest ${minSection.toFixed(1)} mm`,
+      P.taperOrientation==='toward'?'taper toward rocks':null,
+      skidMode?`Match-skid tab, ${tabHoleCountUI} hole${tabHoleCountUI===1?'':'s'} per side${SK.same?'':', left and right differ'}`:null,
+      (tabOn&&!skidMode)?`frame-mount tab, ${P.wallPosition==='outboard'?'outboard':'inboard'} edge${P.tabMountStyle==='boss'?', boss cylinders':''}${P.mountTabDropZ>0?`, dropped ${P.mountTabDropZ.toFixed(1)} mm${P.mountTabBridgeGap&&P.mountTabDropZ>overlapBody?' with bridge':''}`:''}`:null,
+      integratedOn?`through-body mount, ${intBoltSpecsUI.length} bolt${intBoltSpecsUI.length===1?'':'s'}${(P.intBoreStyle!=='plain'&&P.intHeadDia>P.intBoltDia)?', recessed heads':''}`:null,
+      railRep.n?`${railPatternOf(P).name} pattern, ${railRep.n} fixed hole${railRep.n===1?'':'s'}`:null,
+      P.strapSlotsEnabled?`${strapSpecsUI.length} strap slot${strapSpecsUI.length===1?'':'s'}${P.strapSlotSide==='L'?' (left slider)':P.strapSlotSide==='R'?' (right slider)':''}`:null,
+      fitN?`${fitN} fitment cut${fitN===1?'':'s'}`:null
+    ]);
+    const v3=v3Info(P,built,v3Notes); if(v3) n+="."+v3;
   }
   $("note").className=cls; $("note").textContent=n;
 }
@@ -1972,13 +1980,13 @@ const PATTERN_IDS=["railPattern","railPatternSet","railPatternAlign","railPatter
 function linkGating(P){
   const on=Link.linked(), SK=P._sk, mode=P.frameMountStyle;
   const opt=$("frameMountStyle").querySelector('option[value="skid"]');
-  opt.disabled=!on; opt.textContent=on?"Match skid (mirrored tab) — recommended with a skid":"Match skid (needs the skid in the set)";
+  opt.disabled=!on; opt.textContent=on?"Match skid (mirrored tab), recommended with a skid":"Match skid (needs the skid in the set)";
   $("secSkidPlace").hidden=!on;
   $("skidTabBox").hidden=!(on&&mode==="skid");
   const steer=on&&mode!=="skid";
   $("steerNote").hidden=!(steer||(!on&&mode==="skid"));
   if(!on&&mode==="skid") $("steerText").textContent="Match skid needs the skid in the set (Assembly → Parts). A plain standoff tab is built meanwhile.";
-  else $("steerText").textContent=(mode==="integrated"?"Through-body":"The standoff tab")+" can't mirror the skid's outline — "+(Link.st.matchHoles?"holes match, outline doesn't.":"the holes are the slider's own.");
+  else $("steerText").textContent=(mode==="integrated"?"Through-body":"The standoff tab")+" can't mirror the skid's outline, "+(Link.st.matchHoles?"holes match, outline doesn't.":"the holes are the slider's own.");
   $("switchSkid").hidden=!on; $("matchHoles").closest("label").hidden=!steer;
   const fromSkid=(id,why)=>{ const el=$(id); if(!el) return; el.disabled=true; el.title=why; };
   for(const id of [...SKID_OWNED,...PATTERN_IDS,"chassisWidth","railSpacing","bodyWidth","refChassisBtn","refBodyBtn","addIntMount","evenIntMounts","clearIntHeights","intBoltHeight"]){ const el=$(id); if(!el) continue; if(el.dataset.tip0==null) el.dataset.tip0=el.title; el.title=el.dataset.tip0; } // v0.29.0: back to the control's own tooltip (Reset heights / Reset insets kept theirs blank)
@@ -2036,7 +2044,7 @@ function linkPanel(P,built){
   if(SK.skidMode){
     const lay=SK.lays.R, n=lay.holes.filter(h=>h.onFace).length;
     $("skidTabInfo").innerHTML=`Outline: ${fT(lay.xhi-lay.xlo)} mm long × ${fT(SK.RI.R.zRange[1]-SK.RI.R.zRange[0])} mm tall, ${n} hole${n===1?"":"s"} per side`+
-      `${SK.same?"":" · <span class=\"warnTxt\">left and right faces differ — each side is built from its own</span>"} · ${lay.gap>0?`<span class="badTxt">doesn't reach the body (${lay.gap.toFixed(1)} mm gap)</span>`:lay.riser>0?`reaches ${lay.riser.toFixed(1)} mm up to the body on its web`:`sits on the body over ${lay.bonded.toFixed(0)} mm${lay.bonded<15?" <span class=\"warnTxt\">(short)</span>":""}`}`+
+      `${SK.same?"":" · <span class=\"warnTxt\">left and right faces differ, each side is built from its own</span>"} · ${lay.gap>0?`<span class="badTxt">doesn't reach the body (${lay.gap.toFixed(1)} mm gap)</span>`:lay.riser>0?`reaches ${lay.riser.toFixed(1)} mm up to the body on its web`:`sits on the body over ${lay.bonded.toFixed(0)} mm${lay.bonded<15?" <span class=\"warnTxt\">(short)</span>":""}`}`+
       (lay.monotone?"":` · <span class="warnTxt">outline not x-monotone: no bond web</span>`);
     const rows=lay.holes.map(h=>`<tr><td>${h.id}</td><td>${h.src.kind}${h.onFace?"":" (off face)"}</td><td>${f2(h.src.d)} ${h.nominal}${h.tap?" tap":""}</td>`+
       `<td class="c"><input class="cell" type="number" step="0.1" min="1" max="12" data-hole="${h.id}" value="${Link.st.overrides[h.id]!=null?Link.st.overrides[h.id]:""}" placeholder="${f2(h.d)}" aria-label="${h.id} slider hole diameter"></td>`+

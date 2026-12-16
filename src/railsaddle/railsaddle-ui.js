@@ -727,7 +727,7 @@ function update() {
   const cfg = readCfg(), P = paramsFromConfig(normalizeConfig(cfg));
   lastCfg = cfg;
   $("hudtype").textContent = P.mountType;
-  $("planlbl").textContent = P.mountType === "railsaddle" ? "Plan · rail runs ↕ · front ↑" : "Plan view · top-down";
+  $("planlbl").textContent = P.mountType === "railsaddle" ? "Plan view, rail runs ↕, front ↑" : "Plan view, from above"; // v0.31.0 (Unslop D15)
   $("tag").textContent = mountTagOf(cfg); $("tag").hidden = false; // v0.19.0: the app's tag chip
 
   if (P.mountType !== "brace" && P.mountType !== "railsaddle" && (P.offZ <= P.bossH + 0.5 && P.mountType !== "adjustable" || (P.mountType === "adjustable" && P.offZ <= P.plateT + 0.5))) {
@@ -876,7 +876,7 @@ function doReset() {
   const fc = freshConfig(); for (const k of Object.keys(BM_UI_DEFAULTS).concat(["_mode"])) delete fc[k]; // Reset keeps step, save settings and mode
   applyState(fc, { keepUi: true }); $("preset").value = 0;
   update(); HOST.persistSoon(); HOST.resetView(); presetOptions(); // v0.19.0: back on the saddle's presets
-  HOST.offerUndo("bodymount", "Reset to Rail Saddle — Short Centred.", prev);
+  HOST.offerUndo("bodymount", "Reset to Rail Saddle, Short Centred.", prev); // v0.31.0: no em dash
 }
 
 /* ============================================================

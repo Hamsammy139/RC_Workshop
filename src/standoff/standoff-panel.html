@@ -28,13 +28,13 @@
         <option value="knurled">Knurled round</option>
       </select>
       <div style="height:12px"></div>
-      <div class="row" id="so-rowOuterSize"><label id="so-sizeLabel">Outer diameter<button type="button" class="qtip" data-tip="Round/Fluted/D-flat/Knurled: outer diameter of the round base. Square/Hex: across-flats size (the wrench-flats dimension, same convention as a hex bolt head or nut). Free entry, 0.1-1000mm.">?</button></label>
+      <div class="row" id="so-rowOuterSize"><label id="so-sizeLabel">Outer diameter<button type="button" class="qtip" data-tip="Round/Fluted/D-flat/Knurled: outer diameter of the round base. Square/Hex: across-flats size (the wrench-flats dimension, same convention as a hex bolt head or nut). Free entry, 0.1-1000 mm.">?</button></label>
         <div class="ctl"><input type="number" id="so-outerSize" value="8" step="0.1" min="0.1" max="1000"></div></div>
 
       <div id="so-rectWrap" style="display:none">
-        <div class="row"><label>Width<button type="button" class="qtip" data-tip="Rectangular body's X dimension, entered directly (not derived from a diameter). Free entry, 0.1-1000mm.">?</button></label>
+        <div class="row"><label>Width<button type="button" class="qtip" data-tip="Rectangular body's X dimension, entered directly (not derived from a diameter). Free entry, 0.1-1000 mm.">?</button></label>
           <div class="ctl"><input type="number" id="so-rectW" value="12" step="0.1" min="0.1" max="1000"></div></div>
-        <div class="row"><label>Depth<button type="button" class="qtip" data-tip="Rectangular body's Y dimension (front-to-back), entered directly. Free entry, 0.1-1000mm. Independent of Width, and independent of the axial Length field below.">?</button></label>
+        <div class="row"><label>Depth<button type="button" class="qtip" data-tip="Rectangular body's Y dimension (front-to-back), entered directly. Free entry, 0.1-1000 mm. Independent of Width, and independent of the axial Length field below.">?</button></label>
           <div class="ctl"><input type="number" id="so-rectD" value="8" step="0.1" min="0.1" max="1000"></div></div>
       </div>
 
@@ -111,7 +111,7 @@
       <select id="so-interiorMode">
         <option value="standoff" selected>Standoff (preset bore)</option>
         <option value="washer">Washer / spacer (custom bore)</option>
-        <option value="solid">Solid — no bore (shim)</option>
+        <option value="solid">Solid, no bore (shim)</option>
       </select>
       <div style="height:12px"></div>
 
@@ -127,7 +127,7 @@
           <option value="custom">Custom</option>
         </select>
         <div style="height:12px"></div>
-        <div class="row" id="so-rowClearance"><label>Clearance allowance<button type="button" class="qtip" data-tip="Added on top of the screw's major diameter to get a clean pass-through fit. 0.3-0.4mm is a typical snug clearance hole; go higher for a looser fit or a rougher printer.">?</button></label>
+        <div class="row" id="so-rowClearance"><label>Clearance allowance<button type="button" class="qtip" data-tip="Added on top of the screw's major diameter to get a clean pass-through fit. 0.3-0.4 mm is a typical snug clearance hole; go higher for a looser fit or a rougher printer.">?</button></label>
           <div class="ctl"><input type="range" id="so-clearR" min="0.1" max="1" step="0.05" value="0.35"><span class="val" id="so-clearV">0.35</span></div></div>
         <div class="row" id="so-rowBoreCustom" style="display:none"><label>Bore diameter</label>
           <div class="ctl"><input type="number" id="so-boreCustom" value="3.35" step="0.05" min="0.05" max="1000"></div></div>
@@ -144,7 +144,7 @@
           <div class="ctl"><input type="range" id="so-blindDepthR" min="1" max="100" step="0.5" value="10"><span class="val" id="so-blindDepthV">10.0</span></div></div>
 
         <div id="so-boreShapeWrap">
-          <div class="row adv"><label>Bore shape<button type="button" class="qtip" data-tip="Round (default). Hex: an anti-rotation / hex-drive socket, sized across-flats to the bore diameter above (so its corners poke out slightly wider than the round bore). D-flat: one flat land cut inward from the round bore wall, for a set-screw or D-shaft. Applies uniformly along the whole bore, including any counterbore.">?</button></label></div>
+          <div class="row adv"><label>Bore shape<button type="button" class="qtip" data-tip="The bore's shape: Round, Hex (sized across flats to the bore) or D-flat for a set screw or D-shaft.">?</button></label></div>
           <select id="so-boreShape" class="adv">
             <option value="round" selected>Round</option>
             <option value="hex">Hex</option>
@@ -178,13 +178,13 @@
         <option value="both">Both ends</option>
       </select>
       <div style="height:12px"></div>
-      <div class="row"><label>Recess shape<button type="button" class="qtip" data-tip="Round (default): a plain circular counterbore/recess, e.g. for a screw head or heat-set insert. Hex: a hex-shaped pocket sized across-flats by the size field below, for seating a nut so a bolt/screw can be locked from the other end. Applies to whichever end(s) are selected above, same as size and depth.">?</button></label></div>
+      <div class="row"><label>Recess shape<button type="button" class="qtip" data-tip="The recess shape: Round for a screw head or insert, Hex to hold a nut.">?</button></label></div>
       <select id="so-cbShape" disabled>
         <option value="round" selected>Round</option>
         <option value="hex">Hex (nut pocket)</option>
       </select>
       <div style="height:12px"></div>
-      <div class="row"><label id="so-cbSizeLabel">Counterbore diameter<button type="button" class="qtip" data-tip="Round: the recess diameter, manual entry. Hex: the recess's across-flats width; defaults to the standard hex nut size for the selected bolt/screw diameter (e.g. M3 -> 5.5mm) so a real nut drops right in, but you can type any value to override it (e.g. for a nonstandard nut); editing it by hand stops it following the screw size until you switch the shape off and back to Hex. Clamped so it can't exceed the standoff's outer size.">?</button></label>
+      <div class="row"><label id="so-cbSizeLabel">Counterbore diameter<button type="button" class="qtip" data-tip="Round: the recess diameter. Hex: across flats, following the screw size (M3: 5.5 mm) until you type a value.">?</button></label>
         <div class="ctl"><input type="number" id="so-cbDia" value="6" step="0.1" min="0" max="2000" disabled></div></div>
       <div class="row"><label>Counterbore depth<button type="button" class="qtip" data-tip="Independent of the size above: set it to your nut's thickness to seat it flush, or deeper to sink it below the surface.">?</button></label>
         <div class="ctl"><input type="range" id="so-cbDepthR" min="0.2" max="20" step="0.1" value="2" disabled><span class="val" id="so-cbDepthV">2.0</span></div></div>

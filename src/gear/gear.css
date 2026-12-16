@@ -5,7 +5,7 @@
   --ink:#0C1216; --panel:#131C22; --panel2:#0F171C; --rule:#22323C;
   --text:#DEE9EF; --muted:#7A929E; --signal:#35A7E0; --amber:#E9A13B; --bad:#E0604B;
   --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
-  --disp:"Space Grotesk",system-ui,sans-serif;
+  --disp:"IBM Plex Sans",system-ui,sans-serif;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
 }
@@ -67,7 +67,7 @@ input:disabled,select:disabled,button:disabled{opacity:.4}
 #dock{border-top:1px solid var(--rule);background:var(--panel2);display:flex;align-items:stretch}
 #plan{padding:14px 16px;border-right:1px solid var(--rule);flex:0 0 auto;display:flex;flex-direction:column;align-items:center}
 #plan canvas{display:block;width:184px;height:184px}
-#planlbl{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:6px;text-align:center}
+#planlbl{font-family:var(--disp);font-size:11px;color:var(--muted);margin-top:6px;text-align:center} /* v0.31.0 (Unslop D15): one caption style */
 #planCtl{display:flex;gap:6px;margin-top:8px;align-items:center}
 #spec{flex:1;padding:14px 18px;display:flex;flex-direction:column;min-width:0}
 #grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:14px 18px;flex:1}

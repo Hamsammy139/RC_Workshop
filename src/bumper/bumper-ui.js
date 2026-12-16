@@ -1,5 +1,5 @@
 /* ============================================================================
-   src/bumper/bumper-ui.js — the Bumper tab (v0.4.0 fold-in, v0.4.1–v0.4.3 styles).
+   src/bumper/bumper-ui.js, the Bumper tab (v0.4.0 fold-in, v0.4.1–v0.4.3 styles).
    Runs inside BumperApp's scope after the cores ($ adds the "bp-" prefix). Talks to the shell through Shell.* only:
    Shell.setExtra / placeExtra (the shared viewport), Shell.tagIncl (the set tag with the bumper in it), Shell.persistSoon.
    ========================================================================== */
@@ -575,11 +575,11 @@ function exportFile(kind) {
   if (kind === "mounts") { const f = pick("bumpermount"); return dl(f.name, f.data, "model/stl"); }
   if (kind === "bars") { const f = pick("bumperbar"); return f ? dl(f.name, f.data, "model/stl") : null; }
   if (kind.startsWith("part:")) { const p = C.S.parts.find(q => q.id === kind.slice(5)), f = p && fs.find(q => q.part === p.kind); return f ? dl(f.name, f.data, "model/stl") : null; }
-  if (kind === "svg") return dl(stem + ".svg", svgText(BM.outline, hs, { title: stem + " — 1:1 template" }), "image/svg+xml");
+  if (kind === "svg") return dl(stem + ".svg", svgText(BM.outline, hs, { title: stem + " — 1:1 template" }), "image/svg+xml"); // file text: keeps its dash (exports stay byte-identical)
   if (kind === "dxf") return dl(stem + ".dxf", dxfText(BM.outline, hs), "application/dxf");
   if (kind === "zip") {
-    const z = fs.map(f => ({ name: f.name, data: f.data })).concat([{ name: stem + ".svg", data: svgText(BM.outline, hs, { title: stem + " — 1:1 template" }) }, { name: stem + ".dxf", data: dxfText(BM.outline, hs) },
-      { name: END.json, data: bumperJSON() }, { name: "BOM.txt", data: [`${END.name} — set ${tagNow()} (with the ${END.lower})`, ""].concat(bomLines(fs),
+    const z = fs.map(f => ({ name: f.name, data: f.data })).concat([{ name: stem + ".svg", data: svgText(BM.outline, hs, { title: stem + " — 1:1 template" }) }, { name: stem + ".dxf", data: dxfText(BM.outline, hs) }, // file text: keeps its dash (exports stay byte-identical)
+      { name: END.json, data: bumperJSON() }, { name: "BOM.txt", data: [`${END.name} — set ${tagNow()} (with the ${END.lower})`, ""].concat(bomLines(fs), // file text: keeps its dash (exports stay byte-identical)
         [`  Design: ${END.json} in this ZIP also holds this bumper's settings: load it with Import JSON (${END.name} tab).`]).join("\r\n") + "\r\n" }]);
     return dl(`${tagNow()}_${END.zip}.zip`, makeZip(z), "application/zip");
   }
@@ -591,7 +591,7 @@ function templateHoles(C) { const BM = C.core.BM;
 function bomLines(fs) {
   const C = CUR; if (!C) return [];
   const L = [], P = C.P;
-  (fs || files(true)).forEach(f => { L.push(`  ${f.label} — ${f.name}`); });
+  (fs || files(true)).forEach(f => { L.push(`  ${f.label} — ${f.name}`); }); // file text: keeps its dash (exports stay byte-identical)
   L.push("  Bumper screws (M3, through the mount plate into the part):");
   screwRows(C).forEach(r => L.push(`    ${r.n} × ${r.txt} (${fT(r.L)} mm): ${r.holes.join(", ")}, both sides`));
   { const op = optScrews(C); if (op) L.push(`    Optional: ${op.n} × ${op.txt} through ${op.holes.join(", ")} into the part (bored to match; they stiffen it against twisting), both sides`); }

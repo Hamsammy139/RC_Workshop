@@ -2,7 +2,7 @@
   --ink:#0C1216;--panel:#131C22;--panel2:#0F171C;--rule:#22323C;--text:#DEE9EF;--muted:#7A929E;--dim:#43555F;
   --signal:#35A7E0;--amber:#E9A13B;--bad:#E0604B;--slider:#C98A3A;--ok:#5FAF7A;
   --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
-  --disp:"Space Grotesk",system-ui,sans-serif;
+  --disp:"IBM Plex Sans",system-ui,sans-serif;
   /* v0.29.0 (DESIGN_SYSTEM.md): --accent and --warn are the names new code uses (themes.js sets both pairs); spacing,
      radius and hit-size tokens for new or edited rules */
   --accent:var(--signal);--warn:var(--amber);

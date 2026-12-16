@@ -1,5 +1,5 @@
 /* ============================================================================
-   src/plate/plate-ui.js — v0.10.0: the Plate tab. The UI code of the standalone HamSammy's RC Plate Generator (RC plate
+   src/plate/plate-ui.js, v0.10.0: the Plate tab. The UI code of the standalone HamSammy's RC Plate Generator (RC plate
    designer/plate_designer-final.html, frozen in oracles/plate_designer_frozen-2026-11-29.html) from its VIEWPORT section
    to its end, verbatim but for the fold-in edits marked "v0.10.0": the shared viewport (one part per colour), the set's
    link, the tab's tag on the file names, Reset with Undo, Basic / Advanced on the tab's pane, and boot() inside the
@@ -11,7 +11,7 @@
 const TAG_LEGACY = { material: "PLA" };
 const K = foldKit({ key: "plate", pre: "pl", letter: "P", $, design: () => designState(), tag: () => "P" + setTag(Object.assign({}, TAG_LEGACY, designState())).slice(1), files: n => files(n), exportFile: k => exportFile(k), setMode: adv => setMode(!adv) });
 /* ============================================================
-   VIEWPORT — v0.10.0 (fold-in): the shared viewport replaces the standalone's own WebGL view; each colour level is
+   VIEWPORT, v0.10.0 (fold-in): the shared viewport replaces the standalone's own WebGL view; each colour level is
    its own part, in its own colour (the plate's colours are shown as picked, whatever the theme)
    ============================================================ */
 let dist=0, userTouchedView=false; // the standalone's camera state, no longer used
@@ -37,13 +37,13 @@ function drawPlan(P,boxesMM){
 }
 
 /* ============================================================
-   STL EXPORT (binary) — identical technique to the reference file
+   STL EXPORT (binary), identical technique to the reference file
    ============================================================ */
 function exportSTL(pos,name){ return K.download(K.stl(pos,name),name,"model/stl"); } // v0.10.0: the shared STL writer
 
 /* ============================================================
    3MF EXPORT (multi-color, one object per level)
-   Plain binary STL has no concept of "object" or "color" at all — every
+   Plain binary STL has no concept of "object" or "color" at all, every
    part is just triangles, so a slicer has to guess where one printed piece
    ends and the next begins purely from which triangles happen to touch.
    With hundreds of small raised/recessed boxes per level, that guess comes
@@ -54,7 +54,7 @@ function exportSTL(pos,name){ return K.download(K.stl(pos,name),name,"model/stl"
    name and a suggested color via <basematerials>. So rather than merging
    thousands of boxes into one watertight mesh (a much bigger rewrite),
    each color LEVEL's boxes are kept exactly as generated but wrapped as
-   one named, pre-tinted 3MF object — background / border / ornament /
+   one named, pre-tinted 3MF object, background / border / ornament /
    text become 4 objects total, ready to assign one AMS/filament slot each
    in a multi-material slicer, with no manual painting.
    The ZIP is the page's own store-only writer (no compression codec needed).
@@ -271,12 +271,12 @@ async function update(){
   let note="", cls="";
   const capMM=built.minFontMM!=null?built.minFontMM*0.72:null;
   const minSafeCapMM=nz*3; // at the default 0.4mm nozzle this is the same 1.2mm floor as before
-  if(P.thickness<nz*2){ cls="bad"; note=`Plate is thinner than ${(nz*2).toFixed(1)}mm (2 lines at a ${nz}mm nozzle) — it may not print solid.`; }
-  else if(borderFeat!=null && borderFeat<nz){ cls="warn"; note=`Border frame line (${borderFeat.toFixed(2)}mm) is thinner than your ${nz}mm nozzle — it may not resolve cleanly.`; }
-  else if(iconFeat!=null && iconFeat<nz){ cls="warn"; note=`The ${ICON_LABEL[P.ornament]||P.ornament} icon's finest detail (~${iconFeat.toFixed(2)}mm) is thinner than your ${nz}mm nozzle and will blur together — try a ${recNozzle==null?"finer":recNozzle+"mm"} nozzle, a bigger Size, or a bolder icon like the wrench or lightning bolt.`; }
-  else if(!P.topText && !P.midText && !P.bottomText){ cls="warn"; note="All three text lines are empty — add at least a plate number."; }
-  else if(capMM!=null && capMM<minSafeCapMM){ cls="warn"; note=`Fitted text is quite small (~${capMM.toFixed(2)}mm cap height, under the ~${minSafeCapMM.toFixed(1)}mm your ${nz}mm nozzle needs for crisp letterforms) — shorten the text, raise its size, or use a finer nozzle.`; }
-  else { note=`${P.plateW.toFixed(0)}×${P.plateH.toFixed(0)}mm plate, ${built.triCount.toLocaleString()} triangles. STL for single-color printing, 3MF for one pre-colored object per part.`; }
+  if(P.thickness<nz*2){ cls="bad"; note=`Plate is thinner than ${(nz*2).toFixed(1)}mm (2 lines at a ${nz}mm nozzle), it may not print solid.`; }
+  else if(borderFeat!=null && borderFeat<nz){ cls="warn"; note=`Border frame line (${borderFeat.toFixed(2)}mm) is thinner than your ${nz}mm nozzle, it may not resolve cleanly.`; }
+  else if(iconFeat!=null && iconFeat<nz){ cls="warn"; note=`The ${ICON_LABEL[P.ornament]||P.ornament} icon's finest detail (~${iconFeat.toFixed(2)}mm) is thinner than your ${nz}mm nozzle and will blur together, try a ${recNozzle==null?"finer":recNozzle+"mm"} nozzle, a bigger Size, or a bolder icon like the wrench or lightning bolt.`; }
+  else if(!P.topText && !P.midText && !P.bottomText){ cls="warn"; note="All three text lines are empty, add at least a plate number."; }
+  else if(capMM!=null && capMM<minSafeCapMM){ cls="warn"; note=`Fitted text is quite small (~${capMM.toFixed(2)}mm cap height, under the ~${minSafeCapMM.toFixed(1)}mm your ${nz}mm nozzle needs for crisp letterforms), shorten the text, raise its size, or use a finer nozzle.`; }
+  else { note=dockNote([`${P.plateW.toFixed(0)} × ${P.plateH.toFixed(0)} mm plate`, `${P.thickness} mm thick`]); } // v0.31.0 (Unslop D1)
   $("note").className=cls; $("note").textContent=note;
 }
 

@@ -1,5 +1,5 @@
 /* ============================================================================
-   src/links/links-ui.js — v0.10.0: the Links tab. The app layer of the standalone Link Designer (RC link Designer/
+   src/links/links-ui.js, v0.10.0: the Links tab. The app layer of the standalone Link Designer (RC link Designer/
    link-designer.html, frozen in oracles/link_designer_frozen-2026-11-29.html) from "APP LAYER" to its end, verbatim but
    for the fold-in edits marked "v0.10.0": the shared viewport, the set's link, the tab's tag on the file names, Reset with
    Undo, Basic / Advanced on the tab's pane, and boot() inside the shell (src/shell/foldkit.js). Its geometry is
@@ -7,7 +7,7 @@
    ========================================================================== */
 const K = foldKit({ key: "links", pre: "lk", letter: "L", $, design: () => designState(), tag: () => "L" + setTag(Object.assign({}, TAG_LEGACY, designState())).slice(1), files: n => files(n), exportFile: k => exportFile(k), setMode: adv => setMode(!adv) });
 /* ============================================================
-   APP LAYER — presets, viewport, plan chart, metrics, STL export,
+   APP LAYER, presets, viewport, plan chart, metrics, STL export,
    state persistence. Built on the geometry core above.
    ============================================================ */
 
@@ -42,37 +42,37 @@ const ROD_PRESETS = [
 ];
 
 /* full link templates: length/bends/shape combos, in the spirit of the
-   Insert Designer's Build presets — every field they touch is listed
+   Insert Designer's Build presets, every field they touch is listed
    explicitly so applying one is fully reproducible */
 const LINK_TEMPLATES = [
-  { name: "Straight tie-rod", desc: "No bends — the simplest, strongest link. Good default for a steering tie-rod with clear travel.",
+  { name: "Straight tie-rod", desc: "No bends, the simplest, strongest link. Good default for a steering tie-rod with clear travel.",
     set: { rodPreset: 0, lenMode: "total", totalLen: 85, bendCount: 0, shaftShape: "round", headShape: "round" } },
 
   { name: "Single-bend, chassis clearance", desc: "One gentle bend to duck a frame rail or skid plate.",
     set: { rodPreset: 0, lenMode: "total", totalLen: 100, bendCount: 1, bends: [{ deg: 22, az: 0 }], shaftShape: "round", headShape: "round" } },
 
-  { name: "S-bend, double offset", desc: "Two opposed bends that jog sideways and come back parallel — routes around an obstacle while keeping both ends on the original line.",
+  { name: "S-bend, double offset", desc: "Two opposed bends that jog sideways and come back parallel, routes around an obstacle while keeping both ends on the original line.",
     set: { rodPreset: 0, lenMode: "total", totalLen: 120, bendCount: 2, bends: [{ deg: 32, az: 0 }, { deg: 32, az: 180 }], shaftShape: "round", headShape: "round" } },
 
   { name: "90° shock-hoop link", desc: "A sharp right-angle jog for tight shock-hoop or link-mount clearance. Uses a wider shaft so the miter stays clean at 90°.",
     set: { rodPreset: 0, lenMode: "explicit", segLens: [35, 40], bendCount: 1, bends: [{ deg: 90, az: 0 }], shaftShape: "round", headShape: "round", shaftD: 7 } },
 
-  { name: "Panhard bar — long offset", desc: "A long, gentle single bend for a lateral-locating bar that needs to clear a diff or fuel cell.",
+  { name: "Panhard bar, long offset", desc: "A long, gentle single bend for a lateral-locating bar that needs to clear a diff or fuel cell.",
     set: { rodPreset: 0, lenMode: "total", totalLen: 190, bendCount: 1, bends: [{ deg: 14, az: 0 }], shaftShape: "round", headShape: "round" } },
 
   { name: "Rock-slider low-profile (teardrop)", desc: "Experimental: a teardrop shaft with the point aimed outward, meant to shed rock contact along its length instead of catching square-on. Try it next to a round link on the same chassis and see which actually slides better for your rig.",
     set: { rodPreset: 0, lenMode: "total", totalLen: 95, bendCount: 1, bends: [{ deg: 18, az: 0 }], shaftShape: "teardrop", shapeParams: { sharp: 1.9, pointDeg: 0 }, headShape: "round" } },
 
-  { name: "Wrench-friendly (hex everything)", desc: "Hex shaft and hex heads so the whole link can be held and turned with the same wrench — useful when you're threading rod ends on in the field.",
+  { name: "Wrench-friendly (hex everything)", desc: "Hex shaft and hex heads so the whole link can be held and turned with the same wrench, useful when you're threading rod ends on in the field.",
     set: { rodPreset: 0, lenMode: "total", totalLen: 90, bendCount: 0, shaftShape: "hex", headShape: "hex" } },
 
-  { name: "Featherweight 12mm (I-beam)", desc: "The 12mm size in an I-beam section — most of a round 12mm bar's stiffness for noticeably less mass, filament, and print time.",
+  { name: "Featherweight 12mm (I-beam)", desc: "The 12mm size in an I-beam section, most of a round 12mm bar's stiffness for noticeably less mass, filament, and print time.",
     set: { rodPreset: 1, lenMode: "total", totalLen: 130, bendCount: 0, shaftShape: "ibeam", headShape: "round" } },
 
-  { name: "Triple-bend 3D dogleg", desc: "Showcase: three bends with different directions, so the link genuinely leaves the plane — for a mount that's offset in two axes at once.",
+  { name: "Triple-bend 3D dogleg", desc: "Showcase: three bends with different directions, so the link genuinely leaves the plane, for a mount that's offset in two axes at once.",
     set: { rodPreset: 0, lenMode: "total", totalLen: 150, bendCount: 3, bends: [{ deg: 25, az: 0 }, { deg: 35, az: 90 }, { deg: 20, az: 200 }], shaftShape: "round", headShape: "round" } },
 
-  { name: "Double-D steering link", desc: "Flats on both top and bottom so it can be gripped from either side — handy in a cramped steering linkage where you can only get a wrench in from one direction on some builds and the other on others.",
+  { name: "Double-D steering link", desc: "Flats on both top and bottom so it can be gripped from either side, handy in a cramped steering linkage where you can only get a wrench in from one direction on some builds and the other on others.",
     set: { rodPreset: 0, lenMode: "total", totalLen: 88, bendCount: 1, bends: [{ deg: 20, az: 0 }], shaftShape: "double_d", headShape: "round" } }
 ];
 
@@ -235,7 +235,7 @@ function exportPos() { // v0.10.0: the standalone's exportSTL(), returning the c
     return translateXY(p, col*sizeX - b2.min[0], row*sizeY - b2.min[1]);
   });
   const rows = Math.ceil(copies.length/cols);
-  if (rows*sizeY > bedD*3) { /* informational only — still exports, just may not all fit one plate */ }
+  if (rows*sizeY > bedD*3) { /* informational only, still exports, just may not all fit one plate */ }
   const total = new Float32Array(parts.reduce((s,p)=>s+p.length,0));
   let off = 0; for (const p of parts) { total.set(p, off); off += p.length; }
   const shapeTag = P.shaftShape;
@@ -361,7 +361,7 @@ function update() {
     pos = built.pos; meta = built.meta;
   } catch (e) {
     $("note").className = "bad";
-    $("note").textContent = "Couldn't build this geometry — " + e.message + ". Adjust a value above.";
+    $("note").textContent = "Couldn't build this geometry, " + e.message + ". Adjust a value above.";
     console.error(e);
     return;
   }
@@ -413,24 +413,24 @@ function update() {
 
   if (minWall < 1.0) {
     cls = "bad";
-    note = `Bore wall is only ${minWall.toFixed(2)}mm — raise head diameter or drop bore diameter, or it'll blow through the wall.`;
+    note = `Bore wall is only ${minWall.toFixed(2)}mm, raise head diameter or drop bore diameter, or it'll blow through the wall.`;
   } else if (totalClamped) {
     cls = "warn";
-    note = `${P._requestedTotal}mm requested is too short for these head sizes — built at the minimum feasible ${overallLen.toFixed(0)}mm instead. Raise Overall length or shrink the heads.`;
+    note = `${P._requestedTotal}mm requested is too short for these head sizes, built at the minimum feasible ${overallLen.toFixed(0)}mm instead. Raise Overall length or shrink the heads.`;
   } else if (holeClampedA || holeClampedB) {
     cls = "warn";
-    note = `Bore diameter was trimmed to fit inside the head at ${holeClampedA&&holeClampedB?"both ends":holeClampedA?"end A":"end B"} — widen the head or shrink the bore to match what you asked for.`;
+    note = `Bore diameter was trimmed to fit inside the head at ${holeClampedA&&holeClampedB?"both ends":holeClampedA?"end A":"end B"}, widen the head or shrink the bore to match what you asked for.`;
   } else if (depthClampedA || depthClampedB) {
     cls = "warn";
-    note = `Bore depth was capped by head length at ${depthClampedA&&depthClampedB?"both ends":depthClampedA?"end A":"end B"} — grow that head length for more thread engagement.`;
+    note = `Bore depth was capped by head length at ${depthClampedA&&depthClampedB?"both ends":depthClampedA?"end A":"end B"}, grow that head length for more thread engagement.`;
   } else if (tight) {
     cls = "warn";
-    note = `At least one segment is short for its bend angle — the miter may pinch or self-intersect there. Lengthen the segment or ease the angle.`;
+    note = `At least one segment is short for its bend angle, the miter may pinch or self-intersect there. Lengthen the segment or ease the angle.`;
   } else if (minWall < 1.6) {
     cls = "warn";
-    note = `Bore wall is ${minWall.toFixed(2)}mm, a bit thin for repeated flex — consider a bigger head or smaller bore.`;
+    note = `Bore wall is ${minWall.toFixed(2)}mm, a bit thin for repeated flex, consider a bigger head or smaller bore.`;
   } else {
-    note = `${(SHAPES[P.shaftShape]||{}).label||P.shaftShape} shaft, ${P._bendCount} bend${P._bendCount!==1?"s":""}, ${overallLen.toFixed(0)}mm overall. Bore wall ${minWall.toFixed(1)}mm both ends look solid.`;
+    note = dockNote([`${(SHAPES[P.shaftShape]||{}).label||P.shaftShape} shaft`, `${P._bendCount} bend${P._bendCount!==1?"s":""}`, `${overallLen.toFixed(0)} mm overall`, `bore wall ${minWall.toFixed(1)} mm`]); // v0.31.0 (Unslop D1)
   }
   $("note").className = cls; $("note").textContent = note;
 }

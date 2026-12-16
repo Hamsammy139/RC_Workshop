@@ -40,7 +40,7 @@
   "fold": 2
  },
  "src/gear/gear.css": {
-  "size": 18,
+  "size": 17,
   "important": 5,
   "fold": 4
  },
@@ -63,7 +63,7 @@
   "important": 3
  },
  "src/railsaddle/railsaddle.css": {
-  "size": 25,
+  "size": 24,
   "important": 2
  },
  "src/shell/assembly-panel.html": {
@@ -107,7 +107,7 @@
  },
  "src/slider/slider-panel.html": {
   "fold": 17,
-  "unlabelled": 150
+  "unlabelled": 145
  },
  "src/slider/slider-ui.js": {
   "fold": 3

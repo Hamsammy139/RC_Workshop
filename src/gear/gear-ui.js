@@ -1,5 +1,5 @@
 /* ============================================================================
-   src/gear/gear-ui.js — v0.11.0: the Gear tab. The UI code of the standalone HamSammy's Gear Designer
+   src/gear/gear-ui.js, v0.11.0: the Gear tab. The UI code of the standalone HamSammy's Gear Designer
    (RC Gear Designer/src/app.html; its built page is frozen in oracles/gear_designer_frozen-2026-11-29.html), verbatim but for
    the fold-in edits marked "v0.11.0": the shared viewport, the set's link, the tab's tag on the file names, Reset with Undo,
    Basic / Advanced on the tab's pane, the tab's ZIP and design file, and boot() inside the shell (src/shell/foldkit.js).
@@ -34,7 +34,7 @@ const DEFAULTS = {
   j: 0.1, cdAdj: 0, chamB: 0.4, chamT: 0.2, res: 16, nozzle: "0.4",
 };
 const PRESETS = [
-  { name: "Mod 0.8 Pinion 11T — Shifted", desc: "A small crawler-style pinion for a 1/8\" motor shaft, with +0.36 profile shift so 11 teeth don't undercut. Slim hub with an M2 grub screw.",
+  { name: "Mod 0.8 Pinion 11T, Shifted", desc: "A small crawler-style pinion for a 1/8\" motor shaft, with +0.36 profile shift so 11 teeth don't undercut. Slim hub with an M2 grub screw.",
     set: { mode: "single", aType: "external", unit: "mod", m: 0.8, z1: 11, x1: 0.36, trunc1: 0.15, b1: 8, bore: "3.175", hub: true, hubD: 6.2, hubL: 4, screw: "2.2", web: "solid", beta: 0, herring: false } },
   { name: "Mod 0.8 Spur 56T", desc: "A matching spur on a 5 mm bore, thinned to a web with five lightening holes.",
     set: { mode: "single", aType: "external", unit: "mod", m: 0.8, z1: 56, x1: 0, b1: 7, bore: "5", hub: false, screw: "0", web: "web", webT: 3, holes: 5, beta: 0, herring: false } },
@@ -253,7 +253,12 @@ function checks(o) {
   }
   if (P.beta > 30) add(10, "warn", "High helix angle means lots of axial thrust. Make sure both gears are held against end-float.");
   notes.sort((a, b) => a.pri - b.pri);
-  return notes[0] || { cls: "", text: P.mode === "mesh" ? "Mesh looks healthy. Export each gear, print flat with the chamfered face down, and set the motor at the centre distance shown." : "Set your gear, then export. Mesh pair mode checks how two gears run together. Print flat on the bed, with the chamfered face down." };
+  // v0.31.0 (Unslop spec D1, D2): with nothing to flag the note is the part summary; "print chamfered face down" is in
+  // the purpose line and the Export tip
+  const kind = P.beta > 0 ? (P.herring ? "herringbone" : "helical") : "spur", mod = `m${+(+P.m).toFixed(3)}`;
+  return notes[0] || { cls: "", text: P.mode === "mesh"
+    ? dockNote(["Mesh pair", kind, `${P.z1}T / ${P.z2}T`, mod, o.mc ? `centre ${(o.mc.aw + (+P.cdAdj || 0)).toFixed(2)} mm` : ""])
+    : dockNote([P.aType === "internal" ? "Ring gear" : "Gear", kind, `${P.z1}T`, mod]) };
 }
 
 /* ============================================================
@@ -357,7 +362,7 @@ function update() {
   // HUD
   const kind = (spec && spec.internal) || (mesh && P.bType === "internal") ? "ring" : (P.beta > 0 ? (P.herring ? "herringbone" : "helical") : "spur");
   $("hudtype").textContent = mesh ? `${kind} ${P.z1}:${P.z2}` : `${kind} ${P.z1}T`;
-  $("planlbl").textContent = mesh ? "Plan view · mesh zone" : "Plan view · profile";
+  $("planlbl").textContent = mesh ? "Plan view, mesh zone" : "Plan view, tooth profile";
   $("dl").disabled = !g; $("dlStep").disabled = !g;
   const pairOK = mesh && !!o.mc && !!o.A && !!o.B;
   $("dlBoth").disabled = !pairOK; $("dlBothStep").disabled = !pairOK;

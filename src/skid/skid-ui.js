@@ -162,7 +162,7 @@ function initPlan() {
   $("viewSw").addEventListener("click", e => {
     const b = e.target.closest("button[data-v]"); if (!b) return; PLAN.view = b.dataset.v;
     $("viewSw").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
-    $("planCap").textContent = PLAN.view === "side" ? "Side · from +Y" : "Plan · from above";
+    $("planCap").textContent = PLAN.view === "side" ? "Side view, from +Y" : "Plan view, from above";
     if (CUR) drawView(CUR.P, CUR.M);
   });
   const up = () => { if (PLAN.drag) { PLAN.drag = false; scheduleUpdate(false); } };
@@ -231,10 +231,10 @@ const TIPS = {
     opts: { none: "No transmission holes", std4: "pairs 11.0 / 16.5 apart, rows 21.75 apart, belly countersinks",
       lcg4s: "4 slots across the skid: pairs 29.5 apart, slots 7.5 apart fore-aft, 1.33 stagger, start 2.75 toward the rear and 13 to one side, 6.75 slot travel, Ø6.2 × 3.5 counterbores for M3 × 10", custom: "Your own table" },
     about: "Changing it re-centres the pattern on that pattern's reference position and clears rotation and mirrors. LCG 4-slot starts 2.75 toward the rear of the rail-bolt midpoint and 13 off the centreline (the pair nearer the middle sits 1.75 off it), and sets its own slot travel (6.75) and recess." },
-  lenX: { m: "Length of the top face, end face to end face (a bullnose sticks out beyond it)", u: "mm", k: "len", a: "ramps, bolts, pockets — all measured from the ends",
+  lenX: { m: "Length of the top face, end face to end face (a bullnose sticks out beyond it)", u: "mm", k: "len", a: "ramps, bolts, pockets, all measured from the ends",
     live: (P, M) => `flat belly ${f2(M.chA[0][0] - M.chB[0][0])} mm · overall ${f2(M.xmax - M.xmin)} mm` },
   widY: { m: "Rail face to rail face (inside spacing of your frame rails)", u: "mm", k: "len", a: "plate width, bolt length, pocket limits",
-    about: "Outside rail widths vary by chassis (roughly 74–79 mm) — subtract both rail thicknesses. Measure your truck." },
+    about: "Outside rail widths vary by chassis (roughly 74–79 mm), subtract both rail thicknesses. Measure your truck." },
   thkZ: { m: "Belly to top face", u: "mm", k: "len", a: "ramp height limit, bolt wall above", live: P => `wall above End A bolt ${f2(P.thkZ - P.aBoltZ - P.boltD / 2)} mm` },
   frontEnd: { m: "Which end faces the front of the truck", u: "—", k: "opt", a: "labels only (plan, 3D arrow, link-mount export)", opts: { A: "+X end is the front", B: "−X end is the front" } },
   aStyle: { m: "Shape of the belly edge at this end", u: "—", k: "opt", a: "end profile", opts: { square: "vertical end face", ramp: "planar ramp (default: 5.52 tall at 40°)", nose: "small tangent ramp into a round nose" } },
@@ -253,7 +253,7 @@ const TIPS = {
   boltD: { m: "Diameter of the rail/link bolt holes", u: "mm", k: "dia", a: "both ends' bolt holes" },
   aPockOn: { m: "Link pockets at this end", u: "—", k: "chk", a: "plan outline", on: "two notches, mirrored ±Y", off: "solid end (rail bolt only)" },
   aPockY: { m: "Pocket centre distance from the centreline", u: "mm", k: "pos", a: "lower-link spacing", live: P => `link spacing ${f2(2 * P.aPockY)} mm` },
-  aPockW: { m: "Pocket width (rod end + side clearance)", u: "mm", k: "len", a: "pocket", about: "Rod ends differ in width from make to make — caliper yours." },
+  aPockW: { m: "Pocket width (rod end + side clearance)", u: "mm", k: "len", a: "pocket", about: "Rod ends differ in width from make to make, caliper yours." },
   aPockD: { m: "Pocket depth, measured in from the end of the top face", u: "mm", k: "len", a: "pocket", live: P => `${f2(P.aPockD - P.aBoltX)} mm from bolt axis to pocket floor` },
   aLeadOut: { m: "45° chamfer on the outboard pocket wall at the opening", u: "mm", k: "len", a: "pocket", about: "Lets a splayed (triangulated) link swing without binding. v8 uses 3.3." },
   aLeadIn: { m: "45° chamfer on the inboard pocket wall at the opening", u: "mm", k: "len", a: "pocket" },
@@ -272,7 +272,7 @@ const TIPS = {
   patRot: { m: "Rotation of the whole pattern about its origin", u: "°", k: "ang", a: "all transmission holes together (also on the tower)" },
   patMirL: { m: "Mirror the pattern across its own fore-aft axis", u: "—", k: "chk", a: "pattern handedness", on: "mirrored left/right", off: "as defined" },
   patMirF: { m: "Mirror the pattern across its own lateral axis", u: "—", k: "chk", a: "pattern handedness", on: "mirrored front/back", off: "as defined" },
-  patHole: { m: "Through-hole diameter", u: "—", k: "opt", a: "transmission holes", opts: { measured: "pattern's own sizes (Ø2.6/2.5 standard)", clear: "Ø3.3 — screw passes freely", tap: "Ø2.5 — screw threads into the skid" } },
+  patHole: { m: "Through-hole diameter", u: "—", k: "opt", a: "transmission holes", opts: { measured: "pattern's own sizes (Ø2.6/2.5 standard)", clear: "Ø3.3, screw passes freely", tap: "Ø2.5, screw threads into the skid" } },
   patCsk: { m: "Recess for screw heads on the belly", u: "—", k: "opt", a: "transmission holes", opts: { off: "none", measured: "as in the reference (≈73° cone, Ø7.1/6.86 × 3.05)", fhcs: "90° for M3 flat-head, Ø6.3", cbore: "flat-bottom recess (inset) for button or socket heads, as on the LCG 4-slot preset; it runs the whole slot" } },
   cbDia: { m: "Counterbore diameter", u: "mm", k: "dia", a: "belly recess" },
   cbDepth: { m: "Counterbore depth from the belly", u: "mm", k: "len", a: "belly recess" },
@@ -302,7 +302,7 @@ const TIPS = {
   adEngage: { m: "Thread wanted in the transmission, for the plate → transmission screw length", u: "mm", k: "len", a: "BOM screw length only" },
   adOrient: { m: "Which face is up in the exported STL", u: "—", k: "opt", a: "adaptor STL only", opts: { csk: "the cones print with no overhang (default)", flat: "the skid face prints on the bed (45° cone overhang)" } },
   stepZ: { m: "Step height for countersink cones and the tower fillet", u: "mm", k: "len", a: "stepped features", about: "At 0.2 mm (one layer) a stepped cone prints the same as a true cone." },
-  patCustom: { m: "One hole per line: x, y, Ø — optionally recess Ø, depth — optionally its own slot: travel, X | Y | angle°", u: "mm", k: "text", a: "custom pattern",
+  patCustom: { m: "One hole per line: x, y, Ø, optionally recess Ø, depth, optionally its own slot: travel, X | Y | angle°", u: "mm", k: "text", a: "custom pattern",
     about: "Example: -6, 14.4, 3.3, 4.5, Y = a 4.5 mm slot across. Lines without their own slot use Slot travel and Slot direction. Edit holes here, in the hole table, or click a hole on the plan and nudge it with the arrow keys. Pattern X/Y and Rotate still move all of them together." },
   towOn: { m: "Vertical wall that carries the pattern sideways", u: "—", k: "chk", a: "tower body and holes", on: "tower on the top face", off: "flat skid" },
   towSide: { m: "Which side of the centreline the tower stands", u: "—", k: "opt", a: "tower", opts: { "+Y": "+Y side", "-Y": "−Y side" } },
@@ -321,13 +321,13 @@ const TIPS = {
     about: "Shared by both parts. Real 1/10 rails are usually 2.5–3.0 mm." },
   engage: { m: "Thread length wanted in the centre block", u: "mm", k: "len", a: "suggested link-bolt length" },
   exportOrient: { m: "How the STL sits on the bed", u: "—", k: "opt", a: "export only", opts: { auto: "belly up; as mounted when a tower is on", bellyup: "transmission face on the bed", mounted: "belly on the bed (as on the truck)" } },
-  ucMm: { m: "Millimetres", u: "mm", k: "len", a: "nothing — scratch converter" },
+  ucMm: { m: "Millimetres", u: "mm", k: "len", a: "nothing, scratch converter" },
   ccTarget: { m: "Type the centre-to-centre distance you want between the two rail bolts, then Apply (or Enter)", u: "mm", k: "len", a: "End A / End B bolt insets",
     about: "Moves the End A / End B bolts along the rail; their heights stay as they are. Use it to match holes already drilled in a frame rail. It is a tool: the number itself isn't saved, only the bolt positions it sets." },
   ccAnchor: { m: "What stays put when Set C-C moves the bolts", u: "—", k: "opt", a: "which bolt moves",
-    opts: { mid: "the point midway between the bolts: both bolts move the same amount", front: "the front bolt (front of truck): only the rear bolt moves — for when the front hole is already drilled" } },
+    opts: { mid: "the point midway between the bolts: both bolts move the same amount", front: "the front bolt (front of truck): only the rear bolt moves, for when the front hole is already drilled" } },
   railPreset: { m: "A measured frame: fills in the inside spacing and the rail thickness", u: "—", k: "opt", a: "Width (rail to rail, inside) and Frame rail thickness; nothing else, and the choice itself isn't saved", opts: { "": "type your own values", "73,3": "73 mm inside, 3 mm rails (thickness inferred; caliper yours)", "71,3": "71 mm inside, 3 mm rails" } },
-  ucIn: { m: "Inches", u: "in", k: "len", a: "nothing — scratch converter" },
+  ucIn: { m: "Inches", u: "in", k: "len", a: "nothing, scratch converter" },
   aBendR: { m: "Radius where the flat belly bends into the ramp", u: "mm", k: "len", a: "end profile (side view)", about: "Set the ramp height/angle to the rail's kick and this to the rail's bend radius to follow a kicked-up rail. 0 = sharp." },
   aTipR: { m: "Radius where the ramp meets the vertical end face", u: "mm", k: "len", a: "end profile (side view)" },
   aTopKickH: { m: "How far the top face rises at the end face", u: "mm", k: "len", a: "top edge near this end", about: "Keeps material behind rail holes on a rail that kicks up. 0 = off.", live: (P, M) => `top at this end ${fT(Math.max(...M.Aouter.filter(p => p[0] > M.xe - 0.01).map(p => p[1])))} mm` },
@@ -350,7 +350,7 @@ const TIPS = {
   seatDA: { m: "Extra thickness at the End A end of the top", u: "mm", k: "len", a: "seat plane", live: (P, M) => `seat ${(M.seat.theta * 180 / Math.PI).toFixed(2)}°` },
   seatDB: { m: "Extra thickness at the End B end of the top", u: "mm", k: "len", a: "seat plane", live: (P, M) => `seat ${(M.seat.theta * 180 / Math.PI).toFixed(2)}°` },
   seatAng: { m: "Seat angle; + raises End A", u: "°", k: "ang", a: "seat plane", about: "Transmission and motor tilt together. Degree shims are sold up to 13°.", live: (P, M) => `ΔA ${fT(M.seat.fn(M.xe) - P.thkZ)} · ΔB ${fT(M.seat.fn(-M.xe) - P.thkZ)} mm` },
-  seatPivot: { m: "Where the seat thickness does not change", u: "—", k: "opt", a: "seat plane", opts: { pattern: "transmission pattern origin — the output shafts stay at the same height", centre: "plate centre", A: "End A", B: "End B", custom: "Custom X" } },
+  seatPivot: { m: "Where the seat thickness does not change", u: "—", k: "opt", a: "seat plane", opts: { pattern: "transmission pattern origin, the output shafts stay at the same height", centre: "plate centre", A: "End A", B: "End B", custom: "Custom X" } },
   seatPivotX: { m: "Custom pivot position", u: "mm", k: "pos", a: "seat plane" },
   seatHoleAxis: { m: "Direction of the transmission holes", u: "—", k: "opt", a: "transmission holes", opts: { square: "perpendicular to the tilted seat (screws go in straight)", vertical: "vertical (drifts across a tilted seat)" } },
   bellyMode: { m: "How the belly (bottom) is set", u: "—", k: "opt", a: "belly line", opts: { flat: "flat", ends: "drop at each end", angle: "angle about a pivot" }, about: "Angled bellies help break-over. Works alone or with the seat angle." },
@@ -616,7 +616,7 @@ let noteTarget = null;
 function setNote(cls, msg, id) { const n = $("note"); n.textContent = msg; n.className = (cls || "") + (id ? " link" : ""); noteTarget = id || null; n.title = id ? "Click to jump to the control" : ""; }
 function statusNote(P, M, st, me) {
   const list = me.issues.slice();
-  if (removedSkidNote) list.push({ lvl: "warn", pr: 6, msg: "This design used a hole pattern that is no longer built in. The transmission holes are off — enter them as a Custom table.", id: "patId" });
+  if (removedSkidNote) list.push({ lvl: "warn", pr: 6, msg: "This design used a hole pattern that is no longer built in. The transmission holes are off, enter them as a Custom table.", id: "patId" });
   const pr = BODY_PRESETS[P.presetBody];
   if (pr) {
     const moved = ["aBoltX", "aBoltZ", "aPockY", "bBoltX", "bBoltZ", "bPockY"].filter(k => {
@@ -624,17 +624,17 @@ function statusNote(P, M, st, me) {
       if (!P[k[0] + (k.includes("Pock") ? "PockOn" : "BoltOn")]) return false;
       return pr.set[k] !== undefined && Math.abs(P[k] - pr.set[k]) > 1e-9;
     });
-    if (moved.length) list.push({ lvl: "warn", pr: 6, msg: `Lower-link mount moved from the ${pr.name} preset — re-check link geometry (Copy link mounts).`, id: moved[0] });
+    if (moved.length) list.push({ lvl: "warn", pr: 6, msg: `Lower-link mount moved from the ${pr.name} preset, re-check link geometry (Copy link mounts).`, id: moved[0] });
   }
-  if (P.patId === "custom" && parseCustom(P.patCustom).axisErrors.length) list.push({ lvl: "warn", pr: 6, msg: `Custom table: line ${parseCustom(P.patCustom).axisErrors.join(", ")} — slot axis must be X, Y or an angle like 30°.`, id: "patCustom" });
-  if (P.patId === "custom") { const pc = parseCustom(P.patCustom); if (pc.errors.length) list.push({ lvl: "warn", pr: 6, msg: `Custom table: line ${pc.errors.join(", ")} not understood (x, y, Ø [, recess Ø, depth] [, travel, X|Y|angle°]).`, id: "patCustom" }); else if (!pc.pat) list.push({ lvl: "warn", pr: 6, msg: "Custom table is empty — no transmission holes.", id: "patCustom" }); }
-  ["a", "b"].forEach(e => { if (e === "b" && P.bSame) return; if (P[e + "Style"] === "nose" && P[e + "NoseX"] > P[e + "NoseR"]) list.push({ lvl: "warn", pr: 6, msg: `End ${e.toUpperCase()} nose protrusion exceeds its radius — clamped to the radius.`, id: e + "NoseX" }); });
+  if (P.patId === "custom" && parseCustom(P.patCustom).axisErrors.length) list.push({ lvl: "warn", pr: 6, msg: `Custom table: line ${parseCustom(P.patCustom).axisErrors.join(", ")}, slot axis must be X, Y or an angle like 30°.`, id: "patCustom" });
+  if (P.patId === "custom") { const pc = parseCustom(P.patCustom); if (pc.errors.length) list.push({ lvl: "warn", pr: 6, msg: `Custom table: line ${pc.errors.join(", ")} not understood (x, y, Ø [, recess Ø, depth] [, travel, X|Y|angle°]).`, id: "patCustom" }); else if (!pc.pat) list.push({ lvl: "warn", pr: 6, msg: "Custom table is empty, no transmission holes.", id: "patCustom" }); }
+  ["a", "b"].forEach(e => { if (e === "b" && P.bSame) return; if (P[e + "Style"] === "nose" && P[e + "NoseX"] > P[e + "NoseR"]) list.push({ lvl: "warn", pr: 6, msg: `End ${e.toUpperCase()} nose protrusion exceeds its radius, clamped to the radius.`, id: e + "NoseX" }); });
   if (M.railErrors && M.railErrors.length) list.push({ lvl: "warn", pr: 6, msg: `Rail-hole table: line ${M.railErrors.join(", ")} not understood (x, z, Ø [, depth|thru] [, side] [, nut] [, count, pitch]; nut needs thru).`, id: "rhTable" });
   if (P.rhOn && !M.railHoles.length && !(M.railErrors || []).length) list.push({ lvl: "warn", pr: 6, msg: "Rail-side holes are on but the table is empty.", id: "rhTable" });
   if (P.matchOn && M.matchErrors && M.matchErrors.length) list.push({ lvl: "warn", pr: 6, msg: `Rail-point table: line ${M.matchErrors.join(", ")} not understood (x, z_bottom [, z_top]; x must increase).`, id: "matchTable" });
   if (P.matchOn && !M.match) list.push({ lvl: "warn", pr: 6, msg: "Rail-point matching needs at least 2 points.", id: "matchTable" });
-  if (P.towOn && !M.tower) list.push({ lvl: "bad", pr: 4, msg: "Tower span lies outside the top face — no tower was built.", id: "towX0" });
-  if (M.tower && P.towFillet <= 0) list.push({ lvl: "warn", pr: 7, msg: "Tower has no root fillet — add 3 mm or more; a sharp root is the obvious crack point.", id: "towFillet" });
+  if (P.towOn && !M.tower) list.push({ lvl: "bad", pr: 4, msg: "Tower span lies outside the top face, no tower was built.", id: "towX0" });
+  if (M.tower && P.towFillet <= 0) list.push({ lvl: "warn", pr: 7, msg: "Tower has no root fillet, add 3 mm or more; a sharp root is the obvious crack point.", id: "towFillet" });
   if (CUR && CUR.ad && CUR.ad.ok) CUR.ad.info.issues.forEach(x => list.push(x)); // v0.3.9 adaptor plate warnings
   list.sort((a, b) => (a.lvl === "bad" ? 0 : 1) - (b.lvl === "bad" ? 0 : 1) || (a.pr || 5) - (b.pr || 5));
   if (list.length) { setNote(list[0].lvl, list[0].msg + (list.length > 1 ? `  (+${list.length - 1} more)` : ""), list[0].id); return; }
@@ -666,7 +666,7 @@ function customTable(P, M, pat, box) {
   const rows = FH.map((f, i) => { const q = Object.assign({ i }, pat.holes[i]);
     return `<tr${PLAN.sel === i ? ' class="sel"' : ""}><td>T${i + 1}</td><td class="c">${num(q, "x", f.x, "X")}</td><td class="c">${num(q, "y", f.y, "Y")}</td><td class="c">${num(q, "d", q.d, "diameter")}</td><td class="c">${num(q, "sl", q.sl === undefined ? "" : q.sl, "own slot travel")}</td><td class="c">${dirOpts(q)}</td></tr>`; }).join("");
   box.innerHTML = `<table><tr><th>Hole</th><th>X</th><th>Y</th><th>Ø</th><th>Slot</th><th>Dir</th></tr>${rows}</table>` +
-    `<div class="lock">Unlocked — edit any hole in this table or the text box, or click it on the plan and drag it or use the arrow keys (Esc lets go). Pattern X / Y / Rotate still move all of them together. A blank Slot uses Slot travel.</div>`;
+    `<div class="lock">Unlocked, edit any hole in this table or the text box, or click it on the plan and drag it or use the arrow keys (Esc lets go). Pattern X / Y / Rotate still move all of them together. A blank Slot uses Slot travel.</div>`;
   if (keep) { const el = box.querySelector(`[data-i="${keep[0]}"][data-k="${keep[1]}"]`); if (el) el.focus(); }
 }
 function applyHoleEdit(i, w) {
@@ -719,7 +719,7 @@ function railPairTip(p) {
 }
 function boltInfo(P) {
   const el = $("boltInfo"), h = railHead();
-  el.innerHTML = h ? `Rail bolts <b>${f2(h.cc)} mm</b> centre to centre (${h.a}–${h.b}) · ${f2(h.dx)} along the rail · Δz ${sgn2(h.dz)} · ${f2(Math.max(0, h.web))} mm of rail left between the Ø${fT(Math.max(h.drillA, h.drillB))} drill holes${railThin(h) ? " — <b>thin: the rail may crack when drilled</b>" : ""}`
+  el.innerHTML = h ? `Rail bolts <b>${f2(h.cc)} mm</b> centre to centre (${h.a}–${h.b}) · ${f2(h.dx)} along the rail · Δz ${sgn2(h.dz)} · ${f2(Math.max(0, h.web))} mm of rail left between the Ø${fT(Math.max(h.drillA, h.drillB))} drill holes${railThin(h) ? ", <b>thin: the rail may crack when drilled</b>" : ""}`
     : "Rail bolts: needs two holes on the rail face.";
   const tgt = $("ccTarget"), ok = ccPairOK();
   if (document.activeElement !== tgt && h) tgt.value = f2(h.cc);
@@ -865,7 +865,7 @@ function pocketInfo(P) {
     const i = pocketFlareInfo(P, e);
     if (!i.f.on) { el.textContent = ""; return; }
     el.textContent = `mouth ${f2(i.mouth)} · centre web ${f2(i.web)} (${f2(i.boltWeb)} at the bolt) · ${f2(i.widthAtBolt)} wide at the bolt` +
-      (i.E.boltOn && i.widthAtBolt > i.E.pockW + 2 ? " — the rod end is no longer held side to side: use washers / a spacer, or start the flare at the bolt axis." : "");
+      (i.E.boltOn && i.widthAtBolt > i.E.pockW + 2 ? ", the rod end is no longer held side to side: use washers / a spacer, or start the flare at the bolt axis." : "");
   });
 }
 /* v0.21.0: a pattern's own side offset (start.dy, plan +Y) for its start position; Mirror L/R puts it on the other side, so the
@@ -967,7 +967,7 @@ function update(draft) {
   updVals(P);
   holeTable(P);
   railTable(P); seatEq(P); pocketInfo(P); slotInfo(P); boltInfo(P); adInfo(P); measTable(P);
-  $("railInfo").textContent = `Outside of the rails: ${fT(P.widY + 2 * P.railThk)} mm — the sliders' frame-side faces sit here.`;
+  $("railInfo").textContent = `Outside of the rails: ${fT(P.widY + 2 * P.railThk)} mm, the sliders' frame-side faces sit here.`;
   { const m = RAIL_PRESETS.find(([v]) => { const [w, t] = v.split(",").map(Number); return Math.abs(P.widY - w) < 1e-9 && Math.abs(P.railThk - t) < 1e-9; }); $("railPreset").value = m ? m[0] : ""; }
   $("restoreRow").style.display = P.patId === "custom" && prevCustom !== null ? "" : "none";
   { const o = $("patSlotAx").querySelector('option[value="auto"]'); o.textContent = P.patId === "custom" ? "Auto (X, plate)" : "Auto"; }

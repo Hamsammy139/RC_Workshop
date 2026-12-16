@@ -119,7 +119,7 @@ const TIPS_UI = {
   "bp-bfKickFrom": "Where along each end the lift starts, as a share of the end.",
   "bp-bfTipD": "Depth at the tips as a share of the full depth.",
   "bp-bfBoss": "Width of the two mount bosses between the plates.",
-  "bp-bfBossSolid": "Fills the space between the two mount bosses: one solid block from plate to plate, joined to the body along its whole width. The plate-hole bores run right through it, so longer M3s fit, or one long bolt through both plates with a nut. Off: two bosses with blind bores (the default). Body styles only.",
+  "bp-bfBossSolid": "One solid block between the mount bosses instead of two. The bores run right through, so longer M3s or one bolt with a nut fit.",
   "bp-bfGapOn": "Cuts a slot across both mount bosses behind the body, so a body panel can sit behind the bumper.",
   "bp-bfGapW": "Width of the panel slot, front to back.",
   "bp-bfGapZ": "Height of the slot's floor above B1. Blank: Auto, as low as the bosses allow.",

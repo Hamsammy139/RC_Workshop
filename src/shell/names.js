@@ -258,7 +258,7 @@ function describeTokens(r) {
     if (t.hole) L.push(["Outer holes", t.hole.startsWith("ins") ? `heat-set insert Ø${t.hole.slice(3)}` : `self-tap pilot Ø${t.hole.slice(3)}`]);
     if (t.csk) { const m = t.csk.split("x"); L.push(["Slot countersink", `Ø${m[0]} × ${m[1]}°`]); }
   } else if (BUMPER_KINDS.includes(r.kind)) {
-    L.push(["Bumper", /^rear/.test(r.kind) ? "rear (Rear bumper tab)" : "front (Front bumper tab)"]);
+    L.push(["Bumper", /^rear/.test(r.kind) ? "rear" : "front"]);
     const BT = [[/^(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/, m => r.kind === "bumpermount" ? ["Mount W × H × thickness", `${m[1]} × ${m[2]} × ${m[3]} mm`] : ["Size", `${m[1]} × ${m[2]} × ${m[3]} mm`]],
       [/^b(\d+)$/, m => ["Bar holes", m[1]]], [/^(hook|nohook|hookhole)$/, m => ["Recovery hook", m[1] === "hook" ? "ear + hole" : m[1] === "hookhole" ? "hole only (no ear)" : "none"]], [/^x(\d+)$/, m => ["Copies in the file", m[1]]],
       [/^(round|square|hex|rect|fluted|dflat|knurled)$/, m => ["Bar shape", m[1]]], [/^([\d.\-]+)x([\d.]+)$/, m => ["Bar size × length", `${m[1]} × ${m[2]} mm`]],

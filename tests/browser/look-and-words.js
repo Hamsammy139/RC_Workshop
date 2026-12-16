@@ -136,7 +136,7 @@ const retired = t => { let o; try { o = JSON.parse(t); } catch (_) { // a text f
   ok(head.subs === 0, "no tab shows its own title or subtitle");
   ok(head.tags === 0, "the tabs' tag chips left the hidden titles");
   const want = [["Armor", ["skid=Skid", "slider=Sliders", "bumper=Front bumper", "rearBumper=Rear bumper"]], ["Body", ["flatbed=Flatbed"]], ["Chassis parts", ["bodyMount=Body mounts", "batteryTray=Battery tray", "standoff=Standoffs", "links=Suspension links", "geometry=Link geometry", "gear=Gears"]],
-    ["Scale details", ["accessories=Accessories", "plate=License plate"]], ["The set", ["assembly=Assembly: every part together"]]];
+    ["Scale details", ["accessories=Accessories", "plate=License plate"]], ["The set", ["assembly=Assembly"]]];
   ok(JSON.stringify(head.groups) === JSON.stringify(want), "the tabs are grouped and named: " + JSON.stringify(head.groups));
   ok(head.guides === 1, `one Guide button (${head.guides})`);
   const purposes = new Set();
@@ -157,7 +157,7 @@ const retired = t => { let o; try { o = JSON.parse(t); } catch (_) { // a text f
     if (typeof TIPS_UI !== "undefined") Object.entries(TIPS_UI).forEach(([k, v]) => { if (RE.test(v)) out.push("tip " + k); });
     return out; });
   ok(stamps.length === 0, `no version stamps (${stamps.length}): ${stamps.slice(0, 6).join(" | ")}`);
-  ok(await ev(() => document.querySelectorAll("#guideBody h4").length === 1 && document.querySelector("#guideBody h4").textContent.trim() === "What's new in v" + APP_VERSION), "the Guide keeps one What's new, this version's");
+  ok(await ev(() => document.querySelectorAll("#guideBody h4:not(.gSub)").length === 1 && document.querySelector("#guideBody h4:not(.gSub)").textContent.trim() === "What's new in v" + APP_VERSION), "the Guide keeps one What's new, this version's");
 
   console.log("4. Sentence case and the type scale");
   for (const [t, pre] of TABS.concat([["assembly", "as"]])) {

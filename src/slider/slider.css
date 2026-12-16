@@ -4,7 +4,7 @@
   --text:#DEE9EF; --muted:#7A929E; --signal:#35A7E0; --amber:#E9A13B; --bad:#E0604B;
   --dim:#43555F;
   --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
-  --disp:"Space Grotesk",system-ui,sans-serif;
+  --disp:"IBM Plex Sans",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}

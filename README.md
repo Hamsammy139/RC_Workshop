@@ -6,10 +6,14 @@ brings the whole design back.
 
 ![The Front bumper tab, Dark theme](media/screenshot-dark.png)
 
-<!-- PHOTOS: add photos of printed parts on a truck here, e.g.
-![Skid and sliders on the truck](media/photo-skid-sliders.jpg)
-![Front bumper, bars](media/photo-front-bumper.jpg)
--->
+Printed from it:
+
+| | |
+|---|---|
+| ![Skid and sliders from underneath](media/photos/skid-sliders-underside.webp) | ![Front bumper on the truck](media/photos/front-bumper-on-truck.webp) |
+| ![Flatbed and headache rack, painted](media/photos/flatbed-deck-headache-rack.webp) | ![The skid after a few runs](media/photos/skid-underside-after-use.webp) |
+
+More in the app's Guide, under **Printed parts**.
 
 ## What it makes
 
@@ -23,7 +27,7 @@ brings the whole design back.
 | | **Battery tray** | a tray that bolts to the rails, with a strap or a lid |
 | | **Standoffs** | standoffs, spacers, shims and washers |
 | | **Suspension links** | straight or bent links with heads bored for rod ends |
-| | **Link geometry** | the 4-link (or 3-link + panhard) geometry: roll center, roll steer, anti-squat and flex limits, with a build sheet of link lengths (nothing to print) |
+| | **Link geometry** | the 4-link (or 3-link + panhard) geometry: roll centre, roll steer, anti-squat and flex limits, with a build sheet of link lengths (nothing to print) |
 | | **Gears** | spur, helical, herringbone and ring gears, single or a meshing pair (STL and STEP) |
 | Scale details | **Accessories** | pallets, an extinguisher, a gas can, cinder blocks, tools and a course gate dome |
 | | **License plate** | a scale plate with raised lettering (one STL, or a 3MF with a colour per part) |
@@ -45,8 +49,8 @@ few web fonts, and it falls back to your system font without them.
 
 - Start on the **Skid** tab and set your rails: the sliders and bumpers fit to them. A new accessory or plate opens at the
   truck's scale (the Sliders tab's *Vehicle scale*, 1/10 unless you pick another).
-- **Basic / Advanced** (top left) shows the everyday options or all of them. **Guide** explains every tab.
-- Each tab's status shows **Ready to print**, **Check before printing** or **Fix before printing**; click it for the checks.
+- **Basic / Advanced** (top right) shows the everyday options or all of them. **Guide** explains every tab.
+- Each tab's status shows **Ready to print**, **Check 2 warnings** or **Fix 1 problem** (with the count); click it for the checks.
 - Measure your own truck: rails, rod ends and bodies differ from make to make, so caliper the parts you're fitting.
 
 ## How this was built

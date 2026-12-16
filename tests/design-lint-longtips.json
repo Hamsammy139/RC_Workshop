@@ -1,0 +1,16 @@
+{
+ "src/shell/tips.js": 13,
+ "src/battery/battery-panel.html": 3,
+ "src/bodymount/bodymount-panel.html": 7,
+ "src/bumper/bumper-panel.html": 5,
+ "src/gear/gear-panel.html": 18,
+ "src/geometry/geometry-hud.html": 2,
+ "src/geometry/geometry-panel.html": 5,
+ "src/links/links-panel.html": 4,
+ "src/plate/plate-panel.html": 3,
+ "src/railsaddle/railsaddle-panel.html": 2,
+ "src/shell/assembly-panel.html": 3,
+ "src/skid/skid-panel.html": 6,
+ "src/slider/slider-panel.html": 69,
+ "src/standoff/standoff-panel.html": 9
+}

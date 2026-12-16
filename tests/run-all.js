@@ -31,7 +31,7 @@ const Q = TIER === "quick" ? ["--quick"] : [], V = TIER === "release" ? ["--veri
 
 /* ---- inputs: a suite is re-run when any of these files changed ---- */
 const SKID = ["src/skid/skid-core.js"], SLIDER = ["src/slider/slider-core.js"], LINKSRC = ["src/link", "src/shell/names.js", "src/shell/zip.js"];
-const PAGE = ["src", "build.js", "tools/standoff-so.js", "tools/kernel-libs.js", "media/header-icon.png"]; // everything that goes into the built page (v0.20.1: and the header icon)
+const PAGE = ["src", "build.js", "tools/standoff-so.js", "tools/kernel-libs.js", "media/header-icon.png", "media/photos", "tools/image-meta.js"]; // everything that goes into the built page (v0.20.1: and the header icon)
 const HL = ["tests/link/load.js", "tests/link/mesh-utils.js"];
 const LINK_SHARDS = [["1-2"], ["3-11"], ["12"], ["13-16"], ["17"], ["18"], ["19"]];
 
@@ -49,6 +49,7 @@ const SUITES = [
   { id: "rear-bumper", run: ["tests/bumper/rear-tests.js", ...Q], inputs: ["src/bumper", "src/standoff/standoff-core.js", "tools/standoff-so.js", ...SKID, "src/shell/names.js", "tests/bumper/rear-tests.js", "tests/bumper/load.js", "src/kernel", "src/flatbed/earcut.js", "src/flatbed/csg.js", "tools/kernel-libs.js"], tiers: "qsr", optional: true }, // v0.6.0
   { id: "accessory", run: ["tests/accessory/run-accessory-tests.js", ...Q], inputs: ["src/accessory", "src/kernel", "src/flatbed/earcut.js", "src/flatbed/csg.js", "tools/kernel-libs.js", "tests/accessory", "src/shell/names.js", "backups/rock_slider_skid_designer_v0.21.0_pre-bed-gear.html", "backups/rock_slider_skid_designer_v0.22.0_pre-cargo.html"], tiers: "qsr", optional: true },
   // browser suites (one lane; they need Playwright + Chromium)
+  { id: "browser:photos", run: ["tests/browser/photos.js"], inputs: [...PAGE, "tests/browser/photos.js", "tests/browser/helpers.js"], tiers: "sr", browser: true }, // v0.32.0
   { id: "browser:combined", run: ["tests/browser/combined-smoke.js", ...(TIER === "release" ? [] : ["--quick"]), ...V], inputs: [...PAGE, "tests/browser/combined-smoke.js", "tests/browser/golden"], tiers: "sr", browser: true },
   { id: "browser:slider", run: ["tests/slider/browser-smoke-combined.js"], inputs: [...PAGE, "tests/slider/browser-smoke-combined.js"], tiers: "sr", browser: true },
   { id: "browser:slider-height-lip-json", run: ["tests/browser/slider-height-lip-json.js"], inputs: [...PAGE, "tests/browser/slider-height-lip-json.js", "tests/browser/fixtures"], tiers: "sr", browser: true },

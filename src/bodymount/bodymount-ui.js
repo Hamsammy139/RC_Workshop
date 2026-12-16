@@ -1,5 +1,5 @@
 /* ============================================================================
-   src/bodymount/bodymount-ui.js — the Body mount tab (v0.8.0; Body_Mount_Spec.md §8).
+   src/bodymount/bodymount-ui.js, the Body mount tab (v0.8.0; Body_Mount_Spec.md §8).
    Inside BodyMountApp ($ adds the "bm-" prefix). The geometry is bodymount-core.js (self.__BM) on the shared CSG kernel.
    Two parts: the mount block (bolts to the chassis body-mount tab) and the body post (slides through it, locked by a side
    screw in one of its cross holes). Like the Accessories tab, the body mount has its own tag (M + 6 hex) leading its file
@@ -99,7 +99,7 @@ function renderDock() {
     $("checks").appendChild(d); });
   const nb = list.filter(c => c.lvl === "bad").length, nw = list.filter(c => c.lvl === "warn").length, note = $("note");
   note.className = nb ? "bad" : nw ? "warn" : "";
-  note.innerHTML = nb ? `<b>${nb} problem${nb > 1 ? "s" : ""}</b> to fix.` : nw ? `<b>Builds</b> with ${nw} warning${nw > 1 ? "s" : ""}.` : `<b>Ready.</b> ${S.count} set${S.count > 1 ? "s" : ""}: block + post. ${C.ms} ms`;
+  note.textContent = dockNote([`${S.count} set${S.count > 1 ? "s" : ""}`, "block and post"]); // v0.31.0 (Unslop D1): summary only
   $("fileNames").innerHTML = files(true).map(f => `<div>${f.name}</div>`).join("");
   $("mtag").textContent = C.mtag;
 }
@@ -220,7 +220,7 @@ function exportFile(kind) {
   if (kind === "block") return download(fs[0].data, fs[0].name, "model/stl");
   if (kind === "post") return download(fs[1].data, fs[1].name, "model/stl");
   if (kind === "zip") {
-    const bom = [`${APP_NAME} v${APP_VERSION} — body mount ${CUR.mtag}`, `Exported ${new Date().toISOString().replace("T", " ").slice(0, 16)} UTC`, "", "BODY MOUNTS (not part of the set tag)", ...bomLines(), "",
+    const bom = [`${APP_NAME} v${APP_VERSION} — body mount ${CUR.mtag}`, `Exported ${new Date().toISOString().replace("T", " ").slice(0, 16)} UTC`, "", "BODY MOUNTS (not part of the set tag)", ...bomLines(), "", // file text: keeps its dash (exports stay byte-identical)
       "Design: bodymount.json in this ZIP holds these settings: load it with Import JSON (Body mount tab)."].join("\n") + "\n";
     const df = Shell.designFile("bodyMount"), enc = t => new TextEncoder().encode(t);
     const nm = `${CUR.mtag}_bodymount_x${S.count}.zip`;

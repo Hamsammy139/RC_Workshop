@@ -1,5 +1,5 @@
 /* ============================================================================
-   src/standoff/standoff-ui.js — v0.10.0: the Standoff tab. The UI code of the standalone HamSammy's Standoff Designer
+   src/standoff/standoff-ui.js, v0.10.0: the Standoff tab. The UI code of the standalone HamSammy's Standoff Designer
    (RC-standoff-generator/standoff-designer.html, frozen in oracles/standoff_designer_frozen-2026-11-29.html), from its
    VIEWPORT section to its end, verbatim but for the fold-in edits marked "v0.10.0": the shared viewport, the set's link,
    the tab's tag on the file names, Reset with Undo, Basic / Advanced on the tab's pane, and boot() inside the shell
@@ -7,7 +7,7 @@
    ========================================================================== */
 const K = foldKit({ key: "standoff", pre: "so", letter: "O", $, design: () => designState(), files: n => files(n), exportFile: k => exportFile(k), setMode: adv => setMode(!adv) });
 /* ============================================================
-   VIEWPORT — v0.10.0 (fold-in): the shared viewport replaces the standalone's own Three.js view
+   VIEWPORT, v0.10.0 (fold-in): the shared viewport replaces the standalone's own Three.js view
    ============================================================ */
 function setMesh(pos,zCenter){ void zCenter; K.show([{pos,color:0x2E9BD6,part:"standoff"}]); }
 
@@ -409,7 +409,7 @@ function update(){
   let n="", cls="";
   if(P.hasBore&&wallStock<=0){
     cls="bad";
-    n=`The bore/counterbore/chamfer is as wide or wider than the outside profile allows — there's no material left between them. Shrink the bore/chamfer or grow the outer size.`;
+    n=`The bore/counterbore/chamfer is as wide or wider than the outside profile allows, there's no material left between them. Shrink the bore/chamfer or grow the outer size.`;
   } else if(wallStock<=0){
     cls="bad";
     n=`Outer size is too small to leave any material. Grow the outer size.`;
@@ -418,14 +418,14 @@ function update(){
     n=`${P.hasBore?"Wall stock":"Thickness"} (${wallStock.toFixed(2)}mm) is too thin to print reliably on most nozzles. Grow the outer size${P.hasBore?" or shrink the bore":""}.`;
   } else if(wallStock<1.6){
     cls="warn";
-    n=`${P.hasBore?"Wall stock is thin":"This part is thin"} (${wallStock.toFixed(2)}mm). It will print, but a rigid part this thin may crack under load — consider growing the outer size.`;
+    n=`${P.hasBore?"Wall stock is thin":"This part is thin"} (${wallStock.toFixed(2)}mm). It will print, but a rigid part this thin may crack under load, consider growing the outer size.`;
   } else if(P.length>250){
     cls="warn";
-    n=`Length (${P.length}mm) exceeds a typical single-plate print-bed diagonal (~250mm) — you may need to split, rotate, or print this diagonally. Not a blocking issue.`;
+    n=`Length (${P.length}mm) exceeds a typical single-plate print-bed diagonal (~250mm), you may need to split, rotate, or print this diagonally. Not a blocking issue.`;
   } else if(P.hasBore){
-    n=`${shapeLabel}, ⌀${P.boreD.toFixed(2)} bore, ${wallStock.toFixed(2)}mm wall stock. ${partCount>1?`${partCount} copies, one STL.`:"Single part."}`;
+    n=dockNote([shapeLabel,`Ø${P.boreD.toFixed(2)} bore`,`${wallStock.toFixed(2)} mm wall`,partCount>1?`${partCount} copies`:"one part"]); // v0.31.0 (Unslop D1)
   } else {
-    n=`${shapeLabel}, solid — no interior bore. ${partCount>1?`${partCount} copies, one STL.`:"Single part."}`;
+    n=dockNote([shapeLabel,"solid",partCount>1?`${partCount} copies`:"one part"]);
   }
   $("note").className=cls; $("note").textContent=n;
 }

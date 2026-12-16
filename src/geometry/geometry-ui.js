@@ -1,5 +1,5 @@
 /* ============================================================================
-   src/geometry/geometry-ui.js — v0.16.0: the Link geometry tab. The app layer of the standalone 4-link geometry page
+   src/geometry/geometry-ui.js, v0.16.0: the Link geometry tab. The app layer of the standalone 4-link geometry page
    (RC geometry/4-link geometry.html, v2, frozen as oracles/link_geometry_frozen-2026-11-30.html), verbatim except for the
    fold-in edits marked "v0.16.0": its ids go through $ (the tab's prefix), the design lives in the set's link (K.persist),
    the saved setups through the shell (K.store, the standalone's own keys), the "?" are the shell's tooltips (data-tip),
@@ -1177,7 +1177,9 @@ function dockInfo() {
   $("checks").innerHTML = rows.map(r => `<div class="chk ${r.st === "bad" ? "bad" : "warn"}"><span class="ic">${r.st === "bad" ? "✕" : "!"}</span><span class="tx">${NAMES[r.k]} ${r.t.toLowerCase()}: ${esc(r.p)}</span></div>`).join("");
   const nb = rows.filter(r => r.st === "bad").length, nw = rows.length - nb, note = $("note");
   note.className = nb ? "bad" : nw ? "warn" : "ok";
-  note.textContent = nb ? `${nb} problem${nb > 1 ? "s" : ""} on the report card, checked against the ${f0(state.need)}° of flex you need.` : nw ? `${nw} thing${nw > 1 ? "s" : ""} to check on the report card.` : `Nothing flagged: rod ends, shocks and tires clear the ${f0(state.need)}° of flex you need.`;
+  // v0.31.0 (Unslop spec D1): the summary; the chip and the report card already say whether anything is flagged
+  const lay = k => is3(k) ? "3-link + panhard" : isAsym(k) ? "4-link, uneven" : "4-link";
+  note.textContent = dockNote([`Front ${lay("front")}`, `rear ${lay("rear")}`, `checked to ${f0(state.need)}° of flex`]);
   K.after();
 }
 

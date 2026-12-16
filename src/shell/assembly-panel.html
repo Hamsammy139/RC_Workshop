@@ -5,23 +5,23 @@
   </div>
   <div id="as-pbody">
     <fieldset>
-      <legend>Parts in this set<button type="button" class="qtip" data-tip="The frame rail sits between the skid and each slider; every rail bolt goes through the slider, through the rail and ends in the skid. Untick a part to design the other one on its own: without the skid the slider builds standalone (no Match skid), and without the sliders the screw lengths fall back to the skid's own link-bolt figure.">?</button></legend>
+      <legend>Parts in this set<button type="button" class="qtip" data-tip="Tick a part to put it in the set's ZIP. Skid, sliders and bumpers make up the set tag; the rest are added to the ZIP and keep their own tags.">?</button></legend>
       <div class="row"><label class="sw"><input type="checkbox" id="as-partSkid" checked> Skid</label></div>
       <div class="row"><label class="sw"><input type="checkbox" id="as-partSlider" checked> Rock sliders (left + right)</label></div>
-      <div class="row"><label class="sw"><input type="checkbox" id="as-partBumper"> Front bumper (Front bumper tab)</label></div>
-      <div class="row"><label class="sw"><input type="checkbox" id="as-partRearBumper"> Rear bumper (Rear bumper tab)</label></div>
-      <div class="row"><label class="sw"><input type="checkbox" id="as-partAcc"> Add the accessory to the ZIP (Accessories tab; not in the set tag)</label></div>
-      <div class="row"><label class="sw"><input type="checkbox" id="as-partBm"> Add the body mounts to the ZIP (Body mount tab; not in the set tag)</label></div>
-      <div class="row"><label class="sw"><input type="checkbox" id="as-partBt"> Add the battery tray to the ZIP (Battery tray tab; not in the set tag)</label></div>
-      <div class="row"><label class="sw"><input type="checkbox" id="as-part-flatbed"> Add the flatbed to the ZIP (Flatbed tab; not in the set tag)</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-partBumper"> Front bumper</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-partRearBumper"> Rear bumper</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-partAcc"> Accessory</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-partBm"> Body mounts</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-partBt"> Battery tray</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-part-flatbed"> Flatbed</label></div>
       <div class="hint warnTxt" id="as-twoRear" hidden>The Flatbed and the Rear bumper tab both have a rear bumper: print one.</div>
-      <div class="row"><label class="sw"><input type="checkbox" id="as-part-standoff"> Add the standoff to the ZIP (Standoff tab; not in the set tag)</label></div>
-      <div class="row"><label class="sw"><input type="checkbox" id="as-part-links"> Add the link to the ZIP (Links tab; not in the set tag)</label></div>
-      <div class="row"><label class="sw"><input type="checkbox" id="as-part-geometry"> Add the link geometry's build sheet and drawing to the ZIP (Link geometry tab; not in the set tag)</label></div>
-      <div class="row"><label class="sw"><input type="checkbox" id="as-part-plate"> Add the license plate to the ZIP (Plate tab; not in the set tag)</label></div>
-      <div class="row"><label class="sw"><input type="checkbox" id="as-part-gear"> Add the gear to the ZIP (Gear tab; not in the set tag)</label></div>
-      <div class="row"><label class="sw"><input type="checkbox" id="as-part-railSaddle"> Add the rail saddle or tie-brace to the ZIP (Body mounts tab; not in the set tag)</label></div>
-      <div class="row" id="as-partAdaptorRow" hidden><label class="sw"><input type="checkbox" id="as-partAdaptor" checked> Show the adaptor plate (Skid tab → Transmission pattern)</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-part-standoff"> Standoff</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-part-links"> Suspension link</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-part-geometry"> Link geometry build sheet and drawing</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-part-plate"> License plate</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-part-gear"> Gear</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-part-railSaddle"> Rail saddle or tie-brace</label></div>
+      <div class="row" id="as-partAdaptorRow" hidden><label class="sw"><input type="checkbox" id="as-partAdaptor" checked> Adaptor plate (shown in the view)</label></div>
     </fieldset>
     <fieldset>
       <legend>View<button type="button" class="qtip" data-tip="Exploded view moves the sliders straight out along the rail-bolt axes; the skid stays put, so the screws stay visible through the rail.">?</button></legend>
@@ -32,7 +32,7 @@
       <div class="row"><label class="sw"><input type="checkbox" id="as-smoothShade" checked> Smooth shading</label><button type="button" class="qtip" data-tip="Display only: neighbouring faces less than 30° apart are shaded as one curve, so the preview shows the shape rather than its facets. The exported STL is the same either way. Turn it off to see every facet.">?</button></div>
     </fieldset>
     <fieldset>
-      <legend>Screws<button type="button" class="qtip" data-tip="One screw per interface hole per side: grip in the slider (tab thickness minus counterbore) + rail thickness + travel through the skid (outer block and link pocket for a rail/link bolt) + thread engagement (Skid tab → Printing). Stock lengths are the nearest standard length at or above the computed one.">?</button></legend>
+      <legend>Screws<button type="button" class="qtip" data-tip="One screw per hole per side: grip in the slider, rail thickness, travel through the skid and thread engagement, rounded up to a stock length.">?</button></legend>
       <div id="as-screwTbl" class="holeTbl"></div>
     </fieldset>
     <fieldset>
@@ -45,12 +45,12 @@
         <button type="button" id="as-exR">Slider R</button>
         <button type="button" id="as-exPair">Sliders L+R</button>
         <button type="button" id="as-exSet">Export set</button>
-        <button type="button" id="as-exPreview" title="All parts in place, one file — for checking fit in a viewer, not for printing">Assembly preview</button>
+        <button type="button" id="as-exPreview" title="All parts in place in one file, for checking fit in a viewer. Not for printing.">Assembly preview</button>
       </div>
       <div id="as-fileNames"></div>
     </fieldset>
     <fieldset>
-      <legend>Identify a file<button type="button" class="qtip" data-tip="Paste or drop an STL, ZIP or BOM file name from this app: it is read back into the sizes it stands for. Nothing is uploaded — only the name is read.">?</button></legend>
+      <legend>Identify a file<button type="button" class="qtip" data-tip="Paste or drop an STL, ZIP or BOM file name from this app: it is read back into the sizes it stands for. Nothing is uploaded: only the name is read.">?</button></legend>
       <input type="text" id="as-idName" placeholder="S3f9a1c_slider_L_230x38x11_…" spellcheck="false" aria-label="File name to identify">
       <div id="as-idDrop" class="dropZone">or drop a file here (a .json design file is loaded)</div>
       <div id="as-idOut" class="holeTbl idOut"></div>

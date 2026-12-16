@@ -33,6 +33,9 @@ async function offline(ctx, o) {
   // v0.27.0: Basic opens a tab with only its first section open (D3); the older checks reach into every section, so they keep
   // each tab's own opening layout ({ keepFolds: false } tests D3 itself)
   if (!(o && o.keepFolds === false)) await ctx.addInitScript(() => { window.__rssdKeepFolds = true; });
+  // v0.31.1: the fresh Battery tray's rail spacing / hole inset went from 56 / 6 to 36 / 7; the older checks compare the fresh tray
+  // with earlier pages, so they keep the older one ({ oldBatteryFresh: false } opens with the real defaults)
+  if (!(o && o.oldBatteryFresh === false)) await ctx.addInitScript(() => { window.__rssdOldBatteryFresh = true; });
   if (th) await ctx.addInitScript(t => { try { if (!localStorage.getItem("rssd.theme")) localStorage.setItem("rssd.theme", t); } catch (_) {} }, th);
   // v0.17.0: slider files now lie in their print pose; the older suites compare bytes with earlier pages, so they keep the
   // earlier pose ("truck"). { pose: null } leaves the page's default (tests/browser/print-check.js checks the new pose).

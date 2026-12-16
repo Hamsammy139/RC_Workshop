@@ -85,7 +85,7 @@ const PAGE_HELPERS = () => {
 
 async function freshPage(browser, hash) {
   const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: 1500, height: 950 } });
-  await offline(ctx, { theme: null, pose: null });
+  await offline(ctx, { theme: null, pose: null, oldBatteryFresh: false }); // v0.31.1: no older page here, so the real fresh tray
   await ctx.addInitScript(() => { try { localStorage.setItem("rssd.mode", "advanced"); } catch (_) {} });
   const page = await ctx.newPage(); const errs = [];
   page.on("pageerror", e => errs.push(String(e && e.message || e)));

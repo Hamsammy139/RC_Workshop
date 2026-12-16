@@ -1,5 +1,5 @@
 /* ============================================================================
-   src/flatbed/flatbed-ui.js — v0.18.0: the Flatbed tab. The app layer (src/app.js) of the RC Crawler Flatbed Generator
+   src/flatbed/flatbed-ui.js, v0.18.0: the Flatbed tab. The app layer (src/app.js) of the RC Crawler Flatbed Generator
    v0.6.9 (frozen as oracles/flatbed_generator_v0.6.9_frozen-2026-12-04.html), verbatim except for the fold-in edits marked
    "v0.18.0": its ids go through $ (the tab's prefix, fb-), the design lives in the set's link (K.persist), the "?" are the
    shell's, its toasts are the tab's message line, Reset / presets / styles / fixes / imports are undoable (the shell's Undo),
@@ -1175,6 +1175,12 @@ function updateDims() {
 }
 
 // ---------------- dock ----------------
+// v0.31.0 (Unslop spec D1): the dock note is the part summary, as on every tab
+function flatbedNote() {
+  const m = state.model; if (!m) return '';
+  const d = m.ctx.deck, n = m.parts.length;
+  return dockNote([`Deck ${f1(d.len)} × ${f1(d.w)} mm`, `${n} part${n === 1 ? '' : 's'}`]);
+}
 function updateMetrics() {
   const m = state.model, c = m.ctx, mt = m.metrics, d = c.deck;
   const screws = {}; for (const b of m.bom) if (b.kind === 'screw') { const k = `${b.size}×${b.len ?? '?'}`; screws[k] = (screws[k] || 0) + b.qty; }
@@ -1194,7 +1200,7 @@ function updateMetrics() {
     ['Screws', Object.entries(screws).map(([k, v]) => `${v}×${k}`).join(' · ') || '—', '', 'see BOM for the math', 'small'],
   ];
   $('#grid').innerHTML = items.map(([k, v, u, s, cls]) => `<div class="m ${cls}"><div class="k">${k}</div><div class="v">${v}<span class="u">${u}</span></div><div class="s">${s}</div></div>`).join('');
-  $('#buildTime').textContent = `built in ${mt.timing.total} ms`;
+  $('#buildTime').textContent = ''; // v0.31.0 (Unslop D1): no build time on screen
 }
 function updateChecks() {
   const ic = { ok: '✓', info: 'i', warn: '!', bad: '✕' };
@@ -1204,7 +1210,7 @@ function updateChecks() {
   for (const b of $('#checks').querySelectorAll('button.fix')) b.addEventListener('click', () => { const c = cs[+b.dataset.i]; if (!c || !c.fix) return; K.undoable(`${c.fix.label}: done.`, () => { for (const [k, v] of Object.entries(c.fix.set)) setP(state.recipe, k, v); }); changed(); }); // v0.18.0: undoable
   const bad = cs.filter((c) => c.level === 'bad');
   const note = $('#note');
-  if (!state.sel) { note.className = bad.length ? 'bad' : ''; note.textContent = bad.length ? `${bad.length} problem${bad.length > 1 ? 's' : ''} to fix before exporting.` : 'Click a part in the view to see its print size and weight.'; }
+  if (!state.sel) { note.className = bad.length ? 'bad' : ''; note.textContent = flatbedNote(); } // v0.31.0 (Unslop D1, D2): the summary; "click a part" moved to the purpose line
 }
 const STEP_LABEL = { vehicle: 'Vehicle', cab: 'Cab', deck: 'Deck', clearance: 'Clear', mounts: 'Mounts', rack: 'Rack', cage: 'Cage', extras: 'Extras', print: 'Print' };
 function buildSteps() {

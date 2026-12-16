@@ -181,7 +181,9 @@ const UI = (() => {
     const el = ctrlOf(btn), key = el && el.id ? el.id.replace(/^[a-z]{2}-/, "") : null;
     let text = btn.getAttribute("data-tip") || (key && TIP_TEXT(pre, key)) || "";
     const meta = metaLine(btn), sh = brief ? splitTip(text) : { short: text, more: false };
-    return `<div class="tipTx">${esc(sh.short || rowLabel(btn) || "")}</div>` + (meta ? `<div class="tipMeta">${esc(meta)}</div>` : "") + (sh.more ? `<div class="tipMore">Click ? for more.</div>` : "");
+    // v0.31.0 (Unslop D3): a tip cut to ~160 characters points to its Guide section when pinned
+    const g = !brief && btn.dataset.guide && typeof Guide !== "undefined" ? `<button type="button" class="tipGuide" data-g="${esc(btn.dataset.guide)}">More in the Guide</button>` : "";
+    return `<div class="tipTx">${esc(sh.short || rowLabel(btn) || "")}</div>` + (meta ? `<div class="tipMeta">${esc(meta)}</div>` : "") + (sh.more ? `<div class="tipMore">Click ? for more.</div>` : "") + g;
   }
   function place(btn) {
     const r = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
@@ -214,6 +216,7 @@ const UI = (() => {
   }
   function initTips() {
     pop = document.createElement("div"); pop.id = "qtipPop"; pop.className = "uiTip"; pop.setAttribute("role", "tooltip"); document.body.appendChild(pop);
+    pop.addEventListener("click", e => { const g = e.target.closest && e.target.closest(".tipGuide"); if (!g) return; e.preventDefault(); const sec = g.dataset.g; close(); Guide.open(sec); });
     const tipOf = e => e.target && e.target.closest && e.target.closest(".qtip");
     const fix = b => { b.tabIndex = 0; b.setAttribute("aria-describedby", "qtipPop"); };
     // capture phase: the tabs' own tip handlers (skid, slider, bumper, assembly) still run, but their pop-ups are hidden in CSS

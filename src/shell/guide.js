@@ -29,6 +29,7 @@ const Guide = (() => {
     const sk = $s("sk-guideBtn"); if (sk) sk.addEventListener("click", e => { if (!G._skidOld) { e.stopImmediatePropagation(); open("skid"); } }, true);
     // "More about the skid" sets this flag for one click, so the skid's older guide opens
     body.addEventListener("click", e => { if (e.target.closest("[data-open-skid-guide]")) { G._skidOld = true; setTimeout(() => { G._skidOld = false; }, 0); } }, true);
+    if (typeof Photos !== "undefined") Photos.init(); // v0.32.0: the Printed parts section and each tab's link to it (photos.js)
   };
   return G;
 })();

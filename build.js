@@ -20,6 +20,39 @@ const APP_NAME_PAGE = /const APP_NAME = "([^"]*)";/.exec(R("shell/main.js"))[1];
 /* v0.20.1: the header icon (media/header-icon.png, 104 × 56, shown at 52 × 28 left of the title), inlined so the page stays one
    self-contained file. It lives in media/, not src/, so the source walks (build-integrity, the publish check) never read a binary. */
 const ICON_B64 = fs.readFileSync(path.join(__dirname, "media", "header-icon.png")).toString("base64");
+/* v0.32.0 (Printed_Part_Photos_Spec.md §5-6): the printed-part photos (media/photos/, listed in photos.json), embedded as
+   one JSON block that the Guide parses the first time it opens (src/shell/photos.js), so the page stays one file that works
+   offline. The build stops if a photo holds any metadata (tools/image-meta.js: GPS, EXIF, XMP, ICC …), if a .webp there
+   isn't listed, or if the photos pass photos.json's budget. Returns the block and its words (the publish check reads those). */
+function webpSize(b) {
+  const tag = b.toString("latin1", 12, 16);
+  if (tag === "VP8 ") return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
+  if (tag === "VP8L") { const v = b.readUInt32LE(21); return { w: (v & 0x3fff) + 1, h: ((v >> 14) & 0x3fff) + 1 }; }
+  if (tag === "VP8X") return { w: (b.readUIntLE(24, 3)) + 1, h: (b.readUIntLE(27, 3)) + 1 };
+  throw new Error("not a WebP image");
+}
+function photoBlock() {
+  const dir = path.join(__dirname, "media", "photos"), meta = JSON.parse(fs.readFileSync(path.join(dir, "photos.json"), "utf8"));
+  const { problems, pixelsOnly } = require("./tools/image-meta.js"), tabs = new Set(meta.groups.map(g => g.tab)), listed = new Set(meta.photos.map(p => p.file));
+  for (const f of fs.readdirSync(dir)) if (/\.(webp|png|jpe?g)$/i.test(f) && !listed.has(f)) throw new Error(`media/photos/${f} is not listed in media/photos/photos.json`);
+  let total = 0;
+  const photos = meta.photos.map(p => {
+    if (!tabs.has(p.tab)) throw new Error(`media/photos/photos.json: ${p.file} has tab "${p.tab}", which isn't one of its groups`);
+    if (!p.caption || !p.alt) throw new Error(`media/photos/photos.json: ${p.file} needs a caption and alt text`);
+    if (!/\.webp$/.test(p.file)) throw new Error(`media/photos/${p.file}: photos are WebP (tools/photo-clean.py)`);
+    const b = fs.readFileSync(path.join(dir, p.file)), bad = problems(b, p.file);
+    if (bad.length) throw new Error(`media/photos/${p.file} holds metadata (${bad.join(", ")}): make it with tools/photo-clean.py`);
+    const px = pixelsOnly(b); // the page gets the image chunks alone (a provided-by-Claude credential stays in the repo file)
+    total += px.length;
+    return Object.assign({ file: p.file, tab: p.tab, caption: p.caption, alt: p.alt }, webpSize(px), { src: "data:image/webp;base64," + px.toString("base64") });
+  });
+  if (total > meta.budgetKB * 1024) throw new Error(`the photos are ${(total / 1024).toFixed(0)} KB, over photos.json's budget of ${meta.budgetKB} KB`);
+  const used = meta.groups.map(g => g.tab).filter(t => photos.some(p => p.tab === t));
+  const json = JSON.stringify({ groups: meta.groups, photos }).replace(/</g, "\\u003c");
+  return { html: `<script type="application/json" id="photoData" data-tabs="${used.join(",")}">${json}</script>`,
+    words: meta.groups.map(g => g.name).concat(meta.photos.flatMap(p => [p.caption, p.alt])).join("\n"), bytes: total };
+}
+const PHOTO_SLOT = "<!--v0.32.0 photo data-->";
 
 /* ---- CSS scoping ---- */
 function splitBlocks(css) { // top-level "prelude { body }" blocks
@@ -227,13 +260,13 @@ function build() {
     ...[["so", "standoff"], ["lk", "links"], ["pl", "plate"], ["gr", "gear"]].map(([p, d]) => scopeCss(R(`${d}/${d}.css`), p)),
     "/* ---- v0.16.0 link geometry (its own, scoped; its colours per theme, not scoped) ---- */", scopeCss(R("geometry/geometry.css"), "ge"), R("geometry/geometry-theme.css"),
     "/* ---- v0.18.0 flatbed (its own, scoped) ---- */", scopeCss(R("flatbed/flatbed.css"), "fb"),
-    "/* ---- v0.7.0 shared UI layer ---- */", R("shell/ui.css"), R("shell/themes.css"), "/* ---- v0.14.0 look and words (last, so it wins) ---- */", R("shell/look.css"), "/* ---- v0.27.0 UI audit: one visual system (last of all) ---- */", R("shell/unify.css")].join("\n");
+    "/* ---- v0.7.0 shared UI layer ---- */", R("shell/ui.css"), R("shell/themes.css"), "/* ---- v0.14.0 look and words (last, so it wins) ---- */", R("shell/look.css"), "/* ---- v0.27.0 UI audit: one visual system (last of all) ---- */", R("shell/unify.css"), "/* ---- v0.32.0 printed-part photos ---- */", R("shell/photos.css")].join("\n");
   const cssT = themeCss(css);
   const ver = R("shell/version.js").match(/APP_VERSION = "([^"]+)"/)[1];
   // v0.7.0 (UI pass §7.2): the Guide must have this version's What's new
   const guide = R("shell/guide.html");
   if (!guide.includes(`What's new in v${ver}`)) throw new Error(`src/shell/guide.html has no "What's new in v${ver}" heading: add this version's notes to the Guide.`);
-  const html = `<!doctype html>
+  let html = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -246,7 +279,7 @@ function build() {
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23232a31'/%3E%3Cpath d='M5 21h22l-3 5H8z' fill='%23e8a33d'/%3E%3Ccircle cx='10' cy='12' r='4' fill='none' stroke='%23e8e4da' stroke-width='2.4'/%3E%3Ccircle cx='22' cy='12' r='4' fill='none' stroke='%23e8e4da' stroke-width='2.4'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Saira+Semi+Condensed:wght@500;600;700&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 ${cssT}
 </style>
@@ -264,7 +297,7 @@ ${THEME_SRC}
       <div class="tabGrp" role="presentation"><span class="tabGrpName">Body</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="flatbed">Flatbed</button></div></div>
       <div class="tabGrp" role="presentation"><span class="tabGrpName">Chassis parts</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="bodyMount">Body mounts</button><button type="button" role="tab" data-tab="batteryTray">Battery tray</button><button type="button" role="tab" data-tab="standoff">Standoffs</button><button type="button" role="tab" data-tab="links">Suspension links</button><button type="button" role="tab" data-tab="geometry">Link geometry</button><button type="button" role="tab" data-tab="gear">Gears</button></div></div>
       <div class="tabGrp" role="presentation"><span class="tabGrpName">Scale details</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="accessories">Accessories</button><button type="button" role="tab" data-tab="plate">License plate</button></div></div>
-      <div class="tabGrp tabGrpSet" role="presentation"><span class="tabGrpName">The set</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="assembly">Assembly: every part together</button></div></div>
+      <div class="tabGrp tabGrpSet" role="presentation"><span class="tabGrpName">The set</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="assembly">Assembly</button></div></div>
     </div>
 </header>
 <aside id="shellPanel">
@@ -389,6 +422,7 @@ ${R("slider/slider-extra.html")}
 <div id="guideWrap" class="gModalWrap" hidden><div class="gModal" role="dialog" aria-modal="true" aria-labelledby="g-top"><button type="button" id="guideClose" class="gClose" aria-label="Close the guide">×</button><div id="guideBody">
 ${guide}
 </div></div></div>
+${PHOTO_SLOT}
 <script>
 ${R("vendor/three.r128.min.js")}
 </script>
@@ -408,6 +442,7 @@ ${R("shell/look.js")}
 ${R("shell/unify.js")}
 ${R("shell/dims.js")}
 ${R("shell/guide.js")}
+${R("shell/photos.js")}
 </script>
 <script>
 ${wrap("SkidApp", "sk", R("skid/skid-core.js"), R("skid/skid-ui.js"), SKID_EXPORTS)}
@@ -481,6 +516,9 @@ Shell.init();
   { const pc = require("./tools/publish-check.js");
     const hits = pc.scanText(html).map(h => `the page, line ${h.line}: ${h.what} "${h.word}"`)
       .concat(pc.scanFiles(pc.publishFiles(__dirname).filter(f => /^src\//.test(f)), __dirname).map(h => `${h.file}:${h.line}: ${h.what} "${h.word}"`));
+    const ph = photoBlock(); // v0.32.0: the photos' captions and alt text are checked as words; the images by tools/image-meta.js
+    hits.push(...pc.scanText(ph.words).map(h => `media/photos/photos.json: ${h.what} "${h.word}"`));
+    html = html.replace(PHOTO_SLOT, () => ph.html);
     if (hits.length) throw new Error(`publish check: ${hits.length} name(s) that must not ship (a person, a brand or a reference file):\n  ` + hits.slice(0, 20).join("\n  ") + "\nReword them (see tools/publish-check.js).");
   }
   const out = path.join(__dirname, "dist", "rock_slider_skid_designer.html");
@@ -493,4 +531,4 @@ Shell.init();
   return { out, bytes: html.length, ver };
 }
 if (require.main === module) { const r = build(); console.log(`built ${path.relative(__dirname, r.out)} v${r.ver} (${(r.bytes / 1024).toFixed(0)} KB)`); }
-module.exports = { build, scopeCss, fbWrap, fbText, FB_CORE, FB_WORKER, FB_UI };
+module.exports = { build, photoBlock, webpSize, scopeCss, fbWrap, fbText, FB_CORE, FB_WORKER, FB_UI };

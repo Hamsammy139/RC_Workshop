@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""
+Printed-part photos (v0.32.0, Printed_Part_Photos_Spec.md): raw phone photos in prints/ (private, gitignored) become the
+public WebP files in media/photos/, with nothing in them but pixels.
+
+  python tools/photo-clean.py [prints/crops.json] [--only name,name]
+
+For each entry of the crop list: turn the photo upright (its rotation flag), convert its colours to plain sRGB, blur the
+listed boxes, crop, shrink to maxEdge on the long side, a light auto-levels, and save as WebP from the pixels alone: no
+EXIF, GPS, XMP, ICC, maker notes, thumbnails or gain maps. Then it reads each file back and refuses one that holds any
+of that. Needs Python 3 and Pillow (pip install pillow). node build.js never runs this; it only checks the results
+(tools/image-meta.js).
+"""
+import io, json, os, sys
+from PIL import Image, ImageCms, ImageFilter, ImageOps
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "media", "photos")
+SRGB = ImageCms.createProfile("sRGB")
+ALLOWED_WEBP = {b"VP8 ", b"VP8L", b"VP8X", b"ALPH"}
+
+
+def webp_chunks(b):
+    if b[:4] != b"RIFF" or b[8:12] != b"WEBP":
+        raise ValueError("not a WebP file")
+    i, out = 12, []
+    while i + 8 <= len(b):
+        tag, n = b[i:i + 4], int.from_bytes(b[i + 4:i + 8], "little")
+        out.append(tag)
+        i += 8 + n + (n & 1)
+    return out
+
+
+def clean(entry, max_edge):
+    with Image.open(os.path.join(ROOT, entry["src"])) as raw:
+        icc = raw.info.get("icc_profile")
+        im = ImageOps.exif_transpose(raw).convert("RGB")
+    if icc:
+        im = ImageCms.profileToProfile(im, ImageCms.ImageCmsProfile(io.BytesIO(icc)), SRGB, outputMode="RGB")
+    for box in entry.get("blur", []):
+        box = tuple(box)
+        im.paste(im.crop(box).filter(ImageFilter.GaussianBlur(14)), box[:2])
+    im = im.crop(tuple(entry["crop"]))
+    im.thumbnail((max_edge, max_edge), Image.LANCZOS)
+    im = ImageOps.autocontrast(im, cutoff=0.3, preserve_tone=True)
+    clean_im = Image.frombytes("RGB", im.size, im.tobytes())  # a fresh image: only the pixels come across, never im.info
+    path = os.path.join(OUT, entry["out"] + ".webp")
+    clean_im.save(path, "WEBP", quality=75, method=6, exif=b"", icc_profile=None)
+    with open(path, "rb") as f:
+        data = f.read()
+    bad = [c for c in webp_chunks(data) if c not in ALLOWED_WEBP]
+    if bad:
+        raise SystemExit(f"{path}: still holds {bad}")
+    return path, clean_im.size, len(data)
+
+
+def main():
+    args = sys.argv[1:]
+    only = None
+    if "--only" in args:
+        k = args.index("--only"); only = set(args[k + 1].split(",")); del args[k:k + 2]
+    with open(args[0] if args else os.path.join(ROOT, "prints", "crops.json"), encoding="utf8") as f:
+        cfg = json.load(f)
+    os.makedirs(OUT, exist_ok=True)
+    total = 0
+    for e in cfg["photos"]:
+        if only and e["out"] not in only:
+            continue
+        path, size, n = clean(e, cfg.get("maxEdge", 640))
+        total += n
+        print(f"{os.path.relpath(path, ROOT)}  {size[0]}x{size[1]}  {n // 1024} KB")
+    print(f"{total // 1024} KB in all. Add or update each one's line in media/photos/photos.json.")
+
+
+if __name__ == "__main__":
+    main()

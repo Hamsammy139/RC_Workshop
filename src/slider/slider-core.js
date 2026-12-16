@@ -4205,11 +4205,11 @@ function meshVolume(pos){
    ============================================================ */
 
 const VEHICLE_PRESETS=[
-  {label:"1/24 micro crawler — typical",set:{chassisWidth:45,railSpacing:34,wheelbase:100,bodyWidth:70,bodyRockerHeight:18,frontOverhang:12,rearOverhang:12,sliderLength:55,sliderWidth:6,mountHoleDia:2.0,bossOD:6,thicknessFront:1.5,thicknessRear:1.5,thicknessOutboard:1.5,thicknessPeak:5,thicknessInboard:5.5}},
-  {label:"1/18 mini crawler — typical",set:{chassisWidth:55,railSpacing:42,wheelbase:130,bodyWidth:90,bodyRockerHeight:24,frontOverhang:16,rearOverhang:16,sliderLength:75,sliderWidth:9,mountHoleDia:2.5,bossOD:8,thicknessFront:2,thicknessRear:2,thicknessOutboard:2,thicknessPeak:6.5,thicknessInboard:7}},
-  {label:"1/10 trail chassis — typical",set:{chassisWidth:70,railSpacing:56,wheelbase:313,bodyWidth:150,bodyRockerHeight:45,frontOverhang:40,rearOverhang:40,sliderLength:230,sliderWidth:38,mountHoleDia:3.2,bossOD:12,thicknessFront:4,thicknessRear:4,thicknessOutboard:4,thicknessPeak:11,thicknessInboard:12}},
-  {label:"1/8 scale crawler — typical",set:{chassisWidth:95,railSpacing:76,wheelbase:420,bodyWidth:200,bodyRockerHeight:60,frontOverhang:55,rearOverhang:55,sliderLength:300,sliderWidth:24,mountHoleDia:4.0,bossOD:16,thicknessFront:5.5,thicknessRear:5.5,thicknessOutboard:5.5,thicknessPeak:15,thicknessInboard:16}},
-  {label:"— custom (enter dimensions below) —",set:null}
+  {label:"1/24 micro crawler",set:{chassisWidth:45,railSpacing:34,wheelbase:100,bodyWidth:70,bodyRockerHeight:18,frontOverhang:12,rearOverhang:12,sliderLength:55,sliderWidth:6,mountHoleDia:2.0,bossOD:6,thicknessFront:1.5,thicknessRear:1.5,thicknessOutboard:1.5,thicknessPeak:5,thicknessInboard:5.5}},
+  {label:"1/18 mini crawler",set:{chassisWidth:55,railSpacing:42,wheelbase:130,bodyWidth:90,bodyRockerHeight:24,frontOverhang:16,rearOverhang:16,sliderLength:75,sliderWidth:9,mountHoleDia:2.5,bossOD:8,thicknessFront:2,thicknessRear:2,thicknessOutboard:2,thicknessPeak:6.5,thicknessInboard:7}},
+  {label:"1/10 trail chassis",set:{chassisWidth:70,railSpacing:56,wheelbase:313,bodyWidth:150,bodyRockerHeight:45,frontOverhang:40,rearOverhang:40,sliderLength:230,sliderWidth:38,mountHoleDia:3.2,bossOD:12,thicknessFront:4,thicknessRear:4,thicknessOutboard:4,thicknessPeak:11,thicknessInboard:12}},
+  {label:"1/8 scale crawler",set:{chassisWidth:95,railSpacing:76,wheelbase:420,bodyWidth:200,bodyRockerHeight:60,frontOverhang:55,rearOverhang:55,sliderLength:300,sliderWidth:24,mountHoleDia:4.0,bossOD:16,thicknessFront:5.5,thicknessRear:5.5,thicknessOutboard:5.5,thicknessPeak:15,thicknessInboard:16}},
+  {label:"Custom (enter dimensions below)",set:null}
 ];
 
 /* ============================================================

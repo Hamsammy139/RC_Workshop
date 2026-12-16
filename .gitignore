@@ -13,6 +13,8 @@ backups/
 oracles/
 Creations/
 Claude outputs/
+# v0.32.0: raw phone photos (GPS, EXIF) and their crop list; only the cleaned media/photos/ go out
+prints/
 docs/
 _to_delete/
 cleanup.ps1

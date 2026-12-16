@@ -63,7 +63,7 @@ const BODY_KEYS = ["lenX","widY","thkZ","aStyle","aRampH","aRampAng","aNoseR","a
   "matchOn","matchTable","matchGapB","matchGapT","matchFit","matchEnd"];
 const pickBase = o => { const r = {}; BODY_KEYS.forEach(k => { r[k] = DEFAULTS[k]; }); return Object.assign(r, o || {}); };
 const BODY_PRESETS = {
-  default: { name: "Standard (52.5 x 78 x 9.65)", desc: "52.5 x 78 x 9.65, 40\u00b0 ramps at both ends, 4 link pockets, standard 4-hole pattern with belly countersinks.", set: pickBase() }
+  default: { name: "Standard (52.5 × 78 × 9.65)", desc: "52.5 × 78 × 9.65, 40\u00b0 ramps at both ends, 4 link pockets, standard 4-hole pattern with belly countersinks.", set: pickBase() }
 };
 
 /* ---------- small math helpers ---------- */

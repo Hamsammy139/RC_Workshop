@@ -15,6 +15,7 @@
  */
 "use strict";
 const fs = require("fs"), path = require("path");
+const { problems, IMAGE } = require("./image-meta.js");
 const ROOT = path.join(__dirname, "..");
 const DENY = new Set(["d59947bc","05388e22","0a6a5f51","b18e5cf0","1248b19c","aa96571b","5fe4f1a4","be74e4f0","547c8cd7","96d66865","1abe8d8f","3ee26af0",
   "1cbe90b5","40e26e16","932a60be","2a7a43b6","cd34522c","28261bc6","a9f556ca","8a4fb2ca","e971f4a8","0973d840","154e66b5","dde2174b","86448ada","80105502",
@@ -80,7 +81,9 @@ function scanFiles(files, root = ROOT) {
   const found = [];
   for (const f of files) {
     if (scanText(f.replace(/[\/._]/g, " ")).some(h => h.what === "word")) found.push({ file: f, line: 0, what: "file name", word: f });
-    if (!TEXT.test(path.basename(f))) continue; // a binary file: its name only
+    // v0.32.0 (Printed_Part_Photos_Spec.md D11): an image may hold nothing but pixels (tools/image-meta.js)
+    if (IMAGE.test(f)) for (const p of problems(fs.readFileSync(path.join(root, f)), f)) found.push({ file: f, line: 0, what: "image metadata", word: p });
+    if (!TEXT.test(path.basename(f))) continue; // a binary file: its name only (and an image's metadata, above)
     const t = fs.readFileSync(path.join(root, f), "utf8");
     for (const h of scanText(t)) found.push({ file: f, line: h.line, what: h.what, word: h.word, ctx: t.slice(Math.max(0, h.at - 40), h.at + h.word.length + 30).replace(/\s+/g, " ") });
   }

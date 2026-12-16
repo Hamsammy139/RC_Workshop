@@ -142,10 +142,10 @@ console.log("6. v0.19.0: the Body mounts tab's Rail saddle / Tie-brace panes (th
   ok(gui.length > 60000 && /^\/\* =+\n   src\/bodymount\/bodymount-ui\.js/.test(gui), `the generator's UI found in its page (${gui.length} chars)`);
   const orig = new Set(gui.split("\n")), body = ui.slice(0, ui.indexOf("v0.19.0 FOLD-IN")), head = body.indexOf("};\n", body.indexOf("const HOST = {")) + 3;
   const origS = new Set([...orig].map(stripMat)); // v0.24.0: or marked v0.24.0, or an original line less its material key
-  const unmarked = body.slice(head).split("\n").filter(l => l.trim() && !orig.has(l) && !origS.has(l) && !/v0\.19\.0|v0\.24\.0|v0\.28\.0/.test(l)); // v0.28.0: and the R5 escaper
-  ok(head > 3 && unmarked.length === 0, `railsaddle-ui.js is the generator's UI but for lines marked "v0.19.0" / "v0.24.0" / "v0.28.0" (${unmarked.length} unmarked: ${unmarked.slice(0, 2).join(" | ")})`);
+  const unmarked = body.slice(head).split("\n").filter(l => l.trim() && !orig.has(l) && !origS.has(l) && !/v0\.19\.0|v0\.24\.0|v0\.28\.0|v0\.31\.0/.test(l)); // v0.28.0: and the R5 escaper; v0.31.0: the unslop words
+  ok(head > 3 && unmarked.length === 0, `railsaddle-ui.js is the generator's UI but for lines marked "v0.19.0" / "v0.24.0" / "v0.28.0" / "v0.31.0" (${unmarked.length} unmarked: ${unmarked.slice(0, 2).join(" | ")})`);
   const kept = gui.split("\n").filter(l => l.trim()), have = new Set(ui.split("\n")), lost = kept.filter(l => !have.has(l));
-  ok(lost.length <= 60 /* v0.24.0: + the material lines */, `it keeps the generator's UI (the replaced lines: its files, its own wiring for the page, boot, the converter): ${kept.length - lost.length} / ${kept.length} lines as they are`);
+  ok(lost.length <= 62 /* v0.24.0: + the material lines; v0.31.0: + the plan caption and the Reset undo words */, `it keeps the generator's UI (the replaced lines: its files, its own wiring for the page, boot, the converter): ${kept.length - lost.length} / ${kept.length} lines as they are`);
   const code = ui.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
   ok(!/location\.(hash|replace)|history\.replaceState/.test(code), "rail saddle: no address-hash writes");
   ok(!/getContext\(\s*["']webgl|new THREE\.WebGLRenderer|Viewer\./.test(code), "rail saddle: no own 3D view");

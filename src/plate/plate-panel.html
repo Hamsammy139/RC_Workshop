@@ -20,7 +20,7 @@
       <div class="row"><label>Scale<button type="button" class="qtip" data-tip="Sizes the plate from a real 12&quot; × 6&quot; US plate divided by the scale ratio. Pick Custom size to enter width/height directly.">?</button></label></div>
       <select id="pl-scalePreset"></select>
       <div style="height:10px"></div>
-      <div class="row"><label>Style<button type="button" class="qtip" data-tip="Loads a full look — colours, font, border, ornament and placeholder text — inspired by a region's plate style. Nothing here is an exact reproduction of any official design; retype the text for your own build.">?</button></label></div>
+      <div class="row"><label>Style<button type="button" class="qtip" data-tip="Loads a full look inspired by a region's plate style: colours, font, border, ornament and placeholder text. Nothing here is an exact reproduction of any official design; retype the text for your own build.">?</button></label></div>
       <select id="pl-stylePreset"></select>
     </fieldset>
 
@@ -37,7 +37,7 @@
     </fieldset>
 
     <fieldset class="adv">
-      <legend>Mounting holes<button type="button" class="qtip" data-tip="Real through-holes cut in the plate. At small scale these are tiny — most builders just glue the plate on instead, so this defaults off.">?</button></legend>
+      <legend>Mounting holes<button type="button" class="qtip" data-tip="Real through-holes cut in the plate. At small scale these are tiny and most builders glue the plate on, so this is off by default.">?</button></legend>
       <div class="row"><label>Count</label>
         <div class="ctl"><select id="pl-holeCount" style="width:90px">
           <option value="0" selected>None</option><option value="2">2 (top)</option><option value="4">4 (corners)</option>
@@ -79,8 +79,8 @@
       <legend>Text relief</legend>
       <div class="row"><label>Mode</label>
         <div class="ctl"><select id="pl-textMode" style="width:120px">
-          <option value="emboss" selected>Emboss — raised</option>
-          <option value="engrave">Engrave — recessed</option>
+          <option value="emboss" selected>Emboss (raised)</option>
+          <option value="engrave">Engrave (recessed)</option>
         </select></div></div>
       <div class="row"><label>Height</label>
         <div class="ctl"><input type="range" id="pl-textHeight" min="0.1" max="1.5" step="0.05" value="0.4"><span class="val" id="pl-textHeightV">0.40</span></div></div>
@@ -157,7 +157,7 @@
     </fieldset>
 
     <fieldset>
-      <legend>Colours<button type="button" class="qtip" data-tip="Preview-only — a single-material FDM print comes out one colour, raised/recessed by relief instead. Handy as a hand-painting guide.">?</button></legend>
+      <legend>Colours<button type="button" class="qtip" data-tip="Preview only: a single-material print comes out one colour, with raised and recessed relief. Useful as a painting guide.">?</button></legend>
       <div class="row"><label>Plate</label><div class="ctl"><input type="color" id="pl-plateColor" value="#1b3a6b"></div></div>
       <div class="row"><label>Text</label><div class="ctl"><input type="color" id="pl-textColor" value="#f4c430"></div></div>
       <div class="row"><label>Border</label><div class="ctl"><input type="color" id="pl-borderColor" value="#f4c430"></div></div>
@@ -166,7 +166,7 @@
 
     <fieldset data-hidden="print">
       <legend>Printing</legend>
-      <div class="row"><label>Nozzle diameter<button type="button" class="qtip" data-tip="Used to flag plate/border/icon features thinner than your nozzle can lay down cleanly, and to compute the Rec. nozzle metric — the largest nozzle that can resolve the finest wall or gap in your current border and ornament icon. Detailed icons (skull, football, basketball, wrench, anchor, flame) often need a 0.2mm nozzle at small scales; simpler ones (car, bolt, paw print) don't.">?</button></label>
+      <div class="row"><label>Nozzle diameter<button type="button" class="qtip" data-tip="Your nozzle size. Features thinner than this are flagged, and Rec. nozzle shows the largest nozzle that still resolves the border and icon.">?</button></label>
         <div class="ctl"><select id="pl-nozzle" style="width:108px">
           <option value="0.2" selected>0.2 mm</option><option value="0.4">0.4 mm</option>
           <option value="0.6">0.6 mm</option><option value="0.8">0.8 mm</option>
@@ -174,7 +174,7 @@
     </fieldset>
 
     <fieldset class="adv">
-      <legend>Detail &amp; performance<button type="button" class="qtip" data-tip="Text and the border are built from a fine raster, decomposed into rectangles and extruded — like a tiny voxel relief. Higher detail = smoother curves and letter edges, more triangles.">?</button></legend>
+      <legend>Detail &amp; performance<button type="button" class="qtip" data-tip="Text and the border are built from a fine raster. Higher detail gives smoother curves and letter edges, and a bigger file.">?</button></legend>
       <div class="row"><label>Preview detail</label>
         <div class="ctl"><input type="range" id="pl-previewRes" min="3" max="10" step="1" value="6"><span class="val" id="pl-previewResV">6</span></div></div>
       <div class="row"><label>Export detail</label>

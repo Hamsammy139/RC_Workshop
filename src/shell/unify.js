@@ -89,7 +89,7 @@ const Unify = (() => {
     const box = [...pane.querySelectorAll('input[type="checkbox"]')].find(c => ZIP_BOX.test(c.id)); if (!box) return;
     const lab = box.closest("label") || (box.id && pane.querySelector(`label[for="${box.id}"]`)); if (!lab) return;
     const row = lab.closest(".row") || lab, fromFs = row.closest("fieldset"), host = row.parentElement;
-    const words = /-inSet$/.test(box.id) ? "Add to the set" : "Add to the set's ZIP";
+    const words = "Add to the set's ZIP"; // v0.31.0 (Unslop D11): one wording on every tab
     [...lab.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).forEach((n, i) => { n.textContent = i ? "" : " " + words; });
     const wrap = document.createElement("div"); wrap.className = "uInSet"; wrap.appendChild(row);
     pane.insertBefore(wrap, pane.firstChild);
@@ -107,7 +107,9 @@ const Unify = (() => {
       if (t.nodeType !== 3 || !/; not in the set tag\)/.test(t.textContent)) return;
       t.textContent = t.textContent.replace(/\s*\(([^;()]*);\s*not in the set tag\)/, ""); n++; if (!first) first = l.closest(".row") || l;
     }));
-    if (!n || !first) return;
+    // v0.31.0 (Unslop D11): the rows are plain part names now; the note still goes above the first part outside the set tag
+    if (!first) { const acc = $s("as-partAcc"); first = acc && (acc.closest(".row") || acc.closest("label")); }
+    if (!first) return;
     const p = document.createElement("div"); p.className = "hint uSetNote"; p.textContent = "The parts below go in the set's ZIP when ticked. They don't change the set tag.";
     first.parentElement.insertBefore(p, first);
   }

@@ -18,7 +18,7 @@
 </fieldset>
 
 <fieldset data-fs="width">
-  <legend>Frame rails<button type="button" class="qtip" data-tip="The width of the truck's frame across the outside of its two front rails. The mount plates bolt to the outside faces of the rails, so this is the gap between the mounts: the length of the crossing bars, and where a body's mount bosses sit. Pick a frame from the list, type the width, or tick Follow the Skid tab's rails to keep it equal to the skid's rails (inside spacing + 2 × rail thickness).">?</button></legend>
+  <legend>Frame rails<button type="button" class="qtip" data-tip="The frame width across the outside of the two front rails: the gap between the mount plates and the length of the crossing bars. Pick a frame, type it, or tick Follow the Skid tab's rails.">?</button></legend>
   <div class="row"><label for="bp-bbFrameW">Frame width (outside of the rails)</label><div class="ctl"><input type="number" id="bp-bbFrameW" step="0.5" min="20" max="300"></div></div>
   <div class="row"><label for="bp-railPreset">Rails</label><div class="ctl"><select id="bp-railPreset" style="width:auto;max-width:190px"><option value="">Custom</option></select></div></div>
   <div class="row" data-end="rear"><label class="sw"><input type="checkbox" id="bp-followFront"> Same as the Front bumper tab</label></div>
@@ -32,7 +32,7 @@
 </fieldset>
 
 <fieldset data-fs="style">
-  <legend>Style<button type="button" class="qtip" data-tip="Bars: a crossing bar in every bar hole (the original bumper). Full-width body: a full bumper across the front, on the same mounts (Body, Shackle tabs and Guard below). Beam, prerunner tube or plate: one span part across the front, held by two holes on each mount (Anchors), with an M3 through the plate into a self-tapping bore in the part, so it can't pivot. The other holes can still take bars.">?</button></legend>
+  <legend>Style<button type="button" class="qtip" data-tip="What spans the two mounts: crossing bars, a full-width body, or one beam, prerunner tube or plate held by two anchor holes on each mount." data-guide="bumper-style">?</button></legend>
   <div class="row"><label for="bp-bsStyle">Span</label><div class="ctl"><select id="bp-bsStyle" style="width:auto"><option value="bars">Bars only</option><option value="body">Full-width body</option><option value="beam">Beam</option><option value="tube">Prerunner tube</option><option value="plate">Plate (winch / bash)</option></select></div></div>
   <div class="row"><label for="bp-bsA">Anchors (two hole numbers)</label><div class="ctl"><input type="text" id="bp-bsA" style="width:70px"></div></div>
   <div class="row"><label for="bp-bsBeamD">Beam depth (front to back)</label><div class="ctl"><input type="number" id="bp-bsBeamD" step="0.5" min="3" max="30"></div></div>
@@ -64,7 +64,7 @@
 </fieldset>
 
 <fieldset data-fs="body">
-  <legend>Body<button type="button" class="qtip" data-tip="The full-width body: one solid across the front, on the measured mounts (they never change). Two mount bosses between the plates take M3 screws through the anchor holes. Width: overall, and the straight centre (wider than the mounts). Height: Top above B1 moves the whole body up or down; Height stretch scales its profile (face, chamfers, wing lift, lower wings) from the edge you pick. Wrap: the ends swing back toward the tires. Wing lift: the bottom rises toward the tips (tire clearance). Lower wings: the ends' top steps down (needs supports when printed upside down). Print pose Auto puts a flat face on the bed: the top (printed upside down) or, for a lowered bumper, the bottom. Body-panel gap: a slot through both mount bosses, right behind the body, so a body panel (1–2 mm) can drop in between the bumper and the mounts; under its floor the bosses stay joined to the body (the bridge). Auto puts the floor as low as the bridge, the bores and the hook ear allow. Depth: back to front at the centre; Depth stretch scales it with the chamfers' back sizes; only the front face moves (the back face, mounts, bosses and gap stay). Tip depth: how deep the tips are, in mm. Lift shape Auto keeps every line straight: a straight ramp upside down, a 45° bevel right way up; Smooth curve is the older lift. License-plate recess: a flush pocket in the front face sized like the RC plate generator's plates (glue the plate in).">?</button></legend>
+  <legend>Body<button type="button" class="qtip" data-tip="One solid body across the front, on the measured mounts, held by M3s through two mount bosses. Each setting below has its own tip." data-guide="bumper-body">?</button></legend>
   <div class="row" data-end="rear"><label for="bp-bfFace">Face</label><div class="ctl"><select id="bp-bfFace" style="width:auto"><option value="plain">Plain</option><option value="pipe">Pipe (round top edge)</option><option value="channel">Channel (a groove along the face)</option></select></div></div>
   <div class="row" data-end="rear"><label for="bp-bfPipeD">Pipe Ø</label><div class="ctl"><input type="number" id="bp-bfPipeD" step="0.1" min="4" max="20"></div></div>
   <div class="row adv" data-end="rear"><label for="bp-bfPipeP">Pipe stands proud of the face</label><div class="ctl"><input type="number" id="bp-bfPipeP" step="0.5" min="0" max="6"></div></div>
@@ -134,7 +134,7 @@
 </fieldset>
 
 <fieldset data-fs="guard">
-  <legend>Guard<button type="button" class="qtip" data-tip="A tube guard on the body's top: its own part, one or more flat tube frames that print lying flat. Each leg is a pin in a socket in the body's top, held by a cross screw from the front (M2 or M3, self-tapping) or glued: every socket has a small gap and a countersunk inset for glue. Hoop: a U. Prerunner: legs leaning in to a narrower top bar. Bull bar: a centre hoop and a light loop each side. Grille guard: a tall frame with inner uprights and a middle bar.">?</button></legend>
+  <legend>Guard<button type="button" class="qtip" data-tip="A tube guard on top of the body, printed flat as its own part. Each leg is a pin in a socket, held by a cross screw or glue." data-guide="bumper-guard">?</button></legend>
   <div class="row"><label for="bp-bgKind">Guard</label><div class="ctl"><select id="bp-bgKind" style="width:auto"><option value="none">None</option><option value="hoop">Hoop</option><option value="prerunner">Prerunner frame</option><option value="bull">Bull bar + light loops</option><option value="ranch">Grille guard (ranch)</option><option value="corners" data-end="rear">Corner tubes (one per wing)</option></select></div></div>
   <div class="row"><label for="bp-bgOD">Tube Ø</label><div class="ctl"><input type="number" id="bp-bgOD" step="0.1" min="3" max="10"></div></div>
   <div class="row"><label for="bp-bgH">Rise above the top</label><div class="ctl"><input type="number" id="bp-bgH" step="0.5" min="5" max="90"></div></div>
@@ -153,7 +153,7 @@
 </fieldset>
 
 <fieldset data-fs="details" data-end="rear">
-  <legend>Rear details<button type="button" class="qtip" data-tip="Built into the full-width body. Step top: a flat top (no top chamfer) to stand on. Diamond plate: raised diamonds (pitch 3, 0.4 high) on the step and the corner steps; they must face up in the print, so the body prints right way up (its bottom 4.5 below the lower anchor), else the texture is left out. Light pockets and plate lights: each has a Ø2 wire channel to the back face. Sensor dimples: 0.6 deep. Tape band: a shallow groove for reflective tape.">?</button></legend>
+  <legend>Rear details<button type="button" class="qtip" data-tip="Step top, diamond plate, light pockets, sensor dimples and a tape band, all built into the full-width body." data-guide="bumper-rear">?</button></legend>
   <div class="row"><label class="sw"><input type="checkbox" id="bp-rsStep"> Step top (flat, no top chamfer)</label></div>
   <div class="row"><label class="sw"><input type="checkbox" id="bp-rsTex"> Diamond plate on the step</label></div>
   <div class="quick" id="bp-texFix" hidden><button type="button" id="bp-texLower"></button></div>
@@ -174,7 +174,7 @@
 </fieldset>
 
 <fieldset data-fs="hitch" data-end="rear">
-  <legend>Hitch<button type="button" class="qtip" data-tip="A decorative receiver in the body's centre: for looks, sized like a 2 in receiver at 1/10 (opening 5.1 square, collar 7.5, pin hole Ø1.6 at 6.4 from the mouth), the same as the flatbed generator's. No hitch bar, no ball mount and no load or towing claims. Low: under the plate recess. Set back under the plate: in a notch under the face (the high-clearance look).">?</button></legend>
+  <legend>Hitch<button type="button" class="qtip" data-tip="A decorative receiver in the body's centre, sized like a 2 in receiver at 1/10. For looks only: no hitch bar or towing.">?</button></legend>
   <div class="row"><label for="bp-rhPos">Receiver</label><div class="ctl"><select id="bp-rhPos" style="width:auto"><option value="low">Low, under the plate</option><option value="plate">Set back under the plate</option><option value="off">Off</option></select></div></div>
   <div class="row"><label for="bp-rhZ">Height: centre above B1 (blank = Auto)</label><div class="ctl"><input type="number" id="bp-rhZ" step="0.25" min="-60" max="80" placeholder="Auto"></div></div>
   <div class="row adv"><label for="bp-rhIn">Opening (square)</label><div class="ctl"><input type="number" id="bp-rhIn" step="0.1" min="2" max="12"></div></div>
@@ -259,7 +259,7 @@
 </fieldset>
 
 <fieldset data-fs="place">
-  <legend>Placement<button type="button" class="qtip" data-tip="Where the bumper sits on the Assembly tab. Auto: B1 at half the wheelbase + the reach in front of the skid's centre (behind it on the Rear bumper tab), toward the skid's front end (its rear end), and the rail slot at the height of the skid's rail bolts. On the Rear bumper tab the bumper is turned 180° and the wheelbase is the Front bumper tab's. Placement is for the 3D view and the set; it never changes a part.">?</button></legend>
+  <legend>Placement<button type="button" class="qtip" data-tip="Where the bumper sits on the Assembly tab. Auto places it from the wheelbase and the skid. It moves the 3D view only, never a part." data-guide="bumper-place">?</button></legend>
   <div class="row"><label for="bp-bpPlace">Position</label><div class="ctl"><select id="bp-bpPlace" style="width:auto"><option value="auto">Auto (from the skid)</option><option value="typed">Typed</option></select></div></div>
   <div class="row"><label for="bp-bpWheelbase">Wheelbase<span data-end="rear"> (the Front bumper tab's)</span></label><div class="ctl"><input type="number" id="bp-bpWheelbase" step="1" min="100" max="700"></div></div>
   <div class="row"><label for="bp-bpReach"><span data-end="front">Reach in front of the axle</span><span data-end="rear">Rear reach (rear axle → B1)</span></label><div class="ctl"><input type="number" id="bp-bpReach" step="1" min="-50" max="150"></div></div>
@@ -269,7 +269,7 @@
 </fieldset>
 
 <fieldset data-fs="ground" data-end="rear">
-  <legend>Ground<button type="button" class="qtip" data-tip="The two numbers the departure readout needs: how high the rail slot sits above the ground at ride height, and the rear tire's diameter. Readout only: no target and no warnings. A vehicle profile (rc-vehicle-profile, the flatbed generator's shared file) can fill them: slot height = frame top − rail height / 2; typed values always win.">?</button></legend>
+  <legend>Ground<button type="button" class="qtip" data-tip="Slot height above the ground and the rear tire's diameter, for the departure readout only. A vehicle profile can fill them; typed values win.">?</button></legend>
   <div class="row"><label for="bp-rbGroundZ">Slot above the ground</label><div class="ctl"><input type="number" id="bp-rbGroundZ" step="0.5" min="10" max="150"></div></div>
   <div class="row"><label for="bp-rbTireD">Tire Ø</label><div class="ctl"><input type="number" id="bp-rbTireD" step="0.1" min="40" max="250"></div></div>
   <div class="quick"><button type="button" id="bp-profileBtn">Import vehicle profile…</button><input type="file" id="bp-profileFile" accept=".json,application/json" hidden></div>
@@ -277,7 +277,7 @@
 </fieldset>
 
 <fieldset data-fs="above" data-end="rear">
-  <legend>Above the bumper<button type="button" class="qtip" data-tip="A hard body's tail or a bed above the bumper (not a flatbed: a flatbed's rear end is part of its deck, in the flatbed generator). The keep-out is everything behind the bed's rear end and above its underside; the body's top, the guard and the corner tubes are checked against it. A vehicle profile's keep-outs (e.g. a shock hoop) are checked too.">?</button></legend>
+  <legend>Above the bumper<button type="button" class="qtip" data-tip="A body's tail or a bed above the bumper. The body's top, the guard and the corner tubes are checked against it.">?</button></legend>
   <div class="row"><label class="sw"><input type="checkbox" id="bp-rkOn"> Bed or body above</label></div>
   <div class="row"><label for="bp-rkZ">Bed underside above B1</label><div class="ctl"><input type="number" id="bp-rkZ" step="0.5" min="-20" max="150"></div></div>
   <div class="row"><label for="bp-rkX">Bed rear behind B1</label><div class="ctl"><input type="number" id="bp-rkX" step="0.5" min="-60" max="120"></div></div>
@@ -306,7 +306,7 @@
 </fieldset>
 
 <fieldset data-fs="holes">
-  <legend>Bar holes<button type="button" class="qtip" data-tip="One hole per crossing bar, bottom (B1, the corner hole) to top. Use: Auto takes a bar unless the hole anchors a span part or is a ladder hole; Spare leaves the hole empty (a height option). Ladder holes continue the arm line at their own pitch, for fitting the bumper higher or lower later. Edit the table, drag a hole on the plan, or type in the box (Advanced).">?</button></legend>
+  <legend>Bar holes<button type="button" class="qtip" data-tip="One hole per crossing bar, from B1 (the corner hole) up. Edit the table, drag a hole on the plan, or type in the box." data-guide="bumper-holes">?</button></legend>
   <div class="row"><label for="bp-bbCount">Number of bar holes</label><div class="ctl"><input type="number" id="bp-bbCount" step="1" min="1" max="6"></div></div>
   <div class="row"><label for="bp-bpHoleD">Bar hole Ø</label><div class="ctl"><input type="number" id="bp-bpHoleD" step="0.05" min="2" max="8"></div></div>
   <div class="row adv"><label for="bp-bbPitch">Added-hole pitch</label><div class="ctl"><input type="number" id="bp-bbPitch" step="0.05" min="8" max="40"></div></div>
@@ -321,7 +321,7 @@
 </fieldset>
 
 <fieldset data-fs="hook">
-  <legend>Rail fixing &amp; hook<button type="button" class="qtip" data-tip="The rail arm bolts the mount to the frame rail: through the long slot (as measured), or through round holes when the truck's rail wants them (any count and spacing, or typed positions). Bolt size fills the slot width or the hole Ø with the bolt's clearance size. Keep this end: a typed slot length grows from that end. The small hole on the ear takes a recovery hook; Auto makes the ear the hook Ø + 4 (a 2 mm wall). Recovery hook: Ear + hole (the measured mount), Hole only (a hook hole in the plate, no ear), or None (no ear and no hook hole, for a body or span part that covers it).">?</button></legend>
+  <legend>Rail fixing &amp; hook<button type="button" class="qtip" data-tip="How the rail arm bolts to the frame rail (the measured slot or round holes), and the ear for a recovery hook." data-guide="bumper-rail">?</button></legend>
   <div class="row"><label for="bp-bpRailFix">Rail fixing</label><div class="ctl"><select id="bp-bpRailFix" style="width:auto"><option value="slot">Slot</option><option value="holes">Round holes</option></select></div></div>
   <div class="row"><label for="bp-railBolt">Bolt size</label><div class="ctl"><select id="bp-railBolt" style="width:auto"><option value="2.4">M2 (2.4)</option><option value="2.9">M2.5 (2.9)</option><option value="3.4">M3 (3.4)</option><option value="4.5">M4 (4.5)</option><option value="custom">Custom</option></select></div></div>
   <div class="row" data-rail="slot"><label for="bp-bpSlotL">Slot length (end to end)</label><div class="ctl"><input type="number" id="bp-bpSlotL" step="0.05" min="4" max="80"></div></div>

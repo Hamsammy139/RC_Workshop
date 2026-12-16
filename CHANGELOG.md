@@ -4,6 +4,83 @@ Every release keeps the parts the same unless it says so: the same settings give
 link and design file still opens. Each release is a git tag (`v0.15.0`, …). The regression suites compare against the
 page at an earlier tag (`tests/run-all.js` fetches it with `git show`).
 
+## v0.32.0: photos of printed parts
+
+`Printed_Part_Photos_Spec.md` (D1-D16 as recommended), built on v0.31.1. The Guide has a new **Printed parts** section:
+18 photos of parts printed from this page, grouped by tab (Skid, Sliders, Front bumper, Flatbed, Battery tray,
+Standoffs, Gears, On the truck). Each tab's own Guide section ends with *Photos of printed ones*, a link to its group.
+Click a photo to see it larger: ← → step through them, Esc closes the photo (a second Esc closes the Guide), Tab stays on
+its buttons.
+
+- **The photos**: `media/photos/*.webp` (640 px on the long side, WebP quality 75, 841 KB in all) and
+  `media/photos/photos.json` (file, tab, caption, alt text, order; the groups; a 1500 KB budget). `build.js` embeds them
+  as one `#photoData` JSON block (about +1.1 MB, so the page is now about 5.5 MB) that `src/shell/photos.js` only parses
+  the first time the Guide opens, so the page still works offline as one file. The build stops if a `.webp` there isn't
+  listed, a photo has no caption or alt text, its tab isn't a group, the photos pass the budget, or a photo holds metadata.
+- **Nothing that ties a photo to a place or a person**: the raw phone photos carried GPS, the time taken, the camera,
+  maker notes and a gain-map image. `tools/photo-clean.py` (Python + Pillow, run by hand, never by the build) turns each
+  upright, converts it to sRGB, blurs and crops from a private crop list, and saves WebP from the pixels alone. The new
+  `tools/image-meta.js` walks every block of a WebP, JPEG or PNG to its last byte and lists anything beyond pixel data,
+  including data hidden after the image's end and JFIF thumbnails. The one exception is the signed "provided by Claude"
+  content credential that Claude's file tool adds when it copies a file to the PC (D16): it passes only if it is that
+  credential and carries no EXIF, GPS or thumbnail, and the build leaves it out of the page (`pixelsOnly`). `build.js` runs it on every photo; `tools/publish-check.js` now runs
+  it on every image in the public repo, not just its file name; `tests/build-integrity.js` on everything in `media/`.
+- **`.gitignore`**: `prints/` (the raw photos and their crop list) never goes out (D1).
+- **README**: four of the photos.
+- **Tests**: new `browser:photos` (the block is in the page and nothing is drawn before the Guide opens; a group per tab;
+  every image decodes, is WebP from the page and has alt text; each tab's link sits in its section and lands on its group;
+  the larger view steps, wraps, keeps focus and closes on Esc; every theme). `build-integrity` checks the photo block and
+  that nothing in `media/` holds metadata.
+- **What doesn't change**: every part. No geometry, file name, set tag or link changes; the photos are only in the Guide.
+
+## v0.31.1: a fresh Battery tray opens with no warnings
+
+`Unslop_Look_and_Words_Spec.md` D13 (copy spec D4 option a), built on v0.31.0. The Battery tray's `DEFAULTS` change from
+railSpacing 56 / holeInset 6 to **36 / 7**. Before, the fresh tray opened with *Check 2 warnings*: the 56 mm spacing
+was pulled in to 38.6 mm (it can't fit on a 54.8 mm floor with a 6 mm inset), and a boss sat 1.4 mm from the outer edge.
+Now the holes sit 36 mm apart, 7 mm in, 2.4 mm of floor outside each boss, and the only check is the info line about the
+pack standing proud of the walls.
+
+- **What changes**: the fresh tray's floor-hole positions, so its T-tag, STL, file names and BOM (fresh `Tb65560` → new
+  tag). The browser suites that compare the fresh tray with older pages keep the old one: `tests/browser/helpers.js`
+  `offline()` sets `window.__rssdOldBatteryFresh`, which `freshState()` reads (like `__rssdKeepFolds`);
+  `browser:battery-tray-tab` opens a second page with `{ oldBatteryFresh: false }` and checks the real fresh tray: 36 / 7,
+  no warnings or problems, the chip reads *Ready to print*.
+- **What doesn't**: every saved tray. Links, design files and set links carry the whole tray state, so they open with
+  their own spacing and inset and keep their tag. A link or file that leaves either key out (the standalone generator's, or
+  one written by hand) fills it with the old 56 / 6, so it builds as before (code review finding).
+
+## v0.31.0: unslop, the words and the look
+
+From `Unslop_Look_and_Words_Spec.md` (D4 answered: the Reference-only inputs go; the rest at the recommended answers; D16:
+D1-D12, D14, D15 here, D13 in v0.31.1), built on v0.30.0. Words, CSS and lint only: the same settings give the same STL
+bytes, set tags and file names.
+
+- **D1/D2, dock notes**: one shape on every tab, `Part · main size · main option · hardware`, from the new global
+  `dockNote(parts)` in `src/shell/tabkit.js`. No status words, build times, triangle counts or instructions. Flatbed's
+  "click a part" moved to its purpose line, Gears' "print chamfered face down" to the purpose line and the Export tip.
+- **D3, tips**: 67 long tips rewritten (none over 300 characters now, was 72). Eleven carry `data-guide`, and their full
+  text moved to new Guide sections (`g-bumper-style`, `-body`, `-guard`, `-rear`, `-place`, `-holes`, `-rail`,
+  `g-slider-height`, `-top`, `-pitch`, `-reinforce`). A pinned tip with `data-guide` shows *More in the Guide*, which opens
+  the Guide there (`ui.js` `tipBody`). Guide sub-sections are `h4.gSub`; *What's new* stays the only plain `h4`.
+- **D4**: the five Sliders *Reference* inputs (rail spacing, wheelbase, rocker height, front and rear overhang) are a hidden
+  block now, with the same ids and values, so links and `readP` are unchanged.
+- **D5-D8**: "today's" / "reproduces" tips say what 0 / Off does; the Skid guide's hard-reload line is gone; the doubled
+  "Blank = inherit" sentence is out of 8 tips; 105 `mm · step` tails dropped (the meta line already gives range, step, default).
+- **D9**: option lists without em dashes or "typical"; vehicle presets read *1/10 trail chassis* and so on.
+- **D10**: colour, behaviour, Ø, × between numbers, a space before mm in tips and labels; arrows out of labels.
+- **D11**: the tab is *Assembly*; its rows are part names; the bumpers' box reads *Add to the set's ZIP* like every other tab.
+- **D12**: Start here covers all 14 tabs; the section catalogues are one line of names plus the 2-3 points that aren't obvious.
+- **Em dashes**: about 100 left the on-screen strings in the tabs' `*-ui.js` and HTML (Unify had been swapping them at runtime). Lines that write file text (BOM.txt headers, SVG titles) keep theirs, marked `// file text`, so every export is byte-identical.
+- **D14**: README *top right*, the chip's *Check N warnings* / *Fix N problems*, *roll centre*.
+- **D15**: the dead Google Fonts `<link>` (Space Grotesk, Saira Semi Condensed, Martian Mono) is gone, and the tab
+  stylesheets' `--disp` fallback is Plex Sans; plan captions are one style (sans 11 px, sentence case); the dock's export
+  file names show in Advanced only (the Assembly list stays); six Import tips no longer repeat "drop one anywhere".
+- **Lint** (`tests/design-lint.js`, DESIGN_SYSTEM.md §Words 9-12): no ` — `, no developer words, Ø / × / mm spacing, no
+  doubled sentence, over the tips, the tab HTML's visible text and the `*-ui.js` strings; tips over 160 characters without
+  `data-guide` are a per-file ratchet in `tests/design-lint-longtips.json`.
+- Left as they were: the rail saddle preset names (tests and its tag read them).
+
 ## v0.30.0: inset (counterbored) transmission holes on the skid
 
 From `Skid_Inset_Transmission_Holes_Spec.md` (D1 answered: the skid's own holes; D2-D6 at the recommended answers), built on

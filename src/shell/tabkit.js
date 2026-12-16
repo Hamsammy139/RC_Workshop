@@ -7,6 +7,13 @@
       design-file buttons go in File ▾.
    3. The status chip: Ready to print / Check N warnings / Fix N problems (v0.29.0), from the tab's own note and checks.
    Nothing here touches a design: no key, tag, file name or byte changes. */
+/* v0.31.0 (Unslop_Look_and_Words_Spec.md D1): every tab's dock note is one line in one shape, the part summary:
+   "Part · main size · main option · hardware", sentence case, no full stop. Status words, build times and instructions
+   don't go here (the status chip, nothing, and the purpose line or a tip carry them). */
+function dockNote(parts) {
+  const s = parts.filter(p => p !== null && p !== undefined && String(p).trim() !== "").map(p => String(p).trim().replace(/\.$/, "")).join(" · ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
 const TabKit = (() => {
   "use strict";
   const K = {};
