@@ -34,7 +34,7 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   console.log("1. Fresh page and a saved design are unchanged");
   await open(page, DIST); await settle();
   const fresh = await snap(page);
-  ok(await val("sk-patCsk") === "measured" && +await val("sk-cbDia") === 5.8 && +await val("sk-cbDepth") === 3, "fresh page: As measured, Ø5.8 × 3 in the boxes");
+  ok(await val("sk-patCsk") === "measured" && +await val("sk-cbDia") === 5.8 && +await val("sk-cbDepth") === 3, "fresh page (the older fresh values, helpers.js): As measured, Ø5.8 × 3 in the boxes");
   ok(await page.evaluate(() => document.querySelector('#sk-patCsk option[value="cbore"]').textContent) === "Counterbore (inset, flat bottom)", "option text: Counterbore (inset, flat bottom)");
   await load(page, EXAMPLE);
   const ex = await snap(page);
@@ -49,13 +49,13 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   ok(is.some(t => /^warn: Slots are only Ø2\.5 wide/.test(t)), "saved design (tap-size holes, 6.5 travel): the narrow-slot warning");
   ok(/M3×12 flat head skid → plate/.test(await text("sk-adInfo")), "adaptor: M3×12 flat head with the countersunk skid");
 
-  console.log("2. Picking Counterbore fills Ø6.2 × 3.5, unless the sizes were changed");
+  console.log("2. Picking Counterbore fills Ø6.2 × 3.4 (v0.33.0, was 3.5), unless the sizes were changed");
   await open(page, DIST); await settle();
   await setVal("sk-patCsk", "cbore"); await settle();
-  ok(+await val("sk-cbDia") === 6.2 && +await val("sk-cbDepth") === 3.5, `untouched sizes: Ø6.2 × 3.5 (${await val("sk-cbDia")} × ${await val("sk-cbDepth")})`);
-  ok(/M3×10 \(button or socket head\) reaches 3\.85 mm/.test(await text("sk-slotInfo")), "std4: the M3×10 reach line shows");
+  ok(+await val("sk-cbDia") === 6.2 && +await val("sk-cbDepth") === 3.4, `untouched sizes: Ø6.2 × 3.4 (${await val("sk-cbDia")} × ${await val("sk-cbDepth")})`);
+  ok(/4× M3×12 button \/ socket head, 5\.75 mm into the transmission/.test(await text("sk-slotInfo")), "std4: the screw hint (v0.33.0, was the M3×10 reach line): " + await text("sk-slotInfo"));
   await setVal("sk-patCsk", "measured"); await settle();
-  ok(+await val("sk-cbDia") === 6.2 && +await val("sk-cbDepth") === 3.5, "back to As measured: the sizes stay in the boxes");
+  ok(+await val("sk-cbDia") === 6.2 && +await val("sk-cbDepth") === 3.4, "back to As measured: the sizes stay in the boxes");
   await open(page, DIST); await settle();
   await setVal("sk-cbDia", 7); await setVal("sk-patCsk", "cbore"); await settle();
   ok(+await val("sk-cbDia") === 7 && +await val("sk-cbDepth") === 3, "an edited Ø: both sizes left as they were");
@@ -69,11 +69,11 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   await open(page, DIST); await settle();
   await load(page, EXAMPLE);
   await setVal("sk-patCsk", "cbore"); await settle(page, 1500);
-  ok(+await val("sk-cbDia") === 6.2 && +await val("sk-cbDepth") === 3.5, "the saved design's untouched 5.8 × 3 become 6.2 × 3.5");
+  ok(+await val("sk-cbDia") === 6.2 && +await val("sk-cbDepth") === 3.4, "the saved design's untouched 5.8 × 3 become 6.2 × 3.4");
   const holes = await page.evaluate(() => SkidApp.current().M.fHoles.map(h => [h.csk && h.csk.type, h.csk && +h.csk.depth.toFixed(3), +(2 * h.hl).toFixed(3)]));
-  ok(holes.length === 4 && holes.every(h => h[0] === "cb" && h[1] === 3.5 && h[2] === 6.5), "4 counterbores 3.5 deep along the 6.5 slots: " + JSON.stringify(holes));
+  ok(holes.length === 4 && holes.every(h => h[0] === "cb" && h[1] === 3.4 && h[2] === 6.5), "4 counterbores 3.4 deep along the 6.5 slots: " + JSON.stringify(holes));
   is = await issues();
-  ok(is.some(t => /^warn: T1–T2: the counterbores join into one 3\.5 mm deep pocket/.test(t)) && !is.some(t => /^bad: Hole land/.test(t)), "narrow pair: amber join note, no red Hole land");
+  ok(is.some(t => /^warn: T1–T2: the counterbores join into one 3\.4 mm deep pocket/.test(t)) && !is.some(t => /^bad: Hole land/.test(t)), "narrow pair: amber join note, no red Hole land");
   const ad = await text("sk-adInfo");
   ok(/M3×8 button \/ socket head skid → plate/.test(ad), "adaptor: M3×8 button / socket head (" + ad.slice(0, 160) + ")");
   const bom = await page.evaluate(() => Shell._test.bomText(Shell._test.setFiles(), Shell._test.assemblyData()));

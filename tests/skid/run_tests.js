@@ -9,7 +9,8 @@ const loadCore = f => {
     "\n;this.C=(typeof parseRailHoles!=='undefined')?{DEFAULTS,BODY_PRESETS,PATTERNS,buildMesh,buildModel,meshStats,manifoldCheck,measure,floorHoles,relevanceOf,APP_VERSION}:{DEFAULTS,BODY_PRESETS,buildMesh,APP_VERSION};" +
     "\nif(typeof pocketFlareInfo!=='undefined')Object.assign(this.C,{pocketFlareInfo,patCentreX,slotAxis,endParams});" +
     "\nif(typeof customFromPreset!=='undefined')Object.assign(this.C,{customFromPreset,editCustomHole,parseCustom,axisFrom});" +
-    "\nif(typeof patStartX!=='undefined')Object.assign(this.C,{patStartX});", ctx);
+    "\nif(typeof patStartX!=='undefined')Object.assign(this.C,{patStartX});" +
+    "\nif(typeof transScrewSuggest!=='undefined')Object.assign(this.C,{pocketFit,transScrewSuggest,headSeatAt,pocketAtBolt});", ctx); // v0.33.0, v0.35.0
   return ctx.C;
 };
 const C = loadCore(file);
@@ -17,13 +18,17 @@ const C = loadCore(file);
    below still cover the slot engine and the older patterns, so the data older builds shipped is injected here,
    from the frozen v0.4.2 skid app in oracles/. Test-only: none of it reaches the app. */
 const OR = loadCore(path.join(__dirname, "..", "..", "oracles", "skid_plate_designer_v0.4.2_frozen-2026-10-04.html"));
+/* v0.33.0 (Skid_Pocket_Width_and_Screw_Hint_Spec.md C3/C8): the fresh page's pockets are 7.8 and its counterbore boxes 6.2 × 3.4.
+   Every check below was worked out on the earlier defaults, so they run on those (D0); the new values are checked once here. */
+const OLD_DEF = { aPockW: 7.4, bPockW: 7.4, cbDia: 5.8, cbDepth: 3 };
+const D0 = Object.assign({}, C.DEFAULTS, OLD_DEF);
 // the frozen app's third pattern (four slots in staggered pairs); its key is read from the oracle, not spelled here
 const SLOT = Object.keys(OR.PATTERNS).filter(k => k !== "std4" && k !== "yk3")[0];
 C.PATTERNS.yk3 = OR.PATTERNS.yk3; C.PATTERNS[SLOT] = OR.PATTERNS[SLOT];
 let fails = 0; const ok = (cond, msg) => { if (!cond) { fails++; console.log("  FAIL " + msg); } };
 let seed = 12345; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
 const pick = a => a[Math.floor(rnd() * a.length)], U = (a, b) => a + (b - a) * rnd();
-const base = k => Object.assign({}, C.DEFAULTS, (C.BODY_PRESETS[k] || OR.BODY_PRESETS[k]).set);
+const base = k => Object.assign({}, D0, (C.BODY_PRESETS[k] || OR.BODY_PRESETS[k]).set);
 const same = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
 const N = (full, q) => quick ? q : full;
 /* Golden fingerprints (test-speedup spec T2): the frozen builds (tests/skid/index_v0.*.html) never change, so their meshes are
@@ -47,7 +52,21 @@ console.log("Skid Plate Designer v" + C.APP_VERSION + " — " + path.basename(fi
 // 1. presets vs reference STL volumes (measured from the reference domes; tolerance 0.5 %)
 const REF = { element31: 32173.6, element31nh: 32575.1, elementYk: 32371.0, sideways8: 27477.4 };
 ok(Object.keys(C.BODY_PRESETS).join() === "default" && Object.keys(C.PATTERNS).filter(k => k !== "yk3" && k !== SLOT).join() === "std4,lcg4s", "the app ships one body preset and two hole patterns (v0.21.0: + lcg4s)");
-ok(JSON.stringify(C.BODY_PRESETS.default.set) === JSON.stringify(OR.BODY_PRESETS.element31.set), "the default body is the old baseline body, value for value");
+ok(JSON.stringify(Object.assign({}, C.BODY_PRESETS.default.set, ...Object.keys(OLD_DEF).filter(k => k in C.BODY_PRESETS.default.set).map(k => ({ [k]: OLD_DEF[k] })))) === JSON.stringify(OR.BODY_PRESETS.element31.set), "the default body is the old baseline body, value for value (but the v0.33.0 pocket width)");
+ok(C.DEFAULTS.aPockW === 7.5 && C.DEFAULTS.bPockW === 7.5 && C.DEFAULTS.cbDia === 6.2 && C.DEFAULTS.cbDepth === 3.4 && Object.keys(C.DEFAULTS).every(k => k in OLD_DEF || C.DEFAULTS[k] === D0[k]), "v0.33.0 defaults: pockets 7.8, counterbore boxes 6.2 × 3.4, nothing else changed");
+{ const f = C.pocketFit(7.5), g = C.pocketFit(7.0), h = C.pocketFit(5.8), k = C.pocketFit(7.49);
+  ok(f.balls.every(b => b.ok) && Math.abs(f.balls[0].play - 0.5) < 1e-9 && Math.abs(f.balls[1].play) < 1e-9 && g.balls[0].ok && !g.balls[1].ok && h.neither && !k.balls[1].ok, "pocketFit (v0.35.0, no clearance): 7.5 takes both widths, 7.0 the 7.0 only, 5.8 neither");
+  // v0.35.0: the width at the bolt (boltX 7): straight, chamfer under / over the bolt inset, angled walls from the floor / from the bolt, no bolt
+  const at = o => C.pocketAtBolt(Object.assign({}, D0, { aPockW: 7.5 }, o), "a");
+  const s0 = at({}), c1 = at({ aLeadOut: 5 }), c2 = at({ aLeadOut: 8, aLeadIn: 7.5 }), fl = at({ aPockAngOut: 20 }), fb = at({ aPockAngOut: 20, aPockFlareFrom: "bolt" }), nb = at({ aBoltOn: false });
+  ok(Math.abs(s0.w - 7.5) < 1e-9 && !s0.why && Math.abs(c1.w - 7.5) < 1e-9 && Math.abs(c2.w - 9.0) < 1e-9 && c2.why === "chamfer", "pocketAtBolt: straight 7.5; a 5 mm chamfer stops short of the bolt; 8 + 7.5 mm chamfers add 1.5");
+  ok(Math.abs(fl.w - (7.5 + 2 * (D0.aPockD - 7) * Math.tan(20 * Math.PI / 180))) < 1e-9 && fl.why === "walls" && Math.abs(fb.w - 7.5) < 1e-9 && nb.w === null, "pocketAtBolt: 20° walls (both, the default) from the floor widen it, from the bolt it does not; no bolt, no reading");
+  const Pb = Object.assign({}, D0, { aPockW: 7.5, aPockAngOut: 20, aPockFlareFrom: "bolt", aPockFlareR: 3 }), mb = C.pocketAtBolt(Pb, "a", C.buildModel(Pb));
+  const Pd = Object.assign({}, D0, { aPockW: 7.5, aPockAngOut: 20 }), md = C.pocketAtBolt(Pd, "a", C.buildModel(Pd));
+  ok(mb.why === "bend" && Math.abs(mb.w - 7.604) < 0.005 && Math.abs(md.w - (7.5 + 2 * (D0.aPockD - 7) * Math.tan(20 * Math.PI / 180))) < 1e-6, "pocketAtBolt with the model: the flare bend radius at the bolt counts (7.60); both walls from the floor match the formula");
+  const s = C.transScrewSuggest([8.91, 8.91], 6, "flat"), u = C.transScrewSuggest([6, 13], 6, "cap");
+  ok(s.stock === 14 && Math.abs(s.thread - 5.09) < 1e-9 && s.next === 16 && u.stock === 12 && u.thread < 0 && u.thick === 18, "transScrewSuggest: rounded down from the thinnest grip, next size up, one length per grip when they differ a lot"); }
+
 for (const k of Object.keys(OR.BODY_PRESETS)) {
   const P = base(k), R = C.buildMesh(P), st = C.meshStats(R), mf = C.manifoldCheck(R), dv = (st.vol - REF[k]) / REF[k] * 100;
   console.log(`  ${k.padEnd(12)} tris ${st.tris}  vol ${st.vol.toFixed(1)} (${dv >= 0 ? "+" : ""}${dv.toFixed(2)} % vs ref)  open edges ${mf.badEdges}`);
@@ -58,7 +77,7 @@ for (const k of Object.keys(OR.BODY_PRESETS)) {
 const oldFile = path.join(__dirname, "index_v0.1.0.html");
 if (fs.existsSync(oldFile)) {
   const O = loadCore(oldFile); let n = 0, bad = 0;
-  const cmp = P => { n++; if (!sameAsOracle("v0.1.0", O, P, C.buildMesh(Object.assign({}, C.DEFAULTS, P)).pos)) bad++; };
+  const cmp = P => { n++; if (!sameAsOracle("v0.1.0", O, P, C.buildMesh(Object.assign({}, D0, P)).pos)) bad++; };
   Object.keys(O.BODY_PRESETS).forEach(k => cmp(Object.assign({}, O.DEFAULTS, O.BODY_PRESETS[k].set)));
   for (let i = 0; i < N(120, 30); i++) {
     const P = Object.assign({}, O.DEFAULTS, O.BODY_PRESETS[pick(Object.keys(O.BODY_PRESETS))].set); P.stepZ = pick([0.2, 0.3, 0.5]);
@@ -87,7 +106,7 @@ const v2cfg = (O, P) => { // random v0.2 config (only v0.2 keys)
 };
 if (fs.existsSync(v2File)) {
   const O = loadCore(v2File); let n2 = 0, bad2 = 0;
-  const cmp = P => { n2++; if (!sameAsOracle("v0.2.0", O, P, C.buildMesh(Object.assign({}, C.DEFAULTS, P)).pos)) bad2++; };
+  const cmp = P => { n2++; if (!sameAsOracle("v0.2.0", O, P, C.buildMesh(Object.assign({}, D0, P)).pos)) bad2++; };
   Object.keys(O.BODY_PRESETS).forEach(k => cmp(Object.assign({}, O.DEFAULTS, O.BODY_PRESETS[k].set)));
   for (let i = 0; i < N(150, 30); i++) cmp(v2cfg(O, Object.assign({}, O.DEFAULTS, O.BODY_PRESETS[pick(Object.keys(O.BODY_PRESETS))].set)));
   console.log(`  v0.2 regression: ${n2} configs, ${bad2} differ`); ok(bad2 === 0, "v0.2 regression");
@@ -96,7 +115,7 @@ if (fs.existsSync(v2File)) {
 const v3File = path.join(__dirname, "index_v0.3.1.html");
 if (fs.existsSync(v3File)) {
   const O = loadCore(v3File); let n3 = 0, bad3 = 0;
-  const cmp = P => { n3++; if (!sameAsOracle("v0.3.1", O, P, C.buildMesh(Object.assign({}, C.DEFAULTS, P)).pos)) bad3++; };
+  const cmp = P => { n3++; if (!sameAsOracle("v0.3.1", O, P, C.buildMesh(Object.assign({}, D0, P)).pos)) bad3++; };
   Object.keys(O.BODY_PRESETS).forEach(k => cmp(Object.assign({}, O.DEFAULTS, O.BODY_PRESETS[k].set)));
   for (let i = 0; i < N(150, 30); i++) {
     const P = v2cfg(O, Object.assign({}, O.DEFAULTS, O.BODY_PRESETS[pick(Object.keys(O.BODY_PRESETS))].set));
@@ -112,7 +131,7 @@ if (fs.existsSync(v3File)) {
 const v41File = path.join(__dirname, "index_v0.4.1.html");
 if (fs.existsSync(v41File)) {
   const O = loadCore(v41File); let n4 = 0, bad4 = 0;
-  const cmp = P => { n4++; if (!sameAsOracle("v0.4.1", O, P, C.buildMesh(Object.assign({}, C.DEFAULTS, P)).pos)) bad4++; };
+  const cmp = P => { n4++; if (!sameAsOracle("v0.4.1", O, P, C.buildMesh(Object.assign({}, D0, P)).pos)) bad4++; };
   Object.keys(O.BODY_PRESETS).forEach(k => cmp(Object.assign({}, O.DEFAULTS, O.BODY_PRESETS[k].set)));
   for (let i = 0; i < N(150, 30); i++) {
     const P = v2cfg(O, Object.assign({}, O.DEFAULTS, O.BODY_PRESETS[pick(Object.keys(O.BODY_PRESETS))].set));
@@ -154,7 +173,7 @@ console.log(`  random sweep: ${n} configs checked (${flagged} red self-crossing 
 for (const id of ["std4", "yk3", SLOT]) {
   const b0 = C.PATTERNS[id].holes; let worst = 0;
   for (let i = 0; i < 150; i++) {
-    const H = C.floorHoles(Object.assign({}, C.DEFAULTS, { patId: id, patX: U(-20, 20), patY: U(-30, 30), patRot: U(-180, 180), patMirL: rnd() < .5, patMirF: rnd() < .5 }));
+    const H = C.floorHoles(Object.assign({}, D0, { patId: id, patX: U(-20, 20), patY: U(-30, 30), patRot: U(-180, 180), patMirL: rnd() < .5, patMirF: rnd() < .5 }));
     for (let a = 0; a < H.length; a++) for (let b = a + 1; b < H.length; b++) worst = Math.max(worst, Math.abs(Math.hypot(H[a].x - H[b].x, H[a].y - H[b].y) - Math.hypot(b0[a].dx - b0[b].dx, b0[a].dy - b0[b].dy)));
   }
   console.log(`  rigidity ${id}: max spacing change ${worst.toExponential(1)} mm`); ok(worst < 1e-9, id + " spacing changed");
@@ -170,20 +189,20 @@ for (const id of ["std4", "yk3", SLOT]) {
   ok(Math.abs(M.railHoles[0].x - 12.25) < 1e-9 && Math.abs(M.railHoles[0].z - 4.5) < 1e-9, "rail holes measured from the front bolt");
   const S = C.buildMesh(Object.assign(base("element31"), { seatMode: "angle", seatAng: 3 }));
   ok(JSON.stringify(S.M.bolts) === JSON.stringify(C.buildModel(base("element31")).bolts), "seat tilt keeps bolts");
-  const Bt = C.buildMesh(Object.assign({}, C.DEFAULTS, { bellyMode: "ends", bellyDA: 2, bellyDB: 0 }));
+  const Bt = C.buildMesh(Object.assign({}, D0, { bellyMode: "ends", bellyDA: 2, bellyDB: 0 }));
   ok(Math.abs(Bt.M.bellyAt(0) + 1) < 1e-6 && C.manifoldCheck(Bt).badEdges === 0, "belly tilt");
-  const Mm = C.buildModel(Object.assign({}, C.DEFAULTS, { matchOn: true, railRef: "plate", matchTable: "10,0\n20,0\n26.25,3" }));
-  ok(JSON.stringify(Mm.chB) === JSON.stringify(C.buildModel(C.DEFAULTS).chB), "front-only match keeps End B");
+  const Mm = C.buildModel(Object.assign({}, D0, { matchOn: true, railRef: "plate", matchTable: "10,0\n20,0\n26.25,3" }));
+  ok(JSON.stringify(Mm.chB) === JSON.stringify(C.buildModel(D0).chB), "front-only match keeps End B");
   console.log("  feature checks done");
 }
 // 5b. v0.3 feature checks (Enhancements v0.3 §5)
 {
   const vol = P => C.meshStats(C.buildMesh(P)).vol;
   // flare numbers (spec §1.4)
-  const fi = C.pocketFlareInfo(Object.assign({}, C.DEFAULTS, { aPockAngOut: 30 }), "a");
+  const fi = C.pocketFlareInfo(Object.assign({}, D0, { aPockAngOut: 30 }), "a");
   ok(Math.abs(fi.mouth - 23.219) < 0.01 && Math.abs(fi.web - 6.041) < 0.01 && Math.abs(fi.boltWeb - 14.124) < 0.01 && Math.abs(fi.widthAtBolt - 15.136) < 0.01, "flare worked example numbers");
   // flare volume on a flat-ended, bolt-free body: each wall adds a triangle 0.5 * D * D * tan(a) through the thickness
-  const flat = Object.assign({}, C.DEFAULTS, { aStyle: "square", aBoltOn: false, bBoltOn: false, patId: "none" });
+  const flat = Object.assign({}, D0, { aStyle: "square", aBoltOn: false, bBoltOn: false, patId: "none" });
   for (const a of [10, 20, 35]) {
     const D = flat.aPockD, T = flat.thkZ, add = 2 /*ends*/ * 2 /*pockets*/ * 2 /*walls*/ * 0.5 * D * D * Math.tan(a * Math.PI / 180) * T;
     ok(Math.abs((vol(flat) - vol(Object.assign({}, flat, { aPockAngOut: a }))) - add) < 1e-6 * add, "flare volume " + a + "°");
@@ -193,21 +212,21 @@ for (const id of ["std4", "yk3", SLOT]) {
   const addB = 8 * 0.5 * 25 * Math.tan(Math.PI / 6) * flat.thkZ;
   ok(Math.abs((vol(flat) - vol(fb)) - addB) < 1e-6 * addB, "custom flare length volume");
   // wall angle in the plan polygon (full depth flare): edge from the floor corner to the mouth
-  const Mf = C.buildModel(Object.assign({}, C.DEFAULTS, { aPockAngOut: 25, aPockAngSame: false, aPockAngIn: 12 }));
+  const Mf = C.buildModel(Object.assign({}, D0, { aPockAngOut: 25, aPockAngSame: false, aPockAngIn: 12 }));
   const angOf = (poly, yA) => { for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; const lo = p[0] < q[0] ? p : q, hi = p[0] < q[0] ? q : p; if (Math.abs(lo[0] - 12.55) < 1e-9 && Math.abs(lo[1] - yA) < 1e-9 && Math.abs(hi[0] - 26.25) < 1e-9) return Math.atan2(Math.abs(hi[1] - lo[1]), hi[0] - lo[0]) * 180 / Math.PI; } return NaN; };
   const pk = Mf.plan.find(p => p.some(q => Math.abs(q[0] - 12.55) < 1e-9 && Math.abs(q[1] - 18.33) < 1e-9));
   ok(Math.abs(angOf(pk, 18.33) - 25) < 1e-9 && Math.abs(angOf(pk, 10.93) - 12) < 1e-9, "flare wall angles in plan");
   // an angle replaces the chamfer: changing the lead-in on a flared wall changes nothing
-  ok(same(C.buildMesh(Object.assign({}, C.DEFAULTS, { aPockAngOut: 20 })).pos, C.buildMesh(Object.assign({}, C.DEFAULTS, { aPockAngOut: 20, aLeadOut: 3, aLeadIn: 2 })).pos), "flare replaces chamfer");
+  ok(same(C.buildMesh(Object.assign({}, D0, { aPockAngOut: 20 })).pos, C.buildMesh(Object.assign({}, D0, { aPockAngOut: 20, aLeadOut: 3, aLeadIn: 2 })).pos), "flare replaces chamfer");
   // radius tangency: consecutive edge directions on the pocket outline turn <= 7.5 deg inside the arc
-  const Mr = C.buildModel(Object.assign({}, C.DEFAULTS, { aPockAngOut: 40, aPockFlareR: 4 }));
+  const Mr = C.buildModel(Object.assign({}, D0, { aPockAngOut: 40, aPockFlareR: 4 }));
   const pr = Mr.plan.find(p => p.length > 12); let worst = 0;
   if (pr) for (let i = 0; i < pr.length; i++) { const a = pr[(i + pr.length - 1) % pr.length], b = pr[i], c = pr[(i + 1) % pr.length]; const t1 = Math.atan2(b[1] - a[1], b[0] - a[0]), t2 = Math.atan2(c[1] - b[1], c[0] - b[0]); let d = Math.abs(t2 - t1) * 180 / Math.PI; if (d > 180) d = 360 - d; if (d < 30) worst = Math.max(worst, d); }
   ok(pr && worst <= 7.5 + 1e-9, "flare radius tangency");
   // web check fires when the inboard flares meet
-  { const P = Object.assign({}, C.DEFAULTS, { aPockAngOut: 50 }), R = C.buildMesh(P); ok(C.measure(P, R.M, C.meshStats(R)).issues.some(i => i.lvl === "bad" && /centre web/.test(i.msg)), "web check"); }
+  { const P = Object.assign({}, D0, { aPockAngOut: 50 }), R = C.buildMesh(P); ok(C.measure(P, R.M, C.meshStats(R)).issues.some(i => i.lvl === "bad" && /centre web/.test(i.msg)), "web check"); }
   // the slot pattern: slot travel volume is exact for across slots (uniform-x sampling) and fore-aft slots (legacy path at Rot 90)
-  const mz = Object.assign({}, C.DEFAULTS, C.PATTERNS[SLOT].defaults, { aStyle: "square", aBoltOn: false, patId: SLOT, patX: 0, patY: 0, patCsk: "off" });
+  const mz = Object.assign({}, D0, C.PATTERNS[SLOT].defaults, { aStyle: "square", aBoltOn: false, patId: SLOT, patX: 0, patY: 0, patCsk: "off" });
   for (const rot of [0, 90, 180]) {
     const v0 = vol(Object.assign({}, mz, { patRot: rot, patSlot: 0 })), v1 = vol(Object.assign({}, mz, { patRot: rot, patSlot: 4.5 })), want = 4 * 3.3 * 4.5 * mz.thkZ;
     ok(Math.abs((v0 - v1) - want) < 1e-6 * want, "slot pattern slot volume rot " + rot);
@@ -215,28 +234,28 @@ for (const id of ["std4", "yk3", SLOT]) {
   for (const rot of [30, 45, -60]) { const mp = Object.assign({}, mz, { aPockOn: false, aBoltOn: false, patRot: rot }); const v0 = vol(Object.assign({}, mp, { patSlot: 0 })), v1 = vol(Object.assign({}, mp, { patSlot: 4.5 })), want = 4 * 3.3 * 4.5 * mz.thkZ; ok(Math.abs((v0 - v1) - want) < 0.01 * want, "slot pattern slot volume rot " + rot + " (generic stadium)"); }
   // slot axis follows the pattern; legacy patterns on Auto stay world fore-aft
   for (let i = 0; i < 50; i++) {
-    const rot = U(-180, 180), ax = C.slotAxis(C.PATTERNS[SLOT], Object.assign({}, C.DEFAULTS, { patRot: rot, patSlotAx: "auto", patMirL: rnd() < .5, patMirF: rnd() < .5 }));
+    const rot = U(-180, 180), ax = C.slotAxis(C.PATTERNS[SLOT], Object.assign({}, D0, { patRot: rot, patSlotAx: "auto", patMirL: rnd() < .5, patMirF: rnd() < .5 }));
     const want = [Math.cos((90 + rot) * Math.PI / 180), Math.sin((90 + rot) * Math.PI / 180)];
     ok(Math.abs(Math.abs(ax[0] * want[0] + ax[1] * want[1]) - 1) < 1e-9, "slot pattern slot axis follows Rot");
   }
-  { const ax = C.slotAxis(C.PATTERNS.std4, Object.assign({}, C.DEFAULTS, { patRot: 37, patSlotAx: "auto" })); ok(ax[0] === 1 && ax[1] === 0, "legacy slot axis"); }
+  { const ax = C.slotAxis(C.PATTERNS.std4, Object.assign({}, D0, { patRot: 37, patSlotAx: "auto" })); ok(ax[0] === 1 && ax[1] === 0, "legacy slot axis"); }
   // stagger: the -dy pair is 1.33 further toward +X
-  { const H = C.floorHoles(Object.assign({}, C.DEFAULTS, C.PATTERNS[SLOT].defaults, { patId: SLOT, patX: 0, patY: 0 }));
+  { const H = C.floorHoles(Object.assign({}, D0, C.PATTERNS[SLOT].defaults, { patId: SLOT, patX: 0, patY: 0 }));
     ok(Math.abs((H[2].x + H[3].x) / 2 - (H[0].x + H[1].x) / 2 - 1.33) < 1e-12 && Math.abs(H[1].x - H[0].x - 7.5) < 1e-12 && Math.abs(H[3].x - H[2].x - 7.5) < 1e-12 && Math.abs(H[0].y - H[2].y - 29.5) < 1e-12, "slot pattern stagger and spacing (29.5 / 7.5 / 1.33)"); }
   // centre between rail bolts
-  for (let i = 0; i < 30; i++) { const P = Object.assign({}, C.DEFAULTS, { lenX: U(35, 70), aBoltX: U(2, 10), bSame: false, bBoltX: U(2, 10), bBoltOn: rnd() < .8 });
+  for (let i = 0; i < 30; i++) { const P = Object.assign({}, D0, { lenX: U(35, 70), aBoltX: U(2, 10), bSame: false, bBoltX: U(2, 10), bBoltOn: rnd() < .8 });
     const want = P.bBoltOn ? ((P.lenX / 2 - P.aBoltX) + (-P.lenX / 2 + P.bBoltX)) / 2 : 0; ok(Math.abs(C.patCentreX(P) - want) < 1e-12, "centre between rail bolts"); }
   // starting position is clean and the max-travel readout is consistent
-  { const P = Object.assign({}, C.DEFAULTS, C.PATTERNS[SLOT].defaults, { patId: SLOT, patX: 0, patY: 0 }), R = C.buildMesh(P), me = C.measure(P, R.M, C.meshStats(R));
+  { const P = Object.assign({}, D0, C.PATTERNS[SLOT].defaults, { patId: SLOT, patX: 0, patY: 0 }), R = C.buildMesh(P), me = C.measure(P, R.M, C.meshStats(R));
     ok(!me.issues.some(i => i.lvl === "bad") && C.manifoldCheck(R).badEdges === 0, "slot pattern at the start: green and watertight");
     ok(me.slotMax().max === 12, "slot pattern max travel at the start = slider limit"); }
-  { const P = Object.assign({}, C.DEFAULTS, C.PATTERNS[SLOT].defaults, { patId: SLOT, patX: 0, patY: 20 }), R = C.buildMesh(P), m = C.measure(P, R.M, C.meshStats(R)).slotMax();
+  { const P = Object.assign({}, D0, C.PATTERNS[SLOT].defaults, { patId: SLOT, patX: 0, patY: 20 }), R = C.buildMesh(P), m = C.measure(P, R.M, C.meshStats(R)).slotMax();
     const bad = t => { const Q = Object.assign({}, P, { patSlot: t }), RQ = C.buildMesh(Q); return C.measure(Q, RQ.M, C.meshStats(RQ)).issues.some(i => i.lvl === "bad"); };
     ok(m.max !== null && m.max < 12 && !bad(m.max) && bad(m.max + 0.25), `max travel readout (${m.max}, ${m.limit})`); }
   // socket cap head fits the recess: Ø6.2 >= 5.5 + 2*0.3, depth 3.5 >= 3.0 + 0.5
   { const d = C.PATTERNS[SLOT].defaults; ok(d.cbDia >= 5.5 + 0.6 && d.cbDepth >= 3.0 + 0.5, "socket-cap recess"); }
   // seat tilt: slot pattern slots square to the seat, still one watertight part
-  { const P = Object.assign({}, C.DEFAULTS, C.PATTERNS[SLOT].defaults, { patId: SLOT, patX: 0, patY: 0, seatMode: "angle", seatAng: 3, seatPivot: "centre", aPockAngOut: 20 }), R = C.buildMesh(P), st = C.meshStats(R);
+  { const P = Object.assign({}, D0, C.PATTERNS[SLOT].defaults, { patId: SLOT, patX: 0, patY: 0, seatMode: "angle", seatAng: 3, seatPivot: "centre", aPockAngOut: 20 }), R = C.buildMesh(P), st = C.meshStats(R);
     ok(C.manifoldCheck(R).badEdges === 0 && st.parts === 1 && st.vol > 0, "slot pattern + flare on a tilted seat"); }
   console.log("  v0.3 feature checks done");
 }
@@ -246,7 +265,7 @@ if (C.customFromPreset) {
   // 1. preset -> custom is invisible
   let worstH = 0, worstV = 0, worstB = 0, nc = 0;
   for (let i = 0; i < N(200, 40); i++) {
-    const id = pick(["std4", "yk3", SLOT]), P = Object.assign({}, C.DEFAULTS, { patId: id, patX: U(-5, 5), patY: U(-12, 12), patRot: pick([0, 90, 180, U(-180, 180)]), patMirL: rnd() < .5, patMirF: rnd() < .5,
+    const id = pick(["std4", "yk3", SLOT]), P = Object.assign({}, D0, { patId: id, patX: U(-5, 5), patY: U(-12, 12), patRot: pick([0, 90, 180, U(-180, 180)]), patMirL: rnd() < .5, patMirF: rnd() < .5,
       patHole: pick(["measured", "clear", "tap"]), patCsk: pick(["off", "measured", "fhcs", "cbore"]), patSlot: pick([0, 0, 2, 4.5]), patSlotAx: pick(["auto", "fa", "across", "angle"]), patSlotAng: U(-90, 90) });
     if (id === SLOT && rnd() < .5) Object.assign(P, C.PATTERNS[SLOT].defaults);
     if (rnd() < .25) { P.seatMode = pick(["angle", "ends"]); P.seatAng = U(-5, 5); P.seatDA = U(0, 2); P.seatPivot = pick(["pattern", "centre", "A", "custom"]); P.seatPivotX = U(-5, 5); }
@@ -265,38 +284,38 @@ if (C.customFromPreset) {
   ok(ph[0].sl === 4.5 && ph[0].sa === 90 && !ph[0].csk && ph[1].sl === 3 && ph[1].sa === 0 && ph[1].csk.d === 6 && ph[2].sa === 30 && ph[3].sa === -15 && ph[4].sl === undefined && ph.length === 5, "per-hole slot parsing");
   ok(C.parseCustom("0,0,3,6,Z\n1,1,3").axisErrors.join() === "1", "bad slot axis reported");
   // 5. per-hole override vs global slider
-  { const P = Object.assign({}, C.DEFAULTS, { patId: "custom", patCustom: "0,0,3,4,Y\n10,0,3", patSlot: 2, patSlotAx: "fa" }), H = C.floorHoles(P);
+  { const P = Object.assign({}, D0, { patId: "custom", patCustom: "0,0,3,4,Y\n10,0,3", patSlot: 2, patSlotAx: "fa" }), H = C.floorHoles(P);
     ok(H[0].hl === 2 && H[0].ux === 0 && H[0].uy === 1 && H[1].hl === 1 && H[1].ux === 1 && H[1].uy === 0, "per-hole slot overrides the global slider"); }
   // 6. per-hole axis turns with Rotate / mirrors
-  for (let i = 0; i < 40; i++) { const rot = U(-180, 180), P = Object.assign({}, C.DEFAULTS, { patId: "custom", patCustom: "0,0,3,4,Y\n10,0,3", patRot: rot, patMirL: rnd() < .5, patMirF: rnd() < .5 }), h = C.floorHoles(P)[0];
+  for (let i = 0; i < 40; i++) { const rot = U(-180, 180), P = Object.assign({}, D0, { patId: "custom", patCustom: "0,0,3,4,Y\n10,0,3", patRot: rot, patMirL: rnd() < .5, patMirF: rnd() < .5 }), h = C.floorHoles(P)[0];
     ok(Math.abs(Math.abs(h.ux * Math.cos((90 + rot) * Math.PI / 180) + h.uy * Math.sin((90 + rot) * Math.PI / 180)) - 1) < 1e-9, "per-hole axis follows Rot"); }
   // 7. editing one hole keeps the others in place, keeps comments and order
   for (let i = 0; i < 40; i++) {
-    const P = Object.assign({}, C.DEFAULTS, { patId: "custom", patCustom: "# head\n-6,14.4,3.3,4.5,Y  # a\n4.6,14.4,3.3\n# mid\n-4.6,-14.4,3.3,6.2,2\n6,-14.4,3.3", patX: U(-3, 3), patY: U(-3, 3), patRot: U(-180, 180), patMirL: rnd() < .5, patMirF: rnd() < .5 });
+    const P = Object.assign({}, D0, { patId: "custom", patCustom: "# head\n-6,14.4,3.3,4.5,Y  # a\n4.6,14.4,3.3\n# mid\n-4.6,-14.4,3.3,6.2,2\n6,-14.4,3.3", patX: U(-3, 3), patY: U(-3, 3), patRot: U(-180, 180), patMirL: rnd() < .5, patMirF: rnd() < .5 });
     const H0 = C.floorHoles(P), k = Math.floor(rnd() * 4), nx = H0[k].x + U(-8, 8), ny = H0[k].y + U(-8, 8), e = C.editCustomHole(P, k, { x: nx, y: ny });
     const Q = Object.assign({}, P, { patCustom: e.text, patX: e.patX, patY: e.patY }), H1 = C.floorHoles(Q); let w = 0;
     H0.forEach((h, j) => { if (j === k) w = Math.max(w, Math.abs(H1[j].x - nx), Math.abs(H1[j].y - ny)); else w = Math.max(w, Math.abs(H1[j].x - h.x), Math.abs(H1[j].y - h.y)); w = Math.max(w, Math.abs(H1[j].hl - h.hl)); });
     const L0 = P.patCustom.split("\n"), L1 = e.text.split("\n");
     ok(w < 2e-6 && L1.length === L0.length && L1[0] === "# head" && L1[3] === "# mid" && /# a$/.test(L1[1]), "edit one hole keeps the rest");
   }
-  { const P = Object.assign({}, C.DEFAULTS, { patId: "custom", patCustom: "0,0,3\n10,0,3" }), e = C.editCustomHole(P, 0, { sl: 3, sa: 90 }), e2 = C.editCustomHole(Object.assign({}, P, { patCustom: e.text }), 0, { sl: null });
+  { const P = Object.assign({}, D0, { patId: "custom", patCustom: "0,0,3\n10,0,3" }), e = C.editCustomHole(P, 0, { sl: 3, sa: 90 }), e2 = C.editCustomHole(Object.assign({}, P, { patCustom: e.text }), 0, { sl: null });
     ok(e.text.split("\n")[0] === "0, 0, 3, 3, Y" && e2.text.split("\n")[0] === "0, 0, 3", "edit a hole's own slot on and off"); }
   console.log("  v0.4 feature checks done");
 }
 // 5d. v0.5 (E9): picking the slot pattern on the baseline reproduces the reference fitted design link exactly
 if (C.patStartX) {
-  const link = Object.assign({}, C.DEFAULTS, { patId: "custom", patX: -2.75, patY: 0, patRot: 0, patHole: "measured", patCsk: "cbore", cbDia: 6.2, cbDepth: 3.5, patSlot: 6.75, patSlotAx: "across",
+  const link = Object.assign({}, D0, { patId: "custom", patX: -2.75, patY: 0, patRot: 0, patHole: "measured", patCsk: "cbore", cbDia: 6.2, cbDepth: 3.5, patSlot: 6.75, patSlotAx: "across",
     patCustom: "# the staggered-slot pattern (slotted, staggered) \u2014 edit freely\n-7.165, 14.75, 3.3\n0.335, 14.75, 3.3\n-5.835, -14.75, 3.3\n1.665, -14.75, 3.3" });
   const pickSlot = Q => { const P = Object.assign({}, Q, { patId: SLOT }, C.PATTERNS[SLOT].defaults); P.patX = C.patStartX(P, SLOT); P.patY = 0; P.patRot = 0; P.patMirL = false; P.patMirF = P.frontEnd === "B"; return P; };
-  const M1 = pickSlot(C.DEFAULTS), ha = C.floorHoles(M1), hb = C.floorHoles(link); let w = 0;
+  const M1 = pickSlot(D0), ha = C.floorHoles(M1), hb = C.floorHoles(link); let w = 0;
   ha.forEach((h, k) => { const g = hb[k]; w = Math.max(w, Math.abs(h.x - g.x), Math.abs(h.y - g.y), Math.abs(h.r - g.r), Math.abs(h.hl - g.hl), Math.abs(h.ux - g.ux), Math.abs(h.uy - g.uy), Math.abs(h.csk.R - g.csk.R), Math.abs(h.csk.depth - g.csk.depth)); });
   const RA = C.buildMesh(M1), RB = C.buildMesh(link), va = C.meshStats(RA).vol, vb = C.meshStats(RB).vol;
   ok(ha.length === 4 && w < 1e-9 && Math.abs(va - vb) / va < 1e-9, `picked the slot pattern == the reference link (hole diff ${w.toExponential(1)})`);
   ok(C.manifoldCheck(RA).badEdges === 0 && C.meshStats(RA).parts === 1 && !C.measure(M1, RA.M, C.meshStats(RA)).issues.some(i => i.lvl === "bad"), "the slot pattern default: watertight, one part, no red issue");
   ok(M1.patX === -2.75 && M1.patSlot === 6.75, "the slot pattern start X and travel");
-  const MB = pickSlot(Object.assign({}, C.DEFAULTS, { frontEnd: "B" })), hB = C.floorHoles(MB);
+  const MB = pickSlot(Object.assign({}, D0, { frontEnd: "B" })), hB = C.floorHoles(MB);
   ok(MB.patX === 2.75 && (hB[2].x + hB[3].x) / 2 < (hB[0].x + hB[1].x) / 2, "Front = End B: start flips to +2.75 and the -dy pair still leads toward End B");
-  for (let i = 0; i < 30; i++) { const P = Object.assign({}, C.DEFAULTS, { lenX: U(35, 70), aBoltX: U(2, 10), bSame: false, bBoltX: U(2, 10), frontEnd: pick(["A", "B"]) });
+  for (let i = 0; i < 30; i++) { const P = Object.assign({}, D0, { lenX: U(35, 70), aBoltX: U(2, 10), bSame: false, bBoltX: U(2, 10), frontEnd: pick(["A", "B"]) });
     ok(Math.abs(C.patStartX(P, SLOT) - (C.patCentreX(P) + (P.frontEnd === "B" ? 2.75 : -2.75))) < 1e-12 && C.patStartX(P, "std4") === C.patCentreX(P), "start offset follows the bolts"); }
   console.log("  v0.5 feature checks done");
 }
@@ -309,7 +328,7 @@ if (C.patStartX) {
   // the same settings build the same bytes as the frozen v0.4.2 core with its own pattern, over a random sweep
   let n = 0, bad = 0;
   for (let i = 0; i < N(60, 12); i++) {
-    const P = Object.assign({}, C.DEFAULTS, L.defaults, { patX: U(-6, 6), patY: U(-16, 16), patRot: pick([0, 90, 180, U(-180, 180)]), patMirL: rnd() < .5, patMirF: rnd() < .5,
+    const P = Object.assign({}, D0, L.defaults, { patX: U(-6, 6), patY: U(-16, 16), patRot: pick([0, 90, 180, U(-180, 180)]), patMirL: rnd() < .5, patMirF: rnd() < .5,
       patSlot: pick([0, 4.5, 6.75, 8.75, U(0, 12)]), patSlotAx: pick(["auto", "fa", "across"]), patHole: pick(["measured", "clear", "tap"]), patCsk: pick(["off", "cbore", "fhcs"]),
       seatMode: pick(["flat", "flat", "angle"]), seatAng: U(-4, 4), lenX: pick([52.5, U(48, 60)]) });
     const cur = C.buildMesh(Object.assign({}, P, { patId: "lcg4s" })).pos, old = OR.buildMesh(Object.assign({}, P, { patId: SLOT })).pos; n++;
@@ -318,12 +337,12 @@ if (C.patStartX) {
   ok(bad === 0, `lcg4s builds the frozen pattern's bytes (${n - bad}/${n})`);
   // "plate" slot axes are newer than the frozen core: there, lcg4s is compared with the same data under its old key on this core
   for (let i = 0; i < N(20, 5); i++) {
-    const P = Object.assign({}, C.DEFAULTS, L.defaults, { patX: U(-6, 6), patY: U(-16, 16), patRot: U(-180, 180), patMirL: rnd() < .5, patSlotAx: "plate", patSlotAng: pick([0, 90, U(-90, 90)]), patSlot: U(0, 12) });
+    const P = Object.assign({}, D0, L.defaults, { patX: U(-6, 6), patY: U(-16, 16), patRot: U(-180, 180), patMirL: rnd() < .5, patSlotAx: "plate", patSlotAng: pick([0, 90, U(-90, 90)]), patSlot: U(0, 12) });
     ok(same(C.buildMesh(Object.assign({}, P, { patId: "lcg4s" })).pos, C.buildMesh(Object.assign({}, P, { patId: SLOT })).pos), "lcg4s = the frozen data on this core (plate axis)");
   }
   console.log(`  lcg4s = frozen slot pattern: ${n - bad}/${n} byte-identical`);
   // the start position: X as v0.4.2 (bolt midpoint, 2.75 toward the rear), Y 13: the pair nearer the middle 1.75 off the centreline, 1.33 forward
-  const P = Object.assign({}, C.DEFAULTS, L.defaults, { patId: "lcg4s", patX: C.patStartX(C.DEFAULTS, "lcg4s"), patY: L.start.dy });
+  const P = Object.assign({}, D0, L.defaults, { patId: "lcg4s", patX: C.patStartX(D0, "lcg4s"), patY: L.start.dy });
   const H = C.floorHoles(P), ys = H.map(h => h.y), inner = H.filter(h => Math.abs(h.y) < 5), outer = H.filter(h => Math.abs(h.y) > 20);
   ok(Math.abs(P.patX + 2.75) < 1e-12 && inner.length === 2 && outer.length === 2 && inner.every(h => Math.abs(h.y + 1.75) < 1e-9) && outer.every(h => Math.abs(h.y - 27.75) < 1e-9),
     "lcg4s start: inner pair at Y -1.75, outer at 27.75 (" + ys.map(y => y.toFixed(2)).join(", ") + ")");
@@ -335,8 +354,8 @@ if (C.patStartX) {
   for (const s of [6.75, 8.75, 12]) { const Q = Object.assign({}, P, { patSlot: s }), Rq = C.buildMesh(Q), mq = C.manifoldCheck(Rq), iq = C.measure(Q, Rq.M, C.meshStats(Rq)).issues;
     ok(mq.badEdges === 0 && !iq.some(i => i.lvl === "bad"), `lcg4s at its start with ${s} travel: watertight, no red issue`); }
   // rigidity: spacing is unchanged by any move / rotate / mirror
-  let worst = 0; const H0 = C.floorHoles(Object.assign({}, C.DEFAULTS, { patId: "lcg4s", patX: 0, patY: 0 })), d0 = H0.map(a => H0.map(b => Math.hypot(a.x - b.x, a.y - b.y)));
-  for (let i = 0; i < 100; i++) { const Hq = C.floorHoles(Object.assign({}, C.DEFAULTS, { patId: "lcg4s", patX: U(-8, 8), patY: U(-16, 16), patRot: U(-180, 180), patMirL: rnd() < .5, patMirF: rnd() < .5 }));
+  let worst = 0; const H0 = C.floorHoles(Object.assign({}, D0, { patId: "lcg4s", patX: 0, patY: 0 })), d0 = H0.map(a => H0.map(b => Math.hypot(a.x - b.x, a.y - b.y)));
+  for (let i = 0; i < 100; i++) { const Hq = C.floorHoles(Object.assign({}, D0, { patId: "lcg4s", patX: U(-8, 8), patY: U(-16, 16), patRot: U(-180, 180), patMirL: rnd() < .5, patMirF: rnd() < .5 }));
     Hq.forEach((a, j) => Hq.forEach((b, k) => { worst = Math.max(worst, Math.abs(Math.hypot(a.x - b.x, a.y - b.y) - d0[j][k])); })); }
   ok(worst < 1e-9, "lcg4s rigidity");
   console.log("  v0.21 lcg4s checks done");
@@ -344,7 +363,7 @@ if (C.patStartX) {
 
 // 5f. v0.30.0 (Skid_Inset_Transmission_Holes_Spec.md): counterbores on std4, joined slotted counterbores, the new warnings
 if (C.measure) {
-  const ex = Object.assign({}, C.DEFAULTS, { patSlot: 6.5 }); // the owner's example: std4, 6.5 slot travel (fore-aft), As measured
+  const ex = Object.assign({}, D0, { patSlot: 6.5 }); // the owner's example: std4, 6.5 slot travel (fore-aft), As measured
   const run = o => { const P = Object.assign({}, ex, o), R = C.buildMesh(P), m = C.measure(P, R.M); return { P, R, m, st: C.meshStats(R) }; };
   const iss = (m, re) => m.issues.filter(i => re.test(i.msg));
   { const { m } = run({}); // As measured: overlapping cones stay red, and the narrow slots are flagged
@@ -370,7 +389,7 @@ if (C.measure) {
     ok(iss(m, /2\.5 deep: an M3 socket-cap head/).length === 1, "std4 + counterbore 2.5 deep: the head-height warning"); }
   { const { m } = run({ patSlot: 0 });
     ok(!iss(m, /Counterbore|counterbore|can't slide|join into one/).length, "std4 defaults: none of the new messages"); }
-  { const m = C.measure(Object.assign({}, C.DEFAULTS), C.buildMesh(Object.assign({}, C.DEFAULTS)).M);
+  { const m = C.measure(Object.assign({}, D0), C.buildMesh(Object.assign({}, D0)).M);
     ok(!m.joins.length && !m.issues.some(i => /can't slide|join into one|Counterbore/.test(i.msg)), "fresh defaults: no new messages"); }
   console.log("  v0.30 counterbore checks done");
 }

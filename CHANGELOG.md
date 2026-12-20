@@ -4,6 +4,76 @@ Every release keeps the parts the same unless it says so: the same settings give
 link and design file still opens. Each release is a git tag (`v0.15.0`, …). The regression suites compare against the
 page at an earlier tag (`tests/run-all.js` fetches it with `git show`).
 
+## v0.35.0: pocket width at the bolt, no extra play, new header picture
+
+`Skid_Pocket_Width_At_Bolt_Spec.md` (D1-D7 as recommended), built on v0.34.0. A pocket printed for a 7.5 mm rod end at
+v0.33.0's 7.8 was far too loose, so the 0.3 mm print clearance goes.
+
+- **Fit is judged at the bolt** (`pocketAtBolt` in skid-core): the pocket's width at the rail / link bolt axis, counting
+  angled walls and a 45° lead-in chamfer that reaches past the bolt. A rod end fits when it is no wider than that
+  (`POCK_CLEAR` 0). The line under Pocket width reads "At the bolt: 7.50 mm wide · 7.5 rod end fits, no play · 7.0: 0.50
+  side play". It is in the warning colour when neither common rod end fits there. Info only, no status warning.
+- **Fit 7.0 / Fit 7.5** solve the Pocket width so the width at the bolt is exactly 7.0 / 7.5. With walls angled so far
+  that no width can reach it, they set nothing and say to start the flare at the bolt axis.
+- **Fresh pockets 7.5** (`DEFAULTS.aPockW/bPockW`, was 7.8), so the fresh skid's set tag changes. Saved designs keep theirs.
+- **Pocket at bolt** tile (after Link spacing) and a "pocket width at the bolt axis" row per end in Measurements. The
+  flare hint no longer repeats the width at the bolt.
+- **Header picture**: a new `media/header-icon.png`, 112 × 56 shown at 56 × 28 (was 104 × 56 at 52 × 28).
+- **Held for a later release (on purpose)**: the Links / Gear vehicle-reference work in progress (`src/shell/vehicle-reference.js`
+  and its Links and Gear tab edits) is not in this release. It will come in a future one.
+- **Tests**: `browser:skid-pocket-screw` covers the width at the bolt (straight, angled walls, chamfer), the Fit
+  buttons, the tile and the Measurements row; `browser:header-icon` checks the new size.
+
+## v0.34.0: wheelbase and shock size presets
+
+`Wheelbase_and_Shock_Length_Presets_Spec.md` (D1-D12 as recommended, D10 answered: neither 322 nor 318 is a real truck),
+built on v0.33.0.
+
+- **Wheelbase presets** (313, 324, 330 mm, or Typed) on the Front bumper tab (Placement) and the Link geometry tab (Truck,
+  Basic and Advanced). Picking one sets the wheelbase with Undo; the select reads Typed when the number matches none. The
+  Rear bumper tab still uses the Front bumper's wheelbase, so it has no select.
+- **Fresh wheelbase is 313** on the Front bumper (`BP_PLACE.bpWheelbase`, was 322) and Link geometry (`FRESH_WB` in
+  geometry-ui.js, was the frozen DEFAULT's 318; geometry-core.js is unchanged). Placement is view-only: no part changes.
+- **Shock size** on Link geometry (Shocks, per axle): 70, 80, 90, 95, 100 or 110 mm fills the short / long lengths
+  (53/70, 60/80, 67/90, 69/95, 78/100, 77/110: extended eye to eye is the size sold; 90 and 100 from listings, the rest
+  estimates). The build sheet names the size when one is picked.
+- **Flatbed: 330 long wheelbase** chassis preset. Only the wheelbase is from data; track, tire, travel and rails are the
+  313's, and the Measured panel asks for track, rail height and frame top. On Auto the deck is 217 long (200 at 313).
+- **Flatbed: Shock size** (Rear shocks, From the shock; Not set by default): an info line says whether that size fits the
+  eye to eye from bump to droop, and by how much it doesn't. A check only: never part of the set ID, nothing on the deck
+  changes.
+- **What changes**: a fresh Front bumper / Link geometry page opens at 313 (the bumper's Assembly position moves 4.5 mm).
+  Every saved design, link and file keeps its own numbers; set tags are unchanged.
+- Tests: new browser:wb-shock-presets; foldin checks the v0.34.0 marks in the Flatbed kernel, export and shocks module.
+
+## v0.33.0: skid pocket width, transmission screw hint, slider M3 sizes match the skid
+
+`Skid_Pocket_Width_and_Screw_Hint_Spec.md` (D1-D14 as recommended; D5 answered), built on v0.32.0.
+
+- **Link pockets open at 7.8 mm** (`DEFAULTS.aPockW/bPockW`, was 7.4). The two common hollow-ball widths are 7.0 and 7.5;
+  a printed gap comes out about 0.1 to 0.2 narrow, so 7.4 pinched a 7.5 ball. 7.8 takes a 7.5 ball, or a 7.0 ball with 0.5
+  play. New **Fit 7.0** / **Fit 7.5** buttons set 7.3 / 7.8 (ball + 0.3), and a line under each end's width says which
+  rod ends fit (info only, no status warning). Pocket width's tip names the widths.
+- **Skid → transmission screws**: the Transmission pattern hint names the M3 length (`transScrewSuggest` in skid-core):
+  the grip at each hole (skid thickness less a counterbore's depth, or less where a Ø6.0 flat head sits in the cone) plus
+  the thread wanted, **rounded down** so no hole gets more thread than asked (a long screw can reach the gears), with the
+  next size up beside it. Tower holes too. A tip when the holes are tap size, a note when the thread is under 3 mm or the
+  grip differs by over 1 mm between holes. BOM.txt lists it under SCREWS. It replaces v0.30.0's fixed "M3×10 reaches"
+  line, and gives way to the adaptor plate's own line when the plate is on.
+- **Thread into the transmission** (`adEngage`) moved out of the adaptor block to the Transmission pattern section. It is
+  saved with the plate off too, only when it is off its default, so older set tags stay.
+- **Sliders match the skid**: one M3 clearance, Ø3.3, and one socket-head counterbore, 6.2 × 3.4
+  (`M3_CLEAR`, `M3_CB` in skid-core). A fresh slider's skid-tab, frame-tab, integrated, bracket and end-tab holes were 3.2
+  or 3.4 and its skid-tab counterbore 6.0 × 2.0 (`LINK_DEFAULTS`, the panel, the M3 preset and the 1/10 trail preset).
+  The counterbore depth stays capped by the tab's thickness. Exception: the measured LCG 4-slot preset keeps 6.2 × 3.5.
+  The skid's dormant counterbore boxes are 6.2 × 3.4 too (were 5.8 × 3).
+- **Link bolt tile** names one stock length with the Assembly tab's rule (first stock length 0.5 short of the sum or
+  longer), not a range, so the skid tile and the Assembly table agree.
+- **What changes**: the fresh page's skid (7.8 pockets) and its set tag; a fresh slider's hole sizes. Every saved design and
+  link keeps its own values and rebuilds the same bytes.
+- **Tests**: new `browser:skid-pocket-screw` (fit line and buttons, the four recess rows of the screw hint, thread kept
+  with the plate off, slider sizes = the skid's, saved designs at 7.4 / 6.5 / 5.8 rebuild the same skid as v0.32.0).
+
 ## v0.32.0: photos of printed parts
 
 `Printed_Part_Photos_Spec.md` (D1-D16 as recommended), built on v0.31.1. The Guide has a new **Printed parts** section:

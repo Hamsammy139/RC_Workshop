@@ -724,7 +724,11 @@ const Shell = (() => {
     { const a = adaptorOn(); if (a) { const sc = a.info.screws, ins = a.info.A.adHole === "insert"; // v0.3.9
       L.push(`  4 × M3 × ${sc.skid.stock || "?"} ${sc.skid.head === "cap" ? "button / socket head" : "flat head"}: skid → adaptor plate (${ins ? "into heat-set inserts" : `self-tap Ø${fT(a.info.A.adPilotD)}`}, ${f2(sc.skid.thread)} mm ${ins ? "into the plate" : "thread in the plate"}), from the belly`);
       L.push(`  2 × M3 × ${sc.trans.stock || "?"} flat head: adaptor plate → transmission (${f2(sc.trans.engage)} mm thread engagement), up through the slots`);
-      L.push("  Fit the transmission to the plate first (set its position in the slots), then the plate to the skid."); } }
+      L.push("  Fit the transmission to the plate first (set its position in the slots), then the plate to the skid."); }
+      else if (parts.skid && SkidApp.transScrew) { const I = SkidApp.transScrew(); // v0.33.0 (C5): skid straight to the transmission
+        if (I) I.rows.forEach(s => L.push(s.stock === null ? `  ${s.n} × M3: skid → transmission, no stock length short enough for ${f2(I.E)} mm of thread` // file text
+          : s.thread <= 0 ? `  ${s.n} × M3: skid → transmission, grip differs by ${f2(s.spread)} mm: M3 × ${s.stock} at the thinnest holes, M3 × ${s.thick} at the thickest` // file text
+          : `  ${s.n} × M3 × ${s.stock} ${s.head === "flat" ? "flat head" : "button / socket head"}: skid → transmission${s.where === "tower" ? " (through the tower)" : ""}, ${f2(s.thread)} mm thread; rounded down, M3 × ${s.next || s.stock} only if the holes are that deep`)); } }
     if (A.rows.length) {
       L.push("", "  per hole (mm): grip in slider + rail + travel in skid + thread engagement = length → stock");
       A.rows.forEach(r => L.push(`    ${r.id} ${r.side}: ${f2(r.grip)} + ${f2(r.rail)} + ${f2(r.travel)} + ${f2(r.engage)} = ${f2(r.L)} → ${r.size}×${r.stock} ${r.head}${r.full ? "  (runs the full skid width)" : ""}`));

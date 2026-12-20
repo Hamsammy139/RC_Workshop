@@ -3,6 +3,12 @@
    normals recomputed per triangle from vertex winding.
    ============================================================ */
 function exportSTL(pos,name){ return Shell.saveSTL(pos,name); }
+/* v0.33.0 (Skid_Pocket_Width_and_Screw_Hint_Spec.md C7/C8): a fresh slider's M3 holes match the skid (Ø3.3, counterbore 6.2 × 3.4).
+   The older browser checks compare the fresh page with earlier pages, so helpers.js offline() opens them with the earlier
+   values ({ oldM3Fresh: false } opens with the real ones). */
+const SL_OLD_M3={mountHoleDia:3.2,intBoltDia:3.2,frameHoleDia:3.2,endTabHoleDia:3.2,skidTabBoltDia:3.4,skidTabCbDia:6.0,skidTabCbDepth:2.0};
+const slOldM3=()=>typeof window!=="undefined"&&!!window.__rssdOldM3Fresh;
+if(slOldM3()) for(const k in SL_OLD_M3){ const e=document.getElementById("sl-"+k); if(e) e.value=SL_OLD_M3[k]; }
 
 /* ============================================================
    UI WIRING (browser only, from here down)
@@ -1553,9 +1559,9 @@ $("dl").addEventListener("click",()=>{ if(!lastSingle) return; if($("exportPair"
 
 $("reset").addEventListener("click",()=>{
   const d={chassisWidth:70,railSpacing:56,wheelbase:313,bodyWidth:150,bodyRockerHeight:45,frontOverhang:40,rearOverhang:40,
-    sliderLength:230,sliderWidth:38,groundClearanceGap:8,mountHoleDia:3.2,holeOffset:12, /* combined app: Reset = the fresh page (was 10) */
+    sliderLength:230,sliderWidth:38,groundClearanceGap:8,mountHoleDia:3.3,holeOffset:12, /* combined app: Reset = the fresh page (was 10) */
     thicknessFront:4,thicknessRear:4,thicknessPeak:11,taperPeakPosition:0.5,taperSharpness:0.5,thicknessOutboard:4,thicknessInboard:12,
-    bossOD:12,insertHoleDia:"4.0",bracketLeg:14,bracketThick:4,frameHoleDia:3.2,
+    bossOD:12,insertHoleDia:"4.0",bracketLeg:14,bracketThick:4,frameHoleDia:3.3,
     counterboreDiameter:6.2,counterboreDepth:3.4,
     tabCounterboreDiameter:6.2,tabCounterboreDepth:3.4,
     mountTabLength:150,mountTabOffsetX:0,mountTabWidth:16,mountTabThickness:5,mountTabAngle:90,mountTabHoleInset:6,mountTabDropZ:0,
@@ -1566,13 +1572,14 @@ $("reset").addEventListener("click",()=>{
     tabMountStyle:"through",tabCounterboreScrewPreset:"custom",lipSide:"both",lipEdge:"outboard",
     rockFaceExtra:0,shoulderWidth:0,contourFullness:0,
     endCutAngleFront:0,endCutTipFront:2,endCutAngleRear:0,endCutTipRear:2,endCutSoft:3,
-    frameMountStyle:"tab",intFrameSide:"inboard",intBoltDia:3.2,intHeadDia:6.2,intBoltHeight:6,intSeatWall:4,intPadBoost:4,intPadLength:30,
+    frameMountStyle:"tab",intFrameSide:"inboard",intBoltDia:3.3,intHeadDia:6.2,intBoltHeight:6,intSeatWall:4,intPadBoost:4,intPadLength:30,
     intPadShape:"smooth",intPadBlend:"merge",intPadRamp:"auto",intPocketChamfer:0,taperCurve:"std",lipDir:"up",
     planCornerFrontInboard:0,planCornerFrontOutboard:0,planCornerRearInboard:0,planCornerRearOutboard:0,
     strapSlotSide:"both",strapLayout:"pair",strapCount:1,strapSpacing:60,strapOffsetX:0,strapSlotLength:22,strapSlotWidth:3,strapSlotInset:3.5,
     flatThickness:3.5,edgeChamfer:0,endWallEnd:"rear",endWallThickness:2.5,endWallHeight:"",
-    endTabWidth:9,endTabHeight:14.5,endTabThickness:5,endTabProtrude:2,endTabOffsetU:20,endTabHoleDia:3.2,endTabHoleHeight:10,
+    endTabWidth:9,endTabHeight:14.5,endTabThickness:5,endTabProtrude:2,endTabOffsetU:20,endTabHoleDia:3.3,endTabHoleHeight:10,
     tabReinfMode:"off",tabFilletRadius:2,tabGussetThickness:2.4,tabGussetHeight:10,tabGussetLength:10,tabGussetPitch:30};
+  if(slOldM3()) for(const k of ["mountHoleDia","intBoltDia","frameHoleDia","endTabHoleDia"]) d[k]=SL_OLD_M3[k];
   for(const k in d) if($(k)) $(k).value=d[k];
   for(const id of ["flatBody","lipConstWall","endWallOn","endTabOn"]) $(id).checked=false;
   for(const id of ["tabFilletOn","tabGussetOn","tabGussetEnds","tabEmbedDeep"]) $(id).checked=true;
@@ -1942,7 +1949,7 @@ function initLinkUI(){
   });
   $("skidTabScrew").addEventListener("change",()=>{
     const pr=SCREW_PRESETS[$("skidTabScrew").value];
-    if(pr){ $("skidTabBoltDia").value=pr.mountHoleDia; $("skidTabCbDia").value=pr.mountHoleDia<3.5?6.0:pr.counterboreDiameter; $("skidTabCbDepth").value=pr.mountHoleDia<3.5?2.0:pr.counterboreDepth; }
+    if(pr){ $("skidTabBoltDia").value=pr.mountHoleDia; $("skidTabCbDia").value=pr.counterboreDiameter; $("skidTabCbDepth").value=pr.counterboreDepth; /* v0.33.0 (C8): M3 too (was 6.0 × 2.0) */ }
     readLinkUI(); requestUpdate(); scheduleSaveHash();
   });
   for(const id of ["skidTabBoltDia","skidTabCbDia","skidTabCbDepth"]) $(id).addEventListener("input",()=>{ $("skidTabScrew").value="custom"; Link.st.cbScrew="custom"; });

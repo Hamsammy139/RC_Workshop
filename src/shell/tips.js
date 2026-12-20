@@ -180,6 +180,7 @@ const TIPS_UI = {
   "bp-bsWingD": "Depth of each wing.",
   /* placement */
   "bp-bpPlace": "Where the bumper sits on the Assembly tab. Auto: from the skid and the wheelbase. Typed: the two values below.",
+  "bp-wbPreset": "Common 1/10 wheelbases: 313 is the most common, then 324 and 330. Typed: any other number below. Measure yours.",
   "bp-bpWheelbase": "The truck's wheelbase, axle to axle. Auto placement puts B1 half of it plus the reach ahead of the skid's centre.",
   "bp-bpReach": "How far B1 sits ahead of the axle.",
   "bp-bpFrontX": "Typed: B1's distance ahead of the skid's centre.",

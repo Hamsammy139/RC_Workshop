@@ -3,7 +3,10 @@
    Runs inside BumperApp's scope after the cores ($ adds the "bp-" prefix). Talks to the shell through Shell.* only:
    Shell.setExtra / placeExtra (the shared viewport), Shell.tagIncl (the set tag with the bumper in it), Shell.persistSoon.
    ========================================================================== */
-const BP_PLACE = { bpPlace: "auto", bpWheelbase: 322, bpReach: 30, bpFrontX: 191, bpZ: 12 };
+// v0.34.0 (Wheelbase_and_Shock_Length_Presets_Spec.md D10): the default wheelbase is 313 (was 322); WB_PRESETS fill it
+const WB_PRESETS = [313, 324, 330];
+// the older browser checks compare fresh pages with earlier pages, so they keep 322 (tests/browser/helpers.js __rssdOldWbFresh)
+const BP_PLACE = { bpPlace: "auto", bpWheelbase: typeof window !== "undefined" && window.__rssdOldWbFresh ? 322 : 313, bpReach: 30, bpFrontX: 191, bpZ: 12 };
 // v0.6.0 (Rear_Bumper_Designer_Spec.md §6): this file runs in both bumper tabs. BP_END / BP_PRE / BP_TAB come from build.js;
 // on the rear the panel's ids are rb-, the Shell key is "rearBumper", the placement turns the bumper 180° and the rear keys join
 const RB = BP_END === "rear";
@@ -37,6 +40,13 @@ function syncTools() {
   const t = lm.value === "typed"; if ($("typedRow")) $("typedRow").hidden = !t; if ($("typedFix")) $("typedFix").hidden = !t;
 }
 // v0.5.5: the rail-fixing tools: which rows show, the Bolt size picker, the slot length's last value (for Keep this end)
+// v0.34.0: the Wheelbase preset select follows the number (Typed when it is none of the presets) and idles with it
+function wbTools() {
+  const b = $("wbPreset"), w = $("bpWheelbase"); if (!b || !w) return;
+  const v = parseFloat(w.value), hit = WB_PRESETS.find(x => Math.abs(x - v) < 1e-6);
+  if (document.activeElement !== b) b.value = hit ? String(hit) : "";
+  b.disabled = w.disabled; b.title = w.title; const row = b.closest(".row"); if (row) row.classList.toggle("idle", w.disabled);
+}
 function railTools() {
   const fx = $("bpRailFix"); if (!fx) return; const holes = fx.value === "holes";
   document.querySelectorAll("#" + BP_PRE + "-app [data-rail]").forEach(r => { r.hidden = r.dataset.rail !== (holes ? "holes" : "slot"); });
@@ -413,6 +423,7 @@ function applyRelevance(P) {
   if (P.bsStyle === "body") { if (!P.bfGapOn) ["bfGapW", "bfGapZ", "bfGapBridge"].forEach(id => un(id, "The body-panel gap is off.")); else if (String(P.bfGapZ).trim() !== "") un("bfGapBridge", "The floor is typed: the bridge is what is left under it."); }
   BP_KEYS.forEach(id => { const el = $(id); if (!el || el.type === "hidden") return; const r = R[id] && R[id].why;
     el.disabled = !!r; el.title = r || ""; const row = el.closest(".row"); if (row) row.classList.toggle("idle", !!r); });
+  wbTools(); // v0.34.0
   document.querySelectorAll("#" + BP_PRE + "-pbody fieldset").forEach(fs => { const ids = [...fs.querySelectorAll("input,select,textarea")].filter(e => !e.classList.contains("cell") && e.type !== "hidden" && e.id !== BP_PRE + "-quick" && e.id !== BP_PRE + "-inSet");
     fs.classList.toggle("fsIdle", ids.length > 0 && ids.every(e => e.disabled)); });
 }
@@ -652,7 +663,10 @@ function bumperJSON() {
 
 /* ---------- state ---------- */
 function getState() { const P = readP(); P._mode = document.getElementById(BP_PRE + "-app").classList.contains("basic-mode") ? "basic" : "advanced"; P._view = view; return P; }
-function designState() { const P = readP(); BP_AT_DEFAULT_DROPPED.forEach(k => { if (JSON.stringify(P[k]) === JSON.stringify(BP_UI_DEFAULTS[k])) delete P[k]; });
+// v0.34.0: the wheelbase is left out of the design state (and so the set tag) at the OLD default 322, not the new 313: every
+// saved link stores its wheelbase, so saved designs keep their tags; only a fresh page (now 313) counts it
+const DROP_AT = Object.assign({}, BP_UI_DEFAULTS, { bpWheelbase: 322 });
+function designState() { const P = readP(); BP_AT_DEFAULT_DROPPED.forEach(k => { if (JSON.stringify(P[k]) === JSON.stringify(DROP_AT[k])) delete P[k]; });
   if (RB) delete P.bpWheelbase; // the Front bumper tab's (one wheelbase for the set)
   return P; }
 // v0.6.0: Copy from the front bumper copies every key but the placement, the width and the rear's own (spec §6.2)
@@ -762,6 +776,8 @@ function wire() {
   $("railBolt").addEventListener("change", () => { const v = $("railBolt").value; if (v === "custom") return; setVal($("bpRailFix").value === "holes" ? "bpRailD" : "bpSlotW", v); railTools(); update(false); });
   $("bpSlotL").addEventListener("input", () => { const el = $("bpSlotL"), L1 = parseFloat(el.value), L0 = parseFloat(el.dataset.prev); if (!isFinite(L1) || L1 <= 0) return;
     if (isFinite(L0)) { const x = bsSlotX(+$("bpSlotX").value, L0, L1, $("railKeep").value); $("bpSlotX").value = String(+x.toFixed(4)); } el.dataset.prev = String(L1); });
+  if ($("wbPreset")) $("wbPreset").addEventListener("change", () => { const v = +$("wbPreset").value; if (!v) { wbTools(); return; } // v0.34.0 (front only)
+    undoable(`Wheelbase ${v} mm (preset).`, () => { setValues({ bpWheelbase: v }); update(false); }); });
   $("railKeep").addEventListener("change", () => { if (CUR) railPanel(CUR); });
   $("slotLongest").addEventListener("click", () => { const b = $("slotLongest"), L = b.dataset.L, X = b.dataset.X; if (!L) return;
     undoable(`Longest slot that fits: ${L} long (${$("railKeep").options[$("railKeep").selectedIndex].textContent.toLowerCase()} kept).`, () => { setValues({ bpSlotL: +L, bpSlotX: +X }); update(false, true); }); });

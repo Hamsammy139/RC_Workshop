@@ -258,6 +258,7 @@ const FIELDSETS = [
     num('shk.loDx', 'Lower eye ahead of rear axle', 'mm', -150, 150, 0.5, { show: shkAuto, tip: 'Rear axle centre to the lower shock bolt, along the truck (+ = forward).' }),
     num('shk.loY', 'Lower eye from centreline', 'mm', 0, 150, 0.5, { show: shkAuto }),
     num('shk.loDz', 'Lower eye above rear axle', 'mm', -80, 80, 0.5, { show: shkAuto, tip: 'At ride height. The shock is checked from droop to bump (the bump allowance either way).' }),
+    sel('shk.shockSize', 'Shock size', () => [['', 'Not set'], ...PRESETS.shockSizes.map(([x, n]) => [String(x), `${x} mm (${n} to ${x})`])], { show: shkAuto, tip: 'Optional. The size a shock is sold by (its extended length, eye to eye). The app checks it against the eye to eye it works out from droop to bump. A check only: nothing on the deck changes. 90 and 100 are from common listings, the others are estimates. Measure yours.' }), // v0.34.0
     num('shk.towerLen', 'Tower length along the rail', 'mm', 0, 80, 0.5, { show: shkAuto, tip: '0 = no tower (the shock bolts straight to the rail).' }),
     num('shk.towerAbove', 'Tower above the top eye', 'mm', 0, 80, 0.5, { show: shkAuto }),
     num('shk.gap', 'Gap around the shock', 'mm', 0, 15, 0.5, { show: shkAuto }),
@@ -573,7 +574,7 @@ function renderPresetNote(node) {
   const r = state.recipe, p = PRESETS.chassis[r.veh.preset]; node.innerHTML = '';
   if (!p || !p.est) return;
   const left = estimatedItems(r);
-  node.append(el('div', { class: 'hint' }, left.length ? `Measured from reference parts. Still estimates until you caliper them: ${left.map((k) => MEAS_FIELDS[k].short).join(', ')}.` : 'Every value for this frame is calipered on your truck.', p.was ? el('span', { class: 'muted' }, ` (Called "${p.was}" before v0.6.)`) : null));
+  node.append(el('div', { class: 'hint' }, left.length ? `${p.estLead || 'Measured from reference parts.'} Still estimates until you caliper them: ${left.map((k) => MEAS_FIELDS[k].short).join(', ')}.` : 'Every value for this frame is calipered on your truck.', p.was ? el('span', { class: 'muted' }, ` (Called "${p.was}" before v0.6.)`) : null));
   const btns = [];
   if (p.build && BUILDS[p.build]) btns.push(el('button', { type: 'button', class: 'mini', title: 'Replaces the whole bed design (deck, body, mounts, rack, rear, shocks…) with the default build for this frame. Vehicle, rails, measured values and print settings stay.', onclick: () => { K.undoable(`${BUILDS[p.build].label} loaded.`, () => applyBuild(state.recipe, p.build)); changed(); toast(`${BUILDS[p.build].label} loaded.`); } }, BUILDS[p.build].label));
   if (p.bed) btns.push(el('button', { type: 'button', class: 'mini', onclick: () => { K.undoable(`Deck set to the reference bed ${p.bed.len} × ${p.bed.w}.`, () => applyRefBed(state.recipe, r.veh.preset)); changed(); toast(`Deck set to the reference bed: ${p.bed.len} × ${p.bed.w}, ${p.bed.plateT} mm plate.`); } }, `Reference bed ${p.bed.len} × ${p.bed.w}`));

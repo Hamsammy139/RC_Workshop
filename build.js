@@ -17,7 +17,7 @@ const { kernelText } = require("./tools/kernel-libs.js"); // v0.28.0 (R2): earcu
 const R = p => fs.readFileSync(path.join(__dirname, "src", p), "utf8");
 /* v0.17.0: the app's name, from src/shell/main.js (one place): the page title, the header, and the accessory kernel's files */
 const APP_NAME_PAGE = /const APP_NAME = "([^"]*)";/.exec(R("shell/main.js"))[1];
-/* v0.20.1: the header icon (media/header-icon.png, 104 × 56, shown at 52 × 28 left of the title), inlined so the page stays one
+/* v0.20.1: the header icon (media/header-icon.png, 112 × 56 since v0.35.0, shown at 56 × 28 left of the title), inlined so the page stays one
    self-contained file. It lives in media/, not src/, so the source walks (build-integrity, the publish check) never read a binary. */
 const ICON_B64 = fs.readFileSync(path.join(__dirname, "media", "header-icon.png")).toString("base64");
 /* v0.32.0 (Printed_Part_Photos_Spec.md §5-6): the printed-part photos (media/photos/, listed in photos.json), embedded as
@@ -118,10 +118,11 @@ function themeCss(css) {
 /* ---- app wrappers ---- */
 const SKID_EXPORTS = `{
   core: { windingAt, orient, polyArea, circlePts, dedupePts, polyZRange, meshModel, pocketFlareInfo, pocketFlare, segDist, segSegDist, polySelfIntersects, buildModel, buildMesh, meshStats, manifoldCheck, measure,
-    DEFAULTS, BODY_PRESETS, PATTERNS, APP_VERSION, endParams, relevanceOf, parseRailHoles },
+    DEFAULTS, BODY_PRESETS, PATTERNS, APP_VERSION, endParams, relevanceOf, parseRailHoles, pocketFit, pocketAtBolt, headSeatAt, transScrewSuggest, M3_CLEAR, M3_CB, M3_STOCK },
   boot, getState, applyState, readP, exportTokens, exportName, exportMesh, update, scheduleUpdate, focusControl, checkCoverage, setMode, linkMounts, readAd, tipHTML,
   busy: () => !!rafId || pendDraft !== null,
   adaptor: () => (CUR && CUR.ad) || null,
+  transScrew: () => transScrewInfo(readP()), // v0.33.0 (C5): BOM.txt
   current: () => CUR
 }`;
 const SLIDER_EXPORTS = `{
@@ -291,7 +292,7 @@ ${THEME_SRC}
 <div id="appRoot">
 <!-- v0.27.0 (UI audit D1): the header spans the window: the title and the tools on one row, every tab on one strip under it -->
 <header id="shellHead">
-    <div id="shellTop"><h1 title="Version ${ver}"><img id="appIcon" src="data:image/png;base64,${ICON_B64}" width="52" height="28" alt="">${APP_NAME_PAGE}</h1><div id="shellTools"></div></div>
+    <div id="shellTop"><h1 title="Version ${ver}"><img id="appIcon" src="data:image/png;base64,${ICON_B64}" width="56" height="28" alt="">${APP_NAME_PAGE}</h1><div id="shellTools"></div></div>
     <div id="tabBar" role="tablist" aria-label="Part">
       <div class="tabGrp" role="presentation"><span class="tabGrpName">Armor</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="skid">Skid</button><button type="button" role="tab" data-tab="slider">Sliders</button><button type="button" role="tab" data-tab="bumper">Front bumper</button><button type="button" role="tab" data-tab="rearBumper">Rear bumper</button></div></div>
       <div class="tabGrp" role="presentation"><span class="tabGrpName">Body</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="flatbed">Flatbed</button></div></div>

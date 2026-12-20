@@ -89,7 +89,7 @@
       <div class="row"><label>Ground-clearance gap<button type="button" class="qtip" data-tip="The drop from the rail's bottom face to the slider body: the height of the bosses between them. Larger hangs the slider lower for more cover, with less clearance.">?</button></label>
         <div class="ctl"><input type="number" id="sl-groundClearanceGap" value="8" step="0.5"></div></div>
       <div class="row"><label>Mounting-hole diameter<button type="button" class="qtip" data-tip="+1 mm takes 0.5 mm of wall off each side; shared by body and tab holes.">?</button></label>
-        <div class="ctl"><input type="number" id="sl-mountHoleDia" value="3.2" step="0.1"></div></div>
+        <div class="ctl"><input type="number" id="sl-mountHoleDia" value="3.3" step="0.1"></div></div>
       <div class="row"><label class="sw"><input type="checkbox" id="sl-bodyMountHolesEnabled"> Body mount holes</label><button type="button" class="qtip" data-tip="Off makes the body a plain bar with no holes, bosses or brackets. Use it with the Frame-mount tab to carry every bolt on the tab.">?</button></div>
       <div class="row"><label>Mount hole style<button type="button" class="qtip" data-tip="Surface boss: the bolt seats in a raised boss. Through-bolt: a hole straight through, flush on the outside. Body mount holes only.">?</button></label>
         <div class="ctl"><select id="sl-mountStyle"><option value="boss" selected>Surface boss</option><option value="through">Through-bolt (flush)</option></select></div></div>
@@ -164,7 +164,7 @@
       <div class="row"><label>Bracket thickness<button type="button" class="qtip" data-tip="Thickness of the standoff bracket that carries the frame screws.">?</button></label>
         <div class="ctl"><input type="range" id="sl-bracketThick" min="2" max="8" step="0.5" value="4"><span class="val" id="sl-bracketThickV">4.0</span></div></div>
       <div class="row"><label>Frame-screw hole diameter<button type="button" class="qtip" data-tip="Clearance hole for the screws that hold the bracket to the frame rail.">?</button></label>
-        <div class="ctl"><input type="number" id="sl-frameHoleDia" value="3.2" step="0.1"></div></div>
+        <div class="ctl"><input type="number" id="sl-frameHoleDia" value="3.3" step="0.1"></div></div>
     </div>
     </fieldset>
 
@@ -212,14 +212,14 @@
       <div class="subhead">Match skid: the tab mirrors the skid's rail face</div>
       <div class="hint" id="sl-skidTabInfo">—</div>
       <div class="row"><label>Slider hole Ø (clearance)<button type="button" class="qtip" data-tip="The pass-through side of every rail bolt. The skid holds the thread (or the nut); the slider hole is always a clearance hole. 3.4 = M3 clearance. A skid hole of another screw size (M4, M5…) takes that size's clearance automatically; override single holes in the table below (Advanced).">?</button></label>
-        <div class="ctl"><input type="number" id="sl-skidTabBoltDia" value="3.4" step="0.1" min="1.5" max="8"></div></div>
+        <div class="ctl"><input type="number" id="sl-skidTabBoltDia" value="3.3" step="0.1" min="1.5" max="8"></div></div>
       <div class="row"><label class="sw"><input type="checkbox" id="sl-skidTabCbore" checked> Counterbore on the outboard face</label><button type="button" class="qtip" data-tip="Sinks each socket-head cap screw into the tab's outboard face (the side away from the rail). Off = plain through-holes, for button heads or washers.">?</button></div>
       <div class="row"><label>Screw size preset<button type="button" class="qtip" data-tip="Fills in the hole Ø, counterbore Ø and counterbore depth for a socket-head cap screw. Custom keeps whatever you typed.">?</button></label>
         <div class="ctl"><select id="sl-skidTabScrew"><option value="custom">Custom</option><option value="m3" selected>M3 socket-head cap screw</option><option value="m4">M4 socket-head cap screw</option><option value="m5">M5 socket-head cap screw</option></select></div></div>
       <div class="row"><label>Counterbore Ø<button type="button" class="qtip" data-tip="Diameter of the head recess. 6.0 clears an M3 socket head (5.5).">?</button></label>
-        <div class="ctl"><input type="number" id="sl-skidTabCbDia" value="6.0" step="0.1" min="2" max="16"></div></div>
+        <div class="ctl"><input type="number" id="sl-skidTabCbDia" value="6.2" step="0.1" min="2" max="16"></div></div>
       <div class="row"><label>Counterbore depth<button type="button" class="qtip" data-tip="Clamped so at least max(0.6, 0.3 × hole radius) of tab is left under the head. The screw's grip in the slider is tab thickness minus this.">?</button></label>
-        <div class="ctl"><input type="number" id="sl-skidTabCbDepth" value="2.0" step="0.1" min="0.2" max="10"></div></div>
+        <div class="ctl"><input type="number" id="sl-skidTabCbDepth" value="3.4" step="0.1" min="0.2" max="10"></div></div>
       <div class="row adv"><label>Bearing margin<button type="button" class="qtip" data-tip="Grows the tab outline evenly beyond the skid's face for more bearing area on the rail; 0 keeps a strict mirror. Holes never move.">?</button></label>
         <div class="ctl"><input type="number" id="sl-skidTabMargin" value="0" step="0.25" min="0" max="5"></div></div>
       <div class="row adv"><label>Bond web set-back<button type="button" class="qtip" data-tip="Where the skid's outline lifts off the slider body (under the end ramps, a raised belly, or a lowered body) a web fills down to the body. It stays this far back from the rail face, so only the mirrored outline touches the rail.">?</button></label>
@@ -229,7 +229,7 @@
       <div class="row"><label>Frame side<button type="button" class="qtip" data-tip="Which width-wise edge of the slider bolts against the frame rail. Inboard (default) matches the normal thick-at-the-frame contour. Pick Outboard together with Taper/curve orientation = Toward rocks if your thick side is the outboard edge.">?</button></label>
         <div class="ctl"><select id="sl-intFrameSide"><option value="inboard" selected>Inboard edge (default)</option><option value="outboard">Outboard edge</option></select></div></div>
       <div class="row"><label>Frame bolt diameter<button type="button" class="qtip" data-tip="Clearance-hole diameter for the screw that passes through the slider into the frame rail (3.2 mm for M3). +1 mm = 0.5 mm less material each side of the bore.">?</button></label>
-        <div class="ctl"><input type="number" id="sl-intBoltDia" value="3.2" step="0.1" min="1.5" max="6"></div></div>
+        <div class="ctl"><input type="number" id="sl-intBoltDia" value="3.3" step="0.1" min="1.5" max="6"></div></div>
       <div class="row"><label>Head pocket diameter<button type="button" class="qtip" data-tip="Diameter of the pocket for the screw head, opening on the rock side. At or below the bolt size there is no pocket.">?</button></label>
         <div class="ctl"><input type="number" id="sl-intHeadDia" value="6.2" step="0.1" min="0" max="14"></div></div>
       <div class="row"><label>Bore style<button type="button" class="qtip" data-tip="Seated head pocket: the screw crosses only the seat wall and the head is reached from the rock side. Plain: one straight hole, for short bolts only.">?</button></label>
@@ -450,7 +450,7 @@
       <div class="row"><label>Tab position<button type="button" class="qtip" data-tip="Moved inboard automatically if it would hang off the plate. Measured from the inboard edge to the tab's centre.">?</button></label>
         <div class="ctl"><input type="number" id="sl-endTabOffsetU" value="20" step="0.5" min="0" max="200"></div></div>
       <div class="row"><label>Cross hole<button type="button" class="qtip" data-tip="Diameter of the hole through the tab along the slider's length. · 0 = no hole.">?</button></label>
-        <div class="ctl"><input type="number" id="sl-endTabHoleDia" value="3.2" step="0.1" min="0" max="10"></div></div>
+        <div class="ctl"><input type="number" id="sl-endTabHoleDia" value="3.3" step="0.1" min="0" max="10"></div></div>
       <div class="row"><label>Hole height<button type="button" class="qtip" data-tip="Kept at least a hole radius + 2 mm from the base and the top of the tab. Measured above the flat face, to the hole's centre.">?</button></label>
         <div class="ctl"><input type="number" id="sl-endTabHoleHeight" value="10" step="0.5" min="2" max="38"></div></div>
     </div>

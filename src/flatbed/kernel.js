@@ -15,6 +15,9 @@ export const PRESETS = {
   chassis: {
     '313': { label: '313 Class 2', wb: 313, track: 222, tireDia: 120.7, tireW: 45, bump: 15, artic: 25, steer: 35, inside: 78, t: 2.5, h: 26, top: 62 },
     '324': { label: '324 long wheelbase', wb: 324, track: 222, tireDia: 120.7, tireW: 45, bump: 15, artic: 25, steer: 35, inside: 78, t: 2.5, h: 26, top: 62 },
+    // v0.34.0 (Wheelbase_and_Shock_Length_Presets_Spec.md §3.3): 330 long wheelbase. Only the wheelbase is from data; the rest is
+    // the 313's (a narrower track over-sizes the wheel tubs, never under-sizes them), so the Measured panel asks for them.
+    '330': { label: '330 long wheelbase', wb: 330, track: 222, tireDia: 120.7, tireW: 45, bump: 15, artic: 25, steer: 35, inside: 78, t: 2.5, h: 26, top: 62, est: ['track', 'railH', 'frameTop'], estLead: 'Wheelbase from common 1/10 listings; the rest is the 313 preset\'s.' }, // v0.34.0 estLead: the note's first words
     '290': { label: '290 short wheelbase', wb: 290, track: 216, tireDia: 114, tireW: 43, bump: 15, artic: 25, steer: 35, inside: 78, t: 2.5, h: 26, top: 60 },
     // v0.5 flat-plate frames: measured from the owner's reference bed/cage files (see Frame_Presets_and_Cage_Styles.md).
     // v0.6: generic "Tab frame" labels (keys unchanged, so old recipes and file names keep working; `was` = the v0.5 label).
@@ -34,6 +37,7 @@ export const PRESETS = {
   shocks: {
     '313': { kind: 'hoop', x: 45, y: 50, z: 68, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 16, towerAbove: 10 },
     '324': { kind: 'hoop', x: 45, y: 50, z: 68, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 16, towerAbove: 10 },
+    '330': { kind: 'hoop', x: 45, y: 50, z: 68, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 16, towerAbove: 10 }, // v0.34.0: the 324's
     '290': { kind: 'hoop', x: 42, y: 50, z: 64, od: 16, loDx: -4, loY: 50, loDz: -4, towerLen: 16, towerAbove: 10 },
     fp73: { kind: 'tower', x: 73.5, y: 48, z: 20, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 17, towerAbove: 5 },
     fp71l: { kind: 'tower', x: 60, y: 47, z: 22, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 18, towerAbove: 5 },
@@ -45,6 +49,8 @@ export const PRESETS = {
   tabs: {
     inboard: { pitch: 45, count: 2, drop: 6.4, pilot: 2.6, depth: 16.5, blockLen: 8, reach: 20.5, hang: 10.4, bridgeDrop: 3, locators: true, locLen: 19.3, locT: 8.4, locAhead: 25.2, reliefs: [], autoBack: 34.8 },
   },
+  // v0.34.0: shock sizes as sold (extended eye to eye) and their compressed length, from common 1/10 listings (spec §1.2)
+  shockSizes: [[70, 53], [80, 60], [90, 67], [95, 69], [100, 78], [110, 77]],
   tires: [ // generic size classes (diameter × width, mm)
     { id: '155s', label: '1.55 · 95 × 35', dia: 95, w: 35 },
     { id: '155l', label: '1.55 · 106 × 38', dia: 106, w: 38 },
@@ -192,7 +198,7 @@ export function defaultExp() { return { pdf: true, paper: 'letter', oneToOne: tr
 // centred cutX ahead of the rear axle and cutY out from the centreline, mirrored; hoodH = hood top above the deck top).
 // null sizes = not set yet (the UI fills them from the auto openings when you switch). Left out of the set ID at 'auto'.
 export const SHK_MANUAL_KEYS = ['size', 'cutL', 'cutW', 'cutX', 'cutY', 'hoodH'];
-export function defaultShk() { return { on: false, kind: 'tower', x: 60, y: 47, z: 20, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 18, towerAbove: 5, gap: 2, span: 'auto', cover: 'open', frame: true, size: 'auto', cutL: null, cutW: null, cutX: null, cutY: null, hoodH: 15 }; }
+export function defaultShk() { return { on: false, kind: 'tower', x: 60, y: 47, z: 20, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 18, towerAbove: 5, gap: 2, span: 'auto', cover: 'open', frame: true, size: 'auto', cutL: null, cutW: null, cutX: null, cutY: null, hoodH: 15, shockSize: '' }; } // v0.34.0 shockSize: a check only
 export const SHK_LABEL = { x: 'top eye fore/aft', y: 'top eye out', z: 'top eye height', loDx: 'lower eye fore/aft', loY: 'lower eye out', loDz: 'lower eye height' };
 export const SHK_GEOM = ['kind', 'x', 'y', 'z', 'od', 'loDx', 'loY', 'loDz', 'towerLen', 'towerAbove'];
 // shock fields still at the frame preset's estimate (none when the preset has no shock data)

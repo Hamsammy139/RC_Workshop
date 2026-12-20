@@ -207,6 +207,10 @@ const CONTROL_IDS = ["presetBody", "patId", "lenX", "widY", "thkZ", "frontEnd",
 /* v0.3.9 adaptor plate: its ad* keys are saved only while the plate is on (getState), so every older design keeps its tag,
    and they never reach the skid core (readP reads PERSIST_IDS only), so the skid build is byte-identical either way */
 const AD_SET = new Set(AD_IDS);
+/* v0.33.0: pockets 7.8 and counterbore boxes 6.2 × 3.4 on a fresh page. The older browser checks compare the fresh page with
+   earlier pages, so helpers.js offline() opens them with the earlier values ({ oldM3Fresh: false } opens with the real ones). */
+if (typeof window !== "undefined" && window.__rssdOldM3Fresh) { const o = { aPockW: 7.4, bPockW: 7.4, cbDia: 5.8, cbDepth: 3 }; Object.assign(DEFAULTS, o);
+  Object.keys(o).forEach(k => { if (k in BODY_PRESETS.default.set) BODY_PRESETS.default.set[k] = o[k]; }); }
 const TOOL_IDS = ["ucMm", "ucIn", "railPreset", "ccTarget", "ccAnchor"]; // railPreset only fills widY + railThk; it is never saved itself
 // Measured flat-plate frames (generic names). value = "inside spacing,rail thickness"; see Frame_Presets_and_Cage_Styles.md §3.2
 const RAIL_PRESETS = [["73,3", "Flat-plate 73 · 3 mm rails"], ["71,3", "Flat-plate 71 · 3 mm rails"]];
@@ -253,7 +257,7 @@ const TIPS = {
   boltD: { m: "Diameter of the rail/link bolt holes", u: "mm", k: "dia", a: "both ends' bolt holes" },
   aPockOn: { m: "Link pockets at this end", u: "—", k: "chk", a: "plan outline", on: "two notches, mirrored ±Y", off: "solid end (rail bolt only)" },
   aPockY: { m: "Pocket centre distance from the centreline", u: "mm", k: "pos", a: "lower-link spacing", live: P => `link spacing ${f2(2 * P.aPockY)} mm` },
-  aPockW: { m: "Pocket width (rod end + side clearance)", u: "mm", k: "len", a: "pocket", about: "Rod ends differ in width from make to make, caliper yours." },
+  aPockW: { m: "Pocket width (rod end + side clearance)", u: "mm", k: "len", a: "pocket", about: "Gap for the lower-link rod end. What counts is the width at the bolt, shown under this box. Common rod ends are 7.0 and 7.5 mm wide: Fit 7.0 or Fit 7.5 sets the pocket to that width at the bolt." },
   aPockD: { m: "Pocket depth, measured in from the end of the top face", u: "mm", k: "len", a: "pocket", live: P => `${f2(P.aPockD - P.aBoltX)} mm from bolt axis to pocket floor` },
   aLeadOut: { m: "45° chamfer on the outboard pocket wall at the opening", u: "mm", k: "len", a: "pocket", about: "Lets a splayed (triangulated) link swing without binding. v8 uses 3.3." },
   aLeadIn: { m: "45° chamfer on the inboard pocket wall at the opening", u: "mm", k: "len", a: "pocket" },
@@ -299,7 +303,7 @@ const TIPS = {
   adLobeR: { m: "Radius of the round lobe round each outer hole", u: "mm", k: "len", a: "outline" },
   adNeckW: { m: "Width of the body between the hole rows", u: "mm", k: "len", a: "outline" },
   adMinWall: { m: "Least plastic kept round every hole and countersink (the outline grows locally to keep it)", u: "mm", k: "len", a: "outline, travel limit" },
-  adEngage: { m: "Thread wanted in the transmission, for the plate → transmission screw length", u: "mm", k: "len", a: "BOM screw length only" },
+  adEngage: { m: "Thread wanted in the transmission, for the screw length into it (skid → transmission, or plate → transmission with the adaptor)", u: "mm", k: "len", a: "screw length hints and BOM.txt only" },
   adOrient: { m: "Which face is up in the exported STL", u: "—", k: "opt", a: "adaptor STL only", opts: { csk: "the cones print with no overhang (default)", flat: "the skid face prints on the bed (45° cone overhang)" } },
   stepZ: { m: "Step height for countersink cones and the tower fillet", u: "mm", k: "len", a: "stepped features", about: "At 0.2 mm (one layer) a stepped cone prints the same as a true cone." },
   patCustom: { m: "One hole per line: x, y, Ø, optionally recess Ø, depth, optionally its own slot: travel, X | Y | angle°", u: "mm", k: "text", a: "custom pattern",
@@ -506,7 +510,8 @@ function initPresets() {
   s.addEventListener("change", () => { const p = BODY_PRESETS[s.value]; if (p) setValues(p.set); scheduleUpdate(false); });
   // v0.30.0 (D2): picking Counterbore fills the LCG preset's Ø6.2 × 3.5 while both boxes are still at the untouched defaults
   $("patCsk").addEventListener("change", () => {
-    if ($("patCsk").value === "cbore" && Math.abs(parseFloat($("cbDia").value) - DEFAULTS.cbDia) < 1e-9 && Math.abs(parseFloat($("cbDepth").value) - DEFAULTS.cbDepth) < 1e-9) setValues(CBORE_PICK);
+    const at = d => Math.abs(parseFloat($("cbDia").value) - d.cbDia) < 1e-9 && Math.abs(parseFloat($("cbDepth").value) - d.cbDepth) < 1e-9;
+    if ($("patCsk").value === "cbore" && (at(DEFAULTS) || at(CBORE_OLD_DEFAULT))) setValues(CBORE_PICK); // v0.33.0: also the older designs' untouched 5.8 × 3
   });
   $("patId").addEventListener("change", () => {
     const id = $("patId").value;
@@ -547,6 +552,11 @@ function initPresets() {
     scheduleUpdate(false);
     if (b.dataset.ax === "ang") setTimeout(() => { const el = $("patSlotAng"); if (el && !el.disabled) { el.focus(); el.select(); } }, 0);
   });
+  ["a", "b"].forEach(k => $(k + "PockFitQ").addEventListener("click", e => { const b = e.target.closest("button[data-fit]"); if (!b || b.disabled) return; // v0.33.0 (C2)
+    // v0.35.0 (P2): solve so the width AT THE BOLT is the rod end's (angled walls or a long chamfer can widen it there)
+    const P = readP(), ab = pocketAtBolt(P, k, CUR && CUR.M), want = +b.dataset.fit + POCK_CLEAR, w = +(want - (ab && ab.w !== null ? ab.extra : 0)).toFixed(2);
+    if (w < +$(k + "PockW").min) { FIT_MSG[k] = { msg: ab.why === "chamfer" ? `the lead-in chamfers alone open the pocket past ${fT(want)} at the bolt: shorten them` : `the angled walls alone open the pocket past ${fT(want)} at the bolt: start the flare at the bolt axis`, key: fitKey(P, k) }; pocketInfo(P); return; }
+    FIT_MSG[k] = null; $(k + "PockW").value = w; scheduleUpdate(false); }));
   $("rotQuick").addEventListener("click", e => { const b = e.target.closest("button[data-rot]"); if (!b || $("patRot").disabled) return; $("patRot").value = b.dataset.rot; scheduleUpdate(false); });
 }
 function applyRelevance(P) {
@@ -573,18 +583,18 @@ function scheduleUpdate(draft) {
   pendDraft = pendDraft === null ? !!draft : (pendDraft && !!draft);
   if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; const d = pendDraft; pendDraft = null; update(d); });
 }
-const TILES = [["rFoot", "Footprint"], ["rHeight", "Height"], ["rWall", "Min bolt wall"], ["rLand", "Min hole land"], ["rLink", "Link spacing"], ["rRailCC", "Rail bolt C-C"], ["rBolt", "Link bolt"], ["rSeat", "Seat / belly"], ["rTops", "Top A / B"], ["rLoose", "Loose pieces"], ["rTris", "Triangles"]];
+const TILES = [["rFoot", "Footprint"], ["rHeight", "Height"], ["rWall", "Min bolt wall"], ["rLand", "Min hole land"], ["rLink", "Link spacing"], ["rPock", "Pocket at bolt"], ["rRailCC", "Rail bolt C-C"], ["rBolt", "Link bolt"], ["rSeat", "Seat / belly"], ["rTops", "Top A / B"], ["rLoose", "Loose pieces"], ["rTris", "Triangles"]];
 function initTiles() { $("grid").innerHTML = TILES.map(([id, k]) => `<div class="m" id="sk-${id}"><div class="k">${k}</div><div class="v"></div></div>`).join(""); }
 function tile(id, v, u, cls) { const t = $(id); t.className = "m" + (cls ? " " + cls : ""); t.querySelector(".v").innerHTML = v + (u ? `<span class="u">${u}</span>` : ""); }
-const M3_LEN = [6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30, 35, 40, 45, 50, 55, 60];
 function boltSuggest(P, end) {
   const k = (end === "B" && !P.bSame) ? "b" : "a";
   if (!P[k + "PockOn"] || !P[k + "BoltOn"]) return null;
   const xb = (end === "B" ? -1 : 1) * (P.lenX / 2 - P[k + "BoltX"]), half = (CUR && CUR.M.faceAt) ? Math.min(CUR.M.faceAt(xb, 1), CUR.M.faceAt(xb, -1)) : P.widY / 2;
   const fi = pocketFlareInfo(P, k);
   const L = fi.f.on ? P.railThk + (half - fi.outAtBolt) + fi.widthAtBolt + P.engage : P.railThk + (half - (P[k + "PockY"] + P[k + "PockW"] / 2)) + P[k + "PockW"] + P.engage;
-  let lo = M3_LEN.filter(v => v <= L).pop(), hi = M3_LEN.find(v => v >= L);
-  return { L, txt: lo === undefined ? "M3×" + hi : hi === undefined ? "M3×" + lo + "+" : lo === hi ? "M3×" + lo : `M3×${lo}–${hi}` };
+  // v0.33.0 (C9): the Assembly tab's rule (link.js stockFor: the first stock length within 0.5 of it or longer), so both name the same screw
+  const stock = M3_STOCK.find(v => v >= L - 0.5);
+  return { L, txt: stock === undefined ? "M3×" + M3_STOCK[M3_STOCK.length - 1] + "+" : "M3×" + stock };
 }
 function readouts(P, M, st, me) {
   const lw = Math.max(0.2, P.lineW), minWall = Math.max(1.6, 4 * lw);
@@ -595,6 +605,11 @@ function readouts(P, M, st, me) {
   if (M.fHoles.length) tile("rLand", f2(Math.max(0, me.minLand)), "mm", me.minLand < 2 * lw ? "bad" : me.minLand < 4 * lw ? "warn" : ""); else tile("rLand", "—", "");
   const la = M.EA.pockOn ? 2 * M.EA.pockY : null, lb = (!P.bSame && M.EB.pockOn) ? 2 * M.EB.pockY : null;
   tile("rLink", la !== null && lb !== null && Math.abs(la - lb) > 1e-9 ? `${fT(la)}/${fT(lb)}` : (la !== null ? fT(la) : lb !== null ? fT(lb) : "—"), la !== null || lb !== null ? "mm" : "");
+  { // v0.35.0 (P5): the pocket's width at the rail / link bolt axis, the gap the rod end sits in
+    const ws = ["a", "b"].filter(e => !(e === "b" && P.bSame)).map(e => pocketAtBolt(P, e, M)).filter(ab => ab && ab.w !== null), tl = $("rPock");
+    const vs = ws.map(ab => ab.w), same = vs.length === 2 && Math.abs(vs[0] - vs[1]) < 1e-9;
+    tile("rPock", !vs.length ? "—" : vs.length === 1 || same ? f2(vs[0]) : `A ${f2(vs[0])} · B ${f2(vs[1])}`, vs.length && (vs.length === 1 || same) ? "mm" : "", ws.length && ws.every(ab => pocketFit(ab.w).neither) ? "warn" : "");
+    tl.title = "Pocket width at the rail / link bolt axis (the bolt inset from the end face): the gap the rod end sits in."; }
   { const sp = RAILSP, h = railHead(), tl = $("rRailCC");
     if (!h) { tile("rRailCC", "—", ""); tl.title = "Needs two holes on the rail face (End A and End B bolts, or rail-side table holes)."; }
     else {
@@ -604,7 +619,7 @@ function readouts(P, M, st, me) {
     }
   }
   const bs = boltSuggest(P, "A") || boltSuggest(P, "B");
-  tile("rBolt", bs ? bs.txt : "—", ""); $("rBolt").title = bs ? `calculated ${bs.L.toFixed(1)} mm = rail ${fT(P.railThk)} + outer block + pocket (at the bolt axis) + ${fT(P.engage)} engagement` : "";
+  tile("rBolt", bs ? bs.txt : "—", ""); $("rBolt").title = bs ? `calculated ${bs.L.toFixed(1)} mm = rail ${fT(P.railThk)} + outer block + pocket (at the bolt axis) + ${fT(P.engage)} engagement. With sliders, add the slider tab: see Assembly.` : "";
   const sd = M.seat.theta * 180 / Math.PI, bd = M.belly.theta * 180 / Math.PI;
   tile("rSeat", `${M.seat.active ? (sd > 0 ? "+" : "") + sd.toFixed(1) : "0"}/${M.belly.active ? (bd > 0 ? "+" : "") + bd.toFixed(1) : "0"}`, "°", Math.abs(sd) > 12 ? "warn" : "");
   const zr = x => polyZRange(M.Aouter, x);
@@ -803,6 +818,7 @@ function measRows(P, M) {
     if (!E.pockOn) { R.push([`${tag}: pockets`, "off", ""]); return; }
     R.push([`${tag}: pocket spacing (centres)`, num(2 * E.pockY), "mm"]);
     R.push([`${tag}: pocket width × depth`, `${num(E.pockW)} × ${num(E.pockD)}`, "mm"]);
+    { const ab = pocketAtBolt(P, e === "B" ? "b" : "a", M); if (ab && ab.w !== null) R.push([`${tag}: pocket width at the bolt axis`, num(ab.w), "mm"]); } // v0.35.0 (P5)
   });
   R.push(["Envelope"]);
   R.push(["Length × width × height", `${num(M.xmax - M.xmin)} × ${num(M.W)} × ${num(M.zmax)}`, "mm"]);
@@ -858,13 +874,35 @@ function railTable(P) {
   const wall = h => Math.min(...shapes.filter(q => q.src === h).map(q => yHoleWall(q, M.Aouter, shapes.filter(o => o.src !== h))));
   box.innerHTML = `<table><tr><th>Hole</th><th>X</th><th>Z</th><th>Ø</th><th>Depth</th><th>Side</th><th>Wall</th></tr>${M.railHoles.map((h, i) => { const w = wall(h); return `<tr><td>R${i + 1}</td><td>${f2(h.x)}</td><td>${f2(h.z)}</td><td>${f2(2 * h.r)}</td><td>${h.thru ? "THRU" : f2(h.depth)}</td><td>${h.thru ? (h.nut ? "nut " + (h.nut > 0 ? "+Y" : "−Y") : "both") : h.side}</td><td class="${w < minWall ? "bad" : w < minWall + 0.4 ? "warn" : ""}">${f2(Math.max(0, w))}</td></tr>`; }).join("")}</table><div class="lock">Plate frame: X from top-face centre, Z from belly datum.</div>`;
 }
+const FIT_MSG = { a: null, b: null }; // v0.35.0: a Fit button that could not reach its width says why, until that end's pocket changes
+const fitKey = (P, k) => JSON.stringify(END_KEYS.filter(q => /^Pock|^Lead|^Bolt/.test(q)).map(q => P[k + q]));
+/* v0.35.0 (P4): the width at the bolt and which common rod end fits there */
+function pocketFitText(ab) {
+  if (!ab) return "";
+  if (ab.w === null) return "No bolt at this end: the width at the bolt has no meaning here.";
+  const f = pocketFit(ab.w), head = `At the bolt: ${f2(ab.w)} mm wide` + (ab.why ? ` (the ${{ walls: "angled walls", chamfer: "lead-in chamfers", bend: "flare bend radius" }[ab.why]} open${ab.why === "bend" ? "s" : ""} it ${f2(ab.extra)} past the ${fT(ab.base)} setting)` : "");
+  if (f.neither) return `${head} · narrower than both common rod ends (7.0, 7.5)`;
+  const fits = f.balls.filter(b => b.ok), tight = fits.find(b => b.play < 0.05);
+  return [head].concat(f.balls.slice().reverse().map(b => !b.ok ? `${b.w.toFixed(1)}: too wide` : b === tight ? `${b.w.toFixed(1)} rod end fits, no play` : `${b.w.toFixed(1)}: ${f2(b.play)} side play`)).join(" · ");
+}
 function pocketInfo(P) {
+  // v0.33.0 (C1): what rod end each pocket takes; B's line and buttons rest while End B mirrors A (v0.35.0: measured at the bolt)
+  ["a", "b"].forEach(e => {
+    const el = $(e + "PockFit"), on = !(e === "b" && P.bSame) && P[e + "PockOn"];
+    $(e + "PockFitQ").querySelectorAll("button").forEach(b => { b.disabled = !on; });
+    if (!el) return;
+    if (!on) { el.textContent = ""; el.classList.remove("warnTxt"); return; }
+    const ab = pocketAtBolt(P, e, CUR && CUR.M), f = ab && ab.w !== null ? pocketFit(ab.w) : null;
+    if (FIT_MSG[e] && FIT_MSG[e].key !== fitKey(P, e)) FIT_MSG[e] = null;
+    el.textContent = pocketFitText(ab) + (FIT_MSG[e] ? ` · ${FIT_MSG[e].msg}` : "");
+    el.classList.toggle("warnTxt", !!(f && f.neither) || !!FIT_MSG[e]);
+  });
   ["a", "b"].forEach(e => {
     const el = $(e + "PockInfo"); if (!el) return;
     if ((e === "b" && P.bSame) || !P[e + "PockOn"]) { el.textContent = ""; return; }
     const i = pocketFlareInfo(P, e);
     if (!i.f.on) { el.textContent = ""; return; }
-    el.textContent = `mouth ${f2(i.mouth)} · centre web ${f2(i.web)} (${f2(i.boltWeb)} at the bolt) · ${f2(i.widthAtBolt)} wide at the bolt` +
+    el.textContent = `mouth ${f2(i.mouth)} · centre web ${f2(i.web)} (${f2(i.boltWeb)} at the bolt)` + // v0.35.0: the width at the bolt is on the line under Pocket width
       (i.E.boltOn && i.widthAtBolt > i.E.pockW + 2 ? ", the rod end is no longer held side to side: use washers / a spacer, or start the flare at the bolt axis." : "");
   });
 }
@@ -874,7 +912,8 @@ function patStartY(mirL, id) { const pat = PATTERNS[id], dy = pat && pat.start &
 function slotInfo(P) {
   const el = $("slotInfo"); if (!el) return;
   const M = CUR && CUR.M, pat = activePattern(P), parts = [];
-  if (!M || !pat || !M.fHoles.length) { el.textContent = ""; return; }
+  if (!M || !pat || (!M.fHoles.length && !M.tHoles.length)) { el.textContent = ""; return; }
+  if (!M.fHoles.length) { el.textContent = transScrewText(transScrewInfo(P)); return; }
   if (P.patSlot > 0 || pat.slotAx !== undefined) {
     const rec = M.fHoles[0].csk ? 2 * M.fHoles[0].csk.R : 2 * M.fHoles[0].r;
     const m = CUR.me.slotMax ? CUR.me.slotMax() : null;
@@ -895,10 +934,35 @@ function slotInfo(P) {
       }
     }
   }
-  // v0.30.0: for every pattern, not only the LCG preset
-  { const cb = M.fHoles.find(h => h.csk && h.csk.type === "cb"); // only when a counterbore is built (a Ø no wider than the hole cuts none)
-    if (cb) parts.push(`an M3×10 (button or socket head) reaches ${f2(10 - (P.thkZ - cb.csk.depth))} mm past the top face`); }
+  // v0.33.0 (C5): the screw length into the transmission (replaces v0.30.0's fixed M3×10 line)
+  { const s = transScrewText(transScrewInfo(P)); if (s) parts.push(s); }
   el.textContent = parts.join(" · ");
+}
+/* v0.33.0 (Skid_Pocket_Width_and_Screw_Hint_Spec.md C5): skid → transmission M3 screws when the skid bolts straight to the
+   transmission. null with the adaptor plate on (its own block lists both screw sets). Floor holes, or the tower's holes. */
+function transScrewInfo(P) {
+  const M = CUR && CUR.M; if (!M || CUR.ad) return null;
+  const E = readAd().adEngage, out = [];
+  if (M.fHoles.length) {
+    const thk = skidThkAt(M), st = M.fHoles.map(headSeatAt), s = transScrewSuggest(thk.map((t, i) => t - st[i].sink), E, st.some(q => q.head === "flat") ? "flat" : "cap");
+    if (s) out.push(Object.assign(s, { n: M.fHoles.length, where: "floor", tap: M.fHoles.some(h => 2 * h.r < 3.0 - 1e-9) }));
+  }
+  if (M.tHoles.length) { const s = transScrewSuggest(M.tHoles.map(() => +P.towT), E, "cap"); if (s) out.push(Object.assign(s, { n: M.tHoles.length, where: "tower", tap: M.tHoles.some(h => 2 * h.r < 3.0 - 1e-9) })); }
+  return out.length ? { E, rows: out } : null;
+}
+const TS_HEAD = { flat: "flat head", cap: "button / socket head" };
+function transScrewText(I) {
+  if (!I) return "";
+  return I.rows.map(s => {
+    const who = s.where === "tower" ? " through the tower" : "";
+    if (s.stock === null) return `no stock M3 is short enough${who} for ${f2(I.E)} mm of thread: lower Thread into the transmission`;
+    if (s.thread <= 0) return `${s.n}× M3${who}: the grip differs by ${f2(s.spread)} mm between holes, more than one length can serve: M3×${s.stock} at the thinnest, M3×${s.thick} at the thickest (${TS_HEAD[s.head]})`;
+    let t = `${s.n}× M3×${s.stock} ${TS_HEAD[s.head]}${who}, ${f2(s.thread)} mm into the transmission` + (s.next ? ` (M3×${s.next} gives ${f2(s.nextThread)}: only if the holes are that deep)` : "");
+    if (s.thread < 3.0 - 1e-9) t += `, short: check the holes take an M3×${s.next || s.stock}`;
+    if (s.spread > 1) t += `, grip differs by ${f2(s.spread)} mm between holes`;
+    if (s.tap) t += " · tip: Hole size Clearance Ø3.3 lets the screw pull the skid tight";
+    return t;
+  }).join(" · ");
 }
 /* v0.3.9 adaptor plate: show / hide the block, and the hint line under it (info lines never take the headline) */
 const adScrewTxt = sc => ({ skid: sc.skid.stock ? `M3×${sc.skid.stock}` : "none fits", trans: sc.trans.stock ? `M3×${sc.trans.stock}` : "none fits",
@@ -997,6 +1061,8 @@ function getState() { // exactly the object the standalone app put in its #cfg= 
   // v0.3.9: the adaptor plate's keys only while it is on, and then only those away from their defaults
   if ($("adPlate").checked) { o.adPlate = true; AD_IDS.forEach(id => { if (id === "adPlate") return; const v = $(id).value, d = AD_DEFAULTS[id];
     if (typeof d === "number" ? Math.abs(parseFloat(v) - d) > 1e-9 : String(v) !== String(d)) o[id] = v; }); }
+  // v0.33.0 (C6): Thread into the transmission also sizes the skid → transmission screws, so it is kept with the plate off too (only off its default, so older tags stay)
+  else if (Math.abs(parseFloat($("adEngage").value) - AD_DEFAULTS.adEngage) > 1e-9) o.adEngage = $("adEngage").value;
   o._mode = skBasic() ? "basic" : "advanced";
   return o;
 }
@@ -1018,7 +1084,7 @@ function applyState(o) {
   try {
     o = legacySkid(o);
     PERSIST_IDS.forEach(id => { if (!(id in o)) return; const el = $(id); if (el.type === "checkbox") el.checked = !!o[id]; else el.value = o[id]; });
-    setAdValues(o.adPlate === true || o.adPlate === "true" ? o : {}); // a design without the plate's keys has it off
+    setAdValues(o.adPlate === true || o.adPlate === "true" ? o : ("adEngage" in o ? { adEngage: o.adEngage } : {})); // a design without the plate's keys has it off (v0.33.0: its thread setting is kept)
     setMode(o._mode === "advanced"); return true;
   } catch (e) { console.warn("Could not read the skid design:", e); return false; }
 }

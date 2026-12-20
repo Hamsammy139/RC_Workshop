@@ -127,6 +127,7 @@ export function setId(recipe) {
   if (r.weld && !r.weld.on) delete r.weld;
   if (r.cage && !r.cage.on) delete r.cage; // v0.5 blocks only count when used, so older builds keep their file names
   if (r.shk && !r.shk.on) delete r.shk; // v0.6.3: only counts when used
+  if (r.shk) delete r.shk.shockSize; // v0.34.0: a check only, never part of the set ID
   if (r.shk && r.shk.size !== 'manual') for (const k of SHK_MANUAL_KEYS) delete r.shk[k]; // v0.25.1: the typed cut-out only counts when used, so older builds keep their set ID
   if (r.tab && !(r.mnt && r.mnt.style === 'inboard')) delete r.tab;
   // v0.6.4: the cross brace's three tab keys were retired. They sat (unused) in every tab block before, so they go

@@ -107,6 +107,8 @@ console.log("5. The Flatbed: every file but its app layer is the frozen v0.6.9 s
       const t = R("src/flatbed/" + f), marks = (t.match(/v0\.20\.0/g) || []).length;
       ok(files.includes(f) && marks >= n, `flatbed: ${f} is edited for v0.20.0 only where marked (${marks} marks)`);
     }
+    // v0.34.0 (Wheelbase_and_Shock_Length_Presets_Spec.md): the 330 chassis preset and the shock size check, in files already edited above
+    for (const [f, n] of Object.entries({ "kernel.js": 3, "export.js": 1, "modules/shocks.js": 1 })) { const marks = (R("src/flatbed/" + f).match(/v0\.34\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.34.0 where marked (${marks} marks)`); }
     ok(/export const APP_VERSION = '0\.6\.9';/.test(R("src/flatbed/kernel.js")), "flatbed: the kernel is v0.6.9's");
   }
   // the app layer: the standalone's app.js with the fold-in edits only

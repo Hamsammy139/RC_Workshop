@@ -10,8 +10,8 @@ const LINK_DEFAULTS = {
   skidAtX: null,        // slider x of the skid centre (null = sliderLength / 2)
   bodyTopZ: null,       // slider flat face vs skid belly (null = lowest z of the contact outline, D2)
   skidFlip: false,      // slider fitted rear-first
-  boltDia: 3.4,         // D3: M3 clearance
-  cbOn: true, cbScrew: "m3", cbDia: 6.0, cbDepth: 2.0,
+  boltDia: 3.3,         // D3: M3 clearance (v0.33.0: 3.3, the skid's own, Skid_Pocket_Width_and_Screw_Hint_Spec.md C7)
+  cbOn: true, cbScrew: "m3", cbDia: 6.2, cbDepth: 3.4, // v0.33.0 (C8): the shared M3 socket-head counterbore (was 6.0 × 2.0)
   margin: 0,            // D4: strict mirror
   relief: 0.6,          // bond web set-back from the rail face
   overrides: {},        // per-hole slider Ø, by hole id
@@ -30,6 +30,8 @@ const LINK_DEFAULTS = {
   topZ: null,           // v0.5.3 Top (Smooth copy only): the flat face's height above the skid's lowest point, above the skid centre after the pitch (mm); null = Auto (the bottom + the slider's own depth)
   copyFloor: false      // v0.5.3 Keep the whole slider above the skid: nothing below the skid's belly plane, over the whole length (turned on with the Top)
 };
+// v0.33.0: the older browser checks open with the earlier fresh M3 sizes (see slider-ui.js SL_OLD_M3)
+if (typeof window !== "undefined" && window.__rssdOldM3Fresh) Object.assign(LINK_DEFAULTS, { boltDia: 3.4, cbDia: 6.0, cbDepth: 2.0 });
 /* link keys added after v0.3.3: left out of the set tag while at their default, so older sets keep their tags */
 const LINK_UNHASHED_DEFAULTS = ["bottomZ", "copySkidBottom", "copyBlend", "pitch", "pitchPivot", "copyMode", "copyRadius", "copyHug", "copyOutside", "topZ", "copyFloor"];
 const STOCK_LEN = [6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80];

@@ -10,7 +10,7 @@
 /* v0.20.1: the icon left of the title, inside the h1 so the two stay together when the row wraps; the shadow keeps the white
    car visible on the Light theme */
 #shellTop h1{display:flex;align-items:center;gap:8px}
-#appIcon{flex:0 0 auto;width:52px;height:28px;object-fit:contain;
+#appIcon{flex:0 0 auto;width:56px;height:28px;object-fit:contain;
   filter:drop-shadow(0 0 1px rgba(0,0,0,.55)) drop-shadow(0 1px 1px rgba(0,0,0,.35))}
 #shellTools{margin:0!important;flex-wrap:wrap;align-items:center}
 #tabBar{display:flex!important;flex-direction:column;gap:7px;margin-top:12px;border:0!important;border-radius:0;overflow:visible}

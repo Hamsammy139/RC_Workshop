@@ -51,7 +51,7 @@ const OLD_ID = (() => {
   ok(+slot === 6.75 && csk === "cbore" && +cbd === 6.2 && +cbz === 3.5 && hole === "measured" && +rot === 0 && mirL === false, "slot travel 6.75, counterbore Ø6.2 × 3.5, As measured, no rotation or mirror");
   let hint = await text("sk-slotInfo");
   ok(/stagger 1\.33/.test(hint) && /toward the middle ✓/.test(hint) && /Y 13/.test(hint) && /2\.75 toward the rear/.test(hint), "hint: stagger 1.33, the forward pair toward the middle, start X and Y: " + hint);
-  ok(/M3×10 \(button or socket head\) reaches 3\.85 mm/.test(hint), "hint: an M3×10 reaches 3.85 past the top face");
+  ok(/4× M3×12 button \/ socket head, 5\.85 mm into the transmission/.test(hint), "hint: 4× M3×12 into the transmission (v0.33.0 screw hint, was the M3×10 reach line)");
   const holes = await page.evaluate(() => Array.from(document.querySelectorAll("#sk-holeTbl tr")).map(r => r.textContent));
   ok(holes.some(t => /27\.75/.test(t)) && holes.some(t => /-1\.75|−1\.75/.test(t)), "hole table: the pairs at Y 27.75 and -1.75");
   const note = await text("sk-note");

@@ -12,7 +12,18 @@ const tipOf = k => esc((HELP[k] || ["", ""])[1]); // v0.16.0: the "?" text, for 
 /* ---------- app layer: storage, the page's state, drawing, tables and inputs (everything above is pure) ---------- */
 // v0.16.0: the design lives in the set's link (K.persist) instead of this page's own browser storage key
 function save(){K.persist();after();}
-let state=clone(DEFAULT);
+// v0.34.0 (Wheelbase_and_Shock_Length_Presets_Spec.md): the fresh truck's wheelbase is 313 (the frozen DEFAULT says 318,
+// which is nobody's truck); presets for the wheelbase and the shock size, from common 1/10 listings (spec §1)
+const FRESH_WB=typeof window!=="undefined"&&window.__rssdOldWbFresh?318:313, WB_PRESETS=[313,324,330]; // the older browser checks keep 318 (helpers.js)
+const SHOCK_SIZES=[[70,53],[80,60],[90,67],[95,69],[100,78],[110,77]]; // [extended, compressed] eye to eye, mm
+const freshState=()=>{const s=clone(DEFAULT);s.wb=FRESH_WB;return s;};
+const wbSel=(id,cls)=>{const cur=WB_PRESETS.find(x=>Math.abs(x-state.wb)<1e-6);return `<select id="${id}" class="geWbPreset${cls?' '+cls:''}" aria-label="Wheelbase preset">${WB_PRESETS.map(w=>`<option value="${w}"${w===cur?' selected':''}>${w} mm</option>`).join('')}<option value=""${cur?'':' selected'}>Typed</option></select>`;}; // the current value marked, so a fresh render needs no sync
+const shockSizeOf=sk=>{const h=SHOCK_SIZES.find(([x,n])=>Math.abs(sk.max-x)<1e-6&&Math.abs(sk.min-n)<1e-6);return h?h[0]:null;};
+let state=freshState();
+Object.assign(HELP,{ // v0.34.0: the presets' "?" (app layer; the frozen HELP is untouched in geometry-core.js)
+  wbPreset:['Wheelbase preset','Common 1/10 wheelbases: 313 is the most common, then 324 and 330. Picking one sets the wheelbase (with Undo). Typed: any other number. Measure yours.'],
+  'shock.size':['Shock size','The size a shock is sold by is its extended length, eye to eye. Picking one fills the short and long lengths from common listings (with Undo): 90 and 100 are measured, 70, 80, 95 and 110 are estimates. Measure yours. Typed: the lengths match none of the sizes.']
+});
 let tab='front';
 let focusSel=null;
 const SKEY='linkgeo-setups-v1',CKEY='linkgeo-compare-v1';
@@ -813,12 +824,21 @@ function renderFields(){
   h+=grp('lower',asym?'Lower link, left':'Lower links','lower')+(asym?grp('lowerR','Lower link, right','lower'):'');
   if(t3)h+=grp('panhard','Panhard bar','pan',ROWS3);
   const lenRow=`<tr><th scope="row"><span class="rh">Length, short / long<button type="button" class="qtip" data-tip="${tipOf('shock.len')}" aria-label="About shock length">?</button></span></th><td>${numIn(`${tab}.shock.min`,'Shock length fully compressed')}</td><td>${numIn(`${tab}.shock.max`,'Shock length fully extended')}</td></tr>`;
-  h+=grp('shock','Shocks','pan',ROWS,lenRow);
-  $("fields").innerHTML=h;
+  // v0.34.0: Shock size fills short / long from SHOCK_SIZES (Typed when they match none)
+  const sizeRow=`<tr><th scope="row"><span class="rh">Shock size<button type="button" class="qtip" data-tip="${tipOf('shock.size')}" aria-label="About shock size">?</button></span></th><td colspan="2"><select id="ge-shkSize" data-shk="1" aria-label="${NAMES[tab]} shock size">${SHOCK_SIZES.map(([x,n])=>`<option value="${x}">${x} mm (${n} to ${x})</option>`).join('')}<option value="">Typed</option></select></td></tr>`;
+  h+=grp('shock','Shocks','pan',ROWS,sizeRow+lenRow);
+  $("fields").innerHTML=h;syncPresets();
   $("copy").textContent=tab==='front'?'Copy front to rear':'Copy rear to front';
 }
 const flexEl=$("flex"),heaveEl=$("heave");
-function syncGlobals(){Q('.globals input[data-path]').forEach(i=>{i.value=getPath(i.dataset.path);});flexEl.value=state.flex;heaveEl.value=hv();}
+function syncGlobals(){Q('.globals input[data-path]').forEach(i=>{i.value=getPath(i.dataset.path);});flexEl.value=state.flex;heaveEl.value=hv();syncPresets();}
+// v0.34.0: the preset selects follow the numbers (Typed when they match none)
+function syncPresets(){
+  const w=WB_PRESETS.find(x=>Math.abs(x-state.wb)<1e-6);
+  Q('select.geWbPreset').forEach(b=>{if(document.activeElement!==b)b.value=w?String(w):'';});
+  const z=$("fields").querySelector('select[data-shk]'); // built by renderFields (not in the panel markup)
+  if(z&&document.activeElement!==z){const n=shockSizeOf(state[tab].shock);z.value=n?String(n):'';}
+}
 function updateFlexLabel(){
   const v=state.flex,S=simCache.S;
   let past='';
@@ -839,7 +859,7 @@ function renderSimple(){
   const helpB=(key,label)=>`<button type="button" class="qtip" data-tip="${tipOf(key)}" aria-label="About ${label.toLowerCase()}">?</button>`;
   const g=(id,label,path,help)=>`<label><span class="lh">${label}${helpB(help,label)}</span><input id="ge-${id}" type="number" inputmode="decimal" step="1" data-path="${path}" value="${getPath(path)}"></label>`;
   let h='<h2>Truck</h2><div class="globals">';
-  h+=g('s-wb','Wheelbase (mm)','wb','wb')+g('s-tireD','Tire diameter (mm)','tireD','tireD')+g('s-cg','CG height (mm)','cg','cg')+g('s-limit','Rod-end limit (°)','limit','limit')+g('s-need','Flex you need (°)','need','need');
+  h+=`<label><span class="lh">Wheelbase preset${helpB('wbPreset','Wheelbase preset')}</span>${wbSel('ge-s-wbPreset')}</label>`+g('s-wb','Wheelbase (mm)','wb','wb')+g('s-tireD','Tire diameter (mm)','tireD','tireD')+g('s-cg','CG height (mm)','cg','cg')+g('s-limit','Rod-end limit (°)','limit','limit')+g('s-need','Flex you need (°)','need','need');
   h+='</div><h2>Links</h2>';
   h+=`<div class="modesel"><label class="geChk" for="ge-sSame"><input type="checkbox" id="ge-sSame"${same?' checked':''}> Same links front and rear</label>${helpB('same','Same links front and rear')}</div>`;
   const axles=same?[['both','']]:[['front','Front'],['rear','Rear']];
@@ -933,7 +953,8 @@ function buildRows(){
     ['Panhard length',k=>lenTxt(lens(k,'panhard'))],
     ['Upper width at axle',k=>width(k,'upper','ax')],['Upper width at chassis',k=>width(k,'upper','fr')],
     ['Lower width at axle',k=>width(k,'lower','ax')],['Lower width at chassis',k=>width(k,'lower','fr')],
-    ['Shock length at ride height',shock]
+    ['Shock length at ride height',shock],
+    ['Shock size',k=>{const n=shockSizeOf(state[k].shock);return n?`${n} mm (${fm(state[k].shock.min)} to ${fm(n)} eye to eye)`:null;}] // v0.34.0: only when a size is picked
   ];
   return rows.map(([label,fn])=>[label,fn('front'),fn('rear')]).filter(r=>r[1]!=null||r[2]!=null);
 }
@@ -985,7 +1006,7 @@ document.addEventListener('input',e=>{
   if(!isFinite(v))return;
   const p=el.dataset.path;
   if((p==='wb'||p==='tireD'||p==='track'||p==='tireW'||p==='limit'||/shock\.(min|max)$/.test(p))&&v<=0)return;
-  setPath(p,v);save();draw();
+  setPath(p,v);save();draw();syncPresets(); // v0.34.0
 });
 const fieldsEl=$("fields");
 fieldsEl.addEventListener('focusin',e=>{
@@ -999,6 +1020,19 @@ fieldsEl.addEventListener('focusout',()=>{
 fieldsEl.addEventListener('click',e=>{
   const b=e.target.closest('[data-mode]');if(!b)return;
   state[tab].mode=b.dataset.mode;save();renderFields();draw();
+});
+// v0.34.0: the presets, with Undo
+function setShockSize(x){
+  const z=SHOCK_SIZES.find(q=>q[0]===x);if(!z){syncPresets();return;}
+  K.undoable(`${NAMES[tab]} shocks: ${x} mm size, ${z[1]} to ${x} mm eye to eye.`,()=>{state[tab].shock.min=z[1];state[tab].shock.max=x;});
+  save();renderFields();draw();
+}
+document.addEventListener('change',e=>{
+  const el=e.target;if(!el.closest||!el.closest('.ge-scope'))return;
+  if(el.classList&&el.classList.contains('geWbPreset')){const v=+el.value;if(!v){syncPresets();return;}
+    if(Math.abs(v-state.wb)<1e-9)return;
+    K.undoable(`Wheelbase ${+(+state.wb).toFixed(2)} → ${v} mm (preset).`,()=>{state.wb=v;});syncGlobals();save();draw();return;}
+  if(el.id==='ge-shkSize')setShockSize(+el.value);
 });
 fieldsEl.addEventListener('change',e=>{
   if(e.target.id!=='ge-mirror')return;
@@ -1116,7 +1150,7 @@ $("copy").addEventListener('click',()=>{
   setStatus(`Copied the ${NAMES[tab].toLowerCase()} links, panhard and shocks to the ${other}.`);
 });
 function doReset(){ // v0.16.0: the dock's Reset, with Undo
-  K.undoable('Reset the link geometry to the example truck.',()=>{const keep={view:state.view,units:state.units,hm:state.hm};state=clone(DEFAULT);Object.assign(state,keep);});
+  K.undoable('Reset the link geometry to the example truck.',()=>{const keep={view:state.view,units:state.units,hm:state.hm};state=freshState();Object.assign(state,keep);});
   syncGlobals();renderFields();renderSimple();draw();K.persist();after();
 }
 $("reset").addEventListener('click',doReset);
@@ -1137,8 +1171,9 @@ function update() { if (!booted) return; draw(); refreshBridges(); dockSoon(); }
 const TRUCK = [["wb", "Wheelbase", "mm", 1, 150, 500], ["tireD", "Tire diameter", "mm", 1, 60, 200], ["track", "Track width", "mm", 1, 120, 360], ["tireW", "Tire width", "mm", 1, 20, 90],
   ["cg", "CG height", "mm", 1, 0, 160], ["limit", "Rod-end limit", "°", 1, 10, 45], ["linkD", "Link diameter", "mm", 0.5, 0, 12], ["need", "Flex you need", "°", 1, 0, 60]];
 function renderTruck() {
-  $("truckRows").innerHTML = TRUCK.map(([k, lab, u, st, lo, hi]) => `<div class="row"><label>${lab} (${u})<button type="button" class="qtip" data-tip="${tipOf(k)}" aria-label="About ${lab.toLowerCase()}">?</button></label>` +
+  $("truckRows").innerHTML = TRUCK.map(([k, lab, u, st, lo, hi]) => (k === "wb" ? `<div class="row"><label for="ge-g-wbPreset">Wheelbase preset<button type="button" class="qtip" data-tip="${tipOf("wbPreset")}" aria-label="About the wheelbase preset">?</button></label><div class="ctl">${wbSel("ge-g-wbPreset")}</div></div>` : "") + `<div class="row"><label>${lab} (${u})<button type="button" class="qtip" data-tip="${tipOf(k)}" aria-label="About ${lab.toLowerCase()}">?</button></label>` +
     `<div class="ctl"><input type="number" id="ge-g-${k}" inputmode="decimal" step="${st}" min="0" data-smin="${lo}" data-smax="${hi}" data-path="${k}" value="${getPath(k)}"></div></div>`).join("");
+  syncPresets(); // v0.34.0
 }
 /* the other tabs' truck numbers, as tools (with Undo): the set has no shared truck profile, by choice */
 function otherWb() { try { const v = +BumperApp.getState().bpWheelbase; return v > 0 ? v : null; } catch (_) { return null; } }

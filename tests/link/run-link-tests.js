@@ -11,6 +11,11 @@ const N = (full, q) => quick ? q : full;
 const SK = loadSkid(), SL = loadSlider();
 const SLP = loadSlider(path.join(__dirname, "..", "..", "tools", "slider-core.pristine.js")); // the frozen standalone core
 const LC = loadLink(SK, SL), Link = LC.Link;
+/* v0.33.0 (Skid_Pocket_Width_and_Screw_Hint_Spec.md C3/C7/C8): fresh pockets 7.8 (was 7.4), link Ø3.3 + 6.2 × 3.4 (was 3.4 + 6.0 × 2.0).
+   The worked examples below were measured on the earlier values, so they keep them; the new ones are checked in section 8. */
+const NEW_LINK = { boltDia: LC.LINK_DEFAULTS.boltDia, cbDia: LC.LINK_DEFAULTS.cbDia, cbDepth: LC.LINK_DEFAULTS.cbDepth }, NEW_POCK = SK.DEFAULTS.aPockW;
+Object.assign(LC.LINK_DEFAULTS, { boltDia: 3.4, cbDia: 6.0, cbDepth: 2.0 });
+for (const o of [SK.DEFAULTS, SK.BODY_PRESETS.default.set]) for (const k of ["aPockW", "bPockW"]) if (k in o) o[k] = 7.4; Link.setState({});
 const NM = names(), Z = zip();
 // golden fingerprints for the frozen sides (test-speedup spec T2); written with --regen-golden, rebuilt with --verify-oracles
 const { golden, fp } = require("../golden.js"); const GOLDENS = [];
@@ -308,6 +313,7 @@ if (section("7. Fastener stack")) {
 if (section("8. Defaults D1–D5")) {
   const d = LC.LINK_DEFAULTS;
   ok(d.boltDia === 3.4 && d.cbOn === true && d.cbDia === 6.0 && d.cbDepth === 2.0, "D3: Ø3.4 clearance + Ø6.0 × 2.0 counterbore");
+  ok(NEW_LINK.boltDia === 3.3 && NEW_LINK.cbDia === 6.2 && NEW_LINK.cbDepth === 3.4 && NEW_POCK === 7.5, "v0.33.0: the real fresh values are Ø3.3 + 6.2 × 3.4, pockets 7.5 (v0.35.0) (the checks here use the earlier ones)");
   ok(d.margin === 0, "D4: strict mirror (margin 0)");
   const skP = skidBase(), R = SK.buildMesh(skP); linkFor(skP, R); Link.setState({});
   const P = Link.prepSliderP(sliderP()), ctx = P._sk;

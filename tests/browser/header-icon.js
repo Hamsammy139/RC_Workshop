@@ -4,7 +4,7 @@
  * Oracle: backups/rock_slider_skid_designer_v0.20.0_pre-header-icon.html.
  *  1. Nothing else changes: the same set tag and set file names as v0.20.0 on the fresh page and the saved .cfg fixtures,
  *     and the same title text.
- *  2. The icon: loaded from the page itself (a data URI), 104 × 56 drawn at 52 × 28, left of the title text on the same line,
+ *  2. The icon: loaded from the page itself (a data URI), 112 × 56 drawn at 56 × 28 (v0.35.0: the new picture; was 104 × 56 at 52 × 28), left of the title text on the same line,
  *     inside the h1, decorative (alt ""), and the h1's text is still only the name.
  *  3. Every theme (Dark, Light, High contrast): the icon shows with the shadow; a screenshot of the header per theme.
  *  4. No page errors.
@@ -66,8 +66,8 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
     ok(ic.inH1 && ic.first, "the icon is the h1's first child");
     ok(ic.src === "data:image/png;base64,", "inlined as a PNG data URI: " + ic.src);
     ok(ic.alt === "", "decorative (alt \"\")");
-    ok(ic.complete && ic.nw === 104 && ic.nh === 56, `the picture loads at 104 × 56: ${ic.nw} × ${ic.nh}`);
-    ok(Math.abs(ic.w - 52) < 0.5 && Math.abs(ic.h - 28) < 0.5, `drawn at 52 × 28: ${ic.w} × ${ic.h}`);
+    ok(ic.complete && ic.nw === 112 && ic.nh === 56, `the picture loads at 112 × 56: ${ic.nw} × ${ic.nh}`);
+    ok(Math.abs(ic.w - 56) < 0.5 && Math.abs(ic.h - 28) < 0.5, `drawn at 56 × 28: ${ic.w} × ${ic.h}`);
     ok(ic.textLeft >= ic.iconRight + 6, `the title text starts right of the icon (icon right ${ic.iconRight.toFixed(1)}, text left ${ic.textLeft.toFixed(1)})`);
     ok(Math.abs(ic.iconMid - ic.textMid) < 3, `icon and text on one line (centres ${ic.iconMid.toFixed(1)} / ${ic.textMid.toFixed(1)})`);
     ok(ic.text === NAME, "the h1's text is still only the name: " + ic.text);
@@ -80,7 +80,7 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   console.log("3. Every theme");
   for (const id of ["dark", "light", "contrast"]) {
     await ev(id => Theme.apply(id), id); await idle(page, 400);
-    const v = await ev(() => { const img = document.getElementById("appIcon"), r = img.getBoundingClientRect(); return r.width === 52 && img.naturalWidth === 104 && getComputedStyle(img).opacity === "1"; });
+    const v = await ev(() => { const img = document.getElementById("appIcon"), r = img.getBoundingClientRect(); return r.width === 56 && img.naturalWidth === 112 && getComputedStyle(img).opacity === "1"; });
     ok(v, id + ": the icon shows");
     const box = await page.locator("#shellHead").boundingBox();
     await page.screenshot({ path: path.join(OUT, `v0201_header_${id}.png`), clip: { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, 90) } });

@@ -27,7 +27,11 @@ const PATTERNS = {
     defaults: { patSlot: 6.75, patSlotAx: "auto", patHole: "measured", patCsk: "cbore", cbDia: 6.2, cbDepth: 3.5 } }
 };
 const CLEAR_D = 3.3, TAP_D = 2.5, FHCS_D = 6.3;
-const CBORE_PICK = { cbDia: PATTERNS.lcg4s.defaults.cbDia, cbDepth: PATTERNS.lcg4s.defaults.cbDepth }; // v0.30.0 (D2): sizes filled when Counterbore is picked
+/* v0.33.0 (Skid_Pocket_Width_and_Screw_Hint_Spec.md C7/C8): the shared M3 sizes. The slider's fresh defaults use the same numbers
+   (tests/browser/skid-pocket-screw.js checks them); the measured LCG 4-slot preset keeps its own 6.2 × 3.5. */
+const M3_CLEAR = CLEAR_D, M3_CB = { dia: 6.2, depth: 3.4 }, M3_HEAD_FLAT = 6.0;
+const CBORE_PICK = { cbDia: M3_CB.dia, cbDepth: M3_CB.depth }; // v0.30.0 (D2): sizes filled when Counterbore is picked (v0.33.0: the shared M3 counterbore, was the LCG preset's 6.2 × 3.5)
+const CBORE_OLD_DEFAULT = { cbDia: 5.8, cbDepth: 3 }; // v0.33.0: the boxes' untouched values in designs saved by v0.30.0-v0.32.0
 
 
 /* ---------- defaults & body presets (pure data, shared by app + harness) ---------- */
@@ -36,12 +40,12 @@ const DEFAULTS = {
   aStyle: "ramp", aRampH: 5.52, aRampAng: 40, aNoseR: 4.2, aNoseX: 3.17, aNoseZ: 4.8, aTongue: false, aTongueD: 3, aTongueL: 5,
   bSame: true, bStyle: "ramp", bRampH: 5.52, bRampAng: 40, bNoseR: 4.2, bNoseX: 3.17, bNoseZ: 4.8, bTongue: false, bTongueD: 3, bTongueL: 5,
   aBoltOn: true, aBoltX: 7, aBoltZ: 5.75, bBoltOn: true, bBoltX: 7, bBoltZ: 5.75, boltD: 2.8,
-  aPockOn: true, aPockY: 14.63, aPockW: 7.4, aPockD: 13.7, aLeadOut: 0, aLeadIn: 0,
-  bPockOn: true, bPockY: 14.63, bPockW: 7.4, bPockD: 13.7, bLeadOut: 0, bLeadIn: 0,
+  aPockOn: true, aPockY: 14.63, aPockW: 7.5, aPockD: 13.7, aLeadOut: 0, aLeadIn: 0,
+  bPockOn: true, bPockY: 14.63, bPockW: 7.5, bPockD: 13.7, bLeadOut: 0, bLeadIn: 0,
   aPockAngOut: 0, aPockAngIn: 0, aPockAngSame: true, aPockFlareFrom: "floor", aPockFlareLen: 7, aPockFlareR: 0,
   bPockAngOut: 0, bPockAngIn: 0, bPockAngSame: true, bPockFlareFrom: "floor", bPockFlareLen: 7, bPockFlareR: 0,
   patId: "std4", patX: 0, patY: -15.625, patRot: 0, patMirL: false, patMirF: false, patHole: "measured", patCsk: "measured",
-  cbDia: 5.8, cbDepth: 3, patSlot: 0, patSlotAx: "auto", patSlotAng: 0, patCustom: "", stepZ: 0.2,
+  cbDia: 6.2, cbDepth: 3.4, patSlot: 0, patSlotAx: "auto", patSlotAng: 0, patCustom: "", stepZ: 0.2,
   towOn: false, towSide: "+Y", towYin: 14.5, towT: 8, towX0: -16.085, towX1: 7.915, towH: 48, towPatX: -4.165, towPatZ: 27.3, towHoleD: 3, towFillet: 0, floorPat: false,
   aBendR: 0, aTipR: 0, aTopKickH: 0, aTopKickAng: 20, aTopKickR: 0, aSideIn: 0, aSideRun: 15, aSideR: 0, aSideAsym: "both",
   bBendR: 0, bTipR: 0, bTopKickH: 0, bTopKickAng: 20, bTopKickR: 0, bSideIn: 0, bSideRun: 15, bSideR: 0, bSideAsym: "both",
@@ -1239,4 +1243,62 @@ function measure(P, M, st) {
   return out;
 }
 const WARN_TEXT = { PockFlareR: "Pocket flare bend radius", BendR: "Ramp bend radius", TipR: "Ramp-to-face radius", TopKickAng: "Top rise (angle too shallow for the seat tilt)", TopKickH: "Top rise", TopKickR: "Top bend radius", SideR: "Side taper radius" };
+/* v0.33.0 (Skid_Pocket_Width_and_Screw_Hint_Spec.md C1/C5): the two common hollow-ball widths, and the print clearance over a ball
+   (v0.35.0, Skid_Pocket_Width_At_Bolt_Spec.md P1: no clearance; a rod end fits when it is no wider than the pocket AT THE BOLT) */
+const BALL_W = [7.0, 7.5], POCK_CLEAR = 0;
+const M3_STOCK = [6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80];
+/* what a pocket w wide at the bolt takes: per common width, ok / play / too wide (0.005 allows for rounding only) */
+function pocketFit(w) {
+  const use = w - POCK_CLEAR;
+  return { use, balls: BALL_W.map(b => ({ w: b, ok: b <= use + 0.005, play: use - b })), neither: BALL_W.every(b => b > use + 0.005) };
+}
+/* v0.35.0 (P1/P5): the pocket's width at the rail / link bolt axis (boltX in from the end face), the gap the rod end sits in.
+   The pocket runs the full height, so one plan width. Angled walls (pocketFlareInfo) and a 45° lead-in chamfer longer than
+   boltX widen it there; extra = how much wider than the Pocket width box. null when the end has no pockets. */
+function pocketAtBolt(P, k, M) {
+  const i = pocketFlareInfo(P, k), E = i.E;
+  if (!E.pockOn) return null;
+  if (!E.boltOn) return { w: null, base: E.pockW, extra: 0, why: "nobolt" };
+  const ub = E.boltX, chO = i.f.aO > 0 ? 0 : Math.max(0, E.leadOut - ub), chI = i.f.aI > 0 ? 0 : Math.max(0, E.leadIn - ub);
+  const fl = i.widthAtBolt - E.pockW;
+  let w = i.widthAtBolt + chO + chI, why = fl > 1e-9 ? "walls" : chO + chI > 1e-9 ? "chamfer" : null;
+  // with the built model: measure the pocket's own plan outline across the bolt axis, so the flare bend radius (and any
+  // limit the build put on it) is counted exactly as printed
+  const g = M && pocketGapAtBolt(M, k === "b" ? "B" : "A", E.pockY);
+  if (g !== null && g !== undefined) { if (!why && g - w > 1e-6) why = "bend"; w = g; }
+  const extra = w - E.pockW;
+  return { w, base: E.pockW, extra, why: extra < 1e-6 ? null : why || "walls" };
+}
+/* the +Y pocket's width across the bolt axis of one end, from the plan outline (null when it can't be found) */
+function pocketGapAtBolt(M, end, pockY) {
+  const b = (M.bolts || []).find(q => q.end === end); if (!b || !M.plan) return null;
+  const x = b.x, ys = [];
+  for (const poly of M.plan.slice(1)) {
+    const c = [];
+    for (let j = 0; j < poly.length; j++) { const p = poly[j], q = poly[(j + 1) % poly.length];
+      if ((p[0] - x) * (q[0] - x) < 0 || (p[0] === x && q[0] !== x)) c.push(p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0])); }
+    c.sort((u, v) => u - v);
+    for (let j = 0; j + 1 < c.length; j += 2) if (c[j] <= pockY && pockY <= c[j + 1]) ys.push(c[j + 1] - c[j]);
+  }
+  return ys.length ? Math.min(...ys) : null;
+}
+/* how far a screw's bearing face sits up inside the skid at floor hole h: a counterbore's depth (cap head, length under the
+   head), or where a Ø6.0 flat head meets a cone (length overall). No recess: 0, cap head. */
+function headSeatAt(h) {
+  const c = h.csk; if (!c) return { sink: 0, head: "cap" };
+  if (c.type === "cb") return { sink: c.depth, head: "cap" };
+  const tan = (c.R - h.r) / c.depth;
+  return { sink: tan > 0 ? Math.min(c.depth, (c.R - M3_HEAD_FLAT / 2) / tan) : 0, head: "flat" };
+}
+/* skid → transmission M3 length (C5): grips = skid each screw passes through; E = thread wanted in the housing. Rounded DOWN
+   so no hole gets more than E (the housing depth is unknown, a long screw can reach the gears); next = one size up. */
+function transScrewSuggest(grips, E, head) {
+  if (!grips.length) return null;
+  const gMin = Math.min(...grips), gMax = Math.max(...grips);
+  let stock = null; for (const s of M3_STOCK) if (s <= gMin + E + 1e-9) stock = s;
+  const next = M3_STOCK.find(s => s > (stock === null ? gMin + E : stock));
+  let thick = null; for (const s of M3_STOCK) if (s <= gMax + E + 1e-9) thick = s; // when the grips differ so much that one length can't serve every hole
+  return { stock, thick, thread: stock === null ? 0 : stock - gMax, next: next === undefined ? null : next, nextThread: next === undefined ? 0 : next - gMax,
+    spread: gMax - gMin, head, gMin, gMax };
+}
 /*CORE-END*/

@@ -130,6 +130,8 @@
   <div class="row"><label class="sw"><input type="checkbox" id="sk-aPockOn"> Pockets at End A</label></div>
   <div class="row"><label for="sk-aPockY">Pocket centre from centreline</label><div class="ctl"><input type="number" id="sk-aPockY" step="0.05" min="3" max="50"></div></div>
   <div class="row"><label for="sk-aPockW">Pocket width</label><div class="ctl"><input type="number" id="sk-aPockW" step="0.05" min="3" max="20"></div></div>
+  <div class="quick" id="sk-aPockFitQ"><button type="button" data-fit="7" title="Pocket 7.0 mm wide at the bolt: a 7.0 mm rod end, no play">Fit 7.0</button><button type="button" data-fit="7.5" title="Pocket 7.5 mm wide at the bolt: a 7.5 mm rod end, no play">Fit 7.5</button></div>
+  <div class="hint" id="sk-aPockFit"></div>
   <div class="row"><label for="sk-aPockD">Pocket depth from end</label><div class="ctl"><input type="number" id="sk-aPockD" step="0.05" min="2" max="40"></div></div>
   <div class="row adv"><label for="sk-aLeadOut">Outboard lead-in chamfer</label><div class="ctl"><input type="number" id="sk-aLeadOut" step="0.05" min="0" max="8"></div></div>
   <div class="row adv"><label for="sk-aLeadIn">Inboard lead-in chamfer</label><div class="ctl"><input type="number" id="sk-aLeadIn" step="0.05" min="0" max="8"></div></div>
@@ -144,6 +146,8 @@
   <div class="row"><label class="sw"><input type="checkbox" id="sk-bPockOn"> Pockets at End B</label></div>
   <div class="row"><label for="sk-bPockY">Pocket centre from centreline</label><div class="ctl"><input type="number" id="sk-bPockY" step="0.05" min="3" max="50"></div></div>
   <div class="row"><label for="sk-bPockW">Pocket width</label><div class="ctl"><input type="number" id="sk-bPockW" step="0.05" min="3" max="20"></div></div>
+  <div class="quick" id="sk-bPockFitQ"><button type="button" data-fit="7" title="Pocket 7.0 mm wide at the bolt: a 7.0 mm rod end, no play">Fit 7.0</button><button type="button" data-fit="7.5" title="Pocket 7.5 mm wide at the bolt: a 7.5 mm rod end, no play">Fit 7.5</button></div>
+  <div class="hint" id="sk-bPockFit"></div>
   <div class="row"><label for="sk-bPockD">Pocket depth from end</label><div class="ctl"><input type="number" id="sk-bPockD" step="0.05" min="2" max="40"></div></div>
   <div class="row adv"><label for="sk-bLeadOut">Outboard lead-in chamfer</label><div class="ctl"><input type="number" id="sk-bLeadOut" step="0.05" min="0" max="8"></div></div>
   <div class="row adv"><label for="sk-bLeadIn">Inboard lead-in chamfer</label><div class="ctl"><input type="number" id="sk-bLeadIn" step="0.05" min="0" max="8"></div></div>
@@ -185,6 +189,7 @@
   <div class="row"><label for="sk-patCsk">Belly recess</label><div class="ctl"><select id="sk-patCsk" style="width:auto"><option value="off">None</option><option value="measured">As measured</option><option value="fhcs">90° FHCS Ø6.3</option><option value="cbore">Counterbore (inset, flat bottom)</option></select></div></div>
   <div class="row adv"><label for="sk-cbDia">Counterbore Ø</label><div class="ctl"><input type="number" id="sk-cbDia" step="0.05" min="3" max="12"></div></div>
   <div class="row adv"><label for="sk-cbDepth">Counterbore depth</label><div class="ctl"><input type="number" id="sk-cbDepth" step="0.05" min="0.2" max="10"></div></div>
+  <div class="row adv"><label for="sk-adEngage">Thread into the transmission</label><div class="ctl"><input type="number" id="sk-adEngage" step="0.5" min="2" max="15"></div></div>
   <div class="row"><label for="sk-patSlot">Slot travel</label><div class="ctl"><input type="range" id="sk-patSlot" min="0" max="12" step="0.25"><span class="val" id="sk-patSlotV"></span></div></div>
   <div class="row"><label>Slot grows along</label></div>
   <div class="quick slotAxSw" id="sk-slotAxBtns" role="group" aria-label="Slot grows along"><button type="button" data-ax="x" title="Slots run fore-aft along the plate's X axis, whatever Rotate is set to">X · fore-aft</button><button type="button" data-ax="y" title="Slots run across the plate along its Y axis, whatever Rotate is set to">Y · across</button><button type="button" data-ax="ang" title="Slots run at the angle you type, measured on the plate from X (0 = X, 90 = Y)">Angle…</button></div>
@@ -207,7 +212,6 @@
       <div class="row adv"><label for="sk-adLobeR">Lobe radius</label><div class="ctl"><input type="number" id="sk-adLobeR" step="0.05" min="2.75" max="4"></div></div>
       <div class="row adv"><label for="sk-adNeckW">Neck width</label><div class="ctl"><input type="number" id="sk-adNeckW" step="0.1" min="12" max="22"></div></div>
       <div class="row adv"><label for="sk-adMinWall">Adaptor min wall</label><div class="ctl"><input type="number" id="sk-adMinWall" step="0.1" min="1.2" max="3"></div></div>
-      <div class="row adv"><label for="sk-adEngage">Thread into the transmission</label><div class="ctl"><input type="number" id="sk-adEngage" step="0.5" min="2" max="15"></div></div>
       <div class="row adv" data-hidden="print"><label for="sk-adOrient">Adaptor print face up</label><div class="ctl"><select id="sk-adOrient" style="width:auto"><option value="csk">Countersunk (skid) face</option><option value="flat">Transmission face</option></select></div></div>
       <div class="quick"><button type="button" id="sk-adExport">Export adaptor STL</button></div>
     </div>

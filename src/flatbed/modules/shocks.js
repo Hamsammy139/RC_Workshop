@@ -3,7 +3,7 @@
 // deck skin when the shock top stays below the deck top. Geometry comes from kernel.shockGeom (ctx.shk).
 import { Solid } from '../csg.js';
 import { UP, PX, NX, PY, polyNormals } from '../seams.js';
-import { SHK_LABEL } from '../kernel.js';
+import { SHK_LABEL, PRESETS } from '../kernel.js';
 import { lipEndX } from './deck.js';
 
 export const shockModule = {
@@ -16,6 +16,15 @@ export const shockModule = {
     const nominal = ctx.adj && ctx.adj.on ? ' (at the nominal bed position)' : '';
     if (g.manual && g.solid) { api.check({ id: 'shkSolid', step: 'clearance', level: 'info', msg: 'Shock openings off: the deck stays solid (the cut-out is sized by hand, so the shocks are not checked).' }); return; }
     if (g.manual && !g.need) { api.check({ id: 'shkOff', step: 'clearance', level: 'info', msg: `The shock cut-out is off the deck (x ${(g.typed[0] + ctx.wb).toFixed(0)}…${(g.typed[1] + ctx.wb).toFixed(0)} from the rear axle): nothing cut.` }); return; }
+    // v0.34.0 (spec §3.4): with a shock size picked, its compressed / extended lengths against the eye to eye droop to bump
+    const sz = (ctx.r && ctx.r.shk && ctx.r.shk.shockSize) || '', ss = sz ? PRESETS.shockSizes.find((q) => q[0] === +sz) : null;
+    if (ss && g.len) {
+      const [ext, comp] = ss, lo = Math.min(g.len.bump, g.len.droop), hi = Math.max(g.len.bump, g.len.droop), f = (v) => v.toFixed(1);
+      const out = [lo < comp - 1e-6 && `${f(comp - lo)} mm too short at full bump (${f(lo)} against ${comp})`, hi > ext + 1e-6 && `${f(hi - ext)} mm too long at full droop (${f(hi)} against ${ext})`].filter(Boolean);
+      const msg = out.length ? `A ${ext} mm shock (${comp} to ${ext} eye to eye) doesn't fit these mounts: ${out.join(', and ')}. Check the eye positions and the up-travel, or pick another size.`
+        : `A ${ext} mm shock (${comp} to ${ext}) fits: ${f(lo)} to ${f(hi)} mm eye to eye, bump to droop.`;
+      api.check({ id: 'shkSize', step: 'clearance', level: 'info', msg });
+    }
     if (g.solid) {
       // v0.6.8 Openings = None: no cut-out, walls, rail notch, hood or framing; the deck is not raised and gets no stands
       api.check({ id: 'shkSolid', step: 'clearance', level: 'info', msg: `Shock openings off: the deck stays solid over the rear shocks, at the deck height you set.${g.wouldCut ? ` The shocks (plus the ${g.gap} mm gap) reach ${(-g.clearBelow).toFixed(1)} mm above the deck underside: see the shock check.` : ` They stay ${g.clearBelow.toFixed(1)} mm below the deck underside.`}${est}` });
