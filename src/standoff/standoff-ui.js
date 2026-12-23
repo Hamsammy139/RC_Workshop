@@ -11,6 +11,57 @@ const K = foldKit({ key: "standoff", pre: "so", letter: "O", $, design: () => de
    ============================================================ */
 function setMesh(pos,zCenter){ void zCenter; K.show([{pos,color:0x2E9BD6,part:"standoff"}]); }
 
+/* ============================================================
+   PRINT POSITION, v0.36.0 (Standoff_Prints_On_Its_Side_Spec.md): a long part is exported lying on its side
+   ============================================================ */
+// Auto: longer than 40 mm and at least 5 times its narrowest width. Built here, not in standoff-core.js: that file is the
+// frozen standalone's, and the bumper's crossing bars are made from it.
+const SIDE_LEN=40, SIDE_RATIO=5, SIDE_WALL=1.6;
+const SIDE_SHAPES={round:1,square:1,hex:1,rect:1,dflat:1};
+const narrowest=P=>P.shape==="rect"?Math.min(P.rectW,P.rectD):2*outerMinRadius({...P,outerChamferMode:"off"});
+// what to build so it can lie down, or null. A plain round part gets a flat: up to 0.146 x its diameter (the sides then
+// start at 45 deg), never leaving less than 1.6 mm of wall, and never narrower than a third of the diameter.
+function sideShape(P){
+  if(P.shape!=="round") return SIDE_SHAPES[P.shape]?P:null;
+  if(P.odProfileMode!=="constant") return null;
+  const D=P.outerSize, room=P.hasBore?computeWallStock(P)-SIDE_WALL:Infinity, d=Math.min(0.1464*D,room);
+  return d>=0.0286*D?{...P,shape:"dflat",flatCount:1,flatDepth:d}:null;
+}
+// { side, Q: the shape to build, why: "" | "asked" (long, but set to Standing) | "thin" (no room for a flat) | "shape", flat: its width }
+function printPose(P){
+  const long=P.length>SIDE_LEN&&P.length>=SIDE_RATIO*narrowest(P), want=P.printPose==="side"||(P.printPose!=="stand"&&long);
+  if(!want) return {side:false,Q:P,why:long?"asked":"",flat:0};
+  const Q=sideShape(P);
+  if(!Q) return {side:false,Q:P,why:SIDE_SHAPES[P.shape]&&P.odProfileMode==="constant"?"thin":"shape",flat:0};
+  return {side:true,Q,why:"",flat:Q!==P?2*Math.sqrt(Q.flatDepth*(P.outerSize-Q.flatDepth)):0};
+}
+// a turn, not a mirror: the length along X, the bottom end at the left, the flat face on z = 0
+function layDown(p,wide){
+  const o=new Float32Array(p.length); let m=Infinity;
+  for(let i=0;i<p.length;i+=3){
+    o[i]=p[i+2]; o[i+1]=wide?p[i]:p[i+1]; o[i+2]=wide?p[i+1]:-p[i];
+    if(o[i+2]<m) m=o[i+2];
+  }
+  for(let i=2;i<o.length;i+=3){ o[i]-=m; if(o[i]<1e-4) o[i]=0; }
+  return o;
+}
+function buildPrint(P){
+  const pose=printPose(P);
+  if(!pose.side) return {...buildMesh(P),...pose};
+  const Q=pose.Q, one=layDown(buildMesh({...Q,exportMode:"single"}).pos,Q.shape==="rect"&&Q.rectW>Q.rectD);
+  const n=P.exportMode==="array"?Math.max(1,P.qty):1;
+  let y0=Infinity,y1=-Infinity;
+  for(let i=1;i<one.length;i+=3){ y0=Math.min(y0,one[i]); y1=Math.max(y1,one[i]); }
+  // copies: side by side, a new row when the block is about square; Custom columns = how many side by side
+  const cx=P.length+P.gutter, cy=y1-y0+P.gutter;
+  const cols=P.gridColsMode==="custom"?Math.min(n,P.gridCols):Math.min(n,Math.ceil(Math.sqrt(n*cx/cy)));
+  const pos=new Float32Array(one.length*n);
+  for(let k=0;k<n;k++) for(let i=0,a=k*one.length;i<one.length;i+=3){
+    pos[a+i]=one[i]+Math.floor(k/cols)*cx; pos[a+i+1]=one[i+1]+(k%cols)*cy; pos[a+i+2]=one[i+2];
+  }
+  return {pos,partCount:n,footprint:Math.max(P.length,cols*cy-P.gutter),...pose};
+}
+
 /* ---- plan view: top-down cross-section trace with radial ruler ticks,
    same convention as the sibling Insert Designer app. Traces the actual
    bottom (Z=0) face boundary -- the true print-bed footprint -- which
@@ -135,7 +186,7 @@ function readP(){
     outerChamferMode: $("outerChamferMode").value,
     outerChamferSize: clampNum(+$("outerChamferSizeR").value,0.01,1000),
 
-    length:clampNum(+$("lenL").value,0.5,1000),
+    length:clampNum(+$("lenL").value,0.5,1000), printPose:$("printPose").value, // v0.36.0
     exportMode:$("exportMode").value, qty:+$("qtyR").value, gutter:+$("gutterR").value,
     gridColsMode:$("gridColsMode").value, gridCols:+$("gridColsR").value
   };
@@ -197,7 +248,7 @@ function selectedScrewDia(){
 // after that (lastCbShape holding a real prior value) touches the field.
 let lastSuggestedCbDia=null, lastCbShape=null;
 
-let lastPos=null, lastPartCount=1, lastFootprint=0;
+let lastPos=null, lastPartCount=1, lastFootprint=0, lastPose=null; // v0.36.0: + lastPose (printPose() of the part shown)
 function update(){
   // ---- hex counterbore/recess size: auto-follow the matched nut size
   // until the user manually edits the field, or the shape isn't Hex (which
@@ -374,7 +425,8 @@ function update(){
     return;
   }
 
-  const {pos,partCount,footprint}=buildMesh(P);
+  const {pos,partCount,footprint,side,Q,why,flat}=buildPrint(P), turned=!!lastPose&&lastPose.side!==side; // v0.36.0: lying down when it is long
+  lastPose={side,Q,why,flat};
   lastPos=pos; lastPartCount=partCount; lastFootprint=footprint;
   // Guarded: the 3D viewport depends on the Three.js CDN script loading
   // successfully (see initGL's own try/catch). If it didn't -- offline,
@@ -382,10 +434,11 @@ function update(){
   // must all keep working from `pos` regardless; only the live preview
   // is lost.
   try{ setMesh(pos,P.length/2); }catch(e){ /* no 3D viewport available */ }
-  try{ drawPlan(P); }catch(e){ /* plan canvas unavailable */ }
+  if(turned&&K.booted()) K.refit(); // v0.36.0
+  try{ drawPlan(Q); }catch(e){ /* plan canvas unavailable */ }
 
-  const wallStock=wallStock0;
-  const oneVol=analyticVolume(P);
+  const wallStock=Q===P?wallStock0:computeWallStock(Q); // v0.36.0: with the flat a round part lies on
+  const oneVol=analyticVolume(Q);
   const volCm3=oneVol/1000*partCount; // oneVol is mm³ -> cm³
 
   const odLabel = P.shape==="round"&&P.odProfileMode==="stepped" ? `${P.odStepD1.toFixed(1)}→${P.odStepD2.toFixed(1)}`
@@ -421,11 +474,14 @@ function update(){
     n=`${P.hasBore?"Wall stock is thin":"This part is thin"} (${wallStock.toFixed(2)}mm). It will print, but a rigid part this thin may crack under load, consider growing the outer size.`;
   } else if(P.length>250){
     cls="warn";
-    n=`Length (${P.length}mm) exceeds a typical single-plate print-bed diagonal (~250mm), you may need to split, rotate, or print this diagonally. Not a blocking issue.`;
-  } else if(P.hasBore){
-    n=dockNote([shapeLabel,`Ø${P.boreD.toFixed(2)} bore`,`${wallStock.toFixed(2)} mm wall`,partCount>1?`${partCount} copies`:"one part"]); // v0.31.0 (Unslop D1)
+    n=`Length (${P.length}mm) exceeds a typical single-plate print-bed diagonal (~250mm), you may need to split it or print it diagonally. Not a blocking issue.`;
   } else {
-    n=dockNote([shapeLabel,"solid",partCount>1?`${partCount} copies`:"one part"]);
+    // v0.31.0 (Unslop D1); v0.36.0: + how it lies on the bed
+    const pose=side?["on its side"].concat(flat?[`${flat.toFixed(1)} mm flat`]:[]):[];
+    n=dockNote([shapeLabel,...(P.hasBore?[`Ø${P.boreD.toFixed(2)} bore`,`${wallStock.toFixed(2)} mm wall`]:["solid"]),partCount>1?`${partCount} copies`:"one part",...pose]);
+    const lead=P.length>SIDE_LEN&&P.length>=SIDE_RATIO*narrowest(P)?"Long and thin, but this":"This";
+    if(why==="shape") n+=` ${lead} shape has no flat side, so it prints standing. Hex or square will lie down.`;
+    else if(why==="thin") n+=` ${lead} part has no room for a flat to lie on (its wall would drop under 1.6 mm), so it prints standing. Hex or square will lie down.`;
   }
   $("note").className=cls; $("note").textContent=n;
 }
@@ -436,7 +492,7 @@ const WATCH_IDS=["interiorMode","borePreset","clearR","boreCustom","washerBore",
   "fluteCountR","fluteDepthR","flatCount","flatDepthR","knurlCountR","knurlDepthR",
   "odProfileMode","odStepD1","odStepL1R","odStepD2","odTaperD0","odTaperD1",
   "outerChamferMode","outerChamferSizeR",
-  "lenL","exportMode","qtyR","gutterR","gridColsMode","gridColsR"];
+  "lenL","printPose","exportMode","qtyR","gutterR","gridColsMode","gridColsR"];
 WATCH_IDS.forEach(id=>{
   $(id).addEventListener("input",update);
   $(id).addEventListener("change",update);
@@ -468,7 +524,7 @@ function fileStem(P){
   const qtyTag=(P.exportMode==="array"&&P.qty>1)?`_x${P.qty}`:"";
   const boreTag=P.hasBore?`_bore${P.boreD.toFixed(2).replace(/\.?0+$/,"")}${P.boreShape!=="round"?"-"+P.boreShape:""}`:"";
   const sizeTag=P.shape==="rect"?`${P.rectW}x${P.rectD}`:`${P.outerSize}`;
-  return `${typeTag}_${shapeTag}_${sizeTag}x${P.length}${boreTag}${qtyTag}.stl`;
+  return `${typeTag}_${shapeTag}_${sizeTag}x${P.length}${boreTag}${qtyTag}${printPose(P).side?"_side":""}.stl`; // v0.36.0: + _side
 }
 $("dl").addEventListener("click",()=>{ if(!lastPos)return; exportSTL(lastPos,K.name(fileStem(readP()))); });
 
@@ -480,7 +536,7 @@ function doReset(){ K.undoable("Reset the standoff to the fresh page's (M3, roun
            fluteCountR:8,fluteDepthR:0.6,flatCount:"1",flatDepthR:1.5,knurlCountR:40,knurlDepthR:0.25,
            odProfileMode:"constant",odStepD1:10,odStepL1R:8,odStepD2:6,odTaperD0:10,odTaperD1:6,
            outerChamferMode:"off",outerChamferSizeR:0.6,
-           lenL:20,exportMode:"single",qtyR:4,gutterR:3,gridColsMode:"auto",gridColsR:4};
+           lenL:20,printPose:"auto",exportMode:"single",qtyR:4,gutterR:3,gridColsMode:"auto",gridColsR:4};
   for(const k in d) $(k).value=d[k];
   $("through").checked=true; $("filletOn").checked=false;
   lastSuggestedCbDia=null; lastCbShape="round";
@@ -512,17 +568,19 @@ const PERSIST_IDS=["interiorMode","borePreset","clearR","boreCustom","washerBore
   "fluteCountR","fluteDepthR","flatCount","flatDepthR","knurlCountR","knurlDepthR",
   "odProfileMode","odStepD1","odStepL1R","odStepD2","odTaperD0","odTaperD1",
   "outerChamferMode","outerChamferSizeR",
-  "lenL","exportMode","qtyR","gutterR","gridColsMode","gridColsR"];
+  "lenL","printPose","exportMode","qtyR","gutterR","gridColsMode","gridColsR"];
 const PERSIST_CHECKBOXES=new Set(["through","filletOn"]);
 function serializeConfig(){
   const o={};
   for(const id of PERSIST_IDS){ const el=$(id); o[id]=PERSIST_CHECKBOXES.has(id)?el.checked:el.value; }
+  if(o.printPose==="auto") delete o.printPose; // v0.36.0: Auto isn't written, so older designs keep their tags
   o._mode=basicMode?"basic":"advanced";
   return o;
 }
 function applyConfig(o){
+  $("printPose").value=["stand","side"].includes(o.printPose)?o.printPose:"auto"; // v0.36.0: a design without it is Auto
   for(const id of PERSIST_IDS){
-    if(!(id in o)) continue;
+    if(!(id in o)||id==="printPose") continue;
     const el=$(id);
     if(PERSIST_CHECKBOXES.has(id)) el.checked=!!o[id]; else el.value=o[id];
   }
@@ -545,11 +603,12 @@ function files(namesOnly){ if(!lastPos) return []; const nm=K.name(fileStem(read
 function bomLines(){
   if(!lastPos) return []; const P=readP(), f=files(true)[0];
   return [`  Standoff ${K.tag()}: ${SHAPE_LABEL[P.shape]} ${P.interiorMode}${P.hasBore?`, Ø${P.boreD.toFixed(2)} bore`:""}, ${P.length} long${lastPartCount>1?` × ${lastPartCount}`:""}`,
-    `      ${f.name}  (print it standing on its end, as exported)`];
+    `      ${f.name}  (print it ${printPose(P).side?"on its side":"standing on its end"}, as exported)`];
 }
 function exportFile(kind){ if(!lastPos) return null; const f=files(false)[0]; if(kind==="zip") return K.zip(files(false),bomLines(),"Standoff"); return K.download(f.data,f.name,"model/stl"); }
 // v0.10.0: for the tests (the same P built here and in the frozen standalone)
 function testBuild(P){ return buildMesh(P).pos; }
+function onSide(){ return !!(lastPose&&lastPose.side); } // v0.36.0: for the 3D dimensions
 function boot(state){
   K.wire();
   if(!(state&&looksLikeStandoff(state))) setMode(false); else applyConfig(state);

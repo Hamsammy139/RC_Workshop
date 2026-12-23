@@ -20,15 +20,15 @@ const R = {
   flatbedLadder: () => { const r = defaultRecipe(); r.ladder.on = true; return r; },
 };
 
-// 1. Same as v0.19.0: every part but the ladder rack's, the set IDs, the checks
+// 1. Same as v0.19.0: every part but the ladder rack's (v0.36.0: and the headache rack, whose bars moved to its front face; rackflat.mjs checks it), the set IDs, the checks
 const old = JSON.parse(fs.readFileSync(new URL('./fixtures/service-ladder-v0.19.0.json', import.meta.url), 'utf8')).recipes;
 for (const [k, mk] of Object.entries(R)) {
   const r = mk(), m = build(r), o = old[k];
   ok(setId(r) === o.id, `${k}: set ID ${setId(r)} = v0.19.0's ${o.id}`);
   const cur = Object.fromEntries(m.parts.map((p) => [p.name, hashMesh(p.mesh)]));
   const isLadder = (n) => n.startsWith('ladder');
-  const diff = [...new Set([...Object.keys(o.parts), ...Object.keys(cur)])].filter((n) => !isLadder(n) && o.parts[n] !== cur[n]);
-  ok(diff.length === 0, `${k}: every part but the ladder rack's as v0.19.0 (${diff.join(', ')})`);
+  const diff = [...new Set([...Object.keys(o.parts), ...Object.keys(cur)])].filter((n) => !isLadder(n) && n !== 'rack' && o.parts[n] !== cur[n]);
+  ok(diff.length === 0, `${k}: every part but the ladder rack's and the headache rack as v0.19.0 (${diff.join(', ')})`);
   ok(!cur.ladder_bar, `${k}: no separate rear bar with the default (fixed) crossbar`);
   ok(m.checks.map((c) => c.id).sort().join(',') === o.checks, `${k}: the same checks as v0.19.0`);
   ok(m.parts.every((p) => p.watertight && p.props.volume > 0), `${k}: every part closed`);

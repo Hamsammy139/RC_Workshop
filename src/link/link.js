@@ -11,7 +11,7 @@ const LINK_DEFAULTS = {
   bodyTopZ: null,       // slider flat face vs skid belly (null = lowest z of the contact outline, D2)
   skidFlip: false,      // slider fitted rear-first
   boltDia: 3.3,         // D3: M3 clearance (v0.33.0: 3.3, the skid's own, Skid_Pocket_Width_and_Screw_Hint_Spec.md C7)
-  cbOn: true, cbScrew: "m3", cbDia: 6.2, cbDepth: 3.4, // v0.33.0 (C8): the shared M3 socket-head counterbore (was 6.0 × 2.0)
+  cbOn: true, cbScrew: "m3", cbDia: 6.2, cbDepth: 2.0, // v0.33.0 (C8): the shared M3 socket-head counterbore (was 6.0 × 2.0); v0.36.0: only as deep as leaves 3.0 mm of a 5 mm tab under the head (tabCbDepth())
   margin: 0,            // D4: strict mirror
   relief: 0.6,          // bond web set-back from the rail face
   overrides: {},        // per-hole slider Ø, by hole id
@@ -34,6 +34,10 @@ const LINK_DEFAULTS = {
 if (typeof window !== "undefined" && window.__rssdOldM3Fresh) Object.assign(LINK_DEFAULTS, { boltDia: 3.4, cbDia: 6.0, cbDepth: 2.0 });
 /* link keys added after v0.3.3: left out of the set tag while at their default, so older sets keep their tags */
 const LINK_UNHASHED_DEFAULTS = ["bottomZ", "copySkidBottom", "copyBlend", "pitch", "pitchPivot", "copyMode", "copyRadius", "copyHug", "copyOutside", "topZ", "copyFloor"];
+/* v0.36.0 (Next_Level_Roadmap_Spec.md R1.3): how deep an M3 counterbore goes in a tab of this thickness: the skid's 3.4, but
+   leaving 3 mm of tab under the bolt head. (A deliberate exception to "the slider's holes match the skid's".) */
+const TAB_CB_SEAT = 3.0, TAB_CB_THIN = 2.5; // mm under the head: what a fresh slider keeps; below THIN the panel says so
+const tabCbDepth = (thick, full) => +Math.max(0.2, Math.min(full || 3.4, thick - TAB_CB_SEAT)).toFixed(2);
 const STOCK_LEN = [6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80];
 
 function makeLink(SK, SL) {

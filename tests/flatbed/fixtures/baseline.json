@@ -3,7 +3,7 @@
   "deck": "3365dee3:78906",
   "saddle_1": "22b9593d:874",
   "saddle_2": "61ddc60e:874",
-  "rack": "611e6b4c:816",
+  "rack": "88bce3af:764",
   "plate_bracket": "f01f10ee:68"
  },
  "deck250": {
@@ -11,28 +11,28 @@
   "deck_2of2": "a226aa20:57016",
   "saddle_1": "22b9593d:874",
   "saddle_2": "61ddc60e:874",
-  "rack": "611e6b4c:816",
+  "rack": "88bce3af:764",
   "plate_bracket": "a415a6ee:68"
  },
  "notchPlanks": {
   "deck": "3afa4ca5:35300",
   "saddle_1": "22b9593d:874",
   "saddle_2": "61ddc60e:874",
-  "rack": "932ad954:1006",
+  "rack": "58aa0674:906",
   "plate_bracket": "f01f10ee:68"
  },
  "roundMesh": {
   "deck": "41b5ff80:65694",
   "saddle_1": "22b9593d:874",
   "saddle_2": "61ddc60e:874",
-  "rack": "d6dab10:45516",
+  "rack": "c20dcb74:42112",
   "plate_bracket": "f01f10ee:68"
  },
  "clearPegs": {
   "deck": "62a31d13:83446",
   "saddle_1": "dce4154f:870",
   "saddle_2": "bd88207d:870",
-  "rack": "692ba6a2:762",
+  "rack": "f47054ea:748",
   "plate_bracket": "e0a7d04e:68"
  },
  "fendersS1": {
@@ -42,7 +42,7 @@
   "deck_4of4": "28e99747:22118",
   "saddle_1": "22b9593d:874",
   "saddle_2": "61ddc60e:874",
-  "rack": "611e6b4c:816",
+  "rack": "88bce3af:764",
   "box2L": "1cfae816:200",
   "box2R": "61160628:200",
   "plate_bracket": "f01f10ee:68"
@@ -61,14 +61,14 @@
   "skirt_rear": "681f233a:1748",
   "saddle_1": "95395e10:1062",
   "saddle_2": "6e3f9a19:1062",
-  "rack": "bd103d6a:4212"
+  "rack": "78f62ac9:3462"
  },
  "weldsDefault": {
   "deck": "168002c3:183818",
   "saddle_1": "22b9593d:874",
   "saddle_2": "61ddc60e:874",
-  "rack": "a043c3bc:8148",
-  "plate_bracket": "f01f10ee:68"
+  "rack": "82bb9078:7744",
+  "plate_bracket": "fe053db2:1722"
  },
  "weldsFirstTry": {
   "deck_1of2": "77b8a02d:100466",
@@ -78,6 +78,6 @@
   "skirt_rear": "bc0b4c35:1880",
   "saddle_1": "95395e10:1062",
   "saddle_2": "6e3f9a19:1062",
-  "rack": "f6fab60a:18796"
+  "rack": "c3863983:15600"
  }
 }

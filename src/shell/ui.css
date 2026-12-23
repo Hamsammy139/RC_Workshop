@@ -100,6 +100,7 @@ html.showPrint [data-hidden="print"]{display:revert!important;outline:1px dashed
 .tkChip{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;border:1px solid var(--rule);border-radius:999px;padding:3px 10px 3px 7px;background:transparent;color:var(--ok);font-family:var(--mono);font-size:10.5px;cursor:pointer;white-space:nowrap}
 .tkChip .tkIc{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--ok);color:var(--ink);font-size:9.5px;font-weight:700}
 .tkChip.warn{color:var(--amber);border-color:var(--amber)}.tkChip.warn .tkIc{background:var(--amber)}
+.tkChip.sup{color:var(--amber);border-color:var(--amber)}.tkChip.sup .tkIc{background:var(--amber)} /* v0.36.0: ready, needs supports */
 .tkChip.bad{color:var(--bad);border-color:var(--bad)}.tkChip.bad .tkIc{background:var(--bad)}
 .tkChip:hover{border-color:currentColor}
 button.tkQuiet{background:transparent!important;border-color:transparent!important;color:var(--muted)!important;text-decoration:underline;text-underline-offset:3px;padding-left:4px!important;padding-right:4px!important}

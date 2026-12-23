@@ -40,7 +40,7 @@ function unzipStored(u8) { const out = {}, dv = new DataView(u8.buffer, u8.byteO
     return { atag: AccessoryApp.atag(), name: AccessoryApp.name("stl"), size: m.metrics.size.map(v => +v.toFixed(2)), mod: R.module, R, wt: m.metrics.watertight, bad: m.checks.filter(c => c.lvl === "bad").map(c => c.msg),
       checks: m.checks.map(c => c.msg), vp: e ? e.list.length : 0, tiles: [...document.querySelectorAll("#ac-grid .k")].map(k => k.textContent),
       box: ["x", "y", "z"].map(a => { const el = document.getElementById("ac-f-size-" + a); return el ? +el.value : null; }),
-      legends: [...document.querySelectorAll("#ac-pbody fieldset legend")].map(l => l.textContent), msg: (document.getElementById("ac-ioMsg") || {}).textContent || "", undo: !!document.querySelector("#ac-ioMsg .undoImport") }; });
+      legends: [...document.querySelectorAll("#ac-pbody fieldset legend")].map(l => (l.querySelector(".uFoldName") || l).textContent), msg: (document.getElementById("ac-ioMsg") || {}).textContent || "", undo: !!document.querySelector("#ac-ioMsg .undoImport") }; });
   const type = async (id, v) => { await page.fill("#" + id, String(v)); await page.dispatchEvent("#" + id, "change"); await settle(); };
   const pick = async (id, v) => { await page.selectOption("#" + id, String(v)); await settle(1200); };
   const dl = async (fn) => { const [d] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), page.evaluate(fn)]); return { name: d.suggestedFilename(), bytes: await dlBytes(d) }; };

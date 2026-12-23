@@ -87,7 +87,7 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   await open(page, DIST); await settle();
   const sl = await page.evaluate(() => ["sl-skidTabBoltDia", "sl-skidTabCbDia", "sl-skidTabCbDepth", "sl-mountHoleDia", "sl-intBoltDia", "sl-frameHoleDia", "sl-endTabHoleDia"].map(id => +document.getElementById(id).value));
   const core = await page.evaluate(() => [SkidApp.core.M3_CLEAR, SkidApp.core.M3_CB.dia, SkidApp.core.M3_CB.depth]);
-  ok(JSON.stringify(sl) === JSON.stringify([core[0], core[1], core[2], core[0], core[0], core[0], core[0]]), "slider fresh M3 sizes = skid's " + JSON.stringify(core) + " (" + JSON.stringify(sl) + ")");
+  ok(JSON.stringify(sl) === JSON.stringify([core[0], core[1], 2, core[0], core[0], core[0], core[0]]), "slider fresh M3 sizes = skid's " + JSON.stringify(core) + ", the head 2.0 deep in a 5 mm tab (v0.36.0)" + " (" + JSON.stringify(sl) + ")");
   ok(await page.evaluate(() => { const p = SliderApp.core.SCREW_PRESETS.m3; return p.mountHoleDia === SkidApp.core.M3_CLEAR && p.counterboreDiameter === SkidApp.core.M3_CB.dia && p.counterboreDepth === SkidApp.core.M3_CB.depth; }), "slider M3 preset = skid's sizes");
 
   console.log("5. Saved designs at the old widths keep their tag, file and mesh");
@@ -105,6 +105,23 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
     }
     await p2.close();
   } else console.log("  (v0.32.0 page not in backups/: the old-page comparison is skipped)");
+
+  console.log("6. v0.35.1: the number tiles share even rows and long values never run into the next tile");
+  for (const w of [1483, 1366]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    await page.evaluate(() => { document.body.classList.add("tkAdvanced"); const v = (id, t) => { document.getElementById(id).querySelector(".v").innerHTML = t; };
+      v("sk-rLink", '54.5/29.26<span class="u">mm</span>'); v("sk-rPock", "A 7.50 · B 7.00"); v("sk-rBolt", "M3×30 + M3×40"); });
+    await settle(page, 600);
+    const r = await page.evaluate(() => { const ms = [...document.querySelectorAll("#sk-grid .m")].filter(m => getComputedStyle(m).display !== "none"), rows = {};
+      const over = ms.filter(m => { const v = m.querySelector(".v"); return v.getBoundingClientRect().left + v.scrollWidth > m.getBoundingClientRect().right + 0.5; }).map(m => m.id);
+      ms.forEach(m => { const t = Math.round(m.getBoundingClientRect().top); rows[t] = (rows[t] || 0) + 1; });
+      return { n: ms.length, over, rows: Object.values(rows) }; });
+    ok(r.n === 12 && !r.over.length, `${w} px: 12 tiles, none overflowing (${r.n}, ${r.over.join(" ")})`);
+    ok(Math.max(...r.rows) - Math.min(...r.rows) <= 1 && r.rows.length <= 3, `${w} px: rows even (${r.rows.join(" + ")})`);
+    if (w === 1483) ok(r.rows.join() === "6,6", "1483 px: 2 rows of 6 (" + r.rows.join(" + ") + ")");
+  }
+  await page.evaluate(() => document.body.classList.remove("tkAdvanced")); await settle(page, 400);
+  ok(await page.evaluate(() => getComputedStyle(document.getElementById("sk-rTris")).display === "none" && document.getElementById("sk-grid").style.gridTemplateColumns.startsWith("repeat(")), "Triangles hidden out of Advanced and the columns refit");
 
   if (errors.length) { fails++; console.log("  FAIL page errors:\n   " + errors.slice(0, 5).join("\n   ")); }
   console.log(`\n${passes} passed, ${fails} failed`);

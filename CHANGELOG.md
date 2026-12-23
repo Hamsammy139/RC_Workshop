@@ -4,6 +4,45 @@ Every release keeps the parts the same unless it says so: the same settings give
 link and design file still opens. Each release is a git tag (`v0.15.0`, …). The regression suites compare against the
 page at an earlier tag (`tests/run-all.js` fetches it with `git show`).
 
+## v0.36.0: parts that print right
+
+`Next_Level_Roadmap_Spec.md` Release 1 (R1.1-R1.6), with `Headache_Rack_Prints_Flat_Spec.md` and
+`Standoff_Prints_On_Its_Side_Spec.md` (every D as recommended), built on v0.35.1.
+
+**These exports change.** Everything else keeps its bytes, and every saved design keeps its set tag or tab tag.
+
+- **Flatbed, separate headache rack**: slats, mesh, perforated sheet, solid panel and ladder bars sit flush with the rack's
+  front face, which is the face on the bed (they started 2.0 to 4.2 mm up). A leaning rack is turned by its lean so that face
+  lies flat ("faceDown, tilted 12°" in the print list). Pegs and the screw line stay where they were, so a new rack fits a
+  deck that is already printed. New checks: a foot too shallow for the wall behind the bars, and bars built into the deck that bridge.
+- **Flatbed, plate bracket**: exported on its glue flange (it was on edge, the wrong way up). Same shape, except that with weld beads
+  on it now gets the bead in its corner, which faces up when it prints.
+- **Standoffs over 40 mm and at least 5 times as long as they are wide** are exported on their side, with `_side` in the file name.
+  Hex, square and the other flat-sided ones only turn. Round ones get a flat to lie on, cut no deeper than leaves a 1.6 mm wall.
+  **Print position** (Auto / Standing / On its side) brings the old file back. `standoff-core.js` is untouched.
+- **Battery tray with a floor height above the rail**: the bosses are no longer part of the tray. The floor lies on the bed and one
+  spacer per floor hole is laid beside it in the same STL. The 3D view still shows it assembled.
+- **Fresh sliders**: the M3 counterbore in a bolt tab is as deep as leaves 3 mm under the head, between 1.2 and 3.4 mm (`tabCbDepth` in
+  `link.js`): 2.0 in the default 5 mm tab (was 3.4, which left 1.6). It follows the tab's thickness until you type a
+  depth. So the fresh slider's set tag changes. A saved design keeps its depth, and a line says so when under 2.5 mm is left.
+
+Also:
+
+- **Status chip**: "Ready, needs supports" when the file on the bed has a floor or a span that slicers can't bridge
+  (`src/shell/supports.js`, measured on the exported mesh). Bumpers, Accessories, Body mounts and Flatbed use it. Those tabs hid
+  these messages since v0.7.0 and said "Ready to print".
+- **Publish check**: a second, longer list of names to keep out, each entry a quick hash confirmed by SHA-256, so a long list never
+  stops a build by chance. It also reports, without failing, capitalised words that aren't in `tools/proper-nouns.txt`.
+- **Tests**: `flatbed:rackflat`, `standoff-side`, `publish-check` and `browser:prints-right` are new. `browser:print-check` now opens today's fresh defaults and
+  records what hangs. Re-recorded on purpose: the flatbed baseline for the racks and the rack's weld drawing.
+
+## v0.35.1: skid numbers no longer overlap
+
+- The Skid tab's number tiles under the 3D view share their rows evenly (12 tiles in Advanced = 2 rows of 6, 11 = 6 + 5),
+  and each column is at least as wide as its widest value, so long values ("A 7.50 · B 7.00", "M3×30 + M3×40",
+  "54.5/29.26") no longer run into the next tile. A third row is used only when two rows can't fit the window.
+  Layout only: no change to any part, file or set tag.
+
 ## v0.35.0: pocket width at the bolt, no extra play, new header picture
 
 `Skid_Pocket_Width_At_Bolt_Spec.md` (D1-D7 as recommended), built on v0.34.0. A pocket printed for a 7.5 mm rod end at

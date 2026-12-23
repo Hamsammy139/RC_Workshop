@@ -1,0 +1,71 @@
+{
+ "bolts": {
+  "deck": "3365dee3:78906",
+  "saddle_1": "22b9593d:874",
+  "saddle_2": "61ddc60e:874",
+  "plate_bracket": "f01f10ee:68"
+ },
+ "hiddenPeg": {
+  "deck": "7aa5f239:84568",
+  "saddle_1": "22b9593d:874",
+  "saddle_2": "61ddc60e:874",
+  "plate_bracket": "f01f10ee:68"
+ },
+ "pegs": {
+  "deck": "1a10ad10:77166",
+  "saddle_1": "22b9593d:874",
+  "saddle_2": "61ddc60e:874",
+  "plate_bracket": "f01f10ee:68"
+ },
+ "hiddenLean": {
+  "deck": "9db1af70:81712",
+  "saddle_1": "22b9593d:874",
+  "saddle_2": "61ddc60e:874",
+  "plate_bracket": "f01f10ee:68"
+ },
+ "work-flatbed-313": {
+  "deck_1of2": "b161fb5d:32802",
+  "deck_2of2": "c124aee3:57346",
+  "skirt_Lf": "66a89382:1536",
+  "skirt_Rf": "8533d74d:1744",
+  "skirt_rear": "681f233a:1748",
+  "saddle_1": "95395e10:1062",
+  "saddle_2": "6e3f9a19:1062"
+ },
+ "built in slats": {
+  "deck": "5fd5479a:72982",
+  "saddle_1": "22b9593d:874",
+  "saddle_2": "61ddc60e:874",
+  "plate_bracket": "f01f10ee:68"
+ },
+ "built in mesh": {
+  "deck": "d2b82c62:112386",
+  "saddle_1": "22b9593d:874",
+  "saddle_2": "61ddc60e:874",
+  "plate_bracket": "f01f10ee:68"
+ },
+ "built in bands": {
+  "deck": "fe50c22b:118442",
+  "saddle_1": "22b9593d:874",
+  "saddle_2": "61ddc60e:874",
+  "plate_bracket": "f01f10ee:68"
+ },
+ "built in window": {
+  "deck": "12e4b5e8:74154",
+  "saddle_1": "22b9593d:874",
+  "saddle_2": "61ddc60e:874",
+  "plate_bracket": "f01f10ee:68"
+ },
+ "built in lean 12": {
+  "deck": "f2459d40:74158",
+  "saddle_1": "22b9593d:874",
+  "saddle_2": "61ddc60e:874",
+  "plate_bracket": "f01f10ee:68"
+ },
+ "built in lights": {
+  "deck": "7ce27828:75684",
+  "saddle_1": "22b9593d:874",
+  "saddle_2": "61ddc60e:874",
+  "plate_bracket": "f01f10ee:68"
+ }
+}

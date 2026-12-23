@@ -1,6 +1,7 @@
 // export.js — binary STL, core-spec 3MF (with the recipe embedded), store-only ZIP, BOM.txt, names.
 import { APP_NAME, APP_VERSION, encodeRecipe, hash6, PRESETS, r1, MEAS_FIELDS, COMP_CLASSES, SHK_MANUAL_KEYS } from './kernel.js';
-import { toPrintFrame, GROUPS, ORIENTATIONS } from './assemble.js';
+// v0.36.0: + oriFn, oriLabel (a leaning rack prints tilted flat)
+import { toPrintFrame, GROUPS, oriFn, oriLabel } from './assemble.js';
 import { meshProps, transformMesh } from './csg.js';
 
 // compact a mesh: drop unreferenced vertices
@@ -189,7 +190,7 @@ export const WELD_COLOR = '#C8CDD2';
 // The print-frame transform of a mesh (same as toPrintFrame), as a point function, so a part and its separate
 // weld beads land in the same place.
 function printFrameFn(mesh, ori, shrinkPct = 0) {
-  const f = ORIENTATIONS[ori] || ORIENTATIONS.up;
+  const f = oriFn(ori);
   const bb = meshProps(transformMesh(mesh, f)).bbox;
   const cx = (bb.mn[0] + bb.mx[0]) / 2, cy = (bb.mn[1] + bb.mx[1]) / 2, z0 = bb.mn[2], k = 1 + (shrinkPct || 0) / 100;
   return (q) => { const r = f(q); return [(r[0] - cx) * k, (r[1] - cy) * k, r[2] - z0]; };
@@ -269,7 +270,7 @@ export function bomText(model, id, link) {
   L.push('PARTS');
   for (const p of model.parts) {
     L.push(`  ${p.label} — ${partFileName(id, p, model)}`);
-    L.push(`      Print size ${p.printSize.map((v) => v.toFixed(1)).join(' × ')} mm · orientation ${p.ori} · about ${p.grams.toFixed(0)} g · ${p.watertight ? 'watertight' : 'NOT watertight'}`);
+    L.push(`      Print size ${p.printSize.map((v) => v.toFixed(1)).join(' × ')} mm · orientation ${oriLabel(p.ori)} · about ${p.grams.toFixed(0)} g · ${p.watertight ? 'watertight' : 'NOT watertight'}`);
   }
   L.push(`  Total about ${model.metrics.mass.toFixed(0)} g (3 perimeters + ${r.print.infill}% infill estimate)`);
   const wi = model.metrics.welds;

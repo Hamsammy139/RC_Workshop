@@ -62,6 +62,7 @@ function checkMesh(buf) {
   let open = 0, nonManifold = 0, flipped = 0, touching = 0;
   for (const [k, c] of edges) { const [p, q] = k.split(">"), r = edges.get(q + ">" + p) || 0;
     if (c !== r) { if (r === 0 && c === 1) open++; else if (c > r) flipped++; } else if (c > 1) touching++; }
+  const hangs = require("../../src/shell/supports.js").find(tri).map(h => ({ area: Math.round(h.area), width: +h.width.toFixed(1), z: +h.z.toFixed(1), share: +h.share.toFixed(2) })).slice(0, 6); // v0.36.0
   // smallest bed rectangle the footprint fits in, over turns of 1°
   const hullPts = pts.length > 4000 ? pts.filter((_, i) => i % Math.ceil(pts.length / 4000) === 0) : pts;
   let best = null;
@@ -72,12 +73,12 @@ function checkMesh(buf) {
   const fits = BED.map(([bx, by, bz]) => best[0] <= Math.max(bx, by) && best[1] <= Math.min(bx, by) && H <= bz);
   nonManifold = touching;
   return { faces: n, open, nonManifold, flipped, degenerate, volume: vol, area, size: [mx[0] - mn[0], mx[1] - mn[1], H].map(x => +x.toFixed(2)),
-    minZ: +mn[2].toFixed(3), bedArea: +bedArea.toFixed(1), overhangPct: +(100 * overhang / Math.max(area, 1e-9)).toFixed(1), footprint: best.map(x => +x.toFixed(1)), fits };
+    hangs, minZ: +mn[2].toFixed(3), bedArea: +bedArea.toFixed(1), overhangPct: +(100 * overhang / Math.max(area, 1e-9)).toFixed(1), footprint: best.map(x => +x.toFixed(1)), fits };
 }
 
 /* ---------------- page helpers ---------------- */
 async function freshPage(browser, hash) {
-  const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 } }); await offline(ctx, { theme: null, pose: null });
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 } }); await offline(ctx, { theme: null, pose: null, oldM3Fresh: false, oldWbFresh: false, oldBatteryFresh: false }); // v0.36.0: today's fresh values (helpers.js opens the older ones for the older suites)
   const page = await ctx.newPage(); const errs = []; page.on("pageerror", e => errs.push(String(e && e.message || e)));
   await page.goto(PAGE + (hash || "")); await page.waitForFunction(() => typeof Shell !== "undefined" && Shell.whenIdle, null, { timeout: 60000 }); await idle(page);
   return { ctx, page, errs };

@@ -41,6 +41,8 @@ function build() {
   if (!scr.side.stock) checks.push({ lvl: "warn", t: "No stock M3 length fits the side screw" });
   if (scr.side.stock && scr.side.stock < scr.side.min) checks.push({ lvl: "warn", t: `Side screw M3 × ${scr.side.stock} only just reaches the post (it needs ${f1(scr.side.min)} to go 1 mm into a hole)` });
   if (M.baseN && !scr.base.stock) checks.push({ lvl: "warn", t: "The base holes are too shallow for any stock M3 through the tab" });
+  // v0.36.0 (Next_Level_Roadmap_Spec.md R1.5): the post is exported upright, so its collar's flat underside starts in the air
+  { const ledge = (P.collarD - P.postD) / 2; if (ledge > 2.5) checks.push({ lvl: "info", part: "post", sup: `the post's collar (a ${f1(ledge)} mm ledge, ${fN(P.postLen)} up)`, t: `The post prints upright and needs supports under its collar: a ${f1(ledge)} mm ledge, ${fN(P.postLen)} mm up` }); }
   const mtag = "M" + setTag({ block: S.block, post: S.post }).slice(1);
   CUR = { P, M, post: cache.post, block: cache.block, fit, scr, checks, mtag, ms: Math.round(performance.now() - t0) };
   return CUR;

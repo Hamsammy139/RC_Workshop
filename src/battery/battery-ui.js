@@ -14,6 +14,8 @@
    v0.26.0 (Battery_Tray_Wall_Mount_Holes_Spec.md): a Floor mount holes switch (off: no bosses, the floor on the bed) and
    Wall mount holes on the X walls and the Y walls. The new keys stay out of the T-tag while they're at their "nothing
    new" values (designState), so every saved tray keeps its tag and file names.
+   v0.36.0 (Next_Level_Roadmap_Spec.md R1.4): the tray's STL has its floor on the bed; the bosses that lifted it off the rail
+   are loose spacers in the same file, beside the tray. The 3D view shows it assembled, at the same height as before.
    ========================================================================== */
 const DEFAULTS = { battLength: 139, battWidth: 47, battHeight: 25, clearance: 1.5, saddleOn: false, dividerGap: 4,
   // v0.31.1 (Unslop spec D13): rail spacing 36 and hole inset 7 (were 56 and 6, which opened with 2 warnings)
@@ -57,6 +59,16 @@ function lidPrint(lid, built) {
   const top = built.wallZtop + S.floorThickness, out = new Float32Array(lid.length), dy = built.floorW + 8;
   for (let i = 0; i < lid.length; i += 3) { out[i] = lid[i]; out[i + 1] = built.floorW - lid[i + 1] + dy; out[i + 2] = top - lid[i + 2]; }
   return out;
+}
+// v0.36.0: the tray as printed. The core stands the tray on its bosses, so the whole floor would start Riser mm up in the air;
+// here the tray is built with the bosses level with the floor's underside, and one ring per hole, Riser tall, lies beside it.
+const SPACER_GAP = 4;
+function trayPrint(P, built) {
+  if (!built.floorHolesOn || !built.holePts.length || !(P.riser > 0)) return { pos: built.pos, spacers: 0 };
+  const flat = buildTrayMesh(Object.assign({}, P, { riser: 0 })).pos, R = built.bossR, out = [];
+  built.holePts.forEach((h, i) => annularPrism(R + i * (2 * R + SPACER_GAP), -R - SPACER_GAP, "v", 0, P.riser, R, built.holeR, 40, out));
+  const pos = new Float32Array(flat.length + out.length); pos.set(flat); pos.set(out, flat.length);
+  return { pos, spacers: built.holePts.length };
 }
 function checksOf(P, built, lidInvalid) {
   const C = [], add = (lvl, t, key) => C.push({ lvl, t, key });
@@ -114,7 +126,7 @@ function build() {
   if (pre.length) { CUR = { P, bad: true, checks: pre, ttag: ttag(), ms: 0 }; return CUR; }
   const built = buildTrayMesh(P), K = checksOf(P, built, lidInvalid);
   const lid = built.lidPos && built.lidPos.length ? built.lidPos : null;
-  CUR = { P, built, lid, lidPrint: lid ? lidPrint(lid, built) : null, K, checks: K.C, lidInvalid, ttag: ttag(),
+  CUR = { P, built, print: trayPrint(P, built), lid, lidPrint: lid ? lidPrint(lid, built) : null, K, checks: K.C, lidInvalid, ttag: ttag(),
     vol: meshVolume(built.pos) + (lid ? meshVolume(lid) : 0), tris: (built.pos.length + (lid ? lid.length : 0)) / 9, ms: Math.round(performance.now() - t0) };
   return CUR;
 }
@@ -232,7 +244,7 @@ function refreshPanel() {
   // v0.26.0: floor holes off greys the floor-hole settings (kept); wall holes need walls, and each group its own switch
   const fh = S.floorHolesOn !== false;
   ["railSpacing", "railOOTO", "holeAxis", "holeCount", "holeDia", "holeInset", "holeOffX", "holeOffY"].forEach(id => gate(id, fh, "The floor holes are off."));
-  gate("riser", fh, "The floor holes are off: no bosses to stand on.");
+  gate("riser", fh, "The floor holes are off: no spacers to stand on.");
   ["X", "Y"].forEach(g => { const on = S["wallHoles" + g] !== "off";
     gate("wallHoles" + g, wallsOn, "No walls (Wall height 0).");
     ["Count", "Offset", "Height"].forEach(q => { const id = q === "Offset" ? "wallHoleOff" + g : "wallHole" + q + g; gate(id, wallsOn && on, wallsOn ? "This wall pair's holes are off." : "No walls (Wall height 0)."); });
@@ -240,7 +252,7 @@ function refreshPanel() {
   gate("wallHoleDia", wallsOn && (S.wallHolesX !== "off" || S.wallHolesY !== "off"), wallsOn ? "The wall holes are off." : "No walls (Wall height 0).");
   const C = CUR; if (!C || C.bad) return;
   const b = C.built;
-  $("fitInfo").textContent = b.floorHolesOn ? `${b.holePts.length} holes Ø${fN(S.holeDia)} on Ø${fN(2 * b.bossR)} bosses, pairs ${fN(S.railSpacing)} apart (${fN(S.railSpacing + S.holeDia)} outside to outside); the floor sits ${fN(S.riser)} above the rail.`
+  $("fitInfo").textContent = b.floorHolesOn ? `${b.holePts.length} holes Ø${fN(S.holeDia)} on Ø${fN(2 * b.bossR)} bosses, pairs ${fN(S.railSpacing)} apart (${fN(S.railSpacing + S.holeDia)} outside to outside); ${CUR.print.spacers ? `the floor sits ${fN(S.riser)} above the rail on ${CUR.print.spacers} printed spacers` : "the floor sits straight on the rail"}.`
     : "Floor holes off: no bosses, and the floor sits on the bed.";
   { const W = b.wallHoles, el = $("wallInfo"); if (el) el.textContent = !wallsOn ? "No walls (Wall height 0): no wall holes."
     : !W || !W.count ? "No wall holes." : `${W.count} holes Ø${fN(S.wallHoleDia)} through the walls` + ["X", "Y"].filter(g => W[g]).map(g => `; ${g === "X" ? "long walls" : "end walls"}: ${W[g].n} per wall${W[g].n > 1 ? `, ${fN(S["wallHoleSpacing" + g])} C-C` : ""}, ${fN(S["wallHoleHeight" + g])} above the floor${W[g].sides.length === 1 ? ` (${WALL_SIDE_LABEL[W[g].sides[0]]} only)` : ""}`).join("") + "."; }
@@ -267,7 +279,7 @@ const stem = () => `${fN(S.battLength)}x${fN(S.battWidth)}x${fN(S.battHeight)}_$
 const trayName = () => `${CUR.ttag}_batterytray_${stem()}.stl`, lidName = () => `${CUR.ttag}_batterylid_${stem()}.stl`;
 function files(namesOnly) {
   if (!CUR || CUR.bad) return [];
-  const t = trayName(), out = [{ name: t, data: namesOnly ? null : stlBytes(CUR.built.pos, header(t)), part: "batteryTray", kind: "tray" }];
+  const t = trayName(), out = [{ name: t, data: namesOnly ? null : stlBytes(CUR.print.pos, header(t)), part: "batteryTray", kind: "tray" }];
   if (CUR.lid) { const l = lidName(); out.push({ name: l, data: namesOnly ? null : stlBytes(CUR.lidPrint, header(l)), part: "batteryTray", kind: "lid" }); }
   return out;
 }
@@ -275,11 +287,11 @@ const screwOf = d => d >= 3.1 ? "M3" : d >= 2.6 ? "M2.5" : "M2";
 function bomLines() {
   if (!CUR || CUR.bad) return [];
   const { P, built: b } = CUR, L = [`  Battery tray ${CUR.ttag}: ${P.saddleOn ? "saddle-pack" : "single-cell"}, ${STRAP_LABEL[P.strapStyle]}`,
-    `      ${trayName()}  (print floor down, as exported)`,
-    `      Tray ${fN(b.floorL)} × ${fN(b.floorW)}, walls ${fN(P.wallHeight)} high × ${fN(P.wallThickness)}, floor ${fN(P.floorThickness)} on ${fN(P.riser)} mm bosses`,
+    `      ${trayName()}  (print floor down, as exported${CUR.print.spacers ? `; its ${CUR.print.spacers} spacers are in the same file` : ""})`,
+    `      Tray ${fN(b.floorL)} × ${fN(b.floorW)}, walls ${fN(P.wallHeight)} high × ${fN(P.wallThickness)}, floor ${fN(P.floorThickness)}${CUR.print.spacers ? ` on ${CUR.print.spacers} printed spacers Ø${fN(2 * b.bossR)} × ${fN(P.riser)}, one under each floor hole` : ""}`,
     `      Pack ${fN(P.battLength)} × ${fN(P.battWidth)} × ${fN(P.battHeight)} + ${fN(P.clearance)} clearance`];
   if (CUR.lid) L.push(`      ${lidName()}  (the lid: print cap down, as exported; it drops on and friction-fits)`);
-  if (b.floorHolesOn) L.push(`  ${b.holePts.length} × ${screwOf(P.holeDia)}: through the tray's bosses into the chassis (Ø${fN(P.holeDia)} holes, pairs ${fN(P.railSpacing)} apart)`);
+  if (b.floorHolesOn) L.push(`  ${b.holePts.length} × ${screwOf(P.holeDia)}: through the tray's floor${CUR.print.spacers ? " and a spacer" : ""} into the chassis (Ø${fN(P.holeDia)} holes, pairs ${fN(P.railSpacing)} apart)`);
   else L.push("  No floor mount holes (the floor sits on the bed)");
   const W = b.wallHoles; // v0.26.0
   if (W && W.count) ["X", "Y"].forEach(g => { if (!W[g]) return; const n = W[g].n * W[g].sides.length;

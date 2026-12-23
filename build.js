@@ -145,7 +145,7 @@ const BUMPER_EXPORTS = `{
   frameInfo, copyKeys, end: BP_END, rear: () => CUR && CUR.rear, applyProfileText: (t, n) => RB ? applyProfileText(t, n) : null, frontChanged, // v0.6.0: the rear's width can follow the front (rebuilt only when the front's width changed)
   planAt: i => { if (!PL || !CUR || !CUR.BM.holes[i]) return null; const h = CUR.BM.holes[i]; return [PL.X(h.x), PL.Y(h.y)]; }, // test hook: a hole's pixel on the plan
   planRail: () => { if (!PL || !CUR) return null; const h = (CUR.BM.railHoles || [CUR.BM.slot])[0]; return [PL.X(h.x), PL.Y(h.y)]; }, // v0.5.5 test hook: the first rail hole's (or the slot's) pixel
-  busy: () => !!timer,
+  busy: () => !!timer, supports: () => CUR ? supportsOf(CUR) : [], // v0.36.0
   current: () => CUR
 }`;
 /* v0.5.0: the Accessories tab. The accessory generator's modules (src/accessory: kernel, fields, the five items, recipe,
@@ -162,7 +162,7 @@ const BODYMOUNT_EXPORTS = `{
   core: BMC, boot, getState, designState, applyState, looksLikeBodyMount, files, bomLines, exportFile, focusControl, setMode, reset: doReset,
   setInZipBox: v => { $("inZip").checked = !!v; },
   shown: () => { fitSoon = true; drawScene(); drawPlan(); },
-  busy: () => !!timer,
+  busy: () => !!timer, supports: () => CUR ? CUR.checks.filter(c => c.sup).map(c => c.sup) : [], // v0.36.0
   current: () => CUR, mtag: () => CUR && CUR.mtag, ui: () => Object.assign({}, ui)
 }`;
 /* v0.19.0 (Body_Mount_Rail_Saddle_Foldin_Spec.md): the Body mounts tab's Rail saddle and Tie-brace panes. railsaddle-core.js is the
@@ -200,7 +200,7 @@ const ACCESSORY_EXPORTS = `{
   boot, getState, applyRecipe, decodeLegacy, looksLikeRecipe, standardRecipe, files, bomLines, exportFile, atag, name,
   setInZipBox: v => { $("inZip").checked = !!v; },
   shown: () => { fitSoon = true; if (state.view === "drawing") renderDrawing(); else drawScene(); },
-  busy: () => !!state.timer || state.queued,
+  busy: () => !!state.timer || state.queued, supports, // v0.36.0
   current: () => state.model,
   recipe: () => state.recipe
 }`;
@@ -438,6 +438,7 @@ ${R("shell/main.js")}
 ${R("shell/foldkit.js")}
 ${R("shell/tips.js")}
 ${R("shell/ui.js")}
+${R("shell/supports.js")}
 ${R("shell/tabkit.js")}
 ${R("shell/look.js")}
 ${R("shell/unify.js")}
@@ -472,7 +473,7 @@ ${wrap("BodyMountApp", "bm", "", R("bodymount/bodymount-ui.js"), BODYMOUNT_EXPOR
 ${wrap("BatteryTrayApp", "bt", R("battery/battery-core.js"), R("battery/battery-ui.js"), BATTERY_EXPORTS)}
 </script>
 <script>
-${wrap("StandoffApp", "so", R("standoff/standoff-core.js"), R("standoff/standoff-ui.js"), FOLD_EXPORTS)}
+${wrap("StandoffApp", "so", R("standoff/standoff-core.js"), R("standoff/standoff-ui.js"), FOLD_EXPORTS.replace("_test: {", "onSide, _test: {"))}
 </script>
 <script>
 ${wrap("LinksApp", "lk", R("links/links-core.js"), R("links/links-ui.js"), FOLD_EXPORTS)}

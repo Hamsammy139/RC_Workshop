@@ -6,7 +6,8 @@ function exportSTL(pos,name){ return Shell.saveSTL(pos,name); }
 /* v0.33.0 (Skid_Pocket_Width_and_Screw_Hint_Spec.md C7/C8): a fresh slider's M3 holes match the skid (Ø3.3, counterbore 6.2 × 3.4).
    The older browser checks compare the fresh page with earlier pages, so helpers.js offline() opens them with the earlier
    values ({ oldM3Fresh: false } opens with the real ones). */
-const SL_OLD_M3={mountHoleDia:3.2,intBoltDia:3.2,frameHoleDia:3.2,endTabHoleDia:3.2,skidTabBoltDia:3.4,skidTabCbDia:6.0,skidTabCbDepth:2.0};
+const SL_OLD_M3={mountHoleDia:3.2,intBoltDia:3.2,frameHoleDia:3.2,endTabHoleDia:3.2,skidTabBoltDia:3.4,skidTabCbDia:6.0,skidTabCbDepth:2.0,tabCounterboreDepth:3.4};
+let tabThkWas=null; // v0.36.0: the tab thickness of the last build (the M3 counterbore depth follows it)
 const slOldM3=()=>typeof window!=="undefined"&&!!window.__rssdOldM3Fresh;
 if(slOldM3()) for(const k in SL_OLD_M3){ const e=document.getElementById("sl-"+k); if(e) e.value=SL_OLD_M3[k]; }
 
@@ -1048,6 +1049,11 @@ function update(){
   $("tabCounterboreScrewPreset").disabled=!tabCbOnUI;
   $("tabCounterboreDiameter").disabled=!tabCbOnUI||P.tabCounterboreScrewPreset!=="custom";
   $("tabCounterboreDepth").disabled=!tabCbOnUI||P.tabCounterboreScrewPreset!=="custom";
+  // v0.36.0: say how much tab is left under the bolt heads when that is little (a saved design keeps its depth)
+  { const thick=P.mountTabThickness, best=tabCbDepth(thick), say=(id,on,d)=>{ const left=thick-d, thin=on&&left<TAB_CB_THIN-1e-6, el=$(id); el.hidden=!thin;
+      if(thin) el.textContent=`${Math.max(0,left).toFixed(1)} mm of the ${thick.toFixed(1)} mm tab is left under the bolt head. ${best<d-0.05&&thick>=3.6?`A depth of ${best.toFixed(1)} leaves ${(thick-best).toFixed(1)}`:"A thicker tab holds better"}.`; };
+    say("skidTabCbInfo",P.frameMountStyle==="skid"&&$("skidTabCbore").checked,+$("skidTabCbDepth").value||0);
+    say("tabCbInfo",tabCbOnUI,P.tabCounterboreDepth||0); tabThkWas=thick; }
 
   // ---- scenario gating (see remove-length-warning-and-scenario-greyout.md
   // §2.4) -- the rules above cover the feature master toggles; these cover
@@ -1518,6 +1524,11 @@ function requestUpdate(){
   const heavy=(P.frameMountStyle==="integrated")||P.strapSlotsEnabled;
   updTimer=setTimeout(()=>{ updTimer=null; update(); }, heavy?70:0);
 }
+// v0.36.0: the M3 counterbores follow the tab's thickness while they are still at its own depth (tabCbDepth, src/link/link.js)
+$("mountTabThickness").addEventListener("input",()=>{ const t0=tabThkWas, t1=+$("mountTabThickness").value; if(t0===null||t0===t1) return; tabThkWas=t1;
+  for(const [dep,dia] of [["skidTabCbDepth","skidTabCbDia"],["tabCounterboreDepth","tabCounterboreDiameter"]])
+    if(+$(dia).value===6.2&&Math.abs(+$(dep).value-tabCbDepth(t0))<0.005) $(dep).value=tabCbDepth(t1);
+  readLinkUI(); });
 FIELD_IDS.forEach(id=>{ $(id).addEventListener("input",requestUpdate); $(id).addEventListener("change",requestUpdate); });
 $("exportPair").addEventListener("change",scheduleSaveHash); // v0.28.0 (E4): it only picks which file Download saves; nothing to rebuild
 
@@ -1545,7 +1556,7 @@ $("tabCounterboreScrewPreset").addEventListener("change",()=>{
   if(preset){
     $("mountHoleDia").value=preset.mountHoleDia;
     $("tabCounterboreDiameter").value=preset.counterboreDiameter;
-    $("tabCounterboreDepth").value=preset.counterboreDepth;
+    $("tabCounterboreDepth").value=key==="m3"?tabCbDepth(+$("mountTabThickness").value,preset.counterboreDepth):preset.counterboreDepth; // v0.36.0
   }
 });
 
@@ -1563,7 +1574,7 @@ $("reset").addEventListener("click",()=>{
     thicknessFront:4,thicknessRear:4,thicknessPeak:11,taperPeakPosition:0.5,taperSharpness:0.5,thicknessOutboard:4,thicknessInboard:12,
     bossOD:12,insertHoleDia:"4.0",bracketLeg:14,bracketThick:4,frameHoleDia:3.3,
     counterboreDiameter:6.2,counterboreDepth:3.4,
-    tabCounterboreDiameter:6.2,tabCounterboreDepth:3.4,
+    tabCounterboreDiameter:6.2,tabCounterboreDepth:2,
     mountTabLength:150,mountTabOffsetX:0,mountTabWidth:16,mountTabThickness:5,mountTabAngle:90,mountTabHoleInset:6,mountTabDropZ:0,
     mountTabTopTilt:0,mountTabBottomTilt:0,
     cornerRadiusBody:3,cornerRadiusTab:3,lipHeight:5,lipThickness:2,
@@ -1579,7 +1590,7 @@ $("reset").addEventListener("click",()=>{
     flatThickness:3.5,edgeChamfer:0,endWallEnd:"rear",endWallThickness:2.5,endWallHeight:"",
     endTabWidth:9,endTabHeight:14.5,endTabThickness:5,endTabProtrude:2,endTabOffsetU:20,endTabHoleDia:3.3,endTabHoleHeight:10,
     tabReinfMode:"off",tabFilletRadius:2,tabGussetThickness:2.4,tabGussetHeight:10,tabGussetLength:10,tabGussetPitch:30};
-  if(slOldM3()) for(const k of ["mountHoleDia","intBoltDia","frameHoleDia","endTabHoleDia"]) d[k]=SL_OLD_M3[k];
+  if(slOldM3()) for(const k of ["mountHoleDia","intBoltDia","frameHoleDia","endTabHoleDia","tabCounterboreDepth"]) d[k]=SL_OLD_M3[k];
   for(const k in d) if($(k)) $(k).value=d[k];
   for(const id of ["flatBody","lipConstWall","endWallOn","endTabOn"]) $(id).checked=false;
   for(const id of ["tabFilletOn","tabGussetOn","tabGussetEnds","tabEmbedDeep"]) $(id).checked=true;
@@ -1949,7 +1960,7 @@ function initLinkUI(){
   });
   $("skidTabScrew").addEventListener("change",()=>{
     const pr=SCREW_PRESETS[$("skidTabScrew").value];
-    if(pr){ $("skidTabBoltDia").value=pr.mountHoleDia; $("skidTabCbDia").value=pr.counterboreDiameter; $("skidTabCbDepth").value=pr.counterboreDepth; /* v0.33.0 (C8): M3 too (was 6.0 × 2.0) */ }
+    if(pr){ $("skidTabBoltDia").value=pr.mountHoleDia; $("skidTabCbDia").value=pr.counterboreDiameter; $("skidTabCbDepth").value=$("skidTabScrew").value==="m3"?tabCbDepth(+$("mountTabThickness").value,pr.counterboreDepth):pr.counterboreDepth; /* v0.36.0: M3 leaves 3 mm under the head; v0.33.0 (C8): M3 too (was 6.0 × 2.0) */ }
     readLinkUI(); requestUpdate(); scheduleSaveHash();
   });
   for(const id of ["skidTabBoltDia","skidTabCbDia","skidTabCbDepth"]) $(id).addEventListener("input",()=>{ $("skidTabScrew").value="custom"; Link.st.cbScrew="custom"; });

@@ -218,8 +218,9 @@
         <div class="ctl"><select id="sl-skidTabScrew"><option value="custom">Custom</option><option value="m3" selected>M3 socket-head cap screw</option><option value="m4">M4 socket-head cap screw</option><option value="m5">M5 socket-head cap screw</option></select></div></div>
       <div class="row"><label>Counterbore Ø<button type="button" class="qtip" data-tip="Diameter of the head recess. 6.0 clears an M3 socket head (5.5).">?</button></label>
         <div class="ctl"><input type="number" id="sl-skidTabCbDia" value="6.2" step="0.1" min="2" max="16"></div></div>
-      <div class="row"><label>Counterbore depth<button type="button" class="qtip" data-tip="Clamped so at least max(0.6, 0.3 × hole radius) of tab is left under the head. The screw's grip in the slider is tab thickness minus this.">?</button></label>
-        <div class="ctl"><input type="number" id="sl-skidTabCbDepth" value="3.4" step="0.1" min="0.2" max="10"></div></div>
+      <div class="row"><label>Counterbore depth<button type="button" class="qtip" data-tip="The M3 preset leaves 3 mm of tab under the head: 2.0 in a 5 mm tab, where the head stands about 1 mm proud. The screw's grip is tab thickness minus this.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-skidTabCbDepth" value="2" step="0.1" min="0.2" max="10"></div></div>
+      <div class="hint" id="sl-skidTabCbInfo" style="margin:0 0 10px" hidden></div>
       <div class="row adv"><label>Bearing margin<button type="button" class="qtip" data-tip="Grows the tab outline evenly beyond the skid's face for more bearing area on the rail; 0 keeps a strict mirror. Holes never move.">?</button></label>
         <div class="ctl"><input type="number" id="sl-skidTabMargin" value="0" step="0.25" min="0" max="5"></div></div>
       <div class="row adv"><label>Bond web set-back<button type="button" class="qtip" data-tip="Where the skid's outline lifts off the slider body (under the end ramps, a raised belly, or a lowered body) a web fills down to the body. It stays this far back from the rail face, so only the mirrored outline touches the rail.">?</button></label>
@@ -287,7 +288,8 @@
       <div class="row"><label>Tab counterbore diameter<button type="button" class="qtip" data-tip="Outer diameter of the tab's recessed counterbore; should comfortably clear the screw head. Set automatically by Tab screw size preset, or dial in by hand with Custom selected. Independent of the main body's own Counterbore diameter.">?</button></label>
         <div class="ctl"><input type="number" id="sl-tabCounterboreDiameter" value="6.2" step="0.1" disabled></div></div>
       <div class="row"><label>Tab counterbore depth<button type="button" class="qtip" data-tip="How deep the wide recess cuts down from the tab's frame-facing face before stepping down to the narrower through-bore. Clamped automatically against the tab's own thickness (Tab thickness above), independent of the main body's own clamp. Clamped to leave a safe wall in the tab.">?</button></label>
-        <div class="ctl"><input type="number" id="sl-tabCounterboreDepth" value="3.4" step="0.1" disabled></div></div>
+        <div class="ctl"><input type="number" id="sl-tabCounterboreDepth" value="2" step="0.1" disabled></div></div>
+      <div class="hint" id="sl-tabCbInfo" style="margin:0 0 10px" hidden></div>
       <div class="row"><label>Tab length</label>
         <div class="ctl"><select id="sl-mountTabLengthMode"><option value="full" selected>Full slider length</option><option value="custom">Custom span</option><option value="pattern">Fit the hardware pattern</option></select></div></div>
       <div class="row"><label>Tab length (custom)<button type="button" class="qtip" data-tip="Length of the tab along the slider's X-axis when Tab length = Custom span. Centred by default: nudge with Tab offset below.">?</button></label>

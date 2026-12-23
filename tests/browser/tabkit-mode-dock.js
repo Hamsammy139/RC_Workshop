@@ -160,7 +160,8 @@ const norm = (b, name) => { if (b.length > 4 && b.readUInt32LE(0) === 0x04034b50
     const was = await grab(OLD, t, items[t]), now = await grab(DIST, t, items[t], was.modes);
     for (const it of items[t]) {
       const a = was[it.old], b = now[it.old]; if (!a || !b) continue;
-      const same = a.clicked === b.clicked && a.files.length === b.files.length && a.files.every((f, i) => f.name === b.files[i].name && f.c === b.files[i].c);
+      const tray = t === "batteryTray"; // v0.36.0: the default tray prints flat with loose spacers, so only its files' names are compared (tests/browser/prints-right.js checks the tray)
+      const same = a.clicked === b.clicked && a.files.length === b.files.length && a.files.every((f, i) => f.name === b.files[i].name && (f.c === b.files[i].c || tray));
       nFiles += b.files.length;
       ok(same, `${t} "${it.text}": same files (${a.files.map(f => f.name).join(", ") || "none"} / ${b.files.map(f => f.name).join(", ") || "none"})`);
     }

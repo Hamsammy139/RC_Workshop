@@ -3,7 +3,8 @@
 // can never disagree with the app. Works on a live model or on the worker's serialised one (no functions needed).
 import { APP_NAME, PRESETS, MEAS_FIELDS, STYLE_LABELS, SHK_LABEL, estimatedItems, shockEstimated, defaultExp } from './kernel.js';
 import { partFileName } from './export.js';
-import { GROUPS } from './assemble.js';
+// v0.36.0: + oriLabel
+import { GROUPS, oriLabel } from './assemble.js';
 
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 export const fmt1 = (v) => (fin(v) ? (Math.round(v * 10 + (v >= 0 ? 1e-9 : -1e-9)) / 10).toFixed(1).replace(/^-0\.0$/, '0.0') : '—');
@@ -186,7 +187,7 @@ export function buildReport(model, recipe, opt = {}) {
     const fP = fits(p.printSize, PRINTERS[0][1]), fS = fits(p.printSize, PRINTERS[1][1]);
     const piece = /_(\d+)of(\d+)$/.exec(p.name);
     const tris = p.mesh && p.mesh.idx ? p.mesh.idx.length / 3 : null;
-    return { file: fn, label: p.label, group: (GROUPS[p.group] || { label: p.group }).label, ori: p.ori, size: p.printSize, fitsP2S: fP, fitsS1: fS, piece: piece ? `${piece[1]} of ${piece[2]}` : '', joint: piece ? (r.print.joint || 'butt') : '', grams: p.grams, volume: p.props ? p.props.volume : null, tris, watertight: !!p.watertight, welds: p.weld ? (r.weld.export === 'separate' ? 'separate' : 'merged') : '' };
+    return { file: fn, label: p.label, group: (GROUPS[p.group] || { label: p.group }).label, ori: oriLabel(p.ori), size: p.printSize, fitsP2S: fP, fitsS1: fS, piece: piece ? `${piece[1]} of ${piece[2]}` : '', joint: piece ? (r.print.joint || 'butt') : '', grams: p.grams, volume: p.props ? p.props.volume : null, tris, watertight: !!p.watertight, welds: p.weld ? (r.weld.export === 'separate' ? 'separate' : 'merged') : '' };
   });
 
   // ---------- fit and joints ----------

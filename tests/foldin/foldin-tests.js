@@ -95,6 +95,9 @@ console.log("5. The Flatbed: every file but its app layer is the frozen v0.6.9 s
     const EDITED = { "kernel.js": 3, "export.js": 1, "modules/service.js": 2, "modules/ladder.js": 3 };
     // v0.25.1 (Shock_Cutout_Length_Width_Spec.md): the shock cut-out by length × width, made here too; each edit marked v0.25.1
     const EDITED_2 = { "modules/shocks.js": 1, "assemble.js": 1, "report.js": 2 };
+    // v0.36.0 (Headache_Rack_Prints_Flat_Spec.md): the headache rack prints flat; each edit marked v0.36.0
+    const EDITED_3 = { "modules/headache.js": 5, "assemble.js": 1, "export.js": 1, "report.js": 1, "modules/rear.js": 1 };
+    EDITED["modules/headache.js"] = EDITED["modules/rear.js"] = 0;
     for (const f of Object.keys(EDITED_2)) EDITED[f] = 0;
     let same = 0; const off = [];
     const blockOf = f => { const h = `// ---- ${f} ----\n`, i = page.indexOf(h); return i < 0 ? "" : page.slice(i, page.indexOf("\n})();\n", i) + 7); };
@@ -103,10 +106,11 @@ console.log("5. The Flatbed: every file but its app layer is the frozen v0.6.9 s
     ok(off.length === 0, `flatbed: ${same} / ${files.length - Object.keys(EDITED).length} unedited files wrap to the frozen page's own blocks (${off.join(", ")})`);
     for (const [f, n] of Object.entries(EDITED_2)) { const marks = (R("src/flatbed/" + f).match(/v0\.25\.1/g) || []).length; ok(files.includes(f) && marks >= n, `flatbed: ${f} is edited for v0.25.1 only where marked (${marks} marks)`); }
     for (const [f, n] of Object.entries(EDITED)) {
-      if (EDITED_2[f] != null) continue;
+      if (EDITED_2[f] != null || f in EDITED_3 && !EDITED[f]) continue;
       const t = R("src/flatbed/" + f), marks = (t.match(/v0\.20\.0/g) || []).length;
       ok(files.includes(f) && marks >= n, `flatbed: ${f} is edited for v0.20.0 only where marked (${marks} marks)`);
     }
+    for (const [f, n] of Object.entries(EDITED_3)) { const marks = (R("src/flatbed/" + f).match(/v0\.36\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.36.0 where marked (${marks} marks)`); }
     // v0.34.0 (Wheelbase_and_Shock_Length_Presets_Spec.md): the 330 chassis preset and the shock size check, in files already edited above
     for (const [f, n] of Object.entries({ "kernel.js": 3, "export.js": 1, "modules/shocks.js": 1 })) { const marks = (R("src/flatbed/" + f).match(/v0\.34\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.34.0 where marked (${marks} marks)`); }
     ok(/export const APP_VERSION = '0\.6\.9';/.test(R("src/flatbed/kernel.js")), "flatbed: the kernel is v0.6.9's");

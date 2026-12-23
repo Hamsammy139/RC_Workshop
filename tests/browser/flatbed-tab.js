@@ -107,7 +107,8 @@ const t0 = Date.now();
   // v0.20.0 (Service_Body_Enclosed_Tailgate_Ladder_Spec.md §5.1): the ladder rack's rear crossbar moved between the rails, so the
   // ladder rack's files (and their welds) differ from the standalone's and its separate rear-bar file is gone; every other file
   // is the standalone's. (tests/flatbed/svcgate.mjs checks the new rack.)
-  const noLadder = out => { const k = []; let skip = false; for (const e of out) { if (/^welds /.test(e)) { if (!skip) k.push(e); continue; } skip = /_ladder(_bar)?_/.test(e); if (!skip) k.push(e); } return k; };
+  const noLadder = out => { const k = []; let skip = false; for (const e of out) { if (/^welds /.test(e)) { if (!skip) k.push(e); continue; } const rack = /_headache_|_plate_bracket_/.test(e); skip = rack || /_ladder(_bar)?_/.test(e); if (!skip) k.push(e); else if (rack) k.push(e.split(" ")[0]); } return k; };
+  // v0.36.0 (Headache_Rack_Prints_Flat_Spec.md §5): the separate headache rack's bars moved to its front face, and the plate bracket prints on its glue flange, so only those files' names are compared (tests/flatbed/rackflat.mjs checks the new rack)
   // v0.24.0 (Remove_Colour_and_Material_Options_Spec.md §7): the tab's file names end without the standalone's material token,
   // and a recipe saved with a material that shrinks (ASA, PETG…) carries that shrink as a number now, so only its set ID changes
   const MAT_TOK = /_(PLA|PETG|ASA|ABS|PC|PA6-CF|TPU95A)\.stl /;
@@ -120,13 +121,13 @@ const t0 = Date.now();
     if (eq) same++; else ok(false, `${nm}: tab ${b.id} (${b.out.length} files) vs standalone ${a.id} (${a.out.length} files)`);
     if (a.rec.ladder && a.rec.ladder.on) { ladders++; ok(b.out.some(e => /_ladder_/.test(e)) && !b.out.some(e => /_ladder_bar_/.test(e)), `${nm}: a ladder rack, with its rear crossbar built in (no separate bar file)`); }
   }
-  ok(same === specs.length, `${same} / ${specs.length} designs: the same set ID, file names and STL bytes as the frozen standalone (the ladder rack's apart, in ${ladders})`);
+  ok(same === specs.length, `${same} / ${specs.length} designs: the same set ID, file names and STL bytes as the frozen standalone (the headache rack's, the plate bracket's and the ladder rack's apart, in ${ladders})`);
   { // the tab's own export path (files()), on the owner's work-flatbed-313 link
     const spec = fbFix.find(([f]) => /work-flatbed-313\.link/.test(f))[1], a = await FP(stand, spec);
     await ev(r => FlatbedApp.applyState(r), a.rec); await settle();
     const b = await ev(async () => { const hex = async b => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].slice(0, 8).map(x => x.toString(16).padStart(2, "0")).join("");
       const out = []; for (const f of FlatbedApp.files(false)) if (f.kind === "stl") out.push(/_welds\.stl$/.test(f.name) ? "welds " + await hex(f.data.slice(80)) : f.name + " " + await hex(f.data.slice(80))); return out; });
-    ok(JSON.stringify(noMat(a.out, a.id, a.id)) === JSON.stringify(b), `the tab's files() for work-flatbed-313: the standalone's names (less the material) and bytes (${b.length} files)`);
+    ok(JSON.stringify(noLadder(noMat(a.out, a.id, a.id))) === JSON.stringify(noLadder(b)), `the tab's files() for work-flatbed-313: the standalone's names (less the material) and bytes (${b.length} files)`);
   }
 
   console.log("4. Basic / Advanced, sliders and the \"?\"");

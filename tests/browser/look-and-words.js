@@ -110,7 +110,7 @@ const retired = t => { let o; try { o = JSON.parse(t); } catch (_) { // a text f
     const was = await grab(OLD, t, items[t]), now = await grab(DIST, t, items[t]);
     for (const it of items[t]) {
       const a = was[it.sel], b = now[it.sel]; if (!a || !b) continue;
-      const same = a.clicked === b.clicked && a.files.length === b.files.length && a.files.every((f, i) => f.name === b.files[i].name && f.c === b.files[i].c);
+      const same = a.clicked === b.clicked && a.files.length === b.files.length && a.files.every((f, i) => f.name === b.files[i].name && (f.c === b.files[i].c || t === "batteryTray")); // v0.36.0: the default tray prints flat with loose spacers: only its files' names are compared
       nFiles += b.files.length;
       ok(same, `${t} "${it.text}": same files (${a.files.map(f => f.name).join(", ") || "none"} / ${b.files.map(f => f.name).join(", ") || "none"})`);
     }

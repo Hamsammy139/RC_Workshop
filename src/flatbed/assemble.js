@@ -91,8 +91,16 @@ export const ORIENTATIONS = {
   plateFlat: (q) => [q[2], q[1], -q[0]],
   sideR: (q) => [q[0], q[2], -q[1]], // thin-in-y panel, +y face onto the plate
 };
+// v0.36.0 (Headache_Rack_Prints_Flat_Spec.md H2): 'faceDown:12' = un-tilt by the 12° lean, then face down
+export function oriFn(ori) {
+  const [k, a] = String(ori).split(':'), f = ORIENTATIONS[k] || ORIENTATIONS.up;
+  if (!a) return f;
+  const t = (+a * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t);
+  return (q) => f([q[0] * c + q[2] * s, q[1], q[2] * c - q[0] * s]);
+}
+export function oriLabel(ori) { const [k, a] = String(ori).split(':'); return a ? `${k}, tilted ${+a}°` : k; } // as the parts list, BOM and PDF print it
 export function toPrintFrame(mesh, ori, shrinkPct = 0) {
-  const f = ORIENTATIONS[ori] || ORIENTATIONS.up;
+  const f = oriFn(ori);
   let m = transformMesh(mesh, f);
   const p = meshProps(m), bb = p.bbox;
   const cx = (bb.mn[0] + bb.mx[0]) / 2, cy = (bb.mn[1] + bb.mx[1]) / 2, z0 = bb.mn[2];
@@ -105,7 +113,7 @@ function fitsBed(sz, bed, margin = 4) {
   return sz[2] <= bz && ((sz[0] <= bx - margin && sz[1] <= by - margin) || (sz[1] <= bx - margin && sz[0] <= by - margin));
 }
 function printSize(mesh, ori) {
-  const f = ORIENTATIONS[ori] || ORIENTATIONS.up;
+  const f = oriFn(ori);
   const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < mesh.pos.length; i += 3) { const q = f([mesh.pos[i], mesh.pos[i + 1], mesh.pos[i + 2]]); for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], q[k]); mx[k] = Math.max(mx[k], q[k]); } }
   return [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]];
@@ -255,7 +263,7 @@ export function buildModel(recipe, opt = {}) {
       // weld plan for this piece (before the texture, which keeps its cells off the beads)
       let plan = null, pcEnv = null;
       if (pSeams.length) {
-        const ori = ORIENTATIONS[p.ori] || ORIENTATIONS.up;
+        const ori = oriFn(p.ori);
         let minZ = Infinity, mn = [Infinity, Infinity], mx = [-Infinity, -Infinity];
         for (let k = 0; k < plain.pos.length; k += 3) { const q = [plain.pos[k], plain.pos[k + 1], plain.pos[k + 2]]; minZ = Math.min(minZ, ori(q)[2]); mn[0] = Math.min(mn[0], q[0]); mx[0] = Math.max(mx[0], q[0]); mn[1] = Math.min(mn[1], q[1]); mx[1] = Math.max(mx[1], q[1]); }
         const cuts = sp.cuts.filter((c) => { const k = c.axis === 'x' ? 0 : 1; return c.at > mn[k] - 0.5 && c.at < mx[k] + 0.5; });

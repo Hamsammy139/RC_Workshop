@@ -46,7 +46,7 @@ function unzip(buf) { const out = {}; let i = 0; while (buf.readUInt32LE(i) === 
   ok(s.files[0].endsWith("_bodymount_12x16x6.5_b6_ssrtap_2xtaps6.5.stl") || s.files[0].endsWith("_bodymount_12x16x6.5_b6_ssrtap_2xtaps6.stl"), "block file: " + s.files[0]);
   ok(s.files[1].endsWith("_bodypost_61.85_d5.59_13x2.8p3.875_c11.8.stl"), "post file: " + s.files[1]);
   ok(/^M[0-9a-f]{6}$/.test(s.mtag) && s.files.every(n => n.startsWith(s.mtag + "_")), "body-mount tag leads the names: " + s.mtag);
-  ok(s.checks.length === 0, "no checks on the defaults: " + s.checks.join(" | "));
+  ok(s.checks.length === 1 && /^info:The post prints upright and needs supports under its collar/.test(s.checks[0]), "the defaults have one note, the post's supports (v0.36.0): " + s.checks.join(" | "));
   ok(s.fit.k === 3 && Math.abs(s.fit.collar - 10.375) < 1e-9, `screw in hole 4: collar ${s.fit.collar} above the block`);
   const tiles = await page.evaluate(() => document.getElementById("bm-grid").innerText.replace(/\s+/g, " "));
   ok(/12×16×6\.5/.test(tiles) && /61\.85/.test(tiles) && /13×Ø2\.8/.test(tiles) && /3×M3×8/.test(tiles), "tiles: " + tiles);

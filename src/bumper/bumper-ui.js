@@ -114,16 +114,19 @@ function compute(P, draft) {
     if (/^(Only [\d.]+ mm between )?R\d+ /.test(c.msg)) return false; // v0.5.5: the rail holes get their own wording (bsRailChecks)
     const m = /^Bars (\d+) and (\d+) touch/.exec(c.msg); return !m || (uses[m[1] - 1] === "bar" && uses[m[2] - 1] === "bar"); }) // spare and anchor holes carry no bar
     .concat(bsRailChecks(Q, core.BM));
-  const printOnly = c => /\bsupports?\b/i.test(c.msg); // v0.7.0: print notes are hidden (UI pass §3)
   const pr = l => l === "bad" ? 2 : l === "warn" ? 5 : 8;
   list = list.concat(bsMountChecks(Q, BM).map(c => Object.assign({ pr: pr(c.lvl), id: "bpArmDir" }, c)), S.checks.map(c => Object.assign({ pr: pr(c.lvl), id: "bsStyle" }, c)));
   if (!bars.length && !S.parts.length) list.push({ lvl: "bad", msg: "Nothing spans the mounts: every hole is spare. Set a hole's Use to Bar, or pick a span style.", id: "bsStyle", pr: 1 });
-  list = list.filter(c => !printOnly(c));
   list.sort((a, b) => a.pr - b.pr);
   const mass = (2 * st.vol + bars.reduce((a, b) => a + b.vol, 0) + S.parts.reduce((a, p) => a + Math.abs(p.vol), 0)) * RHO / 1000;
   const C = { P, Q, BM, M, core, uses, L, bars, S, st, list, mass, pl: placement(P), draft: !!draft };
-  if (RB) { C.rear = rearReadouts(C); C.list = list.concat(C.rear.keep.list.map(c => Object.assign({ pr: pr(c.lvl) }, c))).filter(c => !printOnly(c)).sort((a, b) => a.pr - b.pr); }
+  if (RB) { C.rear = rearReadouts(C); C.list = list.concat(C.rear.keep.list.map(c => Object.assign({ pr: pr(c.lvl) }, c))).sort((a, b) => a.pr - b.pr); }
   return C;
+}
+// v0.36.0 (Next_Level_Roadmap_Spec.md R1.5): what needs supports as exported, for the status chip and the note (v0.7.0 to v0.35.1 hid these)
+function supportsOf(C) {
+  const named = (C.S.info.body && C.S.info.body.supports) || [], msgs = C.list.filter(c => /\bneeds? supports?\b|\bprint with supports\b/i.test(c.msg)).map(c => c.msg.replace(/\.$/, ""));
+  return named.length ? named.concat(msgs.filter(m => !named.some(n => m.includes(n.replace(/^the /, ""))))) : msgs;
 }
 // v0.6.0 (rear): the departure angle (readout only, decision 7) and the keep-outs, on every rigid part's vertices
 function rearReadouts(C) {
@@ -315,7 +318,7 @@ function renderPanel(C) {
   tile("tTris", (2 * st.tris + bars.reduce((a, b) => a + b.tris.length / 3, 0) + S.parts.reduce((a, p) => a + p.pos.length / 9, 0)).toLocaleString(), "");
   const f = list.find(x => x.lvl === "bad") || list.find(x => x.lvl === "warn");
   const n = $("note");
-  n.textContent = f ? f.msg + (list.length > 1 ? `  (+${list.length - 1} more)` : "") : `${END.name} · 2 mounts ${+cb.W.toFixed(1)} × ${+cb.H.toFixed(1)} × ${fT(P.bpT)} · ${spanText(C)} · ${fT(L)} wide`; // v0.7.0: no mass (UI pass §3)
+  n.textContent = f ? f.msg + (list.length > 1 ? `  (+${list.length - 1} more)` : "") : `${END.name} · 2 mounts ${+cb.W.toFixed(1)} × ${+cb.H.toFixed(1)} × ${fT(P.bpT)} · ${spanText(C)} · ${fT(L)} wide${(q => q.length ? ` · Needs supports: ${q.join("; ")}` : "")(supportsOf(C))}`; // v0.36.0: + supports; v0.7.0: no mass (UI pass §3)
   n.className = f ? f.lvl + (f.id ? " link" : "") : ""; n.dataset.id = f && f.id ? f.id : ""; n.title = list.map(x => `${x.lvl.toUpperCase()}: ${x.msg}`).join("\n");
   $("bpInfo").textContent = `mount ${f2(cb.W)} × ${f2(cb.H)} (${f2(cb.Wall)} with the ear) · arm ${f2(2 * cb.hAt(cb.yb))} → ${f2(2 * cb.hAt(cb.yTop))} wide${cb.bends.length ? " · bends " + cb.bends.map(b => b.deg.toFixed(1) + "°").join(", ") : ""}${P.bpArmDir === "down" ? " · printed as drawn, fitted the other way up" : ""}`;
   const w = bars.length ? Math.min(...bars.map(b => b.wall)) : null;

@@ -313,7 +313,7 @@ if (section("7. Fastener stack")) {
 if (section("8. Defaults D1–D5")) {
   const d = LC.LINK_DEFAULTS;
   ok(d.boltDia === 3.4 && d.cbOn === true && d.cbDia === 6.0 && d.cbDepth === 2.0, "D3: Ø3.4 clearance + Ø6.0 × 2.0 counterbore");
-  ok(NEW_LINK.boltDia === 3.3 && NEW_LINK.cbDia === 6.2 && NEW_LINK.cbDepth === 3.4 && NEW_POCK === 7.5, "v0.33.0: the real fresh values are Ø3.3 + 6.2 × 3.4, pockets 7.5 (v0.35.0) (the checks here use the earlier ones)");
+  ok(NEW_LINK.boltDia === 3.3 && NEW_LINK.cbDia === 6.2 && NEW_LINK.cbDepth === 2.0 && NEW_POCK === 7.5, "v0.33.0: the real fresh values are Ø3.3 + 6.2 × 2.0 (v0.36.0: shallower in a slider tab), pockets 7.5 (v0.35.0) (the checks here use the earlier ones)");
   ok(d.margin === 0, "D4: strict mirror (margin 0)");
   const skP = skidBase(), R = SK.buildMesh(skP); linkFor(skP, R); Link.setState({});
   const P = Link.prepSliderP(sliderP()), ctx = P._sk;

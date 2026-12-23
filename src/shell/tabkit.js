@@ -129,11 +129,13 @@ const TabKit = (() => {
     const n = lvl === "bad" ? nb : lvl === "warn" ? nw : 0;
     // v0.29.0 (UX copy D5): the chip says what to do and how many
     const many = (w, k) => (n > 1 ? `${n} ${w}s` : n === 1 ? `1 ${w}` : k); // a note-only level (no listed checks) keeps the old words
-    const txt = lvl === "bad" ? "Fix " + many("problem", "before printing") : lvl === "warn" ? "Check " + many("warning", "before printing") : pre === "ge" ? "No problems" : "Ready to print"; // v0.27.0 (D6): Link geometry prints nothing
-    chip.className = "tkChip " + lvl; chip.dataset.level = lvl;
-    chip.querySelector(".tkIc").textContent = lvl === "bad" ? "✕" : lvl === "warn" ? "!" : "✓";
+    // v0.36.0 (R1.5): nothing to fix, but a part starts in mid-air as exported: say so, and which one
+    let sup = []; if (lvl === "ok") { try { const t = BY_PRE[pre], A = t && booted(t.key) && t.app(); sup = (A && A.supports && A.supports()) || []; } catch (_) { sup = []; } }
+    const txt = sup.length ? "Ready, needs supports" : lvl === "bad" ? "Fix " + many("problem", "before printing") : lvl === "warn" ? "Check " + many("warning", "before printing") : pre === "ge" ? "No problems" : "Ready to print"; // v0.27.0 (D6): Link geometry prints nothing
+    chip.className = "tkChip " + lvl + (sup.length ? " sup" : ""); chip.dataset.level = sup.length ? "support" : lvl;
+    chip.querySelector(".tkIc").textContent = lvl === "bad" ? "✕" : lvl === "warn" ? "!" : sup.length ? "i" : "✓";
     chip.querySelector(".tkTx").textContent = txt;
-    chip.title = (lvl === "ok" ? "No problems found. " : "") + (note && note.textContent.trim() ? note.textContent.trim().slice(0, 300) : "");
+    chip.title = (sup.length ? `Turn on supports for ${sup.join("; ")}. ` : lvl === "ok" ? "No problems found. " : "") + (note && note.textContent.trim() ? note.textContent.trim().slice(0, 300) : "");
   }
   K.status = pre => { const c = $s(pre + "-status"); return c ? c.dataset.level : null; };
 

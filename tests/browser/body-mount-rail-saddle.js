@@ -84,7 +84,7 @@ const DIG = `b => { let h1 = 0x811c9dc5, h2 = 0x01234567; for (let i = 80; i < b
   await page.click('#rs-mountSw button[data-kind="brace"]'); await settle(); s = await rs();
   ok(s.kind === "brace" && s.sw === "brace" && s.lit === "bodyMount" && /bodymount_brace_x0_y0_z25\.stl$/.test(s.files[0]), "Tie-brace: " + s.files[0]);
   ok(/ties two chassis mount points/.test(await page.textContent("#tabPurpose")), "the tie-brace's purpose line");
-  ok(await page.evaluate(() => [...document.getElementById("rs-preset").options].map(o => o.textContent).join("|")) === "— pick a preset —|Rear Chassis Tie-Brace", "the tie-brace pane lists its own preset");
+  { const got = await page.evaluate(() => [...document.getElementById("rs-preset").options].map(o => o.textContent).join("|")); ok(/^(— pick a preset —|Pick a preset)\|Rear Chassis Tie-Brace$/.test(got), "the tie-brace pane lists its own preset: " + got); }
   await page.evaluate(() => TabKit.setMode("basic")); await settle();
   ok(await page.evaluate(() => ["fsBrace", "fsChassis"].every(id => getComputedStyle(document.getElementById("rs-" + id)).display !== "none")), "Basic: the tie-brace's span and bolts show");
   await page.evaluate(() => TabKit.setMode("advanced")); await settle();

@@ -184,14 +184,15 @@ const Dims = (() => {
     return out;
   };
   // v0.10.0: the folded-in tabs: the part's overall size from its built mesh (each label goes to the control that sets it)
-  const foldDims = (key, pre, keys) => () => { const v = VP(); if (!v || !v.extras[key]) return [];
+  const foldDims = (key, pre, keysOf) => () => { const v = VP(); if (!v || !v.extras[key]) return [];
     const bb = bbox(v.extras[key].list.filter(it => it && it.pos).map(it => it.pos)); if (!bb) return [];
+    const keys = typeof keysOf === "function" ? keysOf() : keysOf; // v0.36.0: the standoff's depend on how it lies
     const [x0, y0, z0, x1, y1, z1] = bb, o = Math.max(3, 0.06 * Math.max(x1 - x0, y1 - y0, z1 - z0)), out = [];
     out.push(lin({ id: pre + "-dX", name: "Overall X", a: [x0, y0 - o, z0], b: [x1, y0 - o, z0], from: [[x0, y0, z0], [x1, y0, z0]], n: [0, 1, 0], value: x1 - x0, key: keys[0], cat: "S", prio: 1, cls: "key" }));
     out.push(lin({ id: pre + "-dY", name: "Overall Y", a: [x1 + o, y0, z0], b: [x1 + o, y1, z0], from: [[x1, y0, z0], [x1, y1, z0]], n: [1, 0, 0], value: y1 - y0, key: keys[1], cat: "S", prio: 1 }));
     out.push(lin({ id: pre + "-dZ", name: "Overall Z", a: [x1 + o, y0 - o, z0], b: [x1 + o, y0 - o, z1], n: [1, 0, 0], value: z1 - z0, key: keys[2], cat: "S", prio: 2 }));
     return out; };
-  B.standoff = foldDims("standoff", "so", ["so-outerSize", "so-outerSize", "so-lenL"]);
+  B.standoff = foldDims("standoff", "so", () => StandoffApp.onSide() ? ["so-lenL", "so-outerSize", "so-outerSize"] : ["so-outerSize", "so-outerSize", "so-lenL"]);
   B.links = foldDims("links", "lk", ["lk-totalLen", "lk-headD", "lk-headD"]);
   B.plate = foldDims("plate", "pl", ["pl-plateW", "pl-plateH", "pl-thickness"]);
   B.gear = foldDims("gear", "gr", ["gr-z1", "gr-z1", "gr-b1"]); // v0.11.0: teeth set the size across, face width the thickness

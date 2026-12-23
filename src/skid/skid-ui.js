@@ -584,7 +584,28 @@ function scheduleUpdate(draft) {
   if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; const d = pendDraft; pendDraft = null; update(d); });
 }
 const TILES = [["rFoot", "Footprint"], ["rHeight", "Height"], ["rWall", "Min bolt wall"], ["rLand", "Min hole land"], ["rLink", "Link spacing"], ["rPock", "Pocket at bolt"], ["rRailCC", "Rail bolt C-C"], ["rBolt", "Link bolt"], ["rSeat", "Seat / belly"], ["rTops", "Top A / B"], ["rLoose", "Loose pieces"], ["rTris", "Triangles"]];
-function initTiles() { $("grid").innerHTML = TILES.map(([id, k]) => `<div class="m" id="sk-${id}"><div class="k">${k}</div><div class="v"></div></div>`).join(""); }
+function initTiles() { $("grid").innerHTML = TILES.map(([id, k]) => `<div class="m" id="sk-${id}"><div class="k">${k}</div><div class="v"></div></div>`).join(""); fitTiles.watch(); }
+/* v0.35.1: the tiles share the rows evenly (12 tiles = 2 rows of 6) and every column is at least as wide as its widest value,
+   so long values (A · B pockets, two rail bolt sizes) never run into the next tile. More rows only when the rows can't fit. */
+const fitTiles = (() => {
+  let queued = false;
+  function fit() {
+    queued = false; const g = $("grid"); if (!g || !g.offsetParent) return;
+    const n = [...g.children].filter(m => getComputedStyle(m).display !== "none").length; if (!n) return;
+    for (let rows = n > 6 ? 2 : 1; rows <= n; rows++) {
+      g.style.gridTemplateColumns = `repeat(${Math.ceil(n / rows)}, minmax(max-content, 1fr))`;
+      if (g.scrollWidth <= g.clientWidth + 1) return;
+    }
+  }
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(fit); } };
+  return { fit, later, watch() {
+    const g = $("grid");
+    new MutationObserver(later).observe(g, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+    new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ["class"] }); // Advanced shows Triangles
+    if (window.ResizeObserver) new ResizeObserver(later).observe(g.parentElement);
+    later();
+  } };
+})();
 function tile(id, v, u, cls) { const t = $(id); t.className = "m" + (cls ? " " + cls : ""); t.querySelector(".v").innerHTML = v + (u ? `<span class="u">${u}</span>` : ""); }
 function boltSuggest(P, end) {
   const k = (end === "B" && !P.bSame) ? "b" : "a";

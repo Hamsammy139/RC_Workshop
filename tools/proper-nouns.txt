@@ -1,0 +1,18 @@
+# Capitalised words that are meant to be in the app's text: interface words, file types, units, credited fonts, browsers and the
+# app's own name. Public. tools/publish-check.js lists any other capitalised word it finds in the middle of a sentence, so a
+# name nobody has listed yet gets seen before a release. It never fails on this list. Any order; words split on spaces.
+A AGear AI ALL-CAPS ASA Above Accessories Accessory Add Advanced Alt American Ammo Angle Articulation Assembly Auto B BOM BOMs
+Back Bar Base Basic Battery Bed Belly Block Boat Body Bolt Border Boss Bottom Bucket C-C CAD CAPS CHANGELOG CHECKS CSG CSS CSV
+Centred Chassis Classic Claude Colour Condensed Copy Counterbore Crossing Custom D D-handle DEFAULT DESIGN DOM DXF Dark
+Departure Designer Dimensions Draft Drawing Drum EXIF Edge End Esc Euler Everything Export Extinguisher Extra F FB FLATBED Face
+File Firefox Firewood Fit Fitted Fitter Flare Flatbed Floor Flush Font Fonts Fore-aft Frame Frame-mount Frame-rail From Front
+Full-name GPS Gas Gate Gear Gears Generator GitHub Google Grotesk Ground Guard Guide HTML Half Hay Headache Heat High Hitch
+Hole ID Identify Import Inboard Inner Interior JFIF JPEG JSON Keep L L-brackets LCG LCG-style LED Ladder Leg Length License
+Light Link Links Long Lumber M3s Martian Match Match-skid Measured Measurements Medium Milk Mirror Mono Mount Mounting Mounts N
+Night Node North Not OD Off On Ornament Outboard Output Outside PA6CF PC PDF PETG PLA PNG Pages Parts Placement Plate Plex
+Pocket Post Preset Presets Preview Print Propane R RC Rail Rail-side Raised Rear Reference-only Release Reset Restore Rim
+Rock-face Rod Rotate Rounded SCREWS STEP STL STLs SHA-256 SVG Saddle Saira Sammy Sans Save Scale Screws Seat Semi Shackle Shaft Shape
+Shift Shift-drag Side Sideways Size Skid Slider Sliders Slim Slot Spare Split Standard Standing Standoff Standoffs Step Style
+Suspension Swap T-tag T-tags TPU Tab TabKit Theme Thicken Tie-brace Tint Toolboxes Tools Top Traction Traffic Transmission Tray
+Triangles Two Typed U UI URI URL Undo Unify Unit Units Unlock Use Vehicle View Wall Water Web WebP Welds What Wings Worker X
+X-walls Y Z ZIP

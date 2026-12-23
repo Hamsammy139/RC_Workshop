@@ -101,7 +101,8 @@ export const rearModule = {
       const flange = Solid.box(d.xR, d.xR + 10, yc - pwid / 2, yc + pwid / 2, d.under - t, d.under);
       let br = Solid.unionAll([panel, flange]);
       br = br.subtract(Solid.box(d.xR - 1, d.xR + 0.6, yc - pwid / 2 + 2, yc + pwid / 2 - 2, d.under - ph + 2, d.under - 2));
-      const p = api.part('plate_bracket', { group: 'rear', ori: 'plateFlat', split: 'none', label: 'Plate bracket' });
+      // v0.36.0 (Next_Level_Roadmap_Spec.md R1.5): printed on its glue flange (it lay on the flange's edge, its panel 8 mm up in the air)
+      const p = api.part('plate_bracket', { group: 'rear', ori: 'roofDown', split: 'none', label: 'Plate bracket' });
       p.add(0, br);
       api.seam({ id: 'rear.plate', part: 'plate_bracket', kind: 'fillet', cls: 'rear', path: [[d.xR + t, yc - pwid / 2 + 0.3, d.under - t], [d.xR + t, yc + pwid / 2 - 0.3, d.under - t]], n: [DOWN, PX] });
       api.feature({ name: 'plate bracket', group: 'rear', bb: [d.xR, d.xR + 10, yc - pwid / 2, yc + pwid / 2, d.under - ph, d.under] });

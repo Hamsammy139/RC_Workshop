@@ -103,6 +103,12 @@
       <legend>Length</legend>
       <div class="row"><label>Length<button type="button" class="qtip" data-tip="Covers everything from a thin washer/shim to a full chassis brace rod. Range 0.5 to 1000 mm, step 0.1.">?</button></label>
         <div class="ctl"><input type="number" id="so-lenL" value="20" step="0.1" min="0.5" max="1000"></div></div>
+      <div class="row"><label for="so-printPose">Print position</label></div>
+      <select id="so-printPose">
+        <option value="auto" selected>Auto (long parts on their side)</option>
+        <option value="stand">Standing</option>
+        <option value="side">On its side</option>
+      </select>
     </fieldset>
 
     <fieldset>

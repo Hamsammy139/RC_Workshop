@@ -43,7 +43,7 @@ function unzipStored(u8) { const out = {}, dv = new DataView(u8.buffer, u8.byteO
       checks: m.checks.map(c => c.msg), vp: e ? e.list.length : 0, tiles: [...document.querySelectorAll("#ac-grid .k")].map(k => k.textContent),
       box: ["x", "y", "z"].map(a => { const el = document.getElementById("ac-f-size-" + a); return el ? +el.value : null; }), scope: vis("ac-f-mount_thickenScope"),
       reset: [...document.querySelectorAll("#ac-pbody button")].filter(b => /^Back to/.test(b.textContent) && !b.closest(".row").hidden).map(b => b.textContent),
-      legends: [...document.querySelectorAll("#ac-pbody fieldset legend")].map(l => l.textContent), msg: (document.getElementById("ac-ioMsg") || {}).textContent || "", undo: !!document.querySelector("#ac-ioMsg .undoImport") }; });
+      legends: [...document.querySelectorAll("#ac-pbody fieldset legend")].map(l => (l.querySelector(".uFoldName") || l).textContent), msg: (document.getElementById("ac-ioMsg") || {}).textContent || "", undo: !!document.querySelector("#ac-ioMsg .undoImport") }; });
   const type = async (id, v) => { await page.fill("#" + id, String(v)); await page.dispatchEvent("#" + id, "change"); await settle(); };
   const pick = async (id, v) => { await page.selectOption("#" + id, String(v)); await settle(1200); };
   const check = async (id, on) => { await page.evaluate(([i, v]) => { const c = document.getElementById(i); c.checked = v; c.dispatchEvent(new Event("change")); }, [id, on]); await settle(1200); };

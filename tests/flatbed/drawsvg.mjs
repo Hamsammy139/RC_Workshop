@@ -1,6 +1,7 @@
 // v0.6.4: the Drawing tab SVG is byte-identical after the display-list refactor (hashes recorded from v0.6.3).
 // `node test/drawsvg.mjs` compares; the recipes are fixed below.
 // v0.20.0: svc re-recorded (its ladder rack's rear crossbar now sits between the rails; Service_Body_Enclosed_Tailgate_Ladder_Spec.md §3.5).
+// v0.36.0: weldDraw re-recorded (the headache rack's bars, and their weld lines, sit flush with its front face; Headache_Rack_Prints_Flat_Spec.md H1).
 import fs from 'fs'; import crypto from 'crypto';
 import * as K from '../../src/flatbed/kernel.js';
 import { buildModel } from '../../src/flatbed/assemble.js';

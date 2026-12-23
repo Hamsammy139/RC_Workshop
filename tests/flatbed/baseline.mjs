@@ -1,6 +1,7 @@
 // Mesh fingerprints for a fixed set of recipes. `node test/baseline.mjs write` saves them to
 // test/fixtures/baseline.json; `node test/baseline.mjs` compares the current build against it.
 // Used to prove that old recipes rebuild identically after a change.
+// v0.36.0: the nine separate headache racks re-recorded (Headache_Rack_Prints_Flat_Spec.md H1); every other part is as before.
 import fs from 'fs';
 import { buildModel } from '../../src/flatbed/assemble.js';
 import { defaultRecipe, normalizeRecipe, decodeRecipe } from '../../src/flatbed/kernel.js';

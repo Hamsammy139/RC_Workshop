@@ -23,22 +23,22 @@ export const headacheModule = {
     const bb = 0.8 * P; // bottom bar depth (also used by lean)
     const prof = ctx.rack.profile, shaped = prof.corner !== 'square';
     for (const n of prof.notes) api.check({ id: 'rackCorner', step: 'rack', level: 'info', msg: `Rack: ${n}.` });
-    if (shaped) buildShaped(api, ctx, rk, prof, { x0, xF, z0, zTop, w, h, dep, P, rds, parts, heavyMesh: hiddenOn });
+    if (shaped) buildShaped(api, ctx, rk, prof, { x0, xF, z0, zTop, w, h, dep, P, rds, parts, integral, heavyMesh: hiddenOn });
     else {
     // posts, top bar, bottom bar
     for (const s of [1, -1]) parts.push(Solid.box(x0, xF, s * (w / 2 - P), s * (w / 2), z0, zTop));
     parts.push(Solid.box(x0, xF, -w / 2 + 0.01, w / 2 - 0.01, zTop - P, zTop));
     parts.push(Solid.box(x0, xF, -w / 2 + 0.01, w / 2 - 0.01, z0, z0 + bb));
     const yo = w / 2 - P + 0.05, zb = z0 + bb - 0.05, zt = zTop - P + 0.05;
-    const ti = Math.min(dep, 3 * rds), xc = xF - dep / 2;
+    const ti = Math.min(dep, 3 * rds), G = { xF, dep, integral }, xb = fillX(G, dep * 0.6), xs = fillX(G, ti), xm = fillX(G, 1.6);
     const st = clamp((+rk.slatT || 3) * rds, 1, 12);
     const n = clamp(Math.round(+rk.slats || 4), 1, 20);
     const style = rk.style;
     if (zt - zb > 4) {
       if (style === 'slats') {
-        for (let k = 1; k <= n; k++) { const zc = zb + ((zt - zb) * k) / (n + 1); parts.push(Solid.box(xc - (dep * 0.6) / 2, xc + (dep * 0.6) / 2, -yo, yo, zc - st / 2, zc + st / 2)); }
+        for (let k = 1; k <= n; k++) { const zc = zb + ((zt - zb) * k) / (n + 1); parts.push(Solid.box(xb - (dep * 0.6) / 2, xb + (dep * 0.6) / 2, -yo, yo, zc - st / 2, zc + st / 2)); }
       } else if (style === 'ladder') {
-        for (let k = 1; k <= n; k++) { const yc = -yo + (2 * yo * k) / (n + 1); parts.push(Solid.box(xc - (dep * 0.6) / 2, xc + (dep * 0.6) / 2, yc - st / 2, yc + st / 2, zb, zt)); }
+        for (let k = 1; k <= n; k++) { const yc = -yo + (2 * yo * k) / (n + 1); parts.push(Solid.box(xb - (dep * 0.6) / 2, xb + (dep * 0.6) / 2, yc - st / 2, yc + st / 2, zb, zt)); }
       } else if (style === 'solid' || style === 'window') {
         let holes = [];
         if (style === 'window') {
@@ -48,16 +48,16 @@ export const headacheModule = {
           if (wz1 - wz0 > 4 && ww > 8) holes = [roundRect(-ww / 2, ww / 2, wz0, wz1, Math.min(5, (wz1 - wz0) / 3))];
           api.feature({ name: 'rack window', group: 'rack', bb: [x0, xF, -ww / 2, ww / 2, wz0, wz1], kind: 'hole' });
         }
-        parts.push(Solid.prism([[-yo, zb], [yo, zb], [yo, zt], [-yo, zt]], holes, xc - ti / 2, xc + ti / 2, 'x'));
+        parts.push(Solid.prism([[-yo, zb], [yo, zb], [yo, zt], [-yo, zt]], holes, xs - ti / 2, xs + ti / 2, 'x'));
       } else if (style === 'bands') {
-        parts.push(...bandSolids(api, ctx, rk, { yo, zb, zt, xc, x0, xF, dep, P, rds, keep: null }));
+        parts.push(...bandSolids(api, ctx, rk, { yo, zb, zt, x0, xF, dep, P, rds, integral, keep: null }));
       } else if (style === 'mesh') {
         const hole = clamp(+rk.mesh || 4, 1.5, 20), bar = 1.2 * rds, pitch = hole + bar;
         const holes = [];
         const ny = Math.floor((2 * yo - bar) / pitch), nz = Math.floor((zt - zb - bar) / pitch);
         const oy = -((ny * pitch - bar) / 2) - bar / 2, oz = (zb + zt) / 2 - (nz * pitch - bar) / 2 - bar / 2;
         for (let a = 0; a < ny; a++) for (let b = 0; b < nz; b++) { const y = oy + bar + a * pitch, z = oz + bar + b * pitch; holes.push([[y, z], [y + hole, z], [y + hole, z + hole], [y, z + hole]]); }
-        const mp = Solid.prism([[-yo, zb], [yo, zb], [yo, zt], [-yo, zt]], holes, xc - 0.8, xc + 0.8, 'x'); if (hiddenOn && holes.length > 20) mp._heavy = true;
+        const mp = Solid.prism([[-yo, zb], [yo, zb], [yo, zt], [-yo, zt]], holes, xm - 0.8, xm + 0.8, 'x'); if (hiddenOn && holes.length > 20) mp._heavy = true;
         parts.push(mp);
       }
     }
@@ -76,7 +76,7 @@ export const headacheModule = {
       api.bom({ kind: 'part', qty: N ? 1 : 4, size: N ? `${N} mm light bar` : '5 mm LED', what: 'rack light bar' });
     }
     // rack lights (v0.3): pods on the rear face of the upper posts, or marker dimples on the top bar
-    rackLights(api, ctx, rk, { x0, xF, zTop, w, P, rds, hc, prof, shaped, parts, subs });
+    rackLights(api, ctx, rk, { x0, xF, zTop, w, P, rds, hc, prof, shaped, parts, subs, integral });
     // attachment
     const tabL = 10 * rds, tabT = 3 * rds;
     const feet = [];
@@ -117,16 +117,22 @@ export const headacheModule = {
       heavy = [];
       rack = rack.rotate('y', -lean, [x0, 0, z0]);
       const soleH = Math.max(dep * Math.sin((lean * Math.PI) / 180) + bb, hid ? (hid.fix === 'insert' ? 7 : hid.depth + 0.5) : 0); // hidden screws stay vertical; the sole is the insert foot
-      let sole = Solid.box(x0, xF, -w / 2, w / 2, z0, z0 + soleH);
+      // v0.36.0 (H2): the foot's front is cut to the lean, so the rack lies flat on its leaning face
+      // and stops where that cut would pass the rack's back (a shallow rack on thick posts)
+      const a = (lean * Math.PI) / 180, zl = z0 + (integral ? soleH : Math.min(soleH, (dep / Math.cos(a) - 0.5) / Math.tan(a))), fx = (z) => Math.min(xF, x0 + dep / Math.cos(a) - (z - z0) * Math.tan(a)), zk = z0 + (dep / Math.cos(a) - dep) / Math.tan(a);
+      let sole = integral ? Solid.box(x0, xF, -w / 2, w / 2, z0, zl) : Solid.prism([[z0, x0], [zl, x0], [zl, fx(zl)], [zk, xF], [z0, xF]], [], -w / 2, w / 2, 'y');
       if (holes.length) sole = Solid.subtractAll(sole, holes);
       rack = Solid.unionAll([rack, sole]).intersect(Solid.box(x0 - 400, xF + 1, -w, w, z0, 600));
     }
-    if (hid) rack = hiddenRack(api, ctx, rk, rack, hid, { x0, xF, z0, w, P, dep, hc, sole: lean > 0 });
+    if (hid) rack = hiddenRack(api, ctx, rk, rack, hid, { x0, xF, z0, w, P, dep, hc, sole: lean > 0, lean });
     for (const hv of heavy) rack = rack.union(hv);
     const deck = api.part('deck');
-    if (integral) deck.add(2, rack);
-    else {
-      const p = api.part('rack', { group: 'rack', ori: 'faceDown', split: 'y', label: 'Headache rack' });
+    if (integral) {
+      deck.add(2, rack);
+      // not for upright rungs or a filled panel
+      if (!['solid', 'ladder'].includes(rk.style) && !(rk.style === 'bands' && (rk.bands || []).length && rk.bands.every((b) => b.fill === 'solid'))) api.check({ id: 'rackBridges', step: 'rack', level: 'info', msg: "The rack's bars print as long bridges. Print it as a separate part to have them flat on the bed." }); // v0.36.0 (D5)
+    } else {
+      const p = api.part('rack', { group: 'rack', ori: lean > 0 ? `faceDown:${lean}` : 'faceDown', split: 'y', label: 'Headache rack' });
       p.add(0, rack);
       if (ctx.r.deck.surface === 'diamond') { /* rack sits on the textured deck: leave the pattern */ }
     }
@@ -167,6 +173,8 @@ function clipConvex(subject, clip) { // Sutherland–Hodgman, both CCW convex
   }
   return out;
 }
+// v0.36.0 (Headache_Rack_Prints_Flat_Spec.md H1): centre (x) of a bar or plate t deep: flush with the front face, so it prints on the bed; a rack built into the deck prints standing up and keeps its infill in the middle
+const fillX = (g, t) => (g.integral ? g.xF - g.dep / 2 : g.xF - t / 2);
 const inset = (poly, e) => offsetConvex(poly, poly.map(() => e));
 function spanAt(poly, z) { // y half-extent of a convex polygon at height z
   let lo = Infinity, hi = -Infinity;
@@ -180,7 +188,7 @@ function buildShaped(api, ctx, rk, prof, g) {
   const { x0, xF, dep, P, rds, parts } = g;
   parts.push(Solid.prism(prof.outer, [prof.inner], x0, xF, 'x'));
   const innerX = inset(prof.inner, -0.05) || prof.inner; // reaches 0.05 into the frame for a clean union
-  const xc = xF - dep / 2, ti = Math.min(dep, 3 * rds), st = clamp((+rk.slatT || 3) * rds, 1, 12);
+  const ti = Math.min(dep, 3 * rds), xb = fillX(g, dep * 0.6), xs = fillX(g, ti), xm = fillX(g, 1.6), st = clamp((+rk.slatT || 3) * rds, 1, 12);
   const n = clamp(Math.round(+rk.slats || 4), 1, 20);
   let zb = Infinity, zt = -Infinity, ymax = 0;
   for (const q of prof.inner) { zb = Math.min(zb, q[1]); zt = Math.max(zt, q[1]); ymax = Math.max(ymax, Math.abs(q[0])); }
@@ -192,14 +200,14 @@ function buildShaped(api, ctx, rk, prof, g) {
       if (style === 'slats') {
         const zc = zb + ((zt - zb) * k) / (n + 1);
         if (2 * spanAt(prof.inner, zc) < 3 * P) { dropped++; continue; }
-        bars.push(Solid.box(xc - dep * 0.3, xc + dep * 0.3, -ymax - 1, ymax + 1, zc - st / 2, zc + st / 2));
+        bars.push(Solid.box(xb - dep * 0.3, xb + dep * 0.3, -ymax - 1, ymax + 1, zc - st / 2, zc + st / 2));
       } else {
         const yc = -ymax + (2 * ymax * k) / (n + 1);
-        bars.push(Solid.box(xc - dep * 0.3, xc + dep * 0.3, yc - st / 2, yc + st / 2, zb - 1, zt + 1));
+        bars.push(Solid.box(xb - dep * 0.3, xb + dep * 0.3, yc - st / 2, yc + st / 2, zb - 1, zt + 1));
       }
     }
     if (dropped) api.check({ id: 'rackSlat', step: 'rack', level: 'info', msg: `Rack: ${dropped} slat${dropped > 1 ? 's' : ''} in the corner area would be shorter than 3 posts and ${dropped > 1 ? 'were' : 'was'} left out.` });
-    if (bars.length) parts.push(Solid.unionAll(bars).intersect(Solid.prism(innerX, [], xc - dep, xc + dep, 'x')));
+    if (bars.length) parts.push(Solid.unionAll(bars).intersect(Solid.prism(innerX, [], x0 - 1, xF + 1, 'x')));
   } else if (style === 'solid' || style === 'window') {
     let holes = [];
     if (style === 'window') {
@@ -216,9 +224,9 @@ function buildShaped(api, ctx, rk, prof, g) {
         }
       }
     }
-    parts.push(Solid.prism(innerX, holes, xc - ti / 2, xc + ti / 2, 'x'));
+    parts.push(Solid.prism(innerX, holes, xs - ti / 2, xs + ti / 2, 'x'));
   } else if (style === 'bands') {
-    parts.push(...bandSolids(api, ctx, rk, { yo: ymax + 1, zb, zt, xc, x0, xF, dep, P, rds, keep: prof.inner, clipPoly: innerX }));
+    parts.push(...bandSolids(api, ctx, rk, { yo: ymax + 1, zb, zt, integral: g.integral, x0, xF, dep, P, rds, keep: prof.inner, clipPoly: innerX }));
   } else if (style === 'mesh') {
     const hole = clamp(+rk.mesh || 4, 1.5, 20), bar = 1.2 * rds, pitch = hole + bar;
     const keep = inset(prof.inner, bar);
@@ -232,7 +240,7 @@ function buildShaped(api, ctx, rk, prof, g) {
         if (inside(y, z) && inside(y + hole, z) && inside(y + hole, z + hole) && inside(y, z + hole)) holes.push([[y, z], [y + hole, z], [y + hole, z + hole], [y, z + hole]]);
       }
     }
-    const mp = Solid.prism(innerX, holes, xc - 0.8, xc + 0.8, 'x'); if (g.heavyMesh && holes.length > 20) mp._heavy = true;
+    const mp = Solid.prism(innerX, holes, xm - 0.8, xm + 0.8, 'x'); if (g.heavyMesh && holes.length > 20) mp._heavy = true;
     parts.push(mp);
   }
 }
@@ -243,7 +251,7 @@ const stadium = (cy, z0, z1, wid, seg = 6) => { const r = wid / 2, o = []; for (
 const insidePoly = (poly, y, z) => poly.every((a, i) => { const b = poly[(i + 1) % poly.length]; return (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (y - a[0]) >= 0; });
 export const BAND_FILLS = ['perforated', 'mesh', 'slots', 'louver', 'slats', 'solid', 'open'];
 function bandSolids(api, ctx, rk, g) {
-  const { yo, zb, zt, xc, x0, xF, dep, P, rds } = g;
+  const { yo, zb, zt, x0, xF, dep, P, rds } = g, xb = fillX(g, dep * 0.6);
   const list = (Array.isArray(rk.bands) && rk.bands.length ? rk.bands : [{ h: 1, fill: 'mesh' }]).slice(0, 6);
   const wts = list.map((b) => clamp(+b.h || 0, 0.05, 10)), tot = wts.reduce((a, b) => a + b, 0);
   const bar = clamp(0.8 * P, 1.2, 12), n = list.length;
@@ -261,7 +269,7 @@ function bandSolids(api, ctx, rk, g) {
     let rect = [[-yo, z0 - 0.05], [yo, z0 - 0.05], [yo, z1 + 0.05], [-yo, z1 + 0.05]]; // overlaps the bars 0.05
     if (g.clipPoly) { rect = clipConvex(rect, g.clipPoly); if (rect.length < 3) { z = z0; if (i < n - 1) { push(Solid.box(x0, xF, -yo - 0.05, yo + 0.05, z - bar, z)); z -= bar; } return; } }
     const fill = BAND_FILLS.includes(b.fill) ? b.fill : 'open';
-    if (fill === 'solid') out.push(Solid.prism(rect, [], xc - ti / 2, xc + ti / 2, 'x'));
+    if (fill === 'solid') out.push(Solid.prism(rect, [], fillX(g, ti) - ti / 2, fillX(g, ti) + ti / 2, 'x'));
     else if (fill === 'mesh' || fill === 'perforated' || fill === 'slots') {
       const holes = [];
       if (fill === 'mesh') {
@@ -285,7 +293,7 @@ function bandSolids(api, ctx, rk, g) {
         const ys0 = -((ny - 1) * pitch) / 2;
         if (bh - 2 * m > sw + 1) for (let a = 0; a < ny; a++) { const L = stadium(ys0 + a * pitch, z0 + m, z1 - m, sw); if (okHole(L)) holes.push(L); }
       }
-      const t = fill === 'mesh' ? 1.6 : plateT;
+      const t = fill === 'mesh' ? 1.6 : plateT, xc = fillX(g, t);
       // shaped corners: the plate is cut to the opening by a boolean (earcut on an arc-clipped outline full of
       // holes makes long sliver triangles that can leave open seams after the union)
       let pl = Solid.prism(clipS ? [[-yo, z0 - 0.05], [yo, z0 - 0.05], [yo, z1 + 0.05], [-yo, z1 + 0.05]] : rect, holes, xc - t / 2, xc + t / 2, 'x');
@@ -294,11 +302,11 @@ function bandSolids(api, ctx, rk, g) {
       out.push(pl);
     } else if (fill === 'slats') {
       const st = clamp((+rk.slatT || 3) * rds, 1, 12), k = Math.max(1, Math.round(bh / (3 * st)));
-      for (let j = 1; j <= k; j++) { const zc = z0 + (bh * j) / (k + 1); push(Solid.box(xc - dep * 0.3, xc + dep * 0.3, -yo, yo, zc - st / 2, zc + st / 2)); }
+      for (let j = 1; j <= k; j++) { const zc = z0 + (bh * j) / (k + 1); push(Solid.box(xb - dep * 0.3, xb + dep * 0.3, -yo, yo, zc - st / 2, zc + st / 2)); }
     } else if (fill === 'louver') {
       const lt = 1.2 * rds, dx = dep * 0.3, rise = 2 * dx, pitch = Math.max(rise * 0.75, 2.2 * lt);
       const slats = [];
-      for (let zz = z0 - rise; zz < z1; zz += pitch) slats.push(Solid.prism([[zz, xc - dx], [zz + lt * Math.SQRT2, xc - dx], [zz + rise + lt * Math.SQRT2, xc + dx], [zz + rise, xc + dx]], [], -yo, yo, 'y'));
+      for (let zz = z0 - rise; zz < z1; zz += pitch) slats.push(Solid.prism([[zz, xb - dx], [zz + lt * Math.SQRT2, xb - dx], [zz + rise + lt * Math.SQRT2, xb + dx], [zz + rise, xb + dx]], [], -yo, yo, 'y'));
       if (slats.length) push(Solid.unionAll(slats).intersect(Solid.box(x0 - 1, xF + 1, -yo - 1, yo + 1, z0 - 0.05, z1 + 0.05)));
     }
     z = z0;
@@ -323,8 +331,9 @@ function rackLights(api, ctx, rk, g) {
   const clip = shaped ? Solid.prism(inset(prof.outer, 0.05) || prof.outer, [], x0 - 3, xF + 1, 'x') : null;
   for (const s of [1, -1]) {
     const yc = s * (w / 2 - pw / 2 - 0.05);
-    let pod = Solid.box(x0 - 1, x0 + 2.5, yc - pw / 2, yc + pw / 2, zc - ph / 2, zc + ph / 2);
-    api.noWeld([x0 - 1.5, x0 + 3, yc - pw / 2 - 0.5, yc + pw / 2 + 0.5, zc - ph / 2 - 0.5, zc + ph / 2 + 0.5]);
+    // v0.36.0 (H3): the pods reach the front face, so they start on the bed
+    let pod = Solid.box(x0 - 1, g.integral ? x0 + 2.5 : xF, yc - pw / 2, yc + pw / 2, zc - ph / 2, zc + ph / 2);
+    api.noWeld([x0 - 1.5, g.integral ? x0 + 3 : xF + 0.5, yc - pw / 2 - 0.5, yc + pw / 2 + 0.5, zc - ph / 2 - 0.5, zc + ph / 2 + 0.5]);
     if (clip) pod = pod.intersect(clip);
     parts.push(pod);
     const pocket = round ? Solid.cylinder('x', [x0, yc, zc], (lw + hc) / 2, 4, 24) : Solid.prism(stadium(zc, yc - lw / 2, yc + lw / 2, lh).map((q) => [q[1], q[0]]), [], x0 - 2, x0 + 1, 'x');
@@ -360,9 +369,12 @@ function hiddenRack(api, ctx, rk, rack, h, g) {
   if (rk.hiddenDowel) adds.push(Solid.cylinder('z', [h.xS, 0, z0 - 1.5 + 0.01], 1.5, 3.02, 16)); // centre locating peg
   let out = adds.length ? Solid.unionAll([rack, ...adds]) : rack;
   if (!g.sole) out = Solid.subtractAll(out, hiddenHoles(h, z0)); // a leaned rack had its holes cut before it was posed
-  const wall = Math.min(h.yS - h.holeR - innerFace, w / 2 - (h.yS + h.holeR), dep / 2 - h.holeR);
+  const side = Math.min(h.yS - h.holeR - innerFace, w / 2 - (h.yS + h.holeR), dep / 2 - h.holeR);
+  // v0.36.0: a leaning rack's foot is cut to the lean, so the top of the hole has less in front of it
+  const la = ((g.lean || 0) * Math.PI) / 180, front = Math.min(dep, dep / Math.cos(la) - h.depth * Math.tan(la)) - dep / 2 - h.holeR, wall = Math.min(side, front);
   const l2 = 2 * ctx.lineW, l3 = 3 * ctx.lineW;
-  if (wall < l2 - 0.01) api.check({ id: 'hiddenWall', step: 'rack', level: 'warn', msg: `Hidden bolts: only ${wall.toFixed(2)} mm of post around the ${h.fix === 'insert' ? 'insert' : 'pilot'} hole (2 lines = ${l2.toFixed(1)} mm). Use a bigger post or a narrower rack.` });
+  if (front < side - 1e-6 && front < l2 - 0.01) api.check({ id: 'hiddenWall', step: 'rack', level: 'warn', msg: `Hidden bolts: ${front > 0.005 ? `only ${front.toFixed(2)} mm of foot is left in front of the ${h.fix === 'insert' ? 'insert' : 'pilot'} hole` : `the ${h.fix === 'insert' ? 'insert' : 'pilot'} hole breaks through the front of the foot`} on a rack leaning ${+g.lean}° (2 lines = ${l2.toFixed(1)} mm). Use a deeper rack, less lean or bolt tabs.` });
+  else if (wall < l2 - 0.01) api.check({ id: 'hiddenWall', step: 'rack', level: 'warn', msg: `Hidden bolts: only ${wall.toFixed(2)} mm of post around the ${h.fix === 'insert' ? 'insert' : 'pilot'} hole (2 lines = ${l2.toFixed(1)} mm). Use a bigger post or a narrower rack.` });
   else if (wall < l3 - 0.01) api.check({ id: 'hiddenWall', step: 'rack', level: 'info', msg: `Hidden bolts: ${wall.toFixed(2)} mm of post beside the ${h.fix === 'insert' ? 'insert' : 'pilot'} hole (the head has to clear the deck's side skin, so the screw sits ${(w / 2 - P / 2 - h.yS).toFixed(1)} mm inboard of the post centre).` });
   if (h.fix === 'insert' && innerFace < w / 2 - P - 1e-6) api.check({ id: 'hiddenFoot', step: 'rack', level: 'info', msg: `Hidden bolts: the heat-set inserts need 1.6 mm walls, so the bottom 7 mm of each post grows inboard to ${(w / 2 - innerFace).toFixed(1)} mm.` });
   return out;
@@ -398,7 +410,7 @@ function rackSeams(api, ctx, rk, g) {
   const { x0, xF, z0, zTop, w, P, dep, rds, prof, shaped, bb, integral, tabsOn, tabT, tabL, lean } = g;
   const part = integral ? 'deck' : 'rack', W = w / 2, out = [];
   const add = (sm) => out.push({ part, cls: 'rack', ...sm });
-  const inner = prof.inner, xc = xF - dep / 2, xr = xc - dep * 0.3, xf = xc + dep * 0.3;
+  const inner = prof.inner, mid = (t) => fillX(g, t), xr = mid(dep * 0.6) - dep * 0.3, xf = xr + dep * 0.6;
   const zbIn = Math.min(...inner.map((q) => q[1])), ztIn = Math.max(...inner.map((q) => q[1]));
   // a horizontal bar (slat) ending on the opening at height zc, thickness st: U-shaped fillet round each end
   const barEnds = (id, zc, st, xa, xb) => {
@@ -430,8 +442,8 @@ function rackSeams(api, ctx, rk, g) {
   } else if (style === 'ladder') {
     const ymax = Math.max(...inner.map((q) => Math.abs(q[0])));
     for (let k = 1; k <= n; k++) rungEnds(`rack.rung${k}`, -ymax + (2 * ymax * k) / (n + 1), st);
-  } else if (style === 'solid' || style === 'window') plateLoop('rack.plate', inner, xc - Math.min(dep, 3 * rds) / 2);
-  else if (style === 'mesh') plateLoop('rack.plate', inner, xc - 0.8);
+  } else if (style === 'solid' || style === 'window') plateLoop('rack.plate', inner, mid(Math.min(dep, 3 * rds)) - Math.min(dep, 3 * rds) / 2);
+  else if (style === 'mesh') plateLoop('rack.plate', inner, mid(1.6) - 0.8);
   else if (style === 'bands') {
     const list = (Array.isArray(rk.bands) && rk.bands.length ? rk.bands : [{ h: 1, fill: 'mesh' }]).slice(0, 6);
     const wts = list.map((b) => clamp(+b.h || 0, 0.05, 10)), tot = wts.reduce((a, b) => a + b, 0), barH = clamp(0.8 * P, 1.2, 12), nb = list.length;
@@ -442,7 +454,7 @@ function rackSeams(api, ctx, rk, g) {
         const bh = usable * wts[i] / tot, z1 = z, z0b = z - bh;
         const rect = clipConvex([[-W, z0b], [W, z0b], [W, z1], [-W, z1]], inner);
         if (rect.length >= 3) {
-          if (b.fill === 'solid' || b.fill === 'mesh' || b.fill === 'perforated' || b.fill === 'slots') plateLoop(`rack.band${i}`, rect, xc - (b.fill === 'solid' ? Math.min(dep, 3 * rds) : b.fill === 'mesh' ? 1.6 : Math.min(dep, 1.6 * rds)) / 2);
+          if (b.fill === 'solid' || b.fill === 'mesh' || b.fill === 'perforated' || b.fill === 'slots') { const t = b.fill === 'solid' ? Math.min(dep, 3 * rds) : b.fill === 'mesh' ? 1.6 : Math.min(dep, 1.6 * rds); plateLoop(`rack.band${i}`, rect, mid(t) - t / 2); }
           else if (b.fill === 'slats') { const k2 = Math.max(1, Math.round(bh / (3 * st))); for (let j = 1; j <= k2; j++) barEnds(`rack.band${i}.slat${j}`, z0b + (bh * j) / (k2 + 1), st, xr, xf); }
         }
         z = z0b;

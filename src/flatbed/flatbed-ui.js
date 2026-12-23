@@ -16,7 +16,7 @@ import { measurementPDF } from './pdf.js';
 import { APP_NAME, APP_VERSION, APP_ID, PRESETS, defaultRecipe, normalizeRecipe, derive, decodeRecipe, encodeRecipe, fromBodyFitter, fromSliderLink, fullScale, clamp, STYLES, STYLE_LABELS, applyStyle, applyChassis, applyRefBed, applyBuild, BUILDS, lastMigrations, defaultTab, randomizeCage, MEAS_FIELDS, setMeasured, estimatedItems, COMP_CLASSES, fromVehicleProfile, toVehicleProfile, PROFILE_SCHEMA, shockEstimated, applyShockPreset, SHK_LABEL, shockGeom } from './kernel.js';
 import { CAGE_STYLES, CAGE_LABELS, CAGE_USES, CAGE_LOCKABLE } from './cage.js';
 import { Solid } from './csg.js';
-import { GROUPS, STEP_IDS, stepState, buildModel, buildCoupon } from './assemble.js';
+import { GROUPS, oriLabel, toPrintFrame, STEP_IDS, stepState, buildModel, buildCoupon } from './assemble.js';
 import { printItems, layoutPlates, make3MF, zipStore, stlBinary, bomText, setId, partFileName, designLink, unzipFind, couponFileName, WELD_COLOR } from './export.js';
 import { WELD_LOOKS, WELD_PROCESSES, WELD_PATTERNS, WELD_GROUPS } from './weld.js';
 
@@ -1150,7 +1150,7 @@ function applySel() {
   for (const p of state.model.parts) viewer.setTint('p:' + p.name, state.sel === p.name ? [1, 1, 1] : null, 0.28);
   const p = state.model.parts.find((q) => q.name === state.sel);
   const note = $('#note');
-  if (p) { note.className = ''; note.innerHTML = `<b>${p.label}</b> · ${p.printSize.map((v) => v.toFixed(1)).join(' × ')} mm as printed (${p.ori}) · ≈ ${p.grams.toFixed(0)} g · ${p.watertight ? 'watertight' : '<span class="badc">not watertight</span>'}`; }
+  if (p) { note.className = ''; note.innerHTML = `<b>${p.label}</b> · ${p.printSize.map((v) => v.toFixed(1)).join(' × ')} mm as printed (${oriLabel(p.ori)}) · ≈ ${p.grams.toFixed(0)} g · ${p.watertight ? 'watertight' : '<span class="badc">not watertight</span>'}`; }
 }
 function pulse(k) {
   if (!viewer || !state.model || !k) return;
@@ -1203,10 +1203,25 @@ function updateMetrics() {
   $('#grid').innerHTML = items.map(([k, v, u, s, cls]) => `<div class="m ${cls}"><div class="k">${k}</div><div class="v">${v}<span class="u">${u}</span></div><div class="s">${s}</div></div>`).join('');
   $('#buildTime').textContent = ''; // v0.31.0 (Unslop D1): no build time on screen
 }
+// v0.36.0 (Next_Level_Roadmap_Spec.md R1.5): each part, turned as it is exported, measured for flat undersides that start in mid-air
+const supCache = new WeakMap();
+function partSupports(p) {
+  let r = supCache.get(p.mesh); if (r) return r;
+  const m = toPrintFrame(p.mesh, p.ori), tri = new Float64Array(m.idx.length * 3);
+  for (let i = 0; i < m.idx.length; i++) { const o = m.idx[i] * 3; tri[i * 3] = m.pos[o]; tri[i * 3 + 1] = m.pos[o + 1]; tri[i * 3 + 2] = m.pos[o + 2]; }
+  r = SupportCheck.find(tri); supCache.set(p.mesh, r); return r;
+}
+function supportList() { // [{ label, area, z }], one line a part
+  return state.model ? state.model.parts.map((p) => { const r = partSupports(p); return r.length ? { label: p.label, area: r.reduce((s, q) => s + q.area, 0), z: Math.min(...r.map((q) => q.z)) } : null; }).filter(Boolean) : [];
+}
+function supports() {
+  const said = supportList(), own = state.model ? state.model.checks.filter((c) => c.level !== 'ok' && /\bneeds? supports?\b/i.test(c.msg)).map((c) => c.msg.replace(/\.$/, '')) : [];
+  return said.length ? said.map((q) => `${q.label.toLowerCase()} (${Math.round(q.area)} mm², from ${f1(q.z)} mm up)`) : own;
+}
 function updateChecks() {
   const ic = { ok: '✓', info: 'i', warn: '!', bad: '✕' };
   const order = { bad: 0, warn: 1, info: 2, ok: 3 };
-  const cs = state.model.checks.slice().sort((a, b) => order[a.level] - order[b.level]);
+  const cs = state.model.checks.concat(supportList().map((q) => ({ level: 'info', msg: `${q.label} needs supports as exported: ${Math.round(q.area)} mm² of it starts ${f1(q.z)} mm or more off the bed.` }))).sort((a, b) => order[a.level] - order[b.level]);
   $('#checks').innerHTML = cs.map((c, i) => `<div class="chk ${c.level}"><span class="ic">${ic[c.level] || '·'}</span><span>${c.msg}${c.fix ? ` <button type="button" class="mini fix" data-i="${i}">${c.fix.label}</button>` : ''}</span></div>`).join('');
   for (const b of $('#checks').querySelectorAll('button.fix')) b.addEventListener('click', () => { const c = cs[+b.dataset.i]; if (!c || !c.fix) return; K.undoable(`${c.fix.label}: done.`, () => { for (const [k, v] of Object.entries(c.fix.set)) setP(state.recipe, k, v); }); changed(); }); // v0.18.0: undoable
   const bad = cs.filter((c) => c.level === 'bad');
@@ -1265,7 +1280,7 @@ function renderPlate() {
     }
   });
   s += '</svg>';
-  const rows = state.model.parts.map((p) => `<tr><td><span class="swatch" style="background:${GROUPS[p.group]?.color}"></span>${p.label}</td><td>${p.printSize.map((v) => v.toFixed(1)).join(' × ')}</td><td>${p.ori}</td><td>${p.grams.toFixed(0)} g</td><td class="${p.fits ? 'okc' : 'badc'}">${p.fits ? 'fits' : 'too big'}</td><td class="${p.watertight ? 'okc' : 'badc'}">${p.watertight ? 'yes' : 'no'}</td></tr>`).join('');
+  const rows = state.model.parts.map((p) => `<tr><td><span class="swatch" style="background:${GROUPS[p.group]?.color}"></span>${p.label}</td><td>${p.printSize.map((v) => v.toFixed(1)).join(' × ')}</td><td>${oriLabel(p.ori)}</td><td>${p.grams.toFixed(0)} g</td><td class="${p.fits ? 'okc' : 'badc'}">${p.fits ? 'fits' : 'too big'}</td><td class="${p.watertight ? 'okc' : 'badc'}">${p.watertight ? 'yes' : 'no'}</td></tr>`).join('');
   $('#plateHost').innerHTML = s + `<table class="ptab"><thead><tr><th>Part</th><th>Print size (mm)</th><th>Orientation</th><th>Weight</th><th>Bed</th><th>Watertight</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
@@ -1633,5 +1648,5 @@ function wireDock() {
 const _test = { state, buildModel, setId, partFileName, stlBinary, printItems, bomText, normalizeRecipe, defaultRecipe, files, exportModel, recipeFrom3mf,
   set: (k, v) => set(k, v), setRecipe: (r) => { state.recipe = normalizeRecipe(r); changed(); }, viewer: () => viewer };
 
-export const FB_UI = { boot, getState, designState, applyState, looksLike, files, bomLines, exportFile, setMode, shown, busy, wireDock,
+export const FB_UI = { boot, getState, designState, applyState, looksLike, files, bomLines, exportFile, setMode, shown, busy, supports, wireDock,
   tag: () => K.tag(), K, focusControl: (id) => K.focusControl(id), setInZipBox: (v) => { K.setInZipBox(v); if (v) afterBuild(); }, recipeFrom3mf, rearBumperOn, refresh: () => { refreshPanel(); refreshBridges(); }, _test };

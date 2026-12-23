@@ -29,6 +29,7 @@ const FlatbedApp = (() => {
     looksLike,
     files: n => load().files(n),
     bomLines: () => load().bomLines(),
+    supports: () => ui ? ui.supports() : [], // v0.36.0
     exportFile: k => load().exportFile(k),
     focusControl: id => load().focusControl(id),
     setMode: adv => { if (ui) ui.setMode(!adv); },

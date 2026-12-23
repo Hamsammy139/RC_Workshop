@@ -35,6 +35,10 @@ function standardRecipe() { const R = defaultRecipe('block'); R.print = Object.a
 // v0.7.0 (UI pass §3): print-only tiles and checks are not shown
 const PRINT_TILES = new Set(['Max bridge', 'Copies', 'Real size']); // v0.11.1: + Real size (D4: printed sizes only)
 const printCheck = (c) => /bridge|overhang|supports?\b|\bprints?\b|printing|\bbed\b|open-frame|enclosure/i.test(c.msg || '');
+// v0.36.0 (Next_Level_Roadmap_Spec.md R1.5): the checks that say a part needs supports are shown again (v0.7.0 to v0.35.1 hid them)
+const needsSupport = (c) => c.lvl !== 'ok' && /needs supports\b|^Longest bridge or overhang/i.test(c.msg || '');
+const supportText = (c) => String(c.msg).replace(/^(Longest bridge or overhang [\d.]+ mm) printing ([^.]*)\.$/, '$1 (printed $2): needs supports there.');
+const supports = () => (state.model ? state.model.checks.filter(needsSupport).map((c) => supportText(c).replace(/\.$/, '')) : []);
 const reword = (c) => Object.assign({}, c, { msg: String(c.msg || '').replace(/: thinner than the [\d.]+ mm nozzle, the slicer will drop it/, ': too thin to build').replace(/^Thickened for print:/, 'Thickened:').replace(/ min wall\./, ' minimum wall.') });
 const state = { recipe: null, model: null, undo: null, view: '3d', layers: { mount: true }, queued: false, rows: [], timer: 0, booted: false };
 const mod = () => state.recipe.module;
@@ -216,7 +220,7 @@ function renderDock() {
   const m = state.model;
   $('grid').replaceChildren(...m.tiles.filter((t) => !PRINT_TILES.has(t.k)).map((t) => el('div', { class: 'm ' + (t.cls || '') }, el('div', { class: 'k' }, t.k), el('div', { class: 'v' }, t.v, t.u ? el('span', { class: 'u' }, t.u) : null), t.s ? el('div', { class: 's' }, t.s) : null)));
   const order = { bad: 0, warn: 1, info: 2, ok: 3 }, ic = { ok: '✓', info: 'i', warn: '!', bad: '✕' };
-  const list = m.checks.map(reword).filter((c) => !printCheck(c)).sort((a, b) => order[a.lvl] - order[b.lvl]);
+  const list = m.checks.filter((c) => needsSupport(c) || !printCheck(c)).map((c) => (needsSupport(c) ? { ...c, lvl: 'info', msg: supportText(c) } : reword(c))).sort((a, b) => order[a.lvl] - order[b.lvl]);
   $('checks').replaceChildren(...list.map((c) => el('div', { class: 'chk ' + c.lvl }, el('span', { class: 'ic' }, ic[c.lvl]), el('span', { class: 'tx' }, c.msg),
     c.fix ? el('button', { type: 'button', class: 'mini fix', onclick: () => undoable(`Fixed: ${c.fix.label.toLowerCase()}.`, () => commit(fromView(state.recipe, mod(), c.fix.apply(view(state.recipe))))) }, c.fix.label) : null)));
   const nb = list.filter((c) => c.lvl === 'bad').length, nw = list.filter((c) => c.lvl === 'warn').length, x = m.metrics;

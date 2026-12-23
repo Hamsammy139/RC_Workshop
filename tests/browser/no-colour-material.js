@@ -81,7 +81,9 @@ const TABS = ["skid", "slider", "bumper", "rearBumper", "flatbed", "accessories"
   for (const t of TABS) {
     const a = A.tabs[t], b = B.tabs[t];
     ok(a.tag === b.tag, `${t}: tag ${b.tag} (v0.23.0 ${a.tag})`);
-    const af = t === "flatbed" ? a.files.map(s => s.replace(MAT_TOK, "")) : a.files;
+    // v0.36.0: the headache rack, the plate bracket and the battery tray print another way up now, so only their names are compared
+    const NEW = /_headache_|_plate_bracket_|_batterytray_/, own = L => L.map(s => NEW.test(s) ? s.split(" ")[0] : s);
+    const af = own(t === "flatbed" ? a.files.map(s => s.replace(MAT_TOK, "")) : a.files); b.files = own(b.files);
     ok(af.length === b.files.length && JSON.stringify(af) === JSON.stringify(b.files), `${t}: ${b.files.length} exports byte for byte as v0.23.0${t === "flatbed" ? " (less the material in the names)" : ""}${JSON.stringify(af) === JSON.stringify(b.files) ? "" : ": " + b.files.filter(x => !af.includes(x)).slice(0, 2).join(" | ")}`);
   }
   const items = Object.keys(B.acc);
