@@ -169,7 +169,7 @@ const FIELDSETS = [
   { id: 'deck', legend: 'Deck', rows: [
     custom(renderStyleStrip),
     num('deck.len', 'Length', 'mm', 60, 450, 0.5, { nullable: true, derived: (c) => c.deck.len, tip: 'Derived from the cab gap and the rear overhang until you type a value.' }),
-    num('deck.rearOH', 'Rear overhang', 'mm', -60, 150, 0.5, { tip: 'Deck rear behind the rear axle. 40 mm matches the slider designer.', show: (r) => r.deck.len == null }),
+    num('deck.rearOH', 'Rear overhang', 'mm', -60, 150, 0.5, { tip: 'Deck rear behind the rear axle. Flatbed and Open deck start at 40 mm, the other bodies at 75.', show: (r) => r.deck.len == null }),
     num('deck.w', 'Width', 'mm', 100, 320, 0.5, { show: (r) => !(skirtOn(r) && r.skirt.wMode === 'tires'), after: () => el('button', { type: 'button', class: 'mini', onclick: () => { set('deck.w', Math.round(state.ctx.cab.w * 2) / 2); } }, 'Match cab') }),
     ro('Width', (c) => `${f1(c.deck.w)} mm (skirts cover the tires)`, { show: (r) => skirtOn(r) && r.skirt.wMode === 'tires' }),
     sel('deck.heightMode', 'Height mode', [['low', 'Low: on the frame'], ['clear', 'Clear the tires'], ['manual', 'Manual']], { show: (r) => r.clr.mode !== 'flat', tip: 'Low keeps the CG down and needs tubs or a notch over the rear tires. Clear lifts the deck above the full tire sweep.' }),
@@ -210,6 +210,7 @@ const FIELDSETS = [
     hdr('Stake body', { show: (r) => sty(r) === 'stake' }),
     num('stakeBody.h', 'Side height', 'mm', 15, 200, 0.5, { nullable: true, derived: (c) => clamp(c.cab.roofZ - 10 - c.deck.topZ, 20, 200), show: (r) => sty(r) === 'stake', tip: 'Auto runs to 10 mm under the cab roof: about 42 in scale on the low deck.' }),
     num('stakeBody.slats', 'Slats per side', '', 2, 8, 1, { show: (r) => sty(r) === 'stake' }),
+    sel('stakeBody.sides', 'Sides', [['one', 'One piece'], ['sections', 'Sections']], { show: (r) => sty(r) === 'stake' }), // v0.37.0
     sel('stakeBody.rear', 'Rear', [['gates', 'Swing gates'], ['none', 'Open']], { show: (r) => sty(r) === 'stake' }),
     hdr('Dump body', { show: (r) => sty(r) === 'dump' }),
     num('dump.sideH', 'Side height', 'mm', 15, 220, 0.5, { nullable: true, derived: (c) => clamp(c.cab.roofZ - 10 - c.deck.topZ, 20, 200), show: (r) => sty(r) === 'dump' }),
@@ -787,8 +788,8 @@ function renderStyleStrip(node) {
     const svg = `<svg viewBox="0 0 44 26" aria-hidden="true"><g class="pic">${PICTO[st]}</g><circle cx="12" cy="21" r="4" class="wh"/><circle cx="28" cy="21" r="4" class="wh"/><rect x="38" y="6" width="6" height="12" class="cab"/></svg>`;
     grid.append(el('button', { type: 'button', class: 'styleCard' + (st === cur ? ' on' : ''), title: `Apply the ${STYLE_LABELS[st]} preset`, html: svg + `<span>${STYLE_LABELS[st]}</span>`, onclick: () => {
       if (st === cur) return;
-      let n = 0; // v0.18.0: the shell's Undo (the message line) in place of the strip's own
-      K.undoable(() => `${STYLE_LABELS[st]}: ${n} setting${n === 1 ? '' : 's'} changed. Vehicle, rails, cab and print settings are untouched.`, () => { const res = applyStyle(state.recipe, st); state.recipe = res.recipe; n = res.changed; });
+      let n = 0, oh = ''; // v0.18.0: the shell's Undo (the message line) in place of the strip's own
+      K.undoable(() => `${STYLE_LABELS[st]}: ${n} setting${n === 1 ? '' : 's'} changed.${oh} Vehicle, rails, cab and print settings are untouched.`, () => { const was = state.recipe.deck.rearOH, res = applyStyle(state.recipe, st); state.recipe = res.recipe; n = res.changed; if (was !== res.recipe.deck.rearOH) oh = ` Rear overhang ${was} → ${res.recipe.deck.rearOH} mm.`; });
       changed();
     } }));
   }

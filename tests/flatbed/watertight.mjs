@@ -53,7 +53,7 @@ for (let i = 0; i < N; i++) {
     if (r.skirt.on) { r.skirt.wMode = pick(['cab', 'cab', 'tires']); if (rnd() < 0.3) r.skirt.depth = rr(8, 60); if (rnd() < 0.3) r.skirt.rearDepth = rr(10, 50); r.skirt.boxes = pick(['auto', 'off']); r.skirt.steps = rnd() < 0.7; r.skirt.print = pick(['separate', 'separate', 'integral']); if (r.skirt.print === 'integral' && r.deck.surface === 'diamond') r.deck.surface = 'planks'; r.deck.rearOH = rr(30, 110); }
     if (style === 'service') { r.deck.rearOH = rr(30, 110); r.svc.tailgate = rnd() < 0.8; if (rnd() < 0.3) r.svc.depth = rr(30, 50); if (rnd() < 0.3) r.svc.topZ = rr(140, 175); r.ladder.on = rnd() < 0.7; }
     if (r.ladder.on) { r.ladder.overCab = rnd() < 0.4; r.ladder.overCabLen = rr(20, 90, 1); if (rnd() < 0.3) r.ladder.tube = rr(3, 6, 0.1); }
-    if (style === 'stake') { r.stakeBody.slats = 2 + Math.floor(rnd() * 5); r.stakeBody.rear = pick(['gates', 'none']); if (rnd() < 0.3) r.stakeBody.h = rr(40, 130); r.deck.rearOH = rr(20, 100); }
+    if (style === 'stake') { r.stakeBody.slats = 2 + Math.floor(rnd() * 5); if (r.stakeBody.slats % 2) r.stakeBody.sides = 'sections'; /* v0.37.0: both kinds of side */ r.stakeBody.rear = pick(['gates', 'none']); if (rnd() < 0.3) r.stakeBody.h = rr(40, 130); r.deck.rearOH = rr(20, 100); }
     if (style === 'dump') { r.dump.upper = pick(['mesh', 'solid']); r.dump.ribs = rnd() < 0.8; r.dump.shield = rnd() < 0.8; r.dump.rearDoor = pick(['barn', 'none']); if (rnd() < 0.3) r.dump.sideH = rr(40, 130); r.deck.rearOH = rr(20, 100); }
   }
   let full = false;

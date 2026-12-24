@@ -120,22 +120,27 @@ export function estimatedItems(r) {
 // ---------------- body styles (v0.3) ----------------
 // A style preset is a recipe fragment over body/deck/clr/frm/rack/stakes/rear/skirt/ladder/svc/boxes.
 // It never touches vehicle, rails, cab, keep-outs or print, so a builder's chassis survives switching.
+// v0.36.1 (Flatbed_Body_Defaults_and_Standoff_Spec.md): service, skirted, dump and stake start from the owner's saved designs
+// (75 mm rear overhang; no ladder rack on the service body; the skirted deck low, with notched edges).
 export const STYLES = ['flatbed', 'service', 'skirted', 'open', 'dump', 'stake'];
 export const STYLE_LABELS = { flatbed: 'Flatbed', service: 'Service body', skirted: 'Skirted hauler', open: 'Open deck', dump: 'Landscape dump', stake: 'Stake body' };
-export const STYLE_PATHS = ['body.style', 'deck.heightMode', 'deck.surface', 'clr.mode', 'clr.flatHeight', 'clr.tubShape', 'clr.tubAsBox', 'clr.boxFwd', 'clr.boxAft', 'clr.overWheelL', 'clr.overWheelR', 'clr.overWheelLink',
+export const STYLE_PATHS = ['body.style', 'deck.rearOH', 'deck.heightMode', 'deck.surface', 'clr.mode', 'clr.flatHeight', 'clr.tubShape', 'clr.tubAsBox', 'clr.boxFwd', 'clr.boxAft', 'clr.overWheelL', 'clr.overWheelR', 'clr.overWheelLink',
   'frm.edge.lip', 'frm.edge.lipH', 'frm.edge.skirtTaper', 'rack.on', 'rack.style', 'rack.bands', 'rack.lights', 'rack.corner', 'stakes.pockets', 'stakes.pitch', 'stakes.sides', 'stakes.rubRail', 'stakes.tiedowns',
-  'rear.bumper', 'rear.receiver', 'rear.lights', 'rear.gooseneck', 'skirt.on', 'skirt.depth', 'skirt.rearDepth', 'ladder.on', 'svc.tailgate', 'boxes'];
+  'rear.bumper', 'rear.receiver', 'rear.lights', 'rear.gooseneck', 'stakeBody.sides', 'skirt.on', 'skirt.depth', 'skirt.rearDepth', 'ladder.on', 'svc.tailgate', 'boxes'];
 const ub = () => ({ type: 'underbody', x: null, len: 50, h: 22, w: null, side: 'both', door: 'panel', diamond: false, hollow: false, attach: 'separate' });
+// v0.37.0 (Stake_Body_One_Piece_Sides_Spec.md D1): the stake card starts with one-piece sides
 export const STYLE_PRESETS = {
   flatbed: {},
-  service: { 'body.style': 'service', 'deck.heightMode': 'low', 'deck.surface': 'diamond', 'clr.mode': 'tubs', 'clr.tubShape': 'box', 'clr.tubAsBox': true, 'clr.boxFwd': 'toRack', 'clr.boxAft': 'toRear', 'rack.on': false, 'stakes.pockets': false, 'stakes.rubRail': false, 'stakes.tiedowns': 'none', 'rear.bumper': 'step', 'rear.receiver': true, 'rear.lights': 'vertical', 'ladder.on': true, 'svc.tailgate': true, boxes: [] },
-  skirted: { 'body.style': 'skirted', 'deck.surface': 'diamond', 'clr.mode': 'flat', 'clr.flatHeight': 'clear', 'frm.edge.lip': 'on', 'stakes.pockets': true, 'stakes.pitch': 61, 'stakes.rubRail': true, 'stakes.tiedowns': 'none', 'rack.style': 'bands', 'rack.bands': [{ h: 1, fill: 'mesh' }], 'rack.lights': 'round2', 'rack.corner': 'square', 'rear.bumper': 'none', 'rear.lights': 'oval', 'rear.gooseneck': 'ball', 'skirt.on': true, boxes: [] },
+  service: { 'body.style': 'service', 'deck.rearOH': 75, 'deck.heightMode': 'low', 'deck.surface': 'diamond', 'clr.mode': 'tubs', 'clr.tubShape': 'box', 'clr.tubAsBox': true, 'clr.boxFwd': 'toRack', 'clr.boxAft': 'toRear', 'rack.on': false, 'stakes.pockets': false, 'stakes.rubRail': false, 'stakes.tiedowns': 'none', 'rear.bumper': 'step', 'rear.receiver': true, 'rear.lights': 'vertical', 'ladder.on': false, 'svc.tailgate': true, boxes: [] },
+  skirted: { 'body.style': 'skirted', 'deck.rearOH': 75, 'deck.surface': 'diamond', 'clr.mode': 'flat', 'clr.flatHeight': 'notch', 'frm.edge.lip': 'on', 'stakes.pockets': true, 'stakes.pitch': 61, 'stakes.rubRail': true, 'stakes.tiedowns': 'none', 'rack.style': 'bands', 'rack.bands': [{ h: 1, fill: 'mesh' }], 'rack.lights': 'round2', 'rack.corner': 'square', 'rear.bumper': 'none', 'rear.lights': 'oval', 'rear.gooseneck': 'ball', 'skirt.on': true, boxes: [] },
   open: { 'body.style': 'open', 'deck.surface': 'planks', 'clr.mode': 'flat', 'clr.flatHeight': 'clear', 'frm.edge.lip': 'on', 'frm.edge.lipH': 3, 'frm.edge.skirtTaper': true, 'stakes.pockets': true, 'stakes.pitch': 61, 'stakes.tiedowns': 'none', 'rack.style': 'bands', 'rack.bands': [{ h: 0.45, fill: 'perforated' }, { h: 0.55, fill: 'open' }], 'rack.lights': 'oval2', 'rear.bumper': 'none', 'rear.lights': 'oval', 'skirt.on': true, boxes: [] },
-  dump: { 'body.style': 'dump', 'deck.heightMode': 'low', 'deck.surface': 'smooth', 'clr.mode': 'tubs', 'clr.tubShape': 'round', 'rack.on': false, 'stakes.pockets': false, 'stakes.tiedowns': 'none', 'rear.bumper': 'step', 'rear.lights': 'oval', boxes: [ub()] },
-  stake: { 'body.style': 'stake', 'deck.heightMode': 'low', 'deck.surface': 'planks', 'clr.mode': 'tubs', 'clr.tubShape': 'round', 'rack.on': true, 'rack.style': 'bands', 'rack.bands': [{ h: 0.25, fill: 'slots' }, { h: 0.75, fill: 'slats' }], 'rack.corner': 'square', 'stakes.pockets': false, 'stakes.tiedowns': 'none', 'rear.bumper': 'step', 'rear.lights': 'oval', boxes: [] },
+  dump: { 'body.style': 'dump', 'deck.rearOH': 75, 'deck.heightMode': 'low', 'deck.surface': 'smooth', 'clr.mode': 'tubs', 'clr.tubShape': 'round', 'rack.on': false, 'stakes.pockets': false, 'stakes.tiedowns': 'none', 'rear.bumper': 'step', 'rear.lights': 'oval', boxes: [ub()] },
+  stake: { 'body.style': 'stake', 'stakeBody.sides': 'one', 'deck.rearOH': 75, 'deck.heightMode': 'low', 'deck.surface': 'planks', 'clr.mode': 'tubs', 'clr.tubShape': 'round', 'rack.on': true, 'rack.style': 'bands', 'rack.bands': [{ h: 0.25, fill: 'slots' }, { h: 0.75, fill: 'slats' }], 'rack.corner': 'square', 'stakes.pockets': false, 'stakes.tiedowns': 'none', 'rear.bumper': 'step', 'rear.lights': 'oval', boxes: [] },
 };
 const getPath = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
 const setPath = (o, p, v) => { const ks = p.split('.'); let a = o; for (let i = 0; i < ks.length - 1; i++) a = a[ks[i]]; a[ks[ks.length - 1]] = v; };
+// v0.36.1: the rear overhangs the styles set themselves. Any other value was typed (or came with a build), and stays.
+export const STYLE_OVERHANGS = [40, 75];
 // Apply a style preset. Returns { recipe, changed } (changed = settings that actually moved).
 export function applyStyle(recipeIn, style) {
   const r = normalizeRecipe(JSON.parse(JSON.stringify(recipeIn)));
@@ -143,6 +148,7 @@ export function applyStyle(recipeIn, style) {
   let changed = 0;
   for (const p of STYLE_PATHS) {
     const v = p in pre ? pre[p] : getPath(base, p);
+    if (p === 'deck.rearOH' && !STYLE_OVERHANGS.includes(+r.deck.rearOH)) continue; // v0.36.1
     if (JSON.stringify(getPath(r, p)) !== JSON.stringify(v)) { setPath(r, p, JSON.parse(JSON.stringify(v))); changed++; }
   }
   return { recipe: r, changed };
@@ -173,7 +179,7 @@ export function defaultRecipe() {
     skirt: { on: false, depth: null, rearDepth: null, boxes: 'auto', boxDepth: null, steps: true, wMode: 'cab', print: 'separate', rearCorners: 'wrap', wrapMax: 80 },
     svc: { topZ: null, depth: null, frontBottomZ: null, rearBottomZ: null, tailgate: true, gateH: null, gateT: null }, // v0.20.0: gateH / gateT (null = Auto)
     ladder: { on: false, h: null, tube: null, overCab: false, overCabLen: 60, rearBar: 'fixed' }, // v0.20.0: rearBar fixed / removable / none
-    stakeBody: { h: null, slats: 4, rear: 'gates' },
+    stakeBody: { h: null, slats: 4, rear: 'gates', sides: 'sections' }, // v0.37.0: sides one / sections (older designs have none = sections)
     dump: { sideH: null, upper: 'mesh', ribs: true, bulkheadH: null, shield: true, shieldLen: null, rearDoor: 'barn' },
     print: { printer: 'P2S', bedX: 256, bedY: 256, bedZ: 256, nozzle: 0.4, layer: 0.2, holeComp: 0.2, shrink: null, split: 'auto', joint: 'pins', infill: 15 },
     weld: defaultWeld(),

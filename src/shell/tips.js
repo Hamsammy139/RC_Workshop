@@ -377,7 +377,7 @@ const TIPS_UI = {
   "so-odTaperD1": "The outside diameter at the top face.",
   "so-outerChamferMode": "Bevels the outer rim at the bottom, the top or both ends.",
   "so-outerChamferSizeR": "The outer rim chamfer's size.",
-  "so-printPose": "How the part lies in the STL. Auto: on its side when over 40 mm and 5 times as long as wide (a round one gets a flat). Drill the bore's ends out before driving.", // v0.36.0
+  "so-printPose": "Auto lays a part over 40 mm and 5 times as long as wide on its side (a round one gets a flat), bottom end on the left. Drill the bore out before driving.", // v0.36.0
   "so-filletR": "The square body's corner radius.",
   "so-interiorMode": "Standoff: a bore sized from a screw preset. Washer / spacer: a bore you type. Solid: no hole (a shim).",
   "so-borePreset": "The screw the bore fits (M2 to M6), or Custom to type the bore.",
@@ -529,7 +529,8 @@ const TIPS_UI = {
   "fb-f-svc-tailgate": "A tailgate between the rear compartments, on filament-pin hinges.",
   "fb-f-skirt-boxDepth": "How far the skirt toolboxes stand out from the deck edge.",
   "fb-f-skirt-steps": "A step on each side skirt, just ahead of the wheel arch. It never stands taller than its skirt.",
-  "fb-f-stakeBody-slats": "How many slats each removable side section has.",
+  "fb-f-stakeBody-slats": "How many slats each side has.",
+  "fb-f-stakeBody-sides": "One piece runs the slats over the wheel. Sections splits long sides into removable lengths.",
   "fb-f-stakeBody-rear": "The stake body's rear: swing gates, or open.",
   "fb-f-dump-sideH": "Height of the dump body's sides above the deck.",
   "fb-f-dump-upper": "The band along the top of the dump body's sides: expanded metal or solid.",

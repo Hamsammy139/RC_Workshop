@@ -145,6 +145,7 @@ export function setId(recipe) {
   // v0.20.0 (Service_Body_Enclosed_Tailgate_Ladder_Spec.md F6): the tailgate's height / thickness and the ladder rack's rear
   // crossbar count only when changed, so every saved build keeps its set ID
   if (r.svc) { if (r.svc.gateH == null) delete r.svc.gateH; if (r.svc.gateT == null) delete r.svc.gateT; }
+  if (r.stakeBody && r.stakeBody.sides !== 'one') delete r.stakeBody.sides; // v0.37.0: only counts as one piece, so older builds keep their set ID
   if (r.ladder && (r.ladder.rearBar === 'fixed' || r.ladder.rearBar == null)) delete r.ladder.rearBar;
   if (r.frm) { if (r.frm.clear && !r.frm.clear.on) delete r.frm.clear; if (Array.isArray(r.frm.off) && !r.frm.off.length) delete r.frm.off; } // v0.6.6: only counts when used
   // v0.24.0 (Remove_Colour_and_Material_Options_Spec.md §9): the material keys and weld.tint were retired. They go back in at

@@ -4,6 +4,38 @@ Every release keeps the parts the same unless it says so: the same settings give
 link and design file still opens. Each release is a git tag (`v0.15.0`, …). The regression suites compare against the
 page at an earlier tag (`tests/run-all.js` fetches it with `git show`).
 
+## v0.37.0: one-piece stake sides
+
+`Stake_Body_One_Piece_Sides_Spec.md` (D1-D4 as recommended), built on v0.36.1.
+
+- **Flatbed, stake body**: a new **Sides** choice. *One piece* builds each side as one part whose slats run over the wheel, with no gap;
+  *Sections* is what the app built before. The Stake body card starts with One piece, so clicking it gives different parts and
+  a new tag. Every saved design, link and file opens as Sections with the same parts and tag.
+- A slat the wheel tub would leave under 2 mm tall is opened there, and a bit of slat no stake holds is left out. A bed with
+  room behind the wheel gets a stake there. Over a flat deck's wheel cut-out the slats clear the tire's sweep. With swing gates the slats stop short of the gate post.
+- A side just too long for the bed gives up part of the 2 mm its slats stick out past the end stakes. A longer one prints as two
+  halves that meet in the middle of a stake, in a pocket when the bed reaches one. Sides too low to pass over the wheel are built as sections, and the tab gives the height needed.
+- **Tests**: `flatbed:stakeside` is new.
+
+## v0.36.1: flatbed body styles start from saved designs
+
+`Flatbed_Body_Defaults_and_Standoff_Spec.md` (D1-D5 as recommended, 75 mm overhang), built on v0.36.0.
+
+- **Flatbed, body style cards**: Service body, Skirted hauler, Stake body and Landscape dump now give four saved designs exactly.
+  Three settings differ from before: the rear overhang is 75 mm (was 40), the service body has no ladder rack, and the skirted
+  hauler's flat deck is low with notched edges (it cleared the tires, 75 mm higher). So clicking one of these cards gives
+  different parts and a new tag. On a 256 mm bed the service, stake and dump decks now print in two pieces.
+- A card sets the rear overhang only when it is 40 or 75, the two values the cards use. Any other one was typed, or came with a
+  build, and stays.
+- Flatbed, Open deck, the fresh page and every saved design, link and file keep their parts and tags.
+- **Standoffs**: *Use the Skid tab's width* copies the skid's rail-to-rail width into Length, with Undo. The chamfer, blind bore
+  and counterbore lists say "Bottom end" (they said "Z=0", which is a long part's side when it lies down).
+- **Fixed on the way**: opening a standoff design, Undo and Reset no longer cut a blind bore to the previous part's length.
+- On the tab-frame chassis the skirted hauler's low deck leaves a 6 mm rear skirt: no room for the tail lights, the licence plate
+  or the side steps. The tab says so; *Flat deck height: Clear the tires* brings them back.
+- **Tests**: `flatbed:styledefaults` is new (the four saved designs are its fixture). `flatbed:svcgate`, `flatbed:drawsvg` and
+  `browser:flatbed-tab` still compare with the older pages, with the old or the new values set on both sides.
+
 ## v0.36.0: parts that print right
 
 `Next_Level_Roadmap_Spec.md` Release 1 (R1.1-R1.6), with `Headache_Rack_Prints_Flat_Spec.md` and

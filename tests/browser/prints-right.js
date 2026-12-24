@@ -34,7 +34,7 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   console.log("1. Standoffs: long ones on their side, the tag unchanged, an older design back on Auto");
   await open(); await tab("standoff");
   await setVal("so-shape", "hex"); await setVal("so-outerSize", 8); await setVal("so-lenL", 79);
-  const tag = () => page.evaluate(() => document.getElementById("so-tag").textContent);
+  const tag = async () => { await page.waitForTimeout(150); return page.evaluate(() => document.getElementById("so-tag").textContent); }; // the tag is written 60 ms after an edit (foldkit.js), which idle() doesn't wait for
   const auto = await stl("StandoffApp"), tagAuto = await tag(), saved = await state("StandoffApp");
   ok(/_side\.stl$/.test(auto.name) && Math.max(auto.dim[0], auto.dim[1]) === 79 && auto.dim[2] < 9.3, `hex 8 × 79 lies down: ${auto.name} ${auto.dim}`);
   ok(!("printPose" in saved), "Auto isn't written into the design, so a saved one keeps its tag");
@@ -45,6 +45,25 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   ok(tagStand !== tagAuto, `Standing is part of the design (${tagAuto} → ${tagStand})`);
   await page.evaluate(s => StandoffApp.applyState(s), saved); await idle(page);
   ok(await val("so-printPose") === "auto" && await tag() === tagAuto && /_side/.test((await stl("StandoffApp")).name), "opening an older design while on Standing goes back to Auto, with its tag");
+  { // v0.36.1: Length from the Skid tab's width
+    const btn = () => page.evaluate(() => { const b = document.getElementById("so-useSkidW"); return { text: b.textContent, off: b.disabled }; });
+    await tab("skid"); await setVal("sk-widY", 79.5); await tab("standoff");
+    const b0 = await btn(), setTag = () => page.evaluate(() => Shell._test.tag()), t0 = await setTag();
+    ok(b0.text === "Use the Skid tab's width (79.5)" && !b0.off, "the button shows the skid's width: " + b0.text);
+    await page.click("#so-useSkidW"); await idle(page);
+    const s = await stl("StandoffApp");
+    ok(+await val("so-lenL") === 79.5 && (await btn()).off && Math.max(s.dim[0], s.dim[1]) === 79.5 && /_side\.stl$/.test(s.name), `it sets the length, then greys out: ${s.name} ${s.dim}`);
+    ok(await setTag() === t0, "the set tag is unchanged");
+    await page.evaluate(() => { const u = [...document.querySelectorAll("#so-ioMsg button, #so-ioMsg a")].find(b => /Undo/.test(b.textContent)); u.click(); }); await idle(page);
+    ok(+await val("so-lenL") === 79 && !(await btn()).off, "Undo restores 79");
+    // a blind bore deeper than the skid is wide comes back with Undo
+    await page.evaluate(() => { const t = document.getElementById("so-through"); t.checked = false; t.dispatchEvent(new Event("change", { bubbles: true })); });
+    await setVal("so-lenL", 150); await setVal("so-blindDepthR", 140); const deep = await tag();
+    await page.click("#so-useSkidW"); await idle(page);
+    await page.evaluate(() => { const u = [...document.querySelectorAll("#so-ioMsg button, #so-ioMsg a")].find(b => /Undo/.test(b.textContent)); u.click(); }); await idle(page);
+    ok(+await val("so-blindDepthR") === 140 && await tag() === deep, "Undo restores a deep blind bore too: " + await val("so-blindDepthR"));
+    ok(await page.evaluate(() => !/Z=0/.test(document.getElementById("so-panel").textContent)), "no Z=0 wording left");
+  }
   await setVal("so-lenL", 20); ok(!/_side/.test((await stl("StandoffApp")).name), "a short one stands");
 
   console.log("2. Slider: 3 mm of tab under the bolt head");

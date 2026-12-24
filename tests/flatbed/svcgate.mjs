@@ -11,7 +11,8 @@ function hashMesh(m) { let h = 2166136261 >>> 0; const mix = (v) => { h ^= v; h 
   for (let i = 0; i < m.pos.length; i++) mix(Math.round(m.pos[i] * 1000) | 0); for (let i = 0; i < m.idx.length; i++) mix(m.idx[i]); return h.toString(16) + ':' + m.idx.length / 3; }
 const build = (r) => buildModel(r, { clearance: false, fullWelds: true });
 const part = (m, n) => m.parts.find((p) => p.name === n);
-const svc = () => applyStyle(defaultRecipe(), 'service').recipe;
+// v0.36.1: the Service body card starts at 75 mm with no ladder rack; the recorded v0.19.0 design had 40 and the rack
+const svc = () => { const r = applyStyle(defaultRecipe(), 'service').recipe; r.deck.rearOH = 40; r.ladder.on = true; return r; };
 const R = {
   service: svc,
   serviceOverCab: () => { const r = svc(); r.ladder.overCab = true; r.deck.surface = 'planks'; return r; },

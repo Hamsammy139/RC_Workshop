@@ -82,7 +82,11 @@ const t0 = Date.now();
     if (/\.link\.txt$/.test(f)) fbFix.push([f, { link: t }]);
     else if (/\.recipe\.json$/.test(f) && !/body-fitter/.test(f)) fbFix.push([f, { recipe: JSON.parse(t) }]);
   }
-  const FP = async (pg, spec) => pg.evaluate(async spec => {
+  // v0.36.1 (Flatbed_Body_Defaults_and_Standoff_Spec.md): four body styles start from new values; the standalone's page gets them
+  // too, so today's defaults are still compared with it (tests/flatbed/styledefaults.mjs checks the values themselves)
+  const STYLE_NOW = { service: { "deck.rearOH": 75, "ladder.on": false }, skirted: { "deck.rearOH": 75, "clr.flatHeight": "notch" }, dump: { "deck.rearOH": 75 }, stake: { "deck.rearOH": 75 } };
+  const STYLE_OLD = { stake: { "stakeBody.sides": "sections" } }; // v0.37.0: one-piece sides are not in the standalone (flatbed:stakeside tests them)
+  const FP = async (pg, spec0) => pg.evaluate(async spec => {
     const Kn = self.__FBM["kernel.js"], A = self.__FBM["assemble.js"], E = self.__FBM["export.js"];
     let rec = spec.link ? Kn.decodeRecipe(spec.link.replace(/^.*cfg=/, "")) : spec.recipe ? spec.recipe : Kn.defaultRecipe();
     rec = Kn.normalizeRecipe(rec);
@@ -94,7 +98,7 @@ const t0 = Date.now();
     const hex = async b => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].slice(0, 8).map(x => x.toString(16).padStart(2, "0")).join("");
     for (const it of E.printItems(m)) { out.push(E.partFileName(id, it.part, m) + " " + await hex(E.stlBinary(it.mesh, it.part.label).slice(80))); if (it.welds) out.push("welds " + await hex(E.stlBinary(it.welds, "w").slice(80))); }
     return { id, out, rec };
-  }, spec);
+  }, pg === stand && STYLE_NOW[spec0.style] ? { ...spec0, set: { ...STYLE_NOW[spec0.style], ...spec0.set } } : pg !== stand && STYLE_OLD[spec0.style] ? { ...spec0, set: { ...STYLE_OLD[spec0.style], ...spec0.set } } : spec0);
   const stand = await ctx.newPage(); stand.on("pageerror", e => errors.push("standalone pageerror: " + e.message));
   await stand.goto(STAND, { waitUntil: "load" }); await stand.waitForFunction(() => self.__FBM && self.__FBM["export.js"] && window.FBG, null, { timeout: 60000 });
   let seed = 4242; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -165,7 +169,7 @@ const t0 = Date.now();
   ok((await recipe()).veh.wb === 290 && /Chassis preset/.test(await ioMsg()), "a chassis preset applies (290) and offers Undo");
   await undo(); ok((await recipe()).veh.wb === 300, "Undo takes the preset back");
   await ev(() => { const c = [...document.querySelectorAll("#fb-pbody .styleCard")].find(b => /Service/.test(b.textContent)); c.click(); }); await settle();
-  ok((await recipe()).body.style === "service" && /Service body/.test(await ioMsg()), "a body style applies and offers Undo");
+  ok((await recipe()).body.style === "service" && /Service body/.test(await ioMsg()) && /Rear overhang 40 → 75 mm\./.test(await ioMsg()), "a body style applies, says the overhang moved and offers Undo");
   await undo(); ok((await recipe()).body.style === "flatbed", "Undo takes the body style back");
 
   console.log("6. Files, design files and links");
@@ -251,7 +255,9 @@ const t0 = Date.now();
   console.log("9. v0.20.0: the tailgate height and the ladder rack's rear crossbar");
   { await open(DIST); await setTab("flatbed");
     await ev(() => { const c = [...document.querySelectorAll("#fb-pbody .styleCard")].find(b => /Service/.test(b.textContent)); c.click(); }); await settle();
-    const r1 = await recipe(); ok(r1.body.style === "service" && r1.svc.gateH === null && r1.ladder.on && r1.ladder.rearBar === "fixed", "the service body opens with Auto tailgate height and the fixed rear crossbar");
+    let r1 = await recipe(); ok(r1.body.style === "service" && r1.svc.gateH === null && !r1.ladder.on && r1.deck.rearOH === 75, "the service body opens with Auto tailgate height, no ladder rack and a 75 mm overhang (v0.36.1)");
+    await ev(() => FlatbedApp._test.set("ladder.on", true)); await settle(); r1 = await recipe();
+    ok(r1.ladder.rearBar === "fixed", "its ladder rack, once on, has the fixed rear crossbar");
     const vis = id => ev(id => { const e = document.getElementById(id); return !!e && !!e.offsetParent; }, id);
     await mode("basic"); await ev(() => document.querySelectorAll("#fb-pbody fieldset").forEach(f => f.classList.remove("collapsed"))); await page.waitForTimeout(250);
     ok(await vis("fb-f-svc-gateH") && !(await vis("fb-f-svc-gateT")) && !(await vis("fb-f-ladder-rearBar")), "Basic: the tailgate height shows; its thickness and the rear crossbar are Advanced");

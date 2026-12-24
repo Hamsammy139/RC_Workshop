@@ -272,7 +272,7 @@ function update(){
   }
   lastCbShape=rawCbShape;
 
-  const P=readP();
+  const P=readP(); refreshSkidWidth(P); // v0.36.1
 
   // ---- interior type row visibility ----
   $("stdoffBoreWrap").style.display=P.interiorMode==="standoff"?"":"none";
@@ -537,12 +537,25 @@ function doReset(){ K.undoable("Reset the standoff to the fresh page's (M3, roun
            odProfileMode:"constant",odStepD1:10,odStepL1R:8,odStepD2:6,odTaperD0:10,odTaperD1:6,
            outerChamferMode:"off",outerChamferSizeR:0.6,
            lenL:20,printPose:"auto",exportMode:"single",qtyR:4,gutterR:3,gridColsMode:"auto",gridColsR:4};
+  $("blindDepthR").max=1000; // v0.36.1: as in applyConfig()
   for(const k in d) $(k).value=d[k];
   $("through").checked=true; $("filletOn").checked=false;
   lastSuggestedCbDia=null; lastCbShape="round";
   }); update(); K.refit(); K.persist();
 }
 $("reset").addEventListener("click",doReset);
+
+/* v0.36.1 (Flatbed_Body_Defaults_and_Standoff_Spec.md B2): Length from the Skid tab's Width (rail to rail, inside). A one-time copy */
+function skidWidth(){ try{ const w=+SkidApp.getState().widY; return w>0?w:null; }catch(_){ return null; } }
+function refreshSkidWidth(P){
+  const w=skidWidth(), b=$("useSkidW");
+  b.textContent=`Use the Skid tab's width${w?` (${+w.toFixed(2)})`:""}`; b.disabled=!w||Math.abs(w-P.length)<1e-9;
+}
+$("useSkidW").addEventListener("click",()=>{
+  const w=skidWidth(); if(!w) return;
+  K.undoable(`Length from the Skid tab's width: ${$("lenL").value} → ${w} mm.`,()=>{ $("lenL").value=w; });
+  update(); K.refit(); K.persist();
+});
 
 /* ---- Basic / Advanced mode: an in-memory toggle only (no localStorage --
    this file may be previewed inline in a sandboxed viewer that doesn't
@@ -579,6 +592,7 @@ function serializeConfig(){
 }
 function applyConfig(o){
   $("printPose").value=["stand","side"].includes(o.printPose)?o.printPose:"auto"; // v0.36.0: a design without it is Auto
+  $("blindDepthR").max=1000; // v0.36.1: update() sets it from the length; the last part's shorter limit would clamp a deeper bore
   for(const id of PERSIST_IDS){
     if(!(id in o)||id==="printPose") continue;
     const el=$(id);

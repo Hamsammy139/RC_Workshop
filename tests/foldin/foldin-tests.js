@@ -98,6 +98,7 @@ console.log("5. The Flatbed: every file but its app layer is the frozen v0.6.9 s
     // v0.36.0 (Headache_Rack_Prints_Flat_Spec.md): the headache rack prints flat; each edit marked v0.36.0
     const EDITED_3 = { "modules/headache.js": 5, "assemble.js": 1, "export.js": 1, "report.js": 1, "modules/rear.js": 1 };
     EDITED["modules/headache.js"] = EDITED["modules/rear.js"] = 0;
+    EDITED["modules/stakebody.js"] = 0; // v0.37.0, checked below
     for (const f of Object.keys(EDITED_2)) EDITED[f] = 0;
     let same = 0; const off = [];
     const blockOf = f => { const h = `// ---- ${f} ----\n`, i = page.indexOf(h); return i < 0 ? "" : page.slice(i, page.indexOf("\n})();\n", i) + 7); };
@@ -113,6 +114,10 @@ console.log("5. The Flatbed: every file but its app layer is the frozen v0.6.9 s
     for (const [f, n] of Object.entries(EDITED_3)) { const marks = (R("src/flatbed/" + f).match(/v0\.36\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.36.0 where marked (${marks} marks)`); }
     // v0.34.0 (Wheelbase_and_Shock_Length_Presets_Spec.md): the 330 chassis preset and the shock size check, in files already edited above
     for (const [f, n] of Object.entries({ "kernel.js": 3, "export.js": 1, "modules/shocks.js": 1 })) { const marks = (R("src/flatbed/" + f).match(/v0\.34\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.34.0 where marked (${marks} marks)`); }
+    // v0.36.1 (Flatbed_Body_Defaults_and_Standoff_Spec.md): four body styles start from the owner's saved designs, in kernel.js
+    { const marks = (R("src/flatbed/kernel.js").match(/v0\.36\.1/g) || []).length; ok(marks >= 3, `flatbed: kernel.js is edited for v0.36.1 where marked (${marks} marks)`); }
+    // v0.37.0 (Stake_Body_One_Piece_Sides_Spec.md): one-piece stake sides
+    for (const [f, n] of Object.entries({ "kernel.js": 2, "export.js": 1, "modules/stakebody.js": 3 })) { const marks = (R("src/flatbed/" + f).match(/v0\.37\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.37.0 where marked (${marks} marks)`); }
     ok(/export const APP_VERSION = '0\.6\.9';/.test(R("src/flatbed/kernel.js")), "flatbed: the kernel is v0.6.9's");
   }
   // the app layer: the standalone's app.js with the fold-in edits only
