@@ -139,7 +139,7 @@ const UI = (() => {
       if (pre === "sk") return SkidApp.core.DEFAULTS[key];
       if (pre === "bt") return key === "railOOTO" ? BatteryTrayApp.core.DEFAULTS.railSpacing + BatteryTrayApp.core.DEFAULTS.holeDia : BatteryTrayApp.core.DEFAULTS[key]; // v0.9.0
       if (pre === "bm") { const c = BodyMountApp.core; return key in c.MOUNT_DEFAULTS ? c.MOUNT_DEFAULTS[key] : key in c.POST_DEFAULTS ? c.POST_DEFAULTS[key] : ({ count: 4, tabT: 2, fitK: 4, overall: 61.85 })[key]; } // v0.8.0
-      if (pre === "rb") { const f = RearBumperApp.freshDefaults && RearBumperApp.freshDefaults(); if (f && key in f) return f[key]; } // v0.17.0: the rear opens at the Rear step
+      if (pre === "rb" || pre === "bp") { const A = pre === "rb" ? RearBumperApp : BumperApp, f = A.freshDefaults && A.freshDefaults(); if (f && key in f) return f[key]; } // v0.17.0: the rear opens at the Rear step; v0.41.0: the front on the standard rails
       if (pre === "bp" || pre === "rb") { const c = BumperApp.core; return key in c.BS_DEFAULTS ? c.BS_DEFAULTS[key] : key in c.BP_DEFAULTS ? c.BP_DEFAULTS[key] : c.BP_UI_DEFAULTS && c.BP_UI_DEFAULTS[key]; }
     } catch (_) {}
     return undefined;
@@ -260,6 +260,7 @@ const UI = (() => {
   U.init = () => {
     printHatch(); wireMenus(); initControls(); initTips(); uiReady = true;
     if (typeof Dims !== "undefined") Dims.init();
+    if (typeof Handles !== "undefined") Handles.init(); // v0.39.0
     if (typeof Guide !== "undefined") Guide.init();
     if (typeof Theme !== "undefined") Theme.initPicker();
   };

@@ -356,13 +356,13 @@ export async function measurementPDF(model, rep, opt = {}) {
 
   // ===== tables =====
   newPage('Hole table');
-  para(`Every hole the parts carry, in the build's own frame (mm). Ø model includes the +${fmt(model.ctx.mat.holeComp, 2)} mm hole compensation where the nominal column is filled; pilots and dowel holes have none. "Cut" = the length of the cutting cylinder (it overshoots the part a little).`, { size: 7, color: GREY });
+  para(`Every hole the parts carry, in the build's own frame (mm). Ø model includes the +${fmt(model.ctx.mat.holeComp, 2)} mm hole compensation where the nominal column is filled; pilots have none. "Cut" = the length of the cutting cylinder (it overshoots the part a little).`, { size: 7, color: GREY });
   if (rep.holes.length) table([{ h: 'ID', w: 10 }, { h: 'Part', w: 18 }, { h: 'Hole' }, { h: 'x fwd', w: 15, a: 'r' }, { h: 'y', w: 13, a: 'r' }, { h: 'z', w: 13, a: 'r' }, { h: 'axis', w: 9, a: 'c' }, { h: 'Ø model', w: 14, a: 'r' }, { h: 'Ø nom.', w: 13, a: 'r' }, { h: 'type', w: 15 }, { h: 'cut', w: 10, a: 'r' }, { h: 'fastener', w: 32 }],
     rep.holes.map((h) => [h.id, h.part, h.name, fmt(h.x), fmt(h.y), fmt(h.z), h.axis, fmt(h.d, 2), h.dNom == null ? '—' : fmt(h.dNom, 2), h.type, fmt(h.depth), h.fastener || '']), { size: 6.5 });
   else para('No holes.');
   newPage('Parts and print');
-  table([{ h: 'File (in the zip)', f: 'C' }, { h: 'Part', w: 41 }, { h: 'Orientation', w: 17 }, { h: 'Print size X × Y × Z', w: 30, a: 'r' }, { h: 'Bed 256 / 220', w: 24 }, { h: 'Piece', w: 15 }, { h: 'g', w: 8, a: 'r' }, { h: 'Tris · tight', w: 18, a: 'r' }], // v0.24.0
-    rep.parts.map((p) => [p.file, p.label, p.ori, p.size.map((v) => fmt(v)).join(' × '), `${p.fitsP2S || 'no'} / ${p.fitsS1 || 'no'}`, p.piece ? `${p.piece} ${p.joint}` : '', fmt0(p.grams), `${p.tris ?? '?'} · ${p.watertight ? 'OK' : 'OPEN'}${p.welds ? ' · welds ' + p.welds : ''}`]), { size: 6.3 }); // v0.24.0
+  table([{ h: 'File (in the zip)', f: 'C' }, { h: 'Part', w: 41 }, { h: 'Orientation', w: 17 }, { h: 'Print size X × Y × Z', w: 30, a: 'r' }, { h: 'Bed 256 / 220', w: 24 }, { h: 'g', w: 8, a: 'r' }, { h: 'Tris · tight', w: 18, a: 'r' }], // v0.24.0
+    rep.parts.map((p) => [p.file, p.label, p.ori, p.size.map((v) => fmt(v)).join(' × '), `${p.fitsP2S || 'no'} / ${p.fitsS1 || 'no'}`, fmt0(p.grams), `${p.tris ?? '?'} · ${p.watertight ? 'OK' : 'OPEN'}${p.welds ? ' · welds ' + p.welds : ''}`]), { size: 6.3 }); // v0.24.0, v0.45.0: no Piece column
   h2('Fit, joints and clearances'); kvRows(rep.fit, { kw: 52, vw: 96 });
   newPage('Hardware');
   if (rep.bom.length) table([{ h: 'Qty', w: 10, a: 'r' }, { h: 'Item', w: 34 }, { h: 'For' }, { h: 'Length math', w: 58 }],

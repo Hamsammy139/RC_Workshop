@@ -129,6 +129,7 @@ export function setId(recipe) {
   if (r.cage && !r.cage.on) delete r.cage; // v0.5 blocks only count when used, so older builds keep their file names
   if (r.shk && !r.shk.on) delete r.shk; // v0.6.3: only counts when used
   if (r.shk) delete r.shk.shockSize; // v0.34.0: a check only, never part of the set ID
+  if (r.shk && !r.shk.hole) delete r.shk.hole; // v0.41.0: only counts when picked, so older builds keep their set ID
   if (r.shk && r.shk.size !== 'manual') for (const k of SHK_MANUAL_KEYS) delete r.shk[k]; // v0.25.1: the typed cut-out only counts when used, so older builds keep their set ID
   if (r.tab && !(r.mnt && r.mnt.style === 'inboard')) delete r.tab;
   // v0.6.4: the cross brace's three tab keys were retired. They sat (unused) in every tab block before, so they go
@@ -146,6 +147,7 @@ export function setId(recipe) {
   // crossbar count only when changed, so every saved build keeps its set ID
   if (r.svc) { if (r.svc.gateH == null) delete r.svc.gateH; if (r.svc.gateT == null) delete r.svc.gateT; }
   if (r.stakeBody && r.stakeBody.sides !== 'one') delete r.stakeBody.sides; // v0.37.0: only counts as one piece, so older builds keep their set ID
+  if (r.stakeBody && r.stakeBody.front !== 'none') delete r.stakeBody.front; // v0.44.0: the same for the front panel
   if (r.ladder && (r.ladder.rearBar === 'fixed' || r.ladder.rearBar == null)) delete r.ladder.rearBar;
   if (r.frm) { if (r.frm.clear && !r.frm.clear.on) delete r.frm.clear; if (Array.isArray(r.frm.off) && !r.frm.off.length) delete r.frm.off; } // v0.6.6: only counts when used
   // v0.24.0 (Remove_Colour_and_Material_Options_Spec.md §9): the material keys and weld.tint were retired. They go back in at
@@ -211,6 +213,7 @@ export function printItems(model) {
   return items;
 }
 // Shelf-pack items onto plates (the flexible mud flaps on plates of their own). Returns [{flex, items:[{item, x, y, rot}]}].
+// v0.45.0: a part larger than the bed gets a plate of its own; a plate's `w` × `h` is the room it takes (the bed, or that part)
 export function layoutPlates(items, bed, gap = 6) {
   const byKind = new Map();
   for (const it of items) { const k = it.part.group === 'tpu'; if (!byKind.has(k)) byKind.set(k, []); byKind.get(k).push(it); }
@@ -218,9 +221,11 @@ export function layoutPlates(items, bed, gap = 6) {
   for (const [flex, list] of byKind) {
     const sorted = list.slice().sort((a, b) => Math.max(b.size[0], b.size[1]) - Math.max(a.size[0], a.size[1]));
     let plate = null, x = 0, y = 0, rowH = 0;
-    const newPlate = () => { plate = { flex, items: [] }; plates.push(plate); x = 0; y = 0; rowH = 0; };
-    newPlate();
-    for (const it of sorted) {
+    const newPlate = () => { plate = { flex, items: [], w: bed[0], h: bed[1] }; plates.push(plate); x = 0; y = 0; rowH = 0; };
+    for (const it of sorted.filter((q) => !q.part.fits)) { newPlate(); const [w, h] = it.size; plate.items.push({ item: it, x: 0, y: 0, w, h, rot: false }); plate.w = Math.max(bed[0], w); plate.h = Math.max(bed[1], h); }
+    const rest = sorted.filter((it) => it.part.fits);
+    if (rest.length) newPlate();
+    for (const it of rest) {
       let w = it.size[0], h = it.size[1], rot = false;
       if (w > bed[0] && h <= bed[0]) { [w, h] = [h, w]; rot = true; }
       if (x + w > bed[0] && x > 0) { x = 0; y += rowH + gap; rowH = 0; }

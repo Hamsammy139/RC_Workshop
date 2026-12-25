@@ -29,7 +29,8 @@ const BS_DEFAULTS = {
   bsPlAng: 0, bsPlL: 36, bsPlT: 3, bsWinch: false, bsWa: 41, bsWb: 9, bsWd: 3.4, bsWEx: 75, bsWEy: 34, bsWEz: 38, bsLip: false,
   bsWing: false, bsWingW: 125, bsWingS: 30, bsWingBoss: 6, bsWingD: 6,
   bsFair: false, bsFairW: 15, bsFairH: 3, bsDring: false, bsDrS: 30, bsDrHole: 3, bsDrT: 2.5, bsLight: false, bsLightW: 30, bsLightH: 6, bsLightD: 2,
-  ...BF_DEFAULTS // v0.5.1: the bumper body, shackle tabs and guard (bumper-body.js)
+  ...BF_DEFAULTS, // v0.5.1: the bumper body, shackle tabs and guard (bumper-body.js)
+  ...BA_DEFAULTS // v0.42.0: the bumper's angle, set at the mount (bumper-angle.js)
 };
 const BS_KEYS = Object.keys(BS_DEFAULTS);
 const BS_MARGIN = 4.5, BS_WALL = 1.6; // material round an anchor bore; the wall the checks want
@@ -55,6 +56,15 @@ function bsCoreP(P) {
   if (P.bpArmDir === "down") {
     Q.bpRailY = -P.bpRailY; Q.bpSlotY = -P.bpSlotY; // the hook stays on the bar arm (it hangs with it)
   }
+  // v0.42.0 (bumper-angle.js): a taller arm with the rail points at their own heights, or (turned arm) the bar holes and the hook
+  // leaning the other way, so that the core still draws a level rail arm; bsModel / bsMountMesh turn the finished plate back
+  const A = baPlan(P), dn = P.bpArmDir === "down" ? -1 : 1;
+  if (A.pts) { Q.bpRailH = A.yt - A.yb; Q.bpRailY = dn * (A.yt + A.yb) / 2; Q.baPts = A.pts.map(p => [p[0], dn * p[1]]); }
+  if (A.lean) {
+    const o = baPivot(P), t = dn * A.lean, h = baRot([+P.bpHookX, +P.bpHookY], o, t); Q.bpHookX = h[0]; Q.bpHookY = h[1];
+    const lines = String(Q.bpBars).split(/\n/); // line by line, so a mistyped one is still reported
+    parseBars(Q.bpBars).bars.forEach(b => { const q = baRot([b.x, b.y], o, t); lines[b.line] = fmtBar(Object.assign({}, b, { x: q[0], y: q[1] })); }); Q.bpBars = lines.join("\n");
+  }
   return { Q, ladder: L.ladder };
 }
 // the core's model / mesh, mirrored back for a Down arm (the arm then hangs below the rail arm: a lowered bumper)
@@ -73,43 +83,62 @@ function bsRailXs(P) { // the holes' x positions (the core's frame: bpSlotX / bp
   const n = Math.max(1, Math.min(6, Math.round(+P.bpRailN || 1))), p = Math.max(0, +P.bpRailP || 0), x0 = +P.bpSlotX;
   return Array.from({ length: n }, (_, k) => x0 + (k - (n - 1) / 2) * p);
 }
-function bsRailHoles(P) { const r = Math.max(0.25, +P.bpRailD || 3.4) / 2; return bsRailXs(P).map((x, k) => ({ id: "R" + (k + 1), x, y: +P.bpSlotY, r, hl: 0, rail: true })); }
+function bsRailHoles(P) { const r = Math.max(0.25, +P.bpRailD || 3.4) / 2, at = P.baPts || bsRailXs(P).map(x => [x, +P.bpSlotY]); return at.map((p, k) => ({ id: "R" + (k + 1), x: p[0], y: p[1], r, hl: 0, rail: true })); }
 // the wrapper's hole list: bar holes + the hook (unless None) + the slot or the rail holes, with their land and the minimum
 function bsWrapHoles(BM, Q) {
   if (bsHookOff(Q)) BM.hookOff = true;
+  if (Q.baPts && !bsRailOn(Q)) { const [f, r] = Q.baPts; // v0.42.0: the slot at a slope, between its two end centres
+    BM.slot = Object.assign({}, BM.slot, { x: (f[0] + r[0]) / 2, y: (f[1] + r[1]) / 2, ang: Math.atan2(f[1] - r[1], f[0] - r[0]) }); BM.slot.land = baLand(BM.slot, BM.outline.pts); }
+  if (baFineOn(Q)) { const h = BM.holes[1]; h.fine = { c: BM.holes[0], half: BA_FINE }; h.land = baLand(h, BM.outline.pts); }
   if (bsRailOn(Q)) { BM.railHoles = bsRailHoles(Q); BM.railHoles.forEach(h => { h.land = holeLand(h, BM.outline.pts); }); }
   BM.allHoles = BM.holes.concat(BM.hookOff ? [] : [BM.hook], BM.railHoles || [BM.slot]);
   let m = Infinity, who = null; BM.allHoles.forEach(h => { if (h.land < m) { m = h.land; who = h.id; } }); BM.minLand = m; BM.minLandWho = who;
   return BM;
 }
+const bsWraps = (P, Q) => bsHookOff(P) || bsRailOn(P) || !!Q.baPts || baFineOn(Q); // the core's own holes don't do
 const bsMeshHoles = BM => BM.allHoles; // the plate's holes: what the wrapper kept
 function bsCoreMesh(P, Q) {
-  if (!bsHookOff(P) && !bsRailOn(P)) return buildBumperMesh(Q);
-  const BM = bsWrapHoles(bumperModel(Q), Q), R = prismMesh(BM.outline.pts, bsMeshHoles(BM), Q.bpT);
+  if (!bsWraps(P, Q)) return buildBumperMesh(Q);
+  const BM = bsWrapHoles(bumperModel(Q), Q), R = baPrism(BM.outline.pts, bsMeshHoles(BM), Q.bpT);
   return { BM, pos: R.pos, verts: R.verts, idx: R.idx };
 }
 function bsModel(P) {
   const { Q, ladder } = bsCoreP(P), BM = bumperModel(Q);
-  if (bsHookOff(P) || bsRailOn(P)) bsWrapHoles(BM, Q);
+  if (bsWraps(P, Q)) bsWrapHoles(BM, Q);
   BM.ladder = ladder; BM.down = P.bpArmDir === "down";
   if (BM.down) {
-    const fy = o => { if (o && typeof o.y === "number") o.y = -o.y; };
+    const fy = o => { if (o && typeof o.y === "number") o.y = -o.y; if (o && o.ang) o.ang = -o.ang; };
     [...new Set(BM.allHoles.concat([BM.hook, BM.slot]))].forEach(fy); // the bar holes, the hook, the slot and the rail holes (the same objects as BM.holes / hook / slot / railHoles)
     if (BM.ear) { const e = BM.ear; BM.ear = Object.assign({}, e, { ya: -e.yb, yb: -e.ya, joinA: [e.joinB[0], -e.joinB[1]], joinB: [e.joinA[0], -e.joinA[1]] }); }
     if (BM.outline && BM.outline.pts) { BM.outline = Object.assign({}, BM.outline, { pts: BM.outline.pts.map(p => [p[0], -p[1]]).reverse() }); if (BM.outline.arcs) BM.outline.arcs = null; }
     if (BM.bbox) BM.bbox = [BM.bbox[0], BM.bbox[1], -BM.bbox[3], -BM.bbox[2]];
     BM.yTopDown = -BM.yTop;
   }
+  const A = baPlan(P);
+  if (A.turn) { // v0.42.0: the plate, turned back about B1 (turned arm), or turned under the bumper with its bores (bumper bores)
+    const o = baPivotAt(P);
+    [...new Set(BM.allHoles.concat([BM.hook, BM.slot]))].forEach(h => { const q = baRot([h.x, h.y], o, -A.turn); h.x = q[0]; h.y = q[1]; if (h.hl > 0) h.ang = (h.ang || 0) - baRad(A.turn); });
+    if (A.lean) { // back at the typed positions exactly, not through the round trip: the body's bores keep their bytes
+      parseBars(bsBarsText(P).text).bars.forEach((b, i) => { BM.holes[i].x = b.x; BM.holes[i].y = BM.down ? -b.y : b.y; });
+      BM.hook.x = +P.bpHookX; BM.hook.y = BM.down ? -P.bpHookY : +P.bpHookY;
+    }
+    if (BM.ear) { const e = BM.ear, j = p => baRot(p, o, -A.turn); BM.ear = Object.assign({}, e, { ya: BM.hook.y - e.r, yb: BM.hook.y + e.r, joinA: j(e.joinA), joinB: j(e.joinB) }); }
+    BM.outline = Object.assign({}, BM.outline, { pts: BM.outline.pts.map(p => baRot(p, o, -A.turn)), arcs: null });
+    const xs = BM.outline.pts.map(p => p[0]), ys = BM.outline.pts.map(p => p[1]); BM.bbox = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  }
   return BM;
 }
+// the rail bolts' middle in the bumper's frame: where the truck holds the plate, and what it turns about
+function bsFix(BM) { const h = BM.railHoles || [BM.slot]; return h.length === 1 ? [h[0].x, h[0].y] : [baMean(h.map(q => q.x)), baMean(h.map(q => q.y))]; }
 // A Down arm is shown as the core's plate mirrored in y: the same flat part turned over. So the STL, SVG and DXF exports come
 // from the core's plate as it is (print it as usual; it fits the other way up); only the views are mirrored.
 function bsMountMesh(P) {
   const { Q } = bsCoreP(P), R = bsCoreMesh(P, Q);
-  if (P.bpArmDir !== "down") return R;
+  const turn = baPlan(P).turn, down = P.bpArmDir === "down"; if (!down && !turn) return R;
   const p = new Float32Array(R.pos);
-  for (let i = 0; i < p.length; i += 9) { for (let k = 0; k < 9; k += 3) p[i + k + 1] = -p[i + k + 1];
+  if (down) for (let i = 0; i < p.length; i += 9) { for (let k = 0; k < 9; k += 3) p[i + k + 1] = -p[i + k + 1];
     for (let k = 0; k < 3; k++) { const t = p[i + 3 + k]; p[i + 3 + k] = p[i + 6 + k]; p[i + 6 + k] = t; } } // mirror y, keep the triangles facing out
+  if (turn) { const o = baPivotAt(P); for (let i = 0; i < p.length; i += 3) { const q = baRot([p[i], p[i + 1]], o, -turn); p[i] = q[0]; p[i + 1] = q[1]; } } // v0.42.0
   return { BM: bsModel(P), pos: p, verts: R.verts, idx: R.idx, core: R };
 }
 /* v0.5.5 (spec §2.1, §2.3): how big the slot can get on this arm, and the rail checks. BM: the core's model (its frame, as Q). */
@@ -140,7 +169,7 @@ function bsRailChecks(P, BM) {
       if (g < d - 1e-9) c("bad", `Rail holes ${hs[i].id} and ${hs[i + 1].id} overlap: make the pitch ${fT(d + 1.6)} or more (Ø + 1.6).`, "bpRailP", 2);
       else if (g < d + 1.6 - 1e-9) c("warn", `Only ${f2(g - d)} mm between rail holes ${hs[i].id} and ${hs[i + 1].id} (want 1.6 or more).`, "bpRailP", 4); }
     if (hs.length === 1) c("info", "One rail hole: the mount can turn on it. Two holes or the slot hold it square.", "bpRailN", 8);
-  } else if (+P.bpSlotX - +P.bpSlotL / 2 < BM.xL - 1e-9) c("bad", `The slot reaches past the rail arm (it ends at ${f2(BM.xL)}): Longest slot that fits, or a longer Rail arm length.`, "bpSlotL", 2);
+  } else if ((BM.slot.ang ? baEnds(BM.slot)[1][0] - BM.slot.r : +P.bpSlotX - +P.bpSlotL / 2) < BM.xL - 1e-9) c("bad", `The slot reaches past the rail arm (it ends at ${f2(BM.xL)}): Longest slot that fits, or a longer Rail arm length.`, "bpSlotL", 2);
   return L;
 }
 /* ---------- anchors and uses ---------- */
@@ -365,12 +394,13 @@ function bsBuild(P, BM, L, bars) {
 }
 
 /* ---------- checks and readouts on the mount options ---------- */
-function bsMountChecks(P, BM) {
+function bsMountChecks(P, BM, core) { // core: the plate as printed (v0.42.0: the angle's checks)
   const L = [];
   if (P.bpArmDir === "down") {
     const below = Math.max(0, ...BM.holes.map(h => -h.y)) + +P.bpTopM;
     if (below > 3 * +P.bpRailH && +P.bpT < 3.2) L.push({ lvl: "warn", msg: `The bumper hangs ${below.toFixed(1)} mm below the rail arm, over 3 × its height: use a thicker plate (3.2 or more) to stop it flexing.` });
   }
+  baChecks(P, core || BM).forEach(c => L.push(c));
   const used = bsUses(P, BM), A = bsAnchors(P, BM);
   if (A && A.ok) used.forEach((u, i) => { if (u === "bar" && A.ids.includes(i)) L.push({ lvl: "bad", msg: `B${i + 1} is used by a bar and the ${P.bsStyle}.` }); });
   return L;
@@ -416,6 +446,14 @@ function bsRelevance(P) {
     if (g !== "bull") ["bgSide1", "bgSide2", "bgSideH"].forEach(id => un(id, "Only the bull bar has light loops."));
   }
   if (!(+P.bpLadderN > 0)) un("bpLadderP", "No ladder holes.");
+  // v0.42.0: the bumper's angle
+  { const A = baPlan(P), hand = A.way === "hand";
+    if (!A.set && A.way === "tab") un("bpTiltBy", "Nothing to correct: the slope, the aim and the lift are 0.");
+    if (A.way !== "tab") un("bpLift", "Only the taller tab raises the bumper.");
+    if (hand) un("bpAim", "By hand: the points and the bores set it."); else ["bpRailYs", "bpBoreAng", "bpRailHBy"].forEach(id => un(id, "Only used by hand."));
+    if (hand && A.pts && P.bpRailHBy !== "typed") un("bpRailH", "Auto: the arm grows to cover the rail points.");
+    if (A.pts && hand) un("bpSlotY", "By hand: each rail point has its own height.");
+    if (!baFineOk(P)) un("bpFine", "Only for a bumper held by B1 and B2."); }
   if (P.bpRailFix === "holes") { ["bpSlotL", "bpSlotW"].forEach(id => un(id, "Rail fixing: round holes.")); if (String(P.bpRailXs || "").trim()) ["bpRailN", "bpRailP"].forEach(id => un(id, "The hole positions are typed (Custom positions).")); }
   else ["bpRailN", "bpRailD", "bpRailP", "bpRailXs"].forEach(id => un(id, "Rail fixing: the slot."));
   return R;

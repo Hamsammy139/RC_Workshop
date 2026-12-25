@@ -103,8 +103,10 @@ function makeViewport(viewEl) {
     camera.up.set(0, 0, 1); camera.lookAt(c.tgt[0], c.tgt[1], c.tgt[2]);
     // the labels first (they hide a dimension seen end-on or crowded out), so this frame already draws the lines they leave
     scene.updateMatrixWorld(); camera.updateMatrixWorld(); layoutDims();
+    onFrames.forEach(f => f()); // v0.39.0: the slider's handles lie over the canvas, laid out like the labels
     renderer.render(scene, camera);
   }
+  const onFrames = [];
   /* ---- data in ---- */
   function setSkid(pos, M, P) { D.skid = { pos, M, P }; rebuild("skid"); }
   function setAdaptor(a) { D.adaptor = a; rebuild("adaptor"); } // v0.3.9: { pos, normal } in the truck frame, or null
@@ -297,6 +299,8 @@ function makeViewport(viewEl) {
       placed.push(r); o.el.style.left = cx + "px"; o.el.style.top = cy + "px";
     }
   }
+  // v0.39.0: a point of the open tab's scene in view pixels (null = behind the camera), the view's size, the camera's place
+  V.project = p => proj(p, viewEl.clientWidth, viewEl.clientHeight); V.size = () => [viewEl.clientWidth, viewEl.clientHeight]; V.eye = () => camera.position.toArray(); V.onFrame = f => { onFrames.push(f); invalidate(); };
   Object.assign(V, { init, invalidate, frames: () => (renderer ? renderer.info.render.frame : 0), resize, setSkid, setAdaptor, setSliders, setAssembly, setExtra, extras: X, setTab, resetView, refit, setOptions, fit, getTab: () => tab, data: D, cams, groups: G,
     setDims, setDimsState, setDimHot, retheme, dims: DM });
   return V;

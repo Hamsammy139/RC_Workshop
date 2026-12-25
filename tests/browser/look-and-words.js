@@ -41,7 +41,8 @@ const norm = b => { if (b.length > 4 && b.readUInt32LE(0) === 0x04034b50) { cons
 // v0.25.0: slider keys added since the oracle, at their defaults (an older file without them opens the same)
 // v0.25.1: the flatbed shock block's Length × width keys, at their defaults
 // v0.26.0: the battery tray's floor-hole switch and wall-hole keys, at their defaults
-const ADDED = { strapSlotSide: "both", size: "auto", cutL: null, cutW: null, cutX: null, cutY: null, hoodH: 15,
+// v0.38.0: the slider's underside settings, at the values that keep the older shape
+const ADDED = { pocketsOn: false, pocketSkin: "3", pocketRib: "2.4", pocketBorder: "6", pocketCell: "30", pocketInfill: "15", groovesOn: false, undersideShape: "curved", edgeSlope: "0", sideAngle: "17", ridgeRound: "6", rampOn: false, rampSame: true, rampFront: "75", rampRear: "75", strapSlotSide: "both", size: "auto", cutL: null, cutW: null, cutX: null, cutY: null, hoodH: 15,
   floorHolesOn: true, wallHolesX: "off", wallHoleCountX: 2, wallHoleSpacingX: 40, wallHoleOffX: 0, wallHoleHeightX: 9,
   wallHolesY: "off", wallHoleCountY: 2, wallHoleSpacingY: 25, wallHoleOffY: 0, wallHoleHeightY: 9, wallHoleDia: 3.2 };
 const RETIRED = new Set(["material", "filamentPrice", "filaDiam", "bpMat", "infill", "tint", "_tag"]);

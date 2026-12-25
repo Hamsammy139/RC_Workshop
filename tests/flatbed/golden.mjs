@@ -154,15 +154,11 @@ eq('over-wheel: linked right follows left', (s2[1].kind !== 'box' ? 1 : 0) + (s2
   eq('welds: every part watertight with beads', w1.parts.every((p) => p.watertight) ? 1 : 0, 1, 0);
   const grams = w1.metrics.welds.grams; console.log(`     default flatbed, Production: ${(w1.metrics.welds.len / 1000).toFixed(2)} m of bead, ${w1.metrics.welds.tris} triangles, ${grams.toFixed(2)} g`);
   eq('welds: default flatbed bead mass under 4 g', grams < 4 ? 1 : 0, 1, 0);
-  // split halves meet at the cut plane (user design: deck splits at a cross-member)
-  const ru = user(); ru.weld.on = true; const mw = buildModel(ru, { clearance: false });
-  const cut = mw.parts.find((p) => p.name === 'deck_1of2').cuts.find((c) => c.axis === 'x').at;
-  const ends = mw.parts.filter((p) => p.part === 'deck').map((p) => { let best = Infinity; const P = p.weld.pos; for (let i = 0; i < P.length; i += 3) best = Math.min(best, Math.abs(P[i] - cut)); return best; });
-  console.log(`     split at x ${cut.toFixed(2)}: nearest bead ${ends.map((e) => e.toFixed(2)).join(' / ')} mm from the cut`);
-  eq('split: no bead crosses or touches the cut plane', ends.every((e) => e >= 0.09) ? 1 : 0, 1, 0);
-  const ru2 = user(); ru2.weld.on = true; ru2.weld.pattern = 'continuous'; ru2.weld.look = 'custom';
-  const ends2 = buildModel(ru2, { clearance: false }).parts.filter((p) => p.part === 'deck').map((p) => { let best = Infinity; const P = p.weld.pos; for (let i = 0; i < P.length; i += 3) best = Math.min(best, Math.abs(P[i] - cut)); return best; });
-  eq('split, continuous beads: both halves stop 0.1–0.7 mm short of the cut', ends2.every((e) => e >= 0.09 && e <= 0.7) ? 1 : 0, 1, 0);
+  // v0.45.0: a deck longer than the bed stays whole, and its beads run on across the middle
+  const ru = user(); ru.weld.on = true; const mw = buildModel(ru, { clearance: false }), dk = mw.parts.filter((p) => p.part === 'deck');
+  eq('long deck: one part', dk.length, 1, 0);
+  const bx = dk[0].props.bbox, midX = (bx.mn[0] + bx.mx[0]) / 2; let nearMid = 0; for (let i = 0; i < dk[0].weld.pos.length; i += 3) if (Math.abs(dk[0].weld.pos[i] - midX) < 5) nearMid++;
+  eq('long deck: beads across the middle', nearMid > 0 ? 1 : 0, 1, 0);
   // test coupon
   const cp = buildCoupon(defaultRecipe()), co = cp.parts[0];
   eq('coupon: 60 × 34 plate', co.props.bbox.mx[0] - co.props.bbox.mn[0], 60, 0.001);
@@ -306,7 +302,7 @@ eq('over-wheel: linked right follows left', (s2[1].kind !== 'box' ? 1 : 0) + (s2
   K.PRESETS.chassis.fp73.label = keep.fp73;
   // E7: measured values
   const rm = K.defaultRecipe(); K.applyChassis(rm, 'fp73');
-  eq('fp73 estimates 5 values', K.estimatedItems(rm).length, 5, 0);
+  eq('fp73 estimates 4 values', K.estimatedItems(rm).length, 4, 0); // v0.41.0: its rail height is measured now (was 5)
   eq('frameEstimated info on a fresh fp73', has(buildModel(rm, { clearance: false }), 'frameEstimated', 'info'), 1, 0);
   const auto = K.derive(rm).tab.holes[0];
   K.setMeasured(rm, 'tabAt', 190); K.setMeasured(rm, 'railT', 2.9); K.setMeasured(rm, 'track', 196); K.setMeasured(rm, 'railH', 24); K.setMeasured(rm, 'frameTop', 58);

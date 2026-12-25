@@ -474,7 +474,7 @@ function update(){
     n=`${P.hasBore?"Wall stock is thin":"This part is thin"} (${wallStock.toFixed(2)}mm). It will print, but a rigid part this thin may crack under load, consider growing the outer size.`;
   } else if(P.length>250){
     cls="warn";
-    n=`Length (${P.length}mm) exceeds a typical single-plate print-bed diagonal (~250mm), you may need to split it or print it diagonally. Not a blocking issue.`;
+    n=`Length (${P.length}mm) exceeds a typical single-plate print-bed diagonal (~250mm), you may need to print it diagonally or cut it in your slicer. Not a blocking issue.`;
   } else {
     // v0.31.0 (Unslop D1); v0.36.0: + how it lies on the bed
     const pose=side?["on its side"].concat(flat?[`${flat.toFixed(1)} mm flat`]:[]):[];

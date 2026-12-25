@@ -28,8 +28,13 @@
       <div class="row"><label>Define by</label>
         <div class="ctl"><select id="lk-lenMode" style="width:170px">
           <option value="total">Total length (auto-split)</option>
+          <option value="cc">Centre to centre</option>
           <option value="explicit">Explicit segment lengths</option>
         </select></div></div>
+      <div class="row" id="lk-rowCC" style="display:none"><label for="lk-ccLen">Centre to centre</label>
+        <div class="ctl"><input type="number" id="lk-ccLen" value="117.9" step="0.5"><span class="val" style="min-width:0">mm</span></div></div>
+      <div class="row" id="lk-rowAllow" style="display:none"><label for="lk-rodAllow">Rod-end allowance</label>
+        <div class="ctl"><input type="number" id="lk-rodAllow" value="19.6" step="0.1" min="0" max="60"><span class="val" style="min-width:0">mm</span></div></div>
       <div class="row"><label>Overall length<span id="lk-totalLenNote" class="hint" style="margin:0;display:block"></span></label>
         <div class="ctl"><input type="number" id="lk-totalLen" value="90" step="1"><span class="val" style="min-width:0">mm</span></div></div>
       <div class="row"><label>Number of bends</label>

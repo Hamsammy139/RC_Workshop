@@ -160,6 +160,20 @@ function shaftParamsFromUI() {
   };
 }
 
+/* ---------- v0.43.0: centre to centre, with the rod ends on ----------
+   The two balls sit rodAllow beyond the printed ends, along each end's own direction, so their distance is a straight line: on a
+   bent link the shaft is longer than it. ccPath gives that distance as |s·a + b| for equal runs of length s between the bends. */
+function ccPath(nSeg, bendDeg, bendAz, endA, endB) {
+  const D = buildPath(new Array(nSeg).fill(1), bendDeg, bendAz).dirs, a = [0,1,2].map(i => D.reduce((t, d) => t + d[i], 0));
+  const b = [0,1,2].map(i => D[0][i]*endA + D[nSeg-1][i]*endB), dot3 = (p, q) => p[0]*q[0] + p[1]*q[1] + p[2]*q[2];
+  return { at: s => Math.hypot(...[0,1,2].map(i => a[i]*s + b[i])),
+    solve: cc => { const A = dot3(a,a), B = 2*dot3(a,b), C = dot3(b,b) - cc*cc, d = B*B - 4*A*C; return A > 1e-9 && d >= 0 ? (-B + Math.sqrt(d))/(2*A) : 0; } };
+}
+const allowOf = () => Math.max(0, Math.min(60, +$("rodAllow").value || 0));
+function ballSpan(P) { // the finished link's ball-to-ball distance, any length mode
+  const al = allowOf(), D = buildPath(P.segLen, P.bendDeg, P.bendAz), n = P.segLen.length, eA = P.transLen_A + P.headLen_A + al, eB = P.transLen_B + P.headLen_B + al;
+  return Math.hypot(...[0,1,2].map(i => D.pts[n][i] + D.dirs[n-1][i]*eB + D.dirs[0][i]*eA));
+}
 /* ---------- main read: gather every control into a buildLinkMesh() P ---------- */
 function readP() {
   const bendCount = +$("bendCount").value;
@@ -170,7 +184,7 @@ function readP() {
   const headTotalA = ends.A.transLen + ends.A.headLen, headTotalB = ends.B.transLen + ends.B.headLen;
   const nSeg = bendCount + 1;
   const lenMode = $("lenMode").value;
-  let segLen, requestedTotal = null;
+  let segLen, requestedTotal = null, requestedCC = null;
   if (lenMode === "total") {
     const total = Math.max(20, +$("totalLen").value || 0);
     requestedTotal = total;
@@ -179,14 +193,21 @@ function readP() {
     segLen = new Array(nSeg).fill(avail/nSeg);
     writeSegLens(bendCount, segLen);
     $("totalLen").disabled = false;
+  } else if (lenMode === "cc") { // v0.43.0
+    requestedCC = Math.max(20, +$("ccLen").value || 0);
+    const al = allowOf(), s = ccPath(nSeg, bendDeg, bendAz, headTotalA + al, headTotalB + al).solve(requestedCC);
+    segLen = new Array(nSeg).fill(Math.max(3, s));
+    writeSegLens(bendCount, segLen);
+    $("totalLen").value = (headTotalA + segLen.reduce((a,b)=>a+b,0) + headTotalB).toFixed(1);
+    $("totalLen").disabled = true;
   } else {
     segLen = explicitSegLens(bendCount);
     const total = headTotalA + segLen.reduce((a,b)=>a+b,0) + headTotalB;
     $("totalLen").value = total.toFixed(1);
     $("totalLen").disabled = true;
   }
-  for (let i = 0; i <= 3; i++) { const el = $("seg"+i+"Len"); /* v0.10.0: the tab's own ids */ if (el) el.disabled = (lenMode==="total"); }
-  $("segLastLen").disabled = (lenMode === "total");
+  for (let i = 0; i <= 3; i++) { const el = $("seg"+i+"Len"); /* v0.10.0: the tab's own ids */ if (el) el.disabled = (lenMode!=="explicit"); }
+  $("segLastLen").disabled = (lenMode !== "explicit");
 
   return {
     shaftD: +$("shaftD").value, shaftShape: $("shaftShape").value, shaftParams: shaftParamsFromUI(),
@@ -198,7 +219,7 @@ function readP() {
     holeDepth_A: ends.A.holeDepth, holeDepth_B: ends.B.holeDepth,
     holeFlute: $("holeFlute").checked,
     segLen, bendDeg, bendAz, N: 48,
-    _bendCount: bendCount, _lenMode: lenMode, _requestedTotal: requestedTotal
+    _bendCount: bendCount, _lenMode: lenMode, _requestedTotal: requestedTotal, _requestedCC: requestedCC
   };
 }
 
@@ -332,6 +353,7 @@ function update() {
 
   const P = readP();
   lastP = P;
+  $("rowCC").style.display = $("rowAllow").style.display = P._lenMode === "cc" ? "" : "none"; // v0.43.0
 
   // live value readouts
   $("bend1DegV").textContent = $("bend1Deg").value; $("bend2DegV").textContent = $("bend2Deg").value;
@@ -411,12 +433,16 @@ function update() {
 
   const totalClamped = P._requestedTotal != null && Math.abs(P._requestedTotal - overallLen) > 1;
 
+  const span = P._requestedCC != null ? ballSpan(P) : null; // v0.43.0
   if (minWall < 1.0) {
     cls = "bad";
     note = `Bore wall is only ${minWall.toFixed(2)}mm, raise head diameter or drop bore diameter, or it'll blow through the wall.`;
   } else if (totalClamped) {
     cls = "warn";
     note = `${P._requestedTotal}mm requested is too short for these head sizes, built at the minimum feasible ${overallLen.toFixed(0)}mm instead. Raise Overall length or shrink the heads.`;
+  } else if (span != null && Math.abs(P._requestedCC - span) > 0.5) {
+    cls = "warn";
+    note = `${P._requestedCC} mm centre to centre is too short for these head sizes and rod ends; this link comes out at ${span.toFixed(1)} mm. Raise it or shrink the heads.`;
   } else if (holeClampedA || holeClampedB) {
     cls = "warn";
     note = `Bore diameter was trimmed to fit inside the head at ${holeClampedA&&holeClampedB?"both ends":holeClampedA?"end A":"end B"}, widen the head or shrink the bore to match what you asked for.`;
@@ -430,7 +456,7 @@ function update() {
     cls = "warn";
     note = `Bore wall is ${minWall.toFixed(2)}mm, a bit thin for repeated flex, consider a bigger head or smaller bore.`;
   } else {
-    note = dockNote([`${(SHAPES[P.shaftShape]||{}).label||P.shaftShape} shaft`, `${P._bendCount} bend${P._bendCount!==1?"s":""}`, `${overallLen.toFixed(0)} mm overall`, `bore wall ${minWall.toFixed(1)} mm`]); // v0.31.0 (Unslop D1)
+    note = dockNote([`${(SHAPES[P.shaftShape]||{}).label||P.shaftShape} shaft`, `${P._bendCount} bend${P._bendCount!==1?"s":""}`, `${overallLen.toFixed(0)} mm overall`, span != null ? `${span.toFixed(1)} mm centre to centre` : null, `bore wall ${minWall.toFixed(1)} mm`]); // v0.31.0 (Unslop D1)
   }
   $("note").className = cls; $("note").textContent = note;
 }
@@ -506,7 +532,7 @@ function initPresets() {
 
 /* ---------- event wiring ---------- */
 const LIVE_IDS = [
-  "rodPreset","linkTemplate","lenMode","totalLen","bendCount",
+  "rodPreset","linkTemplate","lenMode","totalLen","ccLen","rodAllow","bendCount",
   "seg0Len","seg1Len","seg2Len","seg3Len","segLastLen",
   "bend1Deg","bend1Az","bend1AzCustom","bend2Deg","bend2Az","bend2AzCustom",
   "bend3Deg","bend3Az","bend3AzCustom","bend4Deg","bend4Az","bend4AzCustom",
@@ -519,6 +545,9 @@ const LIVE_IDS = [
 const CHECKBOX_IDS = new Set(["asymEnds","holeDeepMax","holeFlute","mirrorCopy"]);
 
 function wireLive() {
+  // v0.43.0: switching to centre to centre starts from the link as it is (this runs before the update below)
+  const enter = () => { if ($("lenMode").value === "cc" && lastP && lastP._lenMode !== "cc") $("ccLen").value = +ballSpan(lastP).toFixed(1); };
+  $("lenMode").addEventListener("input", enter); $("lenMode").addEventListener("change", enter);
   LIVE_IDS.forEach(id=>{
     const el = $(id); if (!el) return;
     el.addEventListener("input", ()=>{ update(); K.persist(); });
@@ -533,7 +562,7 @@ $("cvIN").addEventListener("input", ()=>{ if(cvBusy)return; cvBusy=true; const v
 
 /* ---------- reset ---------- */
 const DEFAULTS = {
-  rodPreset:0, lenMode:"total", totalLen:90, bendCount:1,
+  rodPreset:0, lenMode:"total", totalLen:90, ccLen:117.9, rodAllow:19.6, bendCount:1,
   seg0Len:45, seg1Len:45, seg2Len:30, seg3Len:30, segLastLen:45,
   bend1Deg:30, bend1Az:"0", bend1AzCustom:0,
   bend2Deg:30, bend2Az:"180", bend2AzCustom:0,
@@ -569,7 +598,9 @@ $("modeAdvBtn").addEventListener("click", ()=>{ setMode(false); K.persist(); });
 const PERSIST_IDS = LIVE_IDS.slice();
 function serializeConfig() {
   const o = {};
-  for (const id of PERSIST_IDS) { const el=$(id); if(!el) continue; o[id] = CHECKBOX_IDS.has(id)?el.checked:el.value; }
+  for (const id of PERSIST_IDS) { const el=$(id); if(!el) continue;
+    if ((id === "ccLen" || id === "rodAllow") && $("lenMode").value !== "cc") continue; // v0.43.0: only when used, so earlier links keep their tag
+    o[id] = CHECKBOX_IDS.has(id)?el.checked:el.value; }
   o._mode = basicMode ? "basic" : "advanced";
   return o;
 }
@@ -593,12 +624,22 @@ function applyState(o) {
   if (K.booted()) { K.quiet(); hasFit = false; update(); K.persist(); }
   return true;
 }
+/* v0.43.0: a length from the Link geometry tab. The shape stays as it is, except that a link nobody has touched becomes straight */
+function receive(o) {
+  K.undoable(() => `${o.name} link from Link geometry: ${o.cc} mm centre to centre, ${readLength(lastP).toFixed(1)} mm printed${lastP._bendCount ? `, ${lastP._bendCount} bend${lastP._bendCount > 1 ? "s" : ""} kept` : ", straight"}.`, () => {
+    const d = designState(), untouched = Object.keys(d).every(k => /^seg/.test(k) || String(d[k]) === String(DEFAULTS[k]) || (k === "linkTemplate" && +d[k] === 0) || /^holePreset/.test(k));
+    if (untouched) $("bendCount").value = 0;
+    $("lenMode").value = "cc"; $("ccLen").value = o.cc; $("rodAllow").value = o.allow;
+    hasFit = false; update();
+  });
+  K.persist();
+}
 function files(namesOnly) { const r = exportPos(); if (!r) return []; const nm = K.name(r.name); return [{ name: nm, data: namesOnly ? null : K.stl(r.pos, nm), part: "links", kind: "link" }]; }
 function bomLines() {
   if (!lastP) return []; const P = lastP, f = files(true)[0], qty = +$("qty").value, n = qty * ($("mirrorCopy").checked ? 2 : 1);
   return [`  Link ${K.tag()}: ${(SHAPES[P.shaftShape]||{}).label||P.shaftShape} Ø${P.shaftD} shaft, ${P._bendCount} bend${P._bendCount!==1?"s":""}, ${Math.round(readLength(P))} mm overall${n > 1 ? ` × ${n}` : ""}`,
     `      ${f.name}  (laid flat on the bed as exported)`,
-    `      Rod ends: Ø${P.holeD_A} × ${P.holeDepth_A} (end A), Ø${P.holeD_B} × ${P.holeDepth_B} (end B)`];
+    `      Rod ends: Ø${P.holeD_A} × ${P.holeDepth_A} (end A), Ø${P.holeD_B} × ${P.holeDepth_B} (end B)`].concat(P._requestedCC != null ? [`      ${ballSpan(P).toFixed(1)} mm rod-end center to center, with ${allowOf()} mm from each printed end to its ball`] : []); // file text
 }
 function exportFile(kind) { const fs = files(false); if (!fs.length) return null; if (kind === "zip") return K.zip(fs, bomLines(), "Links"); return K.download(fs[0].data, fs[0].name, "model/stl"); }
 // v0.10.0: for the tests (the same P built here and in the frozen standalone)

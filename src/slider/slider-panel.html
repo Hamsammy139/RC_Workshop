@@ -49,6 +49,7 @@
       <div class="listbtns" style="display:flex;gap:6px;margin:2px 0 6px"><button type="button" id="sl-pitchDown" title="Front down 0.1° (Shift: 0.05°)" style="flex:0 0 38px">▼</button><button type="button" id="sl-pitchUp" title="Front up 0.1° (Shift: 0.05°)" style="flex:0 0 38px">▲</button><button type="button" id="sl-pitchLevel" style="flex:1" title="Pitch 0: the slider level with the skid">Level with the skid</button></div>
       <div class="hint" id="sl-pitchInfo" style="margin:0 0 10px">—</div>
       <div class="row"><label class="sw"><input type="checkbox" id="sl-copySkidBottom"> Copy the skid's bottom</label><button type="button" class="qtip" data-tip="On: where the slider meets the skid, its bottom follows the skid's belly and end ramps, offset by Slider height. Outside the skid it keeps its own shape.">?</button></div>
+      <div class="hint" id="sl-copyOff" hidden style="margin:0 0 10px">Off while the underside is Flat-sided or has a flat run (Rock-face shape): those set the bottom themselves.</div>
       <div id="sl-copyBox" hidden>
       <div class="row"><label>Copy style<button type="button" class="qtip" data-tip="Smooth: one smooth bottom line, flush on the skid's belly, rounded to Round corners to. Exact: the older copy with the skid's sharp corners, kept for old links.">?</button></label>
         <div class="ctl"><select id="sl-copyMode"><option value="smooth">Smooth</option><option value="exact">Exact (older)</option></select></div></div>
@@ -127,6 +128,18 @@
       <div class="row"><label class="sw"><input type="checkbox" id="sl-flatBody"> Flat slider (uniform thickness)</label><button type="button" class="qtip" data-tip="Sets every thickness to one value and turns off the rock-face shaping. Lips, tabs, holes and cuts still work.">?</button></div>
       <div class="row"><label>Flat thickness<button type="button" class="qtip" data-tip="The plate thickness everywhere. Only used while Flat slider is on.">?</button></label>
         <div class="ctl"><input type="number" id="sl-flatThickness" value="3.5" step="0.5" min="2" max="12"></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-pocketsOn"> Pockets in the top face</label><button type="button" class="qtip" data-tip="Boxes sunk into the flat face, clear of the bolts, slots, tab and lip. They face up on the truck, so they can hold dirt and water.">?</button></div>
+      <div class="row"><label for="sl-pocketSkin">Skin under the pockets<button type="button" class="qtip" data-tip="What is left between a pocket's floor and the rock face at its thinnest spot.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-pocketSkin" value="3" step="0.5" min="2" max="10"></div></div>
+      <div class="row adv"><label for="sl-pocketRib">Rib between pockets<button type="button" class="qtip" data-tip="The wall between two pockets, and around the holes and slots.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-pocketRib" value="2.4" step="0.2" min="1.2" max="10"></div></div>
+      <div class="row adv"><label for="sl-pocketBorder">Border<button type="button" class="qtip" data-tip="The solid edge kept all the way round the slider.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-pocketBorder" value="6" step="0.5" min="3" max="20"></div></div>
+      <div class="row adv"><label for="sl-pocketCell">Longest pocket side<button type="button" class="qtip" data-tip="The other side is 14 mm at most, because the printer has to bridge it.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-pocketCell" value="30" step="1" min="8" max="60"></div></div>
+      <div class="row"><label for="sl-pocketInfill">Infill for the estimate<button type="button" class="qtip" data-tip="Your slicer's infill, in percent. Only the plastic estimate below uses it; the part doesn't change.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-pocketInfill" value="15" step="5" min="0" max="100"></div></div>
+      <div class="hint" id="sl-pocketInfo" style="margin:0 0 10px">—</div>
     </div>
     </fieldset>
 
@@ -148,7 +161,7 @@
       <div class="row"><label>Outboard thickness<button type="button" class="qtip" data-tip="Tapered Boat Rail only: plate thickness along the outer (outboard) edge, for any x position. Exact thickness along the outer edge.">?</button></label>
         <div class="ctl"><input type="range" id="sl-thicknessOutboard" min="1.5" max="10" step="0.5" value="4"><span class="val" id="sl-thicknessOutboardV">4.0</span></div></div>
       <div class="row"><label>Inboard thickness<button type="button" class="qtip" data-tip="Tapered Boat Rail only: plate thickness along the inboard (frame) edge at the Peak position; the load-bearing spot where the frame-mount tab attaches. Should usually match or exceed Peak thickness. The value AT the peak station; thins toward both tips, so +1 mm here is less than +1 mm at the ends.">?</button></label>
-        <div class="ctl"><input type="range" id="sl-thicknessInboard" min="4" max="40" step="0.5" value="12"><span class="val" id="sl-thicknessInboardV">12.0</span></div></div>
+        <div class="ctl"><input type="range" id="sl-thicknessInboard" min="4" max="40" step="0.5" value="14"><span class="val" id="sl-thicknessInboardV">14.0</span></div></div>
       <div class="row"><label>Taper/curve orientation<button type="button" class="qtip" data-tip="Which edge keeps full thickness. Away from rocks thins the outboard edge; Toward rocks keeps it thick. Tip thinning is not affected.">?</button></label>
         <div class="ctl"><select id="sl-taperOrientation"><option value="away" selected>Away from rocks (default)</option><option value="toward">Toward rocks</option></select></div></div>
       <div class="row"><label>Curve<button type="button" class="qtip" data-tip="Standard: the usual taper curve. Extra smooth (C2): no curvature jump at the peak, the tips or the pad edges, and the surface is sampled about 3x more finely, so long curves don't show facets (more triangles).">?</button></label>
@@ -168,14 +181,33 @@
     </div>
     </fieldset>
 
-    <fieldset id="sl-secRockFace" class="sec collapsed"><legend><button type="button" class="secbtn" aria-expanded="false" aria-controls="sl-secRockFaceBody"><span class="caret"></span>Rock-face shape</button><button type="button" class="qtip" data-tip="Beefs up the contoured side of the slider: the face that takes the rock hits. All three at 0 reproduce the original Tapered Boat Rail shape exactly.">?</button><span class="secsum"></span></legend>
+    <fieldset id="sl-secRockFace" class="sec collapsed"><legend><button type="button" class="secbtn" aria-expanded="false" aria-controls="sl-secRockFaceBody"><span class="caret"></span>Rock-face shape</button><button type="button" class="qtip" data-tip="The side that meets the rocks: its slope, its ramps and how full it is. The outboard edge stays straight.">?</button><span class="secsum"></span></legend>
       <div class="secbody" id="sl-secRockFaceBody">
+      <div class="row"><label for="sl-undersideShape">Underside<button type="button" class="qtip" data-tip="The shape of the rock-facing side. Curved: an S-curve across the width. Flat-sided: three flat faces with softened creases.">?</button></label>
+        <div class="ctl"><select id="sl-undersideShape"><option value="curved" selected>Curved</option><option value="flat">Flat-sided</option></select></div></div>
+      <div class="row"><label for="sl-edgeSlope">Edge slope<button type="button" class="qtip" data-tip="Keeps the curved face sloping right out to the outboard edge, so a rock can't park on a level strip. 0 = level at the edge.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-edgeSlope" min="0" max="15" step="0.5" value="8"><span class="val" id="sl-edgeSlopeV">8.0°</span></div></div>
+      <div class="row"><label for="sl-sideAngle">Side angle<button type="button" class="qtip" data-tip="Flat-sided only: the slope from the frame side up to the outboard edge. A steeper angle makes the slider deeper.">?</button></label>
+        <div class="ctl"><input type="range" id="sl-sideAngle" min="5" max="30" step="0.5" value="17"><span class="val" id="sl-sideAngleV">17.0°</span></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-rampOn"> Flat run between two ramps</label><button type="button" class="qtip" data-tip="Holds the full depth along the middle, with a ramp at each end. Off: one peak at Peak position. Flat-sided always has it.">?</button></div>
+      <div class="row"><label for="sl-rampFront">Front ramp<button type="button" class="qtip" data-tip="Length of the ramp from the front tip to the full depth.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-rampFront" value="75" step="1" min="10" max="400"></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-rampSame" checked> Same ramp at both ends</label><button type="button" class="qtip" data-tip="The rear ramp uses the front ramp's length.">?</button></div>
+      <div class="row"><label for="sl-rampRear">Rear ramp<button type="button" class="qtip" data-tip="Length of the ramp from the rear tip to the full depth.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-rampRear" value="75" step="1" min="10" max="400"></div></div>
+      <div class="row"><label for="sl-flatRun">Flat run length<button type="button" class="qtip" data-tip="The slider length less the two ramps. Typing it changes both ramps by the same amount.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-flatRun" value="80" step="1" min="0" max="400"></div></div>
+      <div class="row"><label for="sl-ridgeRound">Ridge rounding<button type="button" class="qtip" data-tip="Flat-sided only: how far each side of a crease the faces are blended together. 0 = sharp creases.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-ridgeRound" value="6" step="0.5" min="0" max="12"></div></div>
+      <div class="hint" id="sl-undersideInfo" style="margin:0 0 10px">—</div>
       <div class="row"><label>Extra rock-face thickness<button type="button" class="qtip" data-tip="Adds this much material uniformly over the whole contoured (rock-facing) surface; tips, outboard edge and frame side alike. The flat opposite face doesn't move. Added to the contoured face everywhere; the flat face doesn't move.">?</button></label>
         <div class="ctl"><input type="range" id="sl-rockFaceExtra" min="0" max="10" step="0.5" value="0.0"><span class="val" id="sl-rockFaceExtraV">0.0</span></div></div>
       <div class="row"><label>Frame shoulder width<button type="button" class="qtip" data-tip="A band next to the frame edge that holds the full inboard thickness before the contour starts to fall away; a fuller, squarer shoulder where the part bolts to the frame rail. 0 = the contour starts falling right at the frame edge. Width of the full-thickness band at the frame edge.">?</button></label>
         <div class="ctl"><input type="range" id="sl-shoulderWidth" min="0" max="15" step="0.5" value="0.0"><span class="val" id="sl-shoulderWidthV">0.0</span></div></div>
       <div class="row"><label>Contour fullness<button type="button" class="qtip" data-tip="shape blend only, no dimension changes · Reshapes the drop from the frame side to the outboard edge. 0 = the original concave S-curve (thins out quickly). 1 = a full, convex sweep that stays thick most of the way out and only rolls off near the outboard edge.">?</button></label>
         <div class="ctl"><input type="range" id="sl-contourFullness" min="0" max="1" step="0.05" value="0.0"><span class="val" id="sl-contourFullnessV">0.00</span></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-groovesOn"> Grip grooves in the rock face</label><button type="button" class="qtip" data-tip="Shallow grooves along the slider, near the frame, where it is deepest. 2 mm wide, 0.8 deep, 6 apart.">?</button></div>
+      <div class="hint" id="sl-grooveInfo" style="margin:0 0 10px">—</div>
     </div>
     </fieldset>
 
@@ -430,7 +462,7 @@
       <div class="secbody" id="sl-secRimBody">
       <div class="row"><label class="sw"><input type="checkbox" id="sl-lipConstWall"> Even lip wall around curves</label><button type="button" class="qtip" data-tip="Keeps the lip's wall the same thickness measured across the edge, so it doesn't thin out where the slider's edge slants (a taper or a rounded plan corner). Needs a lip.">?</button></div>
       <div class="row"><label>Edge chamfer<button type="button" class="qtip" data-tip="A 45° chamfer along the outboard edge of the rock face (the exposed face), so the edge doesn't catch. It never takes more than 60% of the local thickness, and it follows a tapered or rounded plan edge. The two end faces are not chamfered. · 0 = none.">?</button></label>
-        <div class="ctl"><input type="number" id="sl-edgeChamfer" value="0" step="0.5" min="0" max="6"></div></div>
+        <div class="ctl"><input type="number" id="sl-edgeChamfer" value="1.5" step="0.5" min="0" max="6"></div></div>
       <div class="subhead">End wall</div>
       <div class="row"><label class="sw"><input type="checkbox" id="sl-endWallOn"> Add end wall</label><button type="button" class="qtip" data-tip="A thin wall across the whole width at one end, standing on the flat face and following the plan outline (so it follows a rounded corner). Where the lip runs into it, they fuse.">?</button></div>
       <div class="row"><label>Wall at<button type="button" class="qtip" data-tip="Which end of the slider gets the end wall (and the end tab).">?</button></label>

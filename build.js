@@ -128,24 +128,25 @@ const SKID_EXPORTS = `{
 const SLIDER_EXPORTS = `{
   core: { buildSliderMesh, mapToWorld, mirrorY, concatTris, meshVolume, manifoldReport, bodyTopAtX, bodyFlipped, bodyTopPlane, taperedRailThicknessAt, inboardTopAt,
     crossSectionPolygons, mountTabSpan, tabMountEntriesFor, integratedBoltSpecs, SCREW_PRESETS, clamp, railPatternNormalizeP, evenMountPositions, mountTabEdgeProfile,
-    flatNormalizeP, buildTabReinforcement, tabReinfParams, endTabLayout, bodyFootprintAt, riseV, lipLine, reinfFarEdgeU },
+    flatNormalizeP, undersideNormalizeP, flatSidedOn, rampsOn, rampLengths, railPatternOn: railPatternActive, undersideSlopes, thinnestOf, buildTabReinforcement, tabReinfParams, endTabLayout, bodyFootprintAt, riseV, lipLine, reinfFarEdgeU },
   boot, getState, designState, applyState, applyLinkState, readP, update, requestUpdate, setMode,
   busy: () => !!updTimer,
-  last: () => lastBuilt
+  last: () => lastBuilt, setDrag, holes, setHoles // v0.39.0: the 3D view's handles
 }`;
 /* v0.4.0: the Bumper tab. The standalone generator's bumper core (bumper-core.js, plate2d.js, standoff.js: verbatim) on the
    skid core's shared helpers (deps.js), the v0.4.1+ styles (bumper-styles.js, on the shared CSG kernel) and its UI. */
 const BUMPER_EXPORTS = `{
-  core: { BP_DEFAULTS, BS_DEFAULTS, BP_UI_DEFAULTS, BS_QUICK, BS_LEGACY_SETS, BF_STYLES, bfSpec, bfSection, bfOverhang, bumperModel, buildBumperMesh, bsModel, bsMountMesh, bsBuild, bsUses, barLength, barsBuild, parseBars, SO },
+  core: { BA_KEYS, BP_DEFAULTS, BS_DEFAULTS, BP_UI_DEFAULTS, BS_QUICK, BS_LEGACY_SETS, BF_STYLES, bfSpec, bfSection, bfOverhang, bumperModel, buildBumperMesh, bsModel, bsMountMesh, bsBuild, bsUses, barLength, barsBuild, parseBars, SO },
   boot, getState, designState, applyState, hasBumperKeys, readP, update, files, bomLines, truckPos, focusControl, exportFile, bumperJSON, setMode, reset: doReset,
-  freshDefaults: () => FRESH_P, // v0.17.0: the rear's fresh values (null on the front: its fresh values are BP_UI_DEFAULTS)
+  freshDefaults: () => FRESH_P, // v0.17.0: the rear's fresh values; v0.41.0: on the front only the rails (the rest are BP_UI_DEFAULTS)
   setInSetBox: v => { $("inSet").checked = !!v; },
   skidChanged, // v0.28.0 (E1): in bumper-ui.js, rebuilds only when a skid value the bumper reads changed
   shown: () => { if (BP_END === "rear" && CUR) rearPanel(CUR); drawView(); }, // v0.6.0: the rear's "same parts as the front" line is fresh when the tab opens
-  frameInfo, copyKeys, end: BP_END, rear: () => CUR && CUR.rear, applyProfileText: (t, n) => RB ? applyProfileText(t, n) : null, frontChanged, // v0.6.0: the rear's width can follow the front (rebuilt only when the front's width changed)
+  frameInfo, copyKeys, ownKeys, end: BP_END, rear: () => CUR && CUR.rear, applyProfileText: (t, n) => RB ? applyProfileText(t, n) : null, frontChanged, // v0.6.0: the rear's width can follow the front (rebuilt only when the front's width changed)
   planAt: i => { if (!PL || !CUR || !CUR.BM.holes[i]) return null; const h = CUR.BM.holes[i]; return [PL.X(h.x), PL.Y(h.y)]; }, // test hook: a hole's pixel on the plan
   planRail: () => { if (!PL || !CUR) return null; const h = (CUR.BM.railHoles || [CUR.BM.slot])[0]; return [PL.X(h.x), PL.Y(h.y)]; }, // v0.5.5 test hook: the first rail hole's (or the slot's) pixel
   busy: () => !!timer, supports: () => CUR ? supportsOf(CUR) : [], // v0.36.0
+  railTop, bellyZ, railSets: BP_RAIL_SETS, // v0.41.0
   current: () => CUR
 }`;
 /* v0.5.0: the Accessories tab. The accessory generator's modules (src/accessory: kernel, fields, the five items, recipe,
@@ -207,7 +208,7 @@ const ACCESSORY_EXPORTS = `{
 /* v0.6.0 (Rear_Bumper_Designer_Spec.md §6.1): the Rear bumper tab is a second copy of the same bumper sources in its own IIFE
    (RearBumperApp, prefix rb-). Each copy gets BP_END ("front" / "rear"), BP_PRE (its id prefix) and BP_TAB (its Shell key) first;
    bumper-rear.js (the rear-only features) loads in both and is inert on the front. The panel's ids are rewritten bp- → rb- here. */
-const BUMPER_FILES = ["deps.js", "plate2d.js", "standoff.js", "bumper-core.js", "bumper-body.js", "bumper-rear.js", "bumper-styles.js"];
+const BUMPER_FILES = ["deps.js", "plate2d.js", "standoff.js", "bumper-core.js", "bumper-body.js", "bumper-rear.js", "bumper-angle.js", "bumper-styles.js"];
 /* v0.12.0 (Release A): the bumper sources are in the page once, as a factory; BumperApp and RearBumperApp are two calls of it
    (BP_END, BP_PRE, BP_TAB are its parameters, so each copy still has its own closure, state and ids: the same as two IIFEs). */
 const bumperFactory = () => `function makeBumperApp(BP_END, BP_PRE, BP_TAB) {\n"use strict";\nconst $ = id => document.getElementById(BP_PRE + "-" + id);\n` +
@@ -434,6 +435,7 @@ ${R("shell/names.js")}
 ${R("shell/zip.js")}
 ${R("skid/adaptor-plate.js")}
 ${R("shell/viewport.js")}
+${R("shell/history.js")}
 ${R("shell/main.js")}
 ${R("shell/foldkit.js")}
 ${R("shell/tips.js")}
@@ -443,6 +445,7 @@ ${R("shell/tabkit.js")}
 ${R("shell/look.js")}
 ${R("shell/unify.js")}
 ${R("shell/dims.js")}
+${R("shell/handles.js")}
 ${R("shell/guide.js")}
 ${R("shell/photos.js")}
 </script>
@@ -476,7 +479,7 @@ ${wrap("BatteryTrayApp", "bt", R("battery/battery-core.js"), R("battery/battery-
 ${wrap("StandoffApp", "so", R("standoff/standoff-core.js"), R("standoff/standoff-ui.js"), FOLD_EXPORTS.replace("_test: {", "onSide, _test: {"))}
 </script>
 <script>
-${wrap("LinksApp", "lk", R("links/links-core.js"), R("links/links-ui.js"), FOLD_EXPORTS)}
+${wrap("LinksApp", "lk", R("links/links-core.js"), R("links/links-ui.js"), FOLD_EXPORTS.replace("_test: {", "receive, _test: {"))}
 </script>
 <script>
 ${wrap("GeometryApp", "ge", R("geometry/geometry-core.js"), R("geometry/geometry-ui.js"), FOLD_EXPORTS)}

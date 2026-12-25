@@ -103,10 +103,9 @@ const build = (r) => buildModel(r, { clearance: false });
     yes('underbody box (auto): placed behind the zone', bx.length > 0 && bx.every((f) => f.bb[1] <= z2.x0 + 0.01), bx.map((f) => f.bb[1].toFixed(1)).join(','));
     const q2 = JSON.parse(JSON.stringify(q)); q2.boxes[0].x = +(mq.ctx.deck.xF + mq.ctx.wb - 15).toFixed(1); const m2 = build(q2), c2 = m2.checks.find((c) => c.id === 'frmClearBox0');
     yes('underbody box (typed, in the zone): warning with a fix that moves it clear', !!c2 && c2.fix && -mq.ctx.wb + c2.fix.set['boxes.0.x'] + 10 <= z2.x0 + 0.01); }
-  // a long deck that has to split for the bed: never at a cleared sill
+  // a long deck on a small bed: still one closed part (v0.45.0)
   { const q = defaultRecipe(); q.deck.len = 300; q.print.printer = 'S1'; Object.assign(q.frm.clear, { on: true, band: 'full', len: 70 }); const mq = build(q);
-    const z2 = mq.ctx.frmClear.zone, cuts = deckOf(mq).length;
-    yes('split deck: watertight, splits clear of the zone', tight(mq) && cuts >= 1 && !(mq.anchors.deckSplit || []).some((x) => x > z2.x0 - 6), `${cuts} pieces`); }
+    yes('long deck with a cleared frame: one watertight part', tight(mq) && deckOf(mq).length === 1, `${deckOf(mq).length} part`); }
   // round trips
   { const q = link(); Object.assign(q.frm.clear, { on: true, band: 'rails', side: 'L', len: 42 }); q.frm.off = ['xmem.1'];
     const back = normalizeRecipe(decodeRecipe(designLink('x.html', q).split('#cfg=')[1]));

@@ -16,12 +16,35 @@ function save(){K.persist();after();}
 // which is nobody's truck); presets for the wheelbase and the shock size, from common 1/10 listings (spec §1)
 const FRESH_WB=typeof window!=="undefined"&&window.__rssdOldWbFresh?318:313, WB_PRESETS=[313,324,330]; // the older browser checks keep 318 (helpers.js)
 const SHOCK_SIZES=[[70,53],[80,60],[90,67],[95,69],[100,78],[110,77]]; // [extended, compressed] eye to eye, mm
-const freshState=()=>{const s=clone(DEFAULT);s.wb=FRESH_WB;return s;};
+// v0.43.0 (Manuals_Findings_and_Improvements_Spec.md): the example truck's links are as long as common 1/10 kits' (lowers 118 / 136,
+// uppers 108 / 130, front / rear), its frame mounts leave room for a skid with link bolts 38.5 apart, and its shocks are the 90 size.
+// Its shocks allow about 22° of flex per axle, so it asks for 20. The frozen DEFAULT in geometry-core.js is untouched
+const OLD_LINKS=typeof window!=="undefined"&&window.__rssdOldLinksFresh; // the older browser checks keep the earlier links (helpers.js)
+const EXAMPLE={front:{lower:[11,128],upper:[6,112.5]},rear:{lower:[11,146.5],upper:[8,137]}}; // inboard of the axle: axle end, frame end
+const freshState=()=>{const s=clone(DEFAULT);s.wb=FRESH_WB;if(OLD_LINKS)return s;
+  ['front','rear'].forEach(k=>{const a=s[k],E=EXAMPLE[k];
+    [['lower',E.lower],['lowerR',E.lower],['upper',E.upper],['upperR',E.upper],['upper3',E.upper]].forEach(([lk,u])=>{a[lk].ax.u=u[0];a[lk].fr.u=u[1];});
+    a.shock.min=67;a.shock.max=90;a.shock.fr.z=109.5;});
+  s.need=20;return s;};
+// v0.43.0: a new wheelbase moves the rear axle; the skid and the front axle stay, so only the rear links change length. Returns the
+// change, or null when the rear links would come out too short to be links (then they keep their mounts)
+const linkGroups=k=>is3(k)?['lower','upper3'].concat(isAsym(k)?['lowerR']:[]):['lower','upper'].concat(isAsym(k)?['lowerR','upperR']:[]);
+const REAR_LINKS=['lower','lowerR','upper','upperR','upper3'];
+function setWheelbase(v){
+  const d=v-state.wb,r=state.rear,used=linkGroups('rear'),fits=used.every(l=>r[l].fr.u+d-r[l].ax.u>=20); // the links not in use never block it
+  if(fits)REAR_LINKS.forEach(l=>{r[l].fr.u=+Math.max(r[l].fr.u+d,r[l].ax.u+20).toFixed(3);});
+  state.wb=v;return fits?d:null;
+}
+function wheelbaseUndoable(v,what){
+  const from=+(+state.wb).toFixed(2);let d=0;
+  K.undoable(()=>`${what}: ${from} → ${+v.toFixed(2)} mm. ${d===null?'The rear links would be too short, so their mounts stayed: check them.':`Rear links ${+Math.abs(d).toFixed(1)} mm ${d>0?'longer':'shorter'}, front links unchanged.`}`,()=>{d=setWheelbase(v);});
+  syncGlobals();renderFields();renderSimple();
+}
 const wbSel=(id,cls)=>{const cur=WB_PRESETS.find(x=>Math.abs(x-state.wb)<1e-6);return `<select id="${id}" class="geWbPreset${cls?' '+cls:''}" aria-label="Wheelbase preset">${WB_PRESETS.map(w=>`<option value="${w}"${w===cur?' selected':''}>${w} mm</option>`).join('')}<option value=""${cur?'':' selected'}>Typed</option></select>`;}; // the current value marked, so a fresh render needs no sync
 const shockSizeOf=sk=>{const h=SHOCK_SIZES.find(([x,n])=>Math.abs(sk.max-x)<1e-6&&Math.abs(sk.min-n)<1e-6);return h?h[0]:null;};
 let state=freshState();
 Object.assign(HELP,{ // v0.34.0: the presets' "?" (app layer; the frozen HELP is untouched in geometry-core.js)
-  wbPreset:['Wheelbase preset','Common 1/10 wheelbases: 313 is the most common, then 324 and 330. Picking one sets the wheelbase (with Undo). Typed: any other number. Measure yours.'],
+  wbPreset:['Wheelbase preset','Common 1/10 wheelbases: 313 is the most common, then 324 and 330. Picking one moves the rear axle and changes only the rear links to suit; the skid and the front links stay (with Undo). Typing a wheelbase leaves the links alone. Measure yours.'],
   'shock.size':['Shock size','The size a shock is sold by is its extended length, eye to eye. Picking one fills the short and long lengths from common listings (with Undo): 90 and 100 are measured, 70, 80, 95 and 110 are estimates. Measure yours. Typed: the lengths match none of the sizes.']
 });
 let tab='front';
@@ -1031,7 +1054,8 @@ document.addEventListener('change',e=>{
   const el=e.target;if(!el.closest||!el.closest('.ge-scope'))return;
   if(el.classList&&el.classList.contains('geWbPreset')){const v=+el.value;if(!v){syncPresets();return;}
     if(Math.abs(v-state.wb)<1e-9)return;
-    K.undoable(`Wheelbase ${+(+state.wb).toFixed(2)} → ${v} mm (preset).`,()=>{state.wb=v;});syncGlobals();save();draw();return;}
+    const id=el.id;wheelbaseUndoable(v,'Wheelbase preset');save();draw();
+    const again=$(id.slice(3));if(again&&again!==document.activeElement)again.focus({preventScroll:true});return;} // v0.43.0: Basic's list was drawn again
   if(el.id==='ge-shkSize')setShockSize(+el.value);
 });
 fieldsEl.addEventListener('change',e=>{
@@ -1150,7 +1174,7 @@ $("copy").addEventListener('click',()=>{
   setStatus(`Copied the ${NAMES[tab].toLowerCase()} links, panhard and shocks to the ${other}.`);
 });
 function doReset(){ // v0.16.0: the dock's Reset, with Undo
-  K.undoable('Reset the link geometry to the example truck.',()=>{const keep={view:state.view,units:state.units,hm:state.hm};state=freshState();Object.assign(state,keep);});
+  K.undoable('Reset the link geometry to the example truck.',()=>{const keep={view:state.view,units:state.units,hm:state.hm};state=freshState();Object.assign(state,keep);rodAllow=ROD_ALLOW;});
   syncGlobals();renderFields();renderSimple();draw();K.persist();after();
 }
 $("reset").addEventListener('click',doReset);
@@ -1184,12 +1208,59 @@ function refreshBridges() {
 }
 function useNumber(key, v, what) {
   if (!(v > 0) || Math.abs(v - state[key]) < 1e-9) return;
-  K.undoable(`${what}: ${+(+state[key]).toFixed(2)} → ${+v.toFixed(2)} mm.`, () => { state[key] = v; });
-  syncGlobals(); update(); K.persist();
+  if (key === "wb") wheelbaseUndoable(v, what); // v0.43.0
+  else { K.undoable(`${what}: ${+(+state[key]).toFixed(2)} → ${+v.toFixed(2)} mm.`, () => { state[key] = v; }); syncGlobals(); }
+  update(); K.persist();
 }
 $("useWb").addEventListener("click", () => useNumber("wb", otherWb(), "Wheelbase from the Front bumper tab"));
 $("useTire").addEventListener("click", () => useNumber("tireD", otherTire(), "Tire diameter from the Rear bumper tab"));
 
+/* v0.43.0 (Manuals_Findings_and_Improvements_Spec.md): Build the links. Whether the lowers reach the skid, and one link's length
+   handed to the Suspension links tab. The rod-end allowance (ball centre to the end of the printed link, with a 1 mm thread gap) was
+   measured on one common M4 rod end; a typed one is kept with the design, and only then, so earlier tags stay the same */
+const ROD_ALLOW = 19.6;
+let rodAllow = ROD_ALLOW;
+const readAllow = o => typeof o.rodAllow === "number" && o.rodAllow >= 0 && o.rodAllow <= 60 ? o.rodAllow : ROD_ALLOW;
+const withAllow = o => { if (rodAllow !== ROD_ALLOW) o.rodAllow = rodAllow; return o; };
+// how far apart the lowers' frame ends sit along the truck, each side (one number when both sides match)
+function frameGaps() {
+  const f = state.front, r = state.rear, L = state.wb - f.lower.fr.u - r.lower.fr.u;
+  if (!f.asym && !r.asym) return [L];
+  return [L, state.wb - (f.asym ? f.lowerR : f.lower).fr.u - (r.asym ? r.lowerR : r.lower).fr.u];
+}
+// the Skid tab's link bolts, front to rear (null without a skid)
+function skidPitch() { try { const x = SkidApp.current().M.bolts.map(b => b.x); return x.length > 1 ? Math.max(...x) - Math.min(...x) : null; } catch (_) { return null; } }
+function reach() {
+  const p = skidPitch(), gaps = frameGaps(), g = gaps.reduce((a, b) => p !== null && Math.abs(b - p) > Math.abs(a - p) ? b : a);
+  const txt = g < 0 ? `Lower links overlap by ${f1(-g)} mm at the frame` : `Lower links meet the frame ${f1(g)} mm apart`;
+  return { g, txt, ok: p === null || Math.abs(g - p) <= 2, line: p === null ? `${txt}.` : `${txt}; the Skid tab's link bolts are ${f1(p)} apart.` };
+}
+// every link once: left and right are listed apart only when their lengths differ
+function linkList() {
+  const { S } = getSims(), out = [];
+  ["front", "rear"].forEach(k => { const seen = {};
+    S[k].links.forEach(l => { const q = seen[l.lk]; if (q && Math.abs(q.L - l.L) < 0.05) return;
+      const it = { id: `${k}.${l.lk}${q ? ".R" : ""}`, k, lk: l.lk, L: l.L, side: "" }; if (q) { q.side = ", left"; it.side = ", right"; }
+      seen[l.lk] = q || it; out.push(it); }); });
+  return out.map(it => Object.assign(it, { name: `${NAMES[it.k]} ${it.lk}${it.side}` }));
+}
+function renderSend() {
+  const sel = $("sendLink"), box = $("rodAllow"), list = linkList(), was = sel.value;
+  const html = list.map(l => `<option value="${l.id}">${l.name}, ${f1(l.L)} mm</option>`).join("");
+  if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; sel.value = list.some(l => l.id === was) ? was : (list.find(l => l.id === "front.lower") || list[0]).id; }
+  if (document.activeElement !== box) box.value = +rodAllow.toFixed(2);
+  const l = list.find(x => x.id === sel.value), n = l ? l.L - 2 * rodAllow : 0, r = reach();
+  $("reach").textContent = r.line; $("reach").classList.toggle("warnTxt", !r.ok);
+  $("sendLinks").disabled = !(n >= 30);
+  $("printLen").textContent = n >= 30 ? `Straight, it prints ${f1(n)} mm long: ${f1(l.L)} less ${f1(rodAllow)} at each end.` : "Too short to print with these rod ends.";
+}
+$("sendLink").addEventListener("change", renderSend);
+$("rodAllow").addEventListener("input", () => { const v = parseFloat($("rodAllow").value); if (!(v >= 0 && v <= 60)) return; rodAllow = v; renderSend(); K.persist(); });
+$("rodAllow").addEventListener("change", () => { $("rodAllow").value = +rodAllow.toFixed(2); }); // an unusable entry goes back to the one in use
+$("sendLinks").addEventListener("click", () => {
+  const l = linkList().find(x => x.id === $("sendLink").value); if (!l) return;
+  Shell.openTab("links"); LinksApp.receive({ cc: +l.L.toFixed(1), allow: rodAllow, name: l.name });
+});
 /* the dock: tiles, the checks (they set the status chip) and the note */
 function dockInfo() {
   if (!booted) return;
@@ -1209,7 +1280,8 @@ function dockInfo() {
   const rows = [];
   ["front", "rear"].forEach(k => { let items = []; try { items = reportCard(k); } catch (e) { console.warn(e); }
     items.filter(it => it.st === "bad" || it.st === "watch").forEach(it => rows.push({ k, st: it.st, t: it.t, p: it.p })); });
-  $("checks").innerHTML = rows.map(r => `<div class="chk ${r.st === "bad" ? "bad" : "warn"}"><span class="ic">${r.st === "bad" ? "✕" : "!"}</span><span class="tx">${NAMES[r.k]} ${r.t.toLowerCase()}: ${esc(r.p)}</span></div>`).join("");
+  try { refreshBridges(); renderSend(); const r = reach(); if (!r.ok) rows.push({ st: "watch", p: r.line }); } catch (e) { console.warn(e); } // v0.43.0
+  $("checks").innerHTML = rows.map(r => `<div class="chk ${r.st === "bad" ? "bad" : "warn"}"><span class="ic">${r.st === "bad" ? "✕" : "!"}</span><span class="tx">${r.k ? `${NAMES[r.k]} ${r.t.toLowerCase()}: ` : ""}${esc(r.p)}</span></div>`).join("");
   const nb = rows.filter(r => r.st === "bad").length, nw = rows.length - nb, note = $("note");
   note.className = nb ? "bad" : nw ? "warn" : "ok";
   // v0.31.0 (Unslop spec D1): the summary; the chip and the report card already say whether anything is flagged
@@ -1230,7 +1302,7 @@ function summaryLines() {
 }
 function sheetText() {
   return [`Link geometry ${K.tag()} (${APP_NAME} v${APP_VERSION})`, `Wheelbase ${state.wb} mm, tire Ø${state.tireD} mm, track ${state.track} mm, CG ${state.cg} mm, rod-end limit ${state.limit}°, link Ø${state.linkD} mm`, ""]
-    .concat(buildText().split("\n"), [""], summaryLines(), ["", "Lengths are rod-end center to rod-end center. Widths are center to center across the left and right rod ends."]).join("\n") + "\n";
+    .concat(buildText().split("\n"), [""], summaryLines(), ["", `${reach().txt}.`, `Printed links: rod-end center to center, less ${rodAllow} mm at each end (rod-end allowance).`, "Lengths are rod-end center to rod-end center. Widths are center to center across the left and right rod ends."]).join("\n") + "\n";
 }
 function sheetCsv() {
   const q = c => /[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c;
@@ -1271,11 +1343,11 @@ $("dl").addEventListener("click", () => exportFile("txt"));
 const UI_KEYS = ["flex", "heave", "hm", "units", "need", "simpleSame"];
 const looksLike = o => !!o && typeof o === "object" && !Array.isArray(o) && typeof o.wb === "number" && !!(o.front && o.front.lower && o.front.lower.ax);
 function readP() { return clone(state); }
-function getState() { const o = geomOf(state); UI_KEYS.forEach(k => { o[k] = state[k]; }); return o; }
-function designState() { return geomOf(state); }
+function getState() { const o = geomOf(state); UI_KEYS.forEach(k => { o[k] = state[k]; }); return withAllow(o); }
+function designState() { return withAllow(geomOf(state)); }
 function applyState(o) {
   if (!looksLike(o)) return false;
-  const view = state.view; state = merge(DEFAULT, o); state.view = view;
+  const view = state.view; state = merge(DEFAULT, o); state.view = view; rodAllow = readAllow(o);
   if (booted) { K.quiet(); syncGlobals(); renderFields(); renderSimple(); update(); K.persist(); }
   return true;
 }
@@ -1286,7 +1358,7 @@ function testBuild(d) { return withState(merge(DEFAULT, d), () => { const r = si
   return o; }); }
 function boot(st) {
   K.wire();
-  if (st && looksLike(st)) state = merge(DEFAULT, st);
+  if (st && looksLike(st)) { state = merge(DEFAULT, st); rodAllow = readAllow(st); }
   state.view = (typeof TabKit !== "undefined" && TabKit.isAdv && !TabKit.isAdv()) ? "simple" : "full";
   booted = true;
   renderTruck(); syncGlobals(); renderFields(); renderSetups(); setView(state.view);

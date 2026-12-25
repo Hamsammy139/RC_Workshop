@@ -263,6 +263,8 @@ function describeTokens(r) {
       [/^b(\d+)$/, m => ["Bar holes", m[1]]], [/^(hook|nohook|hookhole)$/, m => ["Recovery hook", m[1] === "hook" ? "ear + hole" : m[1] === "hookhole" ? "hole only (no ear)" : "none"]], [/^x(\d+)$/, m => ["Copies in the file", m[1]]],
       [/^(round|square|hex|rect|fluted|dflat|knurled)$/, m => ["Bar shape", m[1]]], [/^([\d.\-]+)x([\d.]+)$/, m => ["Bar size × length", `${m[1]} × ${m[2]} mm`]],
       [/^bore([\d.]+)(-\w+)?$/, m => ["Bore", `Ø${m[1]}${m[2] ? " " + m[2].slice(1) : ""}`]], [/^dn$/, () => ["Bar arm", "hangs down (lowered)"]],
+      [/^aa(-?[\d.]+)$/, m => ["Mount angle", `turned arm, ${m[1]}°`]], [/^ta(-?[\d.]+)(?:u(-?[\d.]+))?$/, m => ["Mount angle", `taller tab, ${m[1]}°${m[2] ? `, raised ${m[2]} mm` : ""}`]], // v0.42.0
+      [/^ba(-?[\d.]+)$/, m => ["Bumper's bores", `turned ${m[1]}°`]], [/^fa(\d+)$/, m => ["Fine adjust slot at B2", `±${m[1]}°`]],
       [/^L(\d+)p([\d.]+)$/, m => ["Height ladder", `${m[1]} spare holes at ${m[2]} mm`]], [/^bm([\d.]+)x([\d.]+)$/, m => ["Beam depth × height", `${m[1]} × ${m[2]} mm`]],
       [/^hp([\d.]+)r([\d.]+)$/, m => ["Hoop tube Ø / rise", `${m[1]} / ${m[2]} mm`]], [/^pt([\d.]+)f([\d.]+)$/, m => ["Prerunner tube Ø / set forward", `${m[1]} / ${m[2]} mm`]],
       [/^wg([\d.]+)s([\d.]+)$/, m => ["Wings: overall width / sweep", `${m[1]} mm / ${m[2]}°`]], [/^pl(-?[\d.]+)$/, m => ["Plate angle", m[1] + "°"]],

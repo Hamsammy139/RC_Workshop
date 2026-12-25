@@ -23,12 +23,37 @@
 <li>Diameters are diameters, never radii.</li>
 <li><b>Chassis &amp; body</b> only matters when no skid is in the set.</li>
 </ul>
+<h4 class="gSub" id="g-slider-handles">Handles</h4>
+<p>The dots on the 3D view set the same numbers as the boxes. A round dot slides and a diamond turns: the two ends (the other end stays put), the outboard edge, the height, the position along the skid, the pitch, the slope of the rock face, the tips, the ramps, the ridge and the slider's own holes. Point at a dot to see its name and value. Hold <b>Shift</b> for fine steps, press <b>Esc</b> to give a drag up. Dragging anywhere else still turns the view.</p>
+<ul>
+<li>A small grey dot is locked. Holes that come from the skid follow the skid, so drag the position instead.</li>
+<li>A dot you would see end-on is hidden until you turn the view. The slope shows from the side or from below.</li>
+<li>With the keyboard: <b>Tab</b> to a dot, then the arrow keys. <b>Handles</b>, beside Dimensions, turns them all off.</li>
+<li>A through-body slider takes a moment to build, so it shows its outline while you drag.</li>
+</ul>
 <h4 class="gSub" id="g-slider-height">Slider height</h4>
 <p>The height of the slider's flat face above the skid's belly (Z = 0). On the truck the flat face is always up and the rock face down, whichever face carries the taper.</p>
 <p>Blank means Auto. With Match skid or the standoff tab, the slider sits level with the skid's belly, the lowest point of its rail-contact outline, so the tab's lower edge meets the body along the flat belly. With a through-body mount it sits at the highest rail hole plus the slider's Bolt height, so every bolt passes through the body at its designed depth.</p>
 <h4 class="gSub" id="g-slider-top">Top above the belly</h4>
 <p>Smooth copy only. The height of the slider's flat face above the skid's lowest point, measured at the skid centre after the pitch. It is the z in the file name.</p>
 <p>The bottom stays where <i>Bottom vs the skid</i> puts it and the slider between is solved, so a lower top makes the frame side shorter while the bottom keeps the skid's shape. The outboard edge keeps its own thickness. Blank means Auto: the bottom plus the slider's own depth. <b>Lowest</b> picks the lowest top that the through-body bolts and a 1.5 mm wall allow.</p>
+<h4 class="gSub" id="g-slider-underside">Underside shape</h4>
+<p>A sloped rock face turns part of the truck's weight into a sideways push, off the rock. A level strip gives no push, so the rock can come to rest there.</p>
+<ul>
+<li><b>Curved</b>: an S-curve across the width. <b>Edge slope</b> carries a slope on to the outboard edge. The inboard thickness stays the total depth.</li>
+<li><b>Flat-sided</b>: a flat side and two flat ramps. <b>Side angle</b> sets the depth: the outboard thickness plus the width times the slope. <b>Ridge rounding</b> softens the creases.</li>
+<li><b>Flat run between two ramps</b>: the full depth is held along the middle instead of at one point.</li>
+</ul>
+<p>The line under the settings gives the friction up to which a stopped truck slides off by itself. To find your own figure, lay a printed slider on a rock slab, tilt the slab until it slides, and read the angle: friction is the tangent of that angle.</p>
+<p>Copy the skid's bottom is off while the underside is flat-sided or has a flat run, because those set the bottom themselves.</p>
+<h4 class="gSub" id="g-slider-relief">Pockets and grooves</h4>
+<p>Both are off to start with. Pockets are under <b>Body type</b>, grooves under <b>Rock-face shape</b>.</p>
+<ul>
+<li><b>Pockets</b> are boxes sunk into the flat top face, so nothing on the rock side can catch. They keep clear of the bolts, slots, tab and lip, and only go where the slider is thick enough. On the truck they face up, so they can hold dirt and water.</li>
+<li><b>They may not save plastic.</b> Infill already leaves a slider mostly hollow, and every pocket adds solid walls. The line under the settings gives an estimate for your infill. It assumes 1.2 mm walls; your slicer has the exact figure.</li>
+<li>One side of each pocket is 14 mm at most, so the printer can bridge it. Which side that is follows the way the file lies on the bed.</li>
+<li><b>Grip grooves</b> run front to back, on the third of the rock face nearest the frame. Driving forward stays free, and the truck is held more firmly sideways, so they work against sliding off. How much grip they add hasn't been measured.</li>
+</ul>
 <h4 class="gSub" id="g-slider-pitch">Pitch pivot</h4>
 <p>The point on the flat face that stays put when you change the pitch. Slider height is set first, level, and the pitch then turns the slider about this point.</p>
 <ul>
@@ -76,10 +101,20 @@
 <h4 class="gSub" id="g-bumper-place">Placement</h4>
 <p>Where the bumper sits on the Assembly tab. Placement is for the 3D view and the set and never changes a part.</p>
 <p>Auto puts B1 half the wheelbase plus the reach in front of the skid's centre, toward the skid's front end, with the rail slot at the height of the skid's rail bolts. On the Rear bumper tab the bumper is turned 180°, sits behind the skid's centre, and uses the Front bumper tab's wheelbase.</p>
+<p><b>Rails</b> (Front bumper tab) places both bumpers from where a set of chassis rails holds their bolts, measured from the skid's two rail bolts. The reach is then worked out from the wheelbase and shown under the settings. If your skid isn't midway between the axles, type how far ahead it sits. The numbers come from photos, good to about 1 mm. For other rails pick <b>Typed</b> and measure: up from the middle of the skid's bolts to the bumper's bolts, and from the axle to B1.</p>
+<h4 class="gSub" id="g-bumper-angle">Bumper angle</h4>
+<p>On some chassis the bumper's rail bolts sit on a slope, so the bumper points down. Under <b>Mount plate</b>, type how far the <b>rail slopes down</b> toward the bumper. To find it, hold a straightedge along the straight part of the rail and measure how much lower the bolt nearest the bumper is than the other one. Don't measure from the skid: it often sits at its own angle.</p>
+<ul>
+<li><b>Taller tab</b> (the starting choice): the rail arm gets taller and its bolt points sit at different heights. The bumper is level and back at its normal height, and <b>Raise the bumper by</b> lifts it further. It needs room above and below the rail.</li>
+<li><b>Turned arm</b>: the slim arm turns to follow the rail. The bumper is level but stays lower.</li>
+<li><b>Bumper bores</b>: the printed plates stay as they are and the holes in the bumper turn. Good to about 17°.</li>
+<li><b>By hand</b>: a height for each rail point and an angle for the bores. It starts from the way you had picked, and the line below shows the angle you end up with. Drag the points on the plan.</li>
+</ul>
+<p>Hold the bumper up while you tighten the bolts: play in the slot alone is 1 to 2°. <b>Fine adjust slot</b> turns the B2 hole into a curved slot. Only friction holds it, so use washers. Set the angle on the truck, then print the final plates without the slot.</p>
 <h4 class="gSub" id="g-bumper-holes">Bar holes</h4>
 <p>One hole per crossing bar, from B1 (the corner hole) to the top. <b>Auto</b> takes a bar unless the hole anchors a span part or is a ladder hole. <b>Spare</b> leaves the hole empty, as a height option. <b>Ladder</b> holes carry on along the arm line at their own pitch, for fitting the bumper higher or lower later. Edit the table, drag a hole on the plan, or type in the box (Advanced).</p>
 <h4 class="gSub" id="g-bumper-rail">Rail fixing &amp; hook</h4>
-<p>The rail arm bolts the mount to the frame rail through the long slot, as measured, or through round holes where your rail needs them (any count and spacing, or typed positions). <b>Bolt size</b> sets the slot width or hole Ø to that bolt's clearance size. <b>Keep this end</b> is the end a typed slot length grows from.</p>
+<p>The rail arm bolts the mount to the frame rail through the long slot, as measured, or through round holes where your rail needs them (any count and spacing, or typed positions). <b>Bolt size</b> sets the slot width or hole Ø to that bolt's clearance size. <b>Keep this end</b> is the end a typed slot length grows from. <b>Hole pattern</b> fills in the holes measured on two sets of rails. Print one plate and try it before a whole bumper.</p>
 <p><b>Recovery hook</b>: <i>Ear + hole</i> is the measured mount. <i>Hole only</i> leaves a hook hole in the plate with no ear. <i>None</i> removes both, for a body or span part that covers it. Auto makes the ear the hook Ø + 4 mm, a 2 mm wall.</p>
 
 <h3 id="g-rearBumper">Rear bumper</h3>
@@ -98,13 +133,13 @@
 <ol>
 <li><b>Vehicle &amp; chassis</b>: a chassis preset, or type the wheelbase, tire and rails. A tab frame asks you to caliper a few values under <i>Measured on my truck</i>. <i>Use the Skid tab's rails</i>, <i>Use the Front bumper tab's wheelbase</i>, <i>Use the Rear bumper tab's tire Ø</i> and <i>Use the Sliders tab</i> copy those numbers in (with Undo); the tabs don't share them on their own.</li>
 <li><b>Cab</b>: where the cab's back sits and the gap to the bed.</li>
-<li><b>Deck</b>: pick a body style at the top (flatbed, service body, skirted hauler, open deck, landscape dump, stake body), then the length, width, height and surface. A body style also sets the rear overhang (40 or 75 mm), unless you typed another one.</li>
+<li><b>Deck</b>: pick a body style at the top (flatbed, service body, skirted hauler, open deck, landscape dump, stake body), then a <b>Bed size</b> (crawler beds, or a true-scale 7 ft bed) or your own length and width, then height and surface. Every body style starts with the deck low, on the frame rails, with tubs or cut-outs for the tires. A body style also sets the rear overhang (40 or 75 mm), unless you typed another one.</li>
 <li><b>Tire clearance</b>, <b>Frame &amp; mounts</b>, <b>Headache rack</b>, <b>Bed cage</b>, <b>Toolboxes, sides &amp; rear</b>, <b>Welds</b>: the step bar at the top of the panel turns amber or red where something needs a look; click a step to open it.</li>
 </ol>
 <p>The <b>headache rack</b> prints on its cab-side face with every bar on the bed, leaning or not. Pegs and hole roofs are the only parts that start above it. A rack built into the deck prints standing up, so its bars are bridges.</p>
 <p><b>Service body</b>: the tailgate's <b>height</b> is its top above the floor (Auto is 11 in scale; <i>Flush</i>, <i>Half</i> and <i>11 in</i> set it in one click, with Undo) and it can be made thicker. The <b>ladder rack</b>'s rear crossbar sits between the rails like the front one: fixed, removable (it lifts out of slots in the rails) or none.</p>
-<p><b>Stake body</b>: <b>Sides</b> set to <i>One piece</i> runs the slats over the wheel; a side too long for the printer's bed prints as two halves that meet in the middle of a stake, in a pocket when the bed reaches one. Sides too low to pass over the wheel are built as <i>Sections</i>, and the tab says how high they need to be.</p>
-<p><b>Printer</b> stays on this tab (the other tabs hide it): the printer's bed decides where a deck too big for it splits (dowel-pin holes through the sills). Shrink and hole compensation calibrate the fit. Click a part in the view to see its print size and weight; click an under-frame member to remove it, or an over-wheel box to add or remove it. The <b>Dimensions</b> toggle on the view shows the bed's sizes. The dock downloads the <b>STL ZIP</b> (every part, BOM.txt, the <b>measurement PDF</b> with 1:1 drill templates, the recipe and flatbed.json); its ▾ has the 3MF, the drawing, the PDF alone, the BOM and the vehicle profile. The flatbed has its own set ID (FB…), so it never changes the set tag; tick <i>Add the flatbed to the set's ZIP</i> to put it in the set's ZIP. Its rear bumper prints with the deck: if the Rear bumper tab is in the set too, Assembly says to print one. A recipe, a 3MF or a link from the standalone Flatbed Generator opens here.</p>
+<p><b>Stake body</b>: <b>Sides</b> set to <i>One piece</i> runs the slats over the wheel and exports each side whole, even when it is longer than the printer's bed: cut it in the slicer. Sides too low to pass over the wheel are built as <i>Sections</i>, and the tab says how high they need to be. With no headache rack, <b>Front</b> set to <i>Panel</i> joins the two sides at the cab end. To put it together: glue the rear posts into the deck and hang the gates, drop the sides into their pockets and onto the posts, drop the front panel in between them, then drive the screws from outside (M2 × 6 at the rear, M2 × 10 at the front). Pulling the hinge pins frees the gates.</p>
+<p><b>Printer</b> stays on this tab (the other tabs hide it): every part exports in one piece, whatever its size. A part larger than the printer's bed gets a note; cut it in your slicer. Shrink and hole compensation calibrate the fit. Click a part in the view to see its print size and weight; click an under-frame member to remove it, or an over-wheel box to add or remove it. The <b>Dimensions</b> toggle on the view shows the bed's sizes. The dock downloads the <b>STL ZIP</b> (every part, BOM.txt, the <b>measurement PDF</b> with 1:1 drill templates, the recipe and flatbed.json); its ▾ has the 3MF, the drawing, the PDF alone, the BOM and the vehicle profile. The flatbed has its own set ID (FB…), so it never changes the set tag; tick <i>Add the flatbed to the set's ZIP</i> to put it in the set's ZIP. Its rear bumper prints with the deck: if the Rear bumper tab is in the set too, Assembly says to print one. A recipe, a 3MF or a link from the standalone Flatbed Generator opens here.</p>
 
 <h3 id="g-accessories">Accessories</h3>
 <p>Scale cargo and trail gear in three rows of sub-tabs. <b>Bed gear</b>: cooler, ammo can, gear case, milk crate, bucket, water jug, drum, propane cylinder, gas can, extinguisher and tools. <b>Loads</b>: lumber, ladder, hay bale, firewood, spare tire, traction boards, pallet and cinder block. <b>Course</b>: the <b>gate domes</b> and the <b>traffic cone</b>. Sections: <b>Preset</b> (built from a real full-size item), <b>Size</b> and the item's own options (<b>Mount</b> where it has one); the bed-gear items add a collapsed <b>… more</b> section and a <b>Colour</b> swatch for each paint zone. The 1:1 <b>Drawing</b> view prints at 100 % to check against calipers.</p>
@@ -136,11 +171,12 @@
 <p>Printed standoffs, washers and shims. Pick the <b>Outside profile</b> (round, hex, square…) and its size, the <b>Length</b> (<i>Use the Skid tab's width</i> copies the skid's rail-to-rail width, with Undo), then the <b>Interior / bore</b>: a bore sized for an M2 to M6 screw, a washer or spacer with a bore you type, or solid (a shim). <b>Counterbore / recess</b> sinks a screw head or nut at either end. <b>Multi-copy export</b> lays out several copies in one STL. <b>Print position</b> lays a long, thin part on its side (over 40 mm and at least 5 times as long as it is wide), so it doesn't wobble or snap between layers; a round one gets a narrow flat to lie on, and <b>Standing</b> brings back the old file. Fluted, knurled, stepped and tapered parts stay standing. <b>Bottom</b> and <b>top</b> mean the part's two ends: on its side, the bottom end is on the left. Run a drill through the bore's ends before driving a screw into one printed on its side. The tab has its own tag (<code>O</code> + 6 hex) and never changes the set tag; tick <b>Add to the set's ZIP</b> to include it.</p>
 
 <h3 id="g-links">Suspension links</h3>
-<p>Suspension links. Start from a <b>Preset</b>, then set the <b>Length &amp; bends</b> (the overall length, with up to four bends for clearance), the <b>Shaft shape</b> and the <b>Rod ends</b> at each end. <b>Batch export</b> writes a set of links at once. The tab has its own tag (<code>L</code> + 6 hex) and never changes the set tag.</p>
+<p>Suspension links. Start from a <b>Preset</b>, then set the <b>Length &amp; bends</b> (the overall length, or <b>Centre to centre</b> with the rod ends on, with up to four bends for clearance), the <b>Shaft shape</b> and the <b>Rod ends</b> at each end. <b>Batch export</b> writes a set of links at once. The tab has its own tag (<code>L</code> + 6 hex) and never changes the set tag.</p>
 
 <h3 id="g-geometry">Link geometry</h3>
 <p>The geometry of the links that hold each axle: a <b>4-link</b> or a front <b>3-link with a panhard bar</b>. Put the truck on a flat surface at ride height, measure each rod end (how far inboard of the axle, how far out from the middle, how high) and type them under <b>Links</b>; click into a field and the figure shows what it measures. The view shows the truck from the top, the side and both ends, with the <b>roll axis</b> and the <b>roll centre</b>. Drag a rod end on the drawing to move it. Drag <b>Articulation</b> to flex both axles: the links go where they really go, and the strip under the slider shows when a rod end binds, a shock runs out of travel or a link touches a tire.</p>
-<p><b>Basic</b> is a report card: roll steer, rod ends, shocks and tires checked against the flex you need, with the biggest fix for each. <b>Advanced</b> adds the 3-link and uneven links, the shocks, <b>bump / droop</b>, the tables, <b>What moves each result</b>, the charts through the whole range, <b>A vs B</b> against a saved setup and the <b>build sheet</b> (each link's length centre to centre, in mm or inches). The dock downloads the build sheet, its CSV and the drawing (SVG). Nothing here is printed, so the tab has its own tag (K…) and never changes the set tag. <b>Use the Front bumper tab's wheelbase</b> copies that number here (with Undo); the tabs don't share it on their own.</p>
+<p><b>Basic</b> is a report card: roll steer, rod ends, shocks and tires checked against the flex you need, with the biggest fix for each. <b>Advanced</b> adds the 3-link and uneven links, the shocks, <b>bump / droop</b>, the tables, <b>What moves each result</b>, the charts through the whole range, <b>A vs B</b> against a saved setup and the <b>build sheet</b> (each link's length centre to centre, in mm or inches). The dock downloads the build sheet, its CSV and the drawing (SVG). Nothing here is printed, so the tab has its own tag (K…) and never changes the set tag. <b>Use the Front bumper tab's wheelbase</b> copies that number here (with Undo); the tabs don't share it on their own. A <b>Wheelbase preset</b> moves the rear axle, so only the rear links change length.</p>
+<p><b>Build the links</b> says whether the lower links reach the Skid tab's link bolts, and <b>Send to Suspension links</b> opens that tab with one link's length set. The <b>rod-end allowance</b> is the distance from the ball's centre to the end of the printed link. It starts at 19.6 mm, measured on one M4 rod end: caliper one of yours before you print a set.</p>
 
 <h3 id="g-plate">License plate</h3>
 <p>A scale license plate. A <b>Preset</b> sets the scale (1/8 to 1/24) and a style; then the <b>Plate size &amp; shape</b>, <b>Mounting holes</b>, the three lines of <b>Plate text</b> and its relief, a <b>Border / frame</b> and an <b>Ornament</b>. <b>Colours</b> are shown as picked in the 3D view (any theme). Download the one-colour <b>STL</b> or the <b>3MF</b>, which keeps plate, border, ornament and text as separate objects for a multi-colour print. The lettering uses web fonts, so the first build needs a connection. The tab has its own tag (<code>P</code> + 6 hex) and never changes the set tag.</p>
@@ -173,6 +209,8 @@
 <li><b>Files</b>: <b>File ▾</b> on every tab holds Copy link, Export JSON / Import JSON… and any mounts file. A .json dropped anywhere is loaded.</li>
 </ul>
 
+<h4 class="gSub" id="g-undo">Undo and redo</h4>
+<p><b>Undo</b> and <b>Redo</b> in the header go back and forward through the last 50 changes, on every tab: <b>Ctrl+Z</b>, and <b>Ctrl+Y</b> or <b>Ctrl+Shift+Z</b>. One drag is one step, and so is typing a number. Reset, presets, quick builds and imports are steps too. While you are typing in a box, those keys undo your typing instead. If the change was made on another tab, that tab opens. The list lasts until you close the page and is never saved in a design.</p>
 <h3 id="g-dims">Dimensions</h3>
 <p>Every tab draws its main measurements on the 3D view, like the flatbed generator. The <b>Dimensions</b> button (top right of the view, or the <b>D</b> key) turns them on and off and sets what shows:</p>
 <ul>
@@ -205,7 +243,10 @@
 </ul>
 
 <h3 id="g-new">What's new</h3>
-<h4>What's new in v0.37.0</h4>
+<h4>What's new in v0.47.0</h4>
 <ul>
-<li><b>Flatbed, stake body</b>: the sides can be <b>One piece</b>, with slats that run over the wheel and no gap. New stake bodies start that way. Saved designs keep their <b>Sections</b> until you change <b>Sides</b>.</li>
+<li><b>Flatbed, Open deck</b>: the deck now sits low on the frame rails with cut-outs for the tires, like every other body style. Designs you saved keep their height.</li>
+<li><b>Flatbed, Bed size</b>: pick a crawler bed (160 × 130 or 160 × 157), a true-scale 7 ft bed or a 7 ft service body under the body styles. The line below shows the departure angle.</li>
+<li><b>Flatbed, tab frames</b>: the rear bumper and wheel tubs make room for the tire on a narrow track, and the step bumper is a little stiffer at its ends.</li>
+<li><b>Flatbed, side rail</b>: it now stops short of the headache rack's bolt tabs, so the rack sits flat.</li>
 </ul>

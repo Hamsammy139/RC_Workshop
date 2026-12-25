@@ -1,5 +1,5 @@
-// assemble.js — runs the part modules, resolves booleans per part (in stages), splits parts
-// that don't fit the printer, applies surface textures, and computes checks and metrics.
+// assemble.js — runs the part modules, resolves booleans per part (in stages),
+// applies surface textures, and computes checks and metrics.
 import { Solid, meshProps, transformMesh, checkWatertight } from './csg.js';
 import { derive, departureAngle, tireSD, PRESETS, wheelPosition, r1, breakoverAngle, shockSD } from './kernel.js';
 import { diamondPlate } from './texture.js';
@@ -47,7 +47,7 @@ function makePart(name, init) {
 }
 
 // ---------------- v0.6 incremental rebuild (O1) ----------------
-// A part's solid, its bed split and its meshes are a pure function of its staged ops (plus the split settings), so a
+// A part's mesh is a pure function of its staged ops, so a
 // rebuild reuses them whenever the ops hash the same: editing the rack doesn't re-mesh the deck. The hash covers every
 // vertex and plane bit exactly, so a reused result is byte-identical to a fresh one. Texture results are reused the
 // same way per (mesh, texture zones) when no weld plan touches them. Cache-owned arrays are copied, never transferred.
@@ -108,60 +108,14 @@ export function toPrintFrame(mesh, ori, shrinkPct = 0) {
   m = transformMesh(m, (q) => [(q[0] - cx) * k, (q[1] - cy) * k, q[2] - z0]);
   return m;
 }
-function fitsBed(sz, bed, margin = 4) {
-  const [bx, by, bz] = bed;
-  return sz[2] <= bz && ((sz[0] <= bx - margin && sz[1] <= by - margin) || (sz[1] <= bx - margin && sz[0] <= by - margin));
+function fitsBed(sz, [bx, by, bz]) { // v0.45.0: right up to the bed's edge (the margin was for the cutting)
+  return sz[2] <= bz && ((sz[0] <= bx && sz[1] <= by) || (sz[1] <= bx && sz[0] <= by));
 }
 function printSize(mesh, ori) {
   const f = oriFn(ori);
   const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < mesh.pos.length; i += 3) { const q = f([mesh.pos[i], mesh.pos[i + 1], mesh.pos[i + 2]]); for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], q[k]); mx[k] = Math.max(mx[k], q[k]); } }
   return [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]];
-}
-
-// Split a part solid so every piece fits the bed. Deck: along X at cross-member centres.
-function splitPart(p, solid, ctx, anchors) {
-  const mesh0 = solid.toMesh();
-  const sz = printSize(mesh0, p.ori);
-  if (fitsBed(sz, ctx.bed) || p.split === 'none' || ctx.r.print.split === 'off') return { pieces: [{ solid, mesh: mesh0 }], cuts: [], oversize: !fitsBed(sz, ctx.bed) };
-  const cuts = [];
-  let pieces = [solid];
-  if (p.split === 'x') {
-    const bb = solid.bbox; const span = Math.max(ctx.bed[0], ctx.bed[1]) - 8;
-    const cand = (p.name === 'deck' ? (anchors.deckSplit || anchors.xmems || []) : (p.splitAt || [])).slice().sort((a, b) => a - b);
-    let start = bb.mn[0]; const end = bb.mx[0];
-    const xs = [];
-    while (end - start > span) {
-      // balance the pieces: aim for equal lengths, cutting at a cross-member centre when one fits
-      const rem = end - start, n = Math.ceil(rem / span), ideal = start + rem / n;
-      const ok = cand.filter((x) => x > start + 10 && x - start <= span);
-      const good = ok.filter((x) => end - x <= span * (n - 1));
-      const pool = good.length ? good : ok;
-      const cut = pool.length ? pool.reduce((a, b) => (Math.abs(b - ideal) < Math.abs(a - ideal) ? b : a)) : ideal;
-      xs.push(cut); start = cut;
-    }
-    for (const x of xs) {
-      const nxt = [];
-      for (const pc of pieces) { const [a, b] = pc.splitByPlane('x', x); if (!a.empty) nxt.push(a); if (!b.empty) nxt.push(b); }
-      pieces = nxt; cuts.push({ axis: 'x', at: x });
-    }
-  }
-  // still too wide → split in half across y
-  const still = pieces.some((pc) => !fitsBed(printSize(pc.toMesh(), p.ori), ctx.bed));
-  if (still && (p.split === 'x' || p.split === 'y')) {
-    const nxt = [];
-    for (const pc of pieces) { const [a, b] = pc.splitByPlane('y', 0); if (!a.empty) nxt.push(a); if (!b.empty) nxt.push(b); }
-    pieces = nxt; cuts.push({ axis: 'y', at: 0 });
-  }
-  return { pieces: pieces.map((s) => ({ solid: s, mesh: s.toMesh() })), cuts, oversize: false };
-}
-
-// joint pins: holes in the sills either side of an X cut (dowels supplied separately)
-function jointHoles(ctx, cut) {
-  const d = ctx.deck, f = ctx.frm, out = [];
-  const zc = d.plateBot - f.sillH / 2, dia = 3 + 2 * ctx.fit + ctx.mat.holeComp;
-  for (const s of [1, -1]) out.push(Solid.cylinder('x', [cut.at, s * ctx.rail.sillY, zc], dia / 2, 9.0, 18));
-  return out;
 }
 
 // ---------------- interference sampling ----------------
@@ -233,67 +187,54 @@ export function buildModel(recipe, opt = {}) {
     wenv = { zones, sweepSD, gap: g };
     for (const sm of seams) { const pt = parts.get(sm.part); sm.group = sm.group || (pt ? pt.group : 'deck'); }
   }
-  // resolve each part, split for the bed, texture
+  // resolve each part, texture. v0.45.0: every part is exported whole, whatever its size; the slicer does any cutting
+  // (a part's `split` / `splitAt`, print.split and print.joint are still read from older designs, and do nothing)
   const out = [];
   const useCache = opt.cache !== false;
   for (const p of parts.values()) {
-    const key = useCache ? hashOps(p, JSON.stringify([p.name, p.ori, p.split, p.splitAt || null, ctx.bed, ctx.r.print.split, p.name === 'deck' ? anchors.deckSplit || anchors.xmems || null : null])) : null;
-    let hit = key ? PART_CACHE.get(key) : null, solid, sp;
-    if (hit) { cacheStats.hits++; PART_CACHE.delete(key); PART_CACHE.set(key, hit); solid = hit.solid; sp = hit.sp; }
+    const key = useCache ? hashOps(p, p.name) : null;
+    const hit = key ? PART_CACHE.get(key) : null;
+    let plain;
+    if (hit) { cacheStats.hits++; PART_CACHE.delete(key); PART_CACHE.set(key, hit); plain = hit.plain; }
     else {
-      solid = resolvePart(p);
+      const solid = resolvePart(p);
       if (solid.empty) continue;
-      sp = splitPart(p, solid, ctx, anchors);
-      if (key) { cacheStats.misses++; for (const pc of sp.pieces) own(pc.mesh); PART_CACHE.set(key, { solid, sp }); if (PART_CACHE.size > CACHE_MAX) PART_CACHE.delete(PART_CACHE.keys().next().value); }
+      plain = solid.toMesh();
+      if (key) { cacheStats.misses++; own(plain); PART_CACHE.set(key, { plain }); if (PART_CACHE.size > CACHE_MAX) PART_CACHE.delete(PART_CACHE.keys().next().value); }
     }
-    if (solid.empty) continue;
-    let pieces = sp.pieces;
-    if (sp.cuts.some((c) => c.axis === 'x') && p.name === 'deck' && ctx.r.print.joint === 'pins') {
-      const holes = sp.cuts.filter((c) => c.axis === 'x').flatMap((c) => jointHoles(ctx, c));
-      for (const hs of holes) if (hs.cyl) p.holes.push({ ...hs.cyl, d: 2 * hs.cyl.r, stage: 5, info: { name: 'split joint dowel hole', type: 'dowel', fastener: 'Ø3×8 dowel pin, glue' }, mod: 'split' });
-      pieces = pieces.map((pc) => { const s2 = Solid.subtractAll(pc.solid, holes); return { solid: s2, mesh: s2.toMesh() }; });
-      bom.push({ kind: 'part', qty: holes.length, size: 'Ø3×8 dowel pin', what: 'deck split joints (3 mm steel dowel or cut 3 mm rod), glue' });
-    }
-    if (sp.cuts.length) checks.push({ id: 'split_' + p.name, step: 'print', level: 'info', msg: `${p.label} split into ${pieces.length} pieces to fit the ${ctx.bed.join('×')} bed${sp.cuts.some((c) => c.axis === 'y') ? ' (centre seam is a glued butt joint)' : ''}.${p.name === 'deck' && ctx.edge.lip ? ' Glue the side rail across the joint.' : ''}` });
-    if (sp.oversize) checks.push({ id: 'bedFit_' + p.name, step: 'print', level: 'bad', msg: `${p.label} doesn't fit the ${ctx.bed.join('×')} bed and can't be split. Pick a bigger printer or shrink it.` });
     const pSeams = wcfg.on ? seams.filter((sm) => sm.part === p.name) : [];
-    pieces.forEach((pc, i) => {
-      const plain = pc.mesh;
-      let mesh = plain;
-      // weld plan for this piece (before the texture, which keeps its cells off the beads)
-      let plan = null, pcEnv = null;
-      if (pSeams.length) {
-        const ori = oriFn(p.ori);
-        let minZ = Infinity, mn = [Infinity, Infinity], mx = [-Infinity, -Infinity];
-        for (let k = 0; k < plain.pos.length; k += 3) { const q = [plain.pos[k], plain.pos[k + 1], plain.pos[k + 2]]; minZ = Math.min(minZ, ori(q)[2]); mn[0] = Math.min(mn[0], q[0]); mx[0] = Math.max(mx[0], q[0]); mn[1] = Math.min(mn[1], q[1]); mx[1] = Math.max(mx[1], q[1]); }
-        const cuts = sp.cuts.filter((c) => { const k = c.axis === 'x' ? 0 : 1; return c.at > mn[k] - 0.5 && c.at < mx[k] + 0.5; });
-        const lo = pieces.length > 1 ? { x: [mn[0] - 0.05, mx[0] + 0.05], y: [mn[1] - 0.05, mx[1] + 0.05] } : null;
-        pcEnv = { ...wenv, ori, piece: { lo, cuts } };
-        plan = planPiece(wcfg, pSeams, { ori, minZ, lo, cuts }, pcEnv, wstats);
+    let mesh = plain;
+    // weld plan for this part (before the texture, which keeps its cells off the beads)
+    let plan = null, pcEnv = null;
+    if (pSeams.length) {
+      const ori = oriFn(p.ori);
+      let minZ = Infinity;
+      for (let k = 0; k < plain.pos.length; k += 3) { const q = [plain.pos[k], plain.pos[k + 1], plain.pos[k + 2]]; minZ = Math.min(minZ, ori(q)[2]); }
+      const lo = null, cuts = []; // the whole part (v0.45.0)
+      pcEnv = { ...wenv, ori, piece: { lo, cuts } };
+      plan = planPiece(wcfg, pSeams, { ori, minZ, lo, cuts }, pcEnv, wstats);
+    }
+    if (opt.texture !== false && p.textures.length) {
+      // reuse the textured mesh when this part and its zones are unchanged and no weld beads steer the cells
+      const tk = useCache && !plan ? JSON.stringify(p.textures) : null, tm = tk ? TEX_CACHE.get(plain) : null, th = tm ? tm.get(tk) : null;
+      if (th) { cacheStats.texHits++; mesh = th.mesh; for (const z of th.smooth) checks.push({ id: 'tex_' + p.name, step: 'deck', level: 'info', msg: `Diamond plate left smooth on one ${p.label.toLowerCase()} face at z ${z.toFixed(1)} (its outline was too awkward to tile).` }); }
+      else {
+        const smooth = [];
+        for (const t of p.textures) { const rep = []; mesh = diamondPlate(mesh, t.z, { ...t, report: rep, keepOff: plan ? keepOffLines(plan, t.z) : null, keepOffReport: wstats.texDrop }); if (rep.length) { smooth.push(t.z); checks.push({ id: 'tex_' + p.name, step: 'deck', level: 'info', msg: `Diamond plate left smooth on one ${p.label.toLowerCase()} face at z ${t.z.toFixed(1)} (its outline was too awkward to tile).` }); } }
+        if (tk && CACHE_OWNED.has(plain.pos.buffer)) { own(mesh); let m2 = TEX_CACHE.get(plain); if (!m2) TEX_CACHE.set(plain, (m2 = new Map())); m2.set(tk, { mesh, smooth }); }
       }
-      if (opt.texture !== false && p.textures.length) {
-        // reuse the textured mesh when this piece and its zones are unchanged and no weld beads steer the cells
-        const tk = useCache && !plan ? JSON.stringify(p.textures) : null, tm = tk ? TEX_CACHE.get(plain) : null, th = tm ? tm.get(tk) : null;
-        if (th) { cacheStats.texHits++; mesh = th.mesh; for (const z of th.smooth) checks.push({ id: 'tex_' + p.name, step: 'deck', level: 'info', msg: `Diamond plate left smooth on one ${p.label.toLowerCase()} face at z ${z.toFixed(1)} (its outline was too awkward to tile).` }); }
-        else {
-          const smooth = [];
-          for (const t of p.textures) { const rep = []; mesh = diamondPlate(mesh, t.z, { ...t, report: rep, keepOff: plan ? keepOffLines(plan, t.z) : null, keepOffReport: wstats.texDrop }); if (rep.length) { smooth.push(t.z); checks.push({ id: 'tex_' + p.name, step: 'deck', level: 'info', msg: `Diamond plate left smooth on one ${p.label.toLowerCase()} face at z ${t.z.toFixed(1)} (its outline was too awkward to tile).` }); } }
-          if (tk && CACHE_OWNED.has(plain.pos.buffer)) { own(mesh); let m2 = TEX_CACHE.get(plain); if (!m2) TEX_CACHE.set(plain, (m2 = new Map())); m2.set(tk, { mesh, smooth }); }
-        }
+    }
+    const o = { name: p.name, part: p.name, label: p.label, group: p.group, ori: p.ori, mesh, plain, overCab: !!p.overCab };
+    if (plan && plan.length) {
+      const wb = buildPiece(wcfg, plan, pcEnv, wstats);
+      if (wb) {
+        o.weld = wb.mesh; o.weldTris = wb.tris; o.weldShells = wb.shells; wstats.tris += wb.tris;
+        o.meshNoWeld = mesh; o.weldV0 = mesh.pos.length / 3;
+        o.mesh = concatMesh(mesh, wb.mesh);
       }
-      const name = pieces.length > 1 ? `${p.name}_${i + 1}of${pieces.length}` : p.name;
-      const o = { name, part: p.name, label: pieces.length > 1 ? `${p.label} ${i + 1}/${pieces.length}` : p.label, group: p.group, ori: p.ori, mesh, plain, cuts: sp.cuts, overCab: !!p.overCab };
-      if (plan && plan.length) {
-        const wb = buildPiece(wcfg, plan, pcEnv, wstats);
-        if (wb) {
-          o.weld = wb.mesh; o.weldTris = wb.tris; o.weldShells = wb.shells; wstats.tris += wb.tris;
-          o.meshNoWeld = mesh; o.weldV0 = mesh.pos.length / 3;
-          o.mesh = concatMesh(mesh, wb.mesh);
-        }
-        o.seams = plan.map((e) => e.seam.id);
-      }
-      out.push(o);
-    });
+      o.seams = plan.map((e) => e.seam.id);
+    }
+    out.push(o);
   }
   const t2 = Date.now();
   // metrics
@@ -324,9 +265,11 @@ export function buildModel(recipe, opt = {}) {
       if (al < depF) { depF = al; depFAt = [x, pos[i + 1], z]; depFPart = o.label; }
     }
     o.printSize = printSize(o.weld ? o.mesh : o.plain, o.ori);
-    o.fits = fitsBed(o.printSize, ctx.bed);
-    if (!o.fits && !checks.some((c) => c.id === 'bedFit_' + o.part)) checks.push({ id: 'bedFit_' + o.name, step: 'print', level: 'bad', msg: `${o.label} (${o.printSize.map((v) => v.toFixed(0)).join('×')}) doesn't fit the bed.` });
+    o.fits = fitsBed(o.printSize.map((v) => v * (1 + (ctx.mat.shrink || 0) / 100)), ctx.bed);
   }
+  // v0.45.0: a note, never a reason to hold an export back
+  const big = out.filter((o) => !o.fits);
+  if (big.length) checks.push({ id: 'bedFit', step: 'print', level: 'info', msg: `Larger than the ${ctx.bed.join(' × ')} bed: ${big.map((o) => `${o.label} (${o.printSize.map((v) => v.toFixed(0)).join(' × ')})`).join(', ')}. Exported whole; cut in your slicer.` });
   if (mass > 0) cg = cg.map((v) => v / mass);
   const holes = collectHoles(parts, out);
   // sliders count for breakover too (the bottom of their envelope)

@@ -175,6 +175,7 @@ const Shell = (() => {
     clearTimeout(hashT); hashPending = false;
     let json = null; try { json = JSON.stringify(fullState()); } catch (e) { console.warn(e); }
     if (S.syncUndoSelects) S.syncUndoSelects();
+    if (json !== null) H.note(JSON.parse(json)); // v0.39.0: every save is looked at for the undo list
     if (json === null || (json === lastJson && lastHash)) return saving || Promise.resolve(lastHash);
     lastJson = json; const seq = ++saveSeq;
     const write = h => { if (seq === saveSeq) { lastHash = h; try { history.replaceState(null, "", h); } catch (_) {} } return lastHash; };
@@ -236,10 +237,11 @@ const Shell = (() => {
       parts = Object.assign({ skid: true, slider: true }, (o.ui && o.ui.parts) || {}); Link.setParts(parts);
       inc = Object.assign({ bumper: false, rearBumper: false, accessories: false, bodyMount: false, batteryTray: false, standoff: false, links: false, plate: false, gear: false, geometry: false, flatbed: false, railSaddle: false }, (o.ui && o.ui.inc) || {});
       Link.setState(o.link || {});
-      if (!fresh) { if (o.skid) SkidApp.applyState(o.skid); if (o.slider) SliderApp.applyState(o.slider); SliderApp.applyLinkState(Link.st); if (o.bumper) BumperApp.applyState(o.bumper);
+      const on = k => !d.only || d.only.has(k); // v0.39.0: an undo step only touches the tabs it changes
+      if (!fresh) { if (o.skid && on("skid")) SkidApp.applyState(o.skid); if (o.slider && on("slider")) SliderApp.applyState(o.slider); SliderApp.applyLinkState(Link.st); if (o.bumper && on("bumper")) BumperApp.applyState(o.bumper);
         // v0.12.0: a tab not booted yet just keeps the new settings; a v0.12.0+ link (ui.lazy) leaves a fresh tab out, so there a
         // missing line means the fresh page's (an older link with no line for a tab leaves that tab as it is, as before)
-        const omit = !!(o.ui && o.ui.lazy), put = (k, apply) => { if (o[k] || omit) putLazy(k, o[k], apply); };
+        const omit = !!(o.ui && o.ui.lazy), put = (k, apply) => { if ((o[k] || omit) && on(k)) putLazy(k, o[k], apply); };
         put("rearBumper", v => RearBumperApp.applyState(v)); put("accessories", v => AccessoryApp.applyRecipe(v, true)); put("bodyMount", v => BodyMountApp.applyState(v)); put("batteryTray", v => BatteryTrayApp.applyState(v));
         FOLD_KEYS.forEach(k => put(k, v => FOLD[k]().applyState(v)));
         LAZY_KEYS.forEach(k => { if (inc[k]) ensure(k); }); syncInc(); }
@@ -290,6 +292,7 @@ const Shell = (() => {
     sliderInfo = lb;
     lastSliderSkidKey = parts.slider ? sliderSkidKey() : null; // v0.28.0 (E1): the skid this build read, so the next skid edit can be compared with it
     if (typeof Dims !== "undefined" && booted) Dims.refresh("slider");
+    if (typeof Handles !== "undefined") Handles.refresh(); // v0.39.0
     const ctx = lb.P._sk;
     if (VP && VP.ok) {
       // front: which way the truck's front is along X (v0.3.6 arrow): the skid's front when linked, the slider's x = 0 end otherwise
@@ -308,6 +311,19 @@ const Shell = (() => {
     if (VP && VP.ok) VP.setOptions({ parts: Object.assign({}, parts, inc) }); twoRearNote(); }
   // v0.18.0 (Flatbed_Foldin_Spec.md D8): the flatbed's own rear bumper and the Rear bumper tab's would sit in the same place
   function twoRear() { try { return !!(inc.flatbed && inc.rearBumper && FlatbedApp.rearBumperOn(lazyState("flatbed"))); } catch (_) { return false; } }
+  /* v0.41.0 (Rail_Measurements_and_Presets_Spec.md R4): the Flatbed's rail top and the one the bumpers' rails give, both above the ground */
+  const BELLY_Z = 43; // the belly clearance the rear's slot height starts from
+  function railTopNote() {
+    const el = $s("as-railTop"); if (!el) return; let t = "";
+    try {
+      const R = inc.flatbed && (inc.bumper || inc.rearBumper) ? BumperApp.railTop() : null, F = R && lazyState("flatbed");
+      if (F && F.rail && +F.rail.top > 0) {
+        const b = inc.rearBumper && lazyUp.rearBumper ? RearBumperApp.bellyZ() : null, belly = b === null ? BELLY_Z : b, z = belly + R.z;
+        if (Math.abs(z - +F.rail.top) > 10) t = `Heights differ: the Flatbed has the rail tops ${Math.round(+F.rail.top)} above the ground. The bumpers' rails put them at about ${Math.round(z)}, with the skid's belly ${Math.round(belly)} up. Measure your ride height, then set Frame top height on the Flatbed tab.`;
+      }
+    } catch (_) { t = ""; }
+    el.textContent = t; el.hidden = !t;
+  }
   function twoRearNote() { const w = $s("as-twoRear"); if (w) w.hidden = !twoRear(); }
   S.setInc = (k, v) => { inc[k] = !!v; if (inc[k]) ensure(k); syncInc(); refreshAssembly(); S.persistSoon(); };
   S.inc = () => Object.assign({}, inc);
@@ -580,11 +596,89 @@ const Shell = (() => {
     }
     const d = decodeAny(t); return d ? { d } : { err: "That isn't a design file or a link from this app." };
   }
-  let undoState = null, quietUntil = 0;
+  /* v0.39.0 (Slider_Underside_and_Drag_Spec.md part B): 50 steps of undo and redo for the whole page (src/shell/history.js).
+     What only changes the view (the open tab and sections, Basic / Advanced, the Assembly's display ticks) is not a step, and
+     an undo leaves it as it is. */
+  const VIEW_KEYS = ["_mode", "_ui", "_focus", "_view", "_plan", "_open", "_planView"], VIEW_LINK = ["explode", "showRails", "showScrews", "ghosts", "nameDetail", "railSide"];
+  const HALVES = ["skid", "slider", "bumper", ...LAZY_ORDER()];
+  function LAZY_ORDER() { return ["rearBumper", "accessories", "bodyMount", "batteryTray", ...FOLD_KEYS]; }
+  const plainKey = v => canonicalJSON(v && typeof v === "object" && !Array.isArray(v) ? stripUi(v, VIEW_KEYS) : v === undefined ? null : v);
+  function histKey(st) {
+    const o = { link: stripUi(st.link || {}, VIEW_LINK), parts: st.ui && st.ui.parts, inc: st.ui && st.ui.inc };
+    return canonicalJSON(o) + HALVES.map(k => { const v = st[k] ? plainKey(st[k]) : ""; return k + ":" + (v && lazyFresh[k] && v === freshKey(k) ? "" : v); }).join("|"); // a tab opened but not changed counts as the unopened one
+  }
+  const freshKeys = {}, freshKey = k => freshKeys[k] || (freshKeys[k] = plainKey(lazyFresh[k]));
+  const H = makeHistory({ read: () => JSON.parse(JSON.stringify(fullState())), keyOf: histKey, restore: applyStep, changed: () => syncHist() });
+  function applyStep(to, step) {
+    const cur = JSON.parse(JSON.stringify(fullState())), only = new Set();
+    const carry = (a, b, keys) => { if (a && b) keys.forEach(k => { if (k in a) b[k] = a[k]; else delete b[k]; }); };
+    carry(cur.link, to.link, VIEW_LINK);
+    HALVES.forEach(k => { carry(cur[k], to[k], VIEW_KEYS);
+      const want = to[k] || (lazyUp[k] ? lazyFresh[k] : null); if (plainKey(cur[k]) !== plainKey(want || null)) only.add(k); }); // a tab opened since then goes back to its fresh page
+    const set = canonicalJSON([cur.ui.parts, cur.ui.inc]) !== canonicalJSON([to.ui.parts, to.ui.inc]), link = canonicalJSON(cur.link) !== canonicalJSON(to.link);
+    offer = null; quietUntil = Date.now() + 2000; dropLinks();
+    applyDecoded({ kind: "combined", o: to, only }, false);
+    if (only.has("skid") || set) SkidApp.update(false);
+    if (only.has("skid") || only.has("slider") || link || set) SliderApp.update();
+    if (only.has("bumper")) BumperApp.update(false, true); if (only.has("rearBumper") && lazyUp.rearBumper) RearBumperApp.update(false, true);
+    if (step && step.tab && step.tab !== tab && tab !== "assembly") setTab(step.tab); // show the tab the step was made on
+    refreshAssembly(); saveNow();
+  }
+  let offer = null, quietUntil = 0; // offer: the message line's Undo, { key: the page before it }
+  const dropLinks = () => document.querySelectorAll(".undoImport").forEach(a => a.remove());
+  const shortLabel = t => { t = String(t || "").replace(/\s+/g, " ").trim().replace(/[.:]$/, ""); return t.length > 48 ? t.slice(0, 46).trim() + "…" : t; };
+  function histStep(dir) { // dir: "undo" | "redo"; says what it did in the open tab's message line
+    const s = H[dir](); if (!s) return false;
+    const txt = (dir === "undo" ? "Undone" : "Redone") + (s.label ? ": " + shortLabel(s.label) : "") + ".", el = S.ioMsg(); if (el) { el.className = "hint"; el.textContent = txt; }
+    const sr = $s("histMsg"); if (sr) sr.textContent = txt; return true;
+  }
+  S.undo = () => histStep("undo"); S.redo = () => histStep("redo");
+  function syncHist() {
+    const p = H.peek(), set = (id, w, key, l) => { const b = $s(id); if (!b) return; b.disabled = l === null; b.title = l === null ? `Nothing to ${w.toLowerCase()}` : `${w}${l ? ": " + shortLabel(l) : ""} (${key})`; };
+    set("histUndo", "Undo", "Ctrl+Z", H.pending() && p.undo === null ? "" : p.undo); set("histRedo", "Redo", "Ctrl+Y", p.redo);
+  }
+  const TEXTY = el => !!el && (el.tagName === "TEXTAREA" || el.isContentEditable || (el.tagName === "INPUT" && !/^(range|checkbox|radio|button|submit|reset|color|file|image)$/.test(el.type)));
+  // a control's own name, for the buttons' tooltips and the message line
+  function ctlName(el) {
+    if (el.tagName === "BUTTON") return shortLabel(el.textContent || el.title);
+    const lb = el.labels && el.labels[0], row = el.closest(".row,label"), t = el.getAttribute("aria-label") || (lb && lb.textContent) || (row && (row.querySelector("label,.lbl,.n") || row).textContent) || "";
+    return shortLabel(t.replace(/\?/g, "").replace(/, slider$/, "").split(/\s{2,}|\n/).filter(Boolean)[0] || t);
+  }
+  function wireHistory() {
+    const bar = $s("shellTools");
+    if (bar && !$s("histUndo")) { const w = document.createElement("div"); w.id = "histBtns"; w.setAttribute("role", "group"); w.setAttribute("aria-label", "Undo and redo, every tab");
+      w.innerHTML = '<button type="button" id="histUndo" class="shellBtn" disabled>Undo</button><button type="button" id="histRedo" class="shellBtn" disabled>Redo</button><span id="histMsg" role="status"></span>';
+      bar.insertBefore(w, bar.firstChild); $s("histUndo").addEventListener("click", S.undo); $s("histRedo").addEventListener("click", S.redo); }
+    // what the user does: a control, a button, a pick. The header, the tab bar and the 3D view's own controls change no part.
+    const VIEW_UI = "#shellHead, #tabBar, #dimCtl, #handleCtl, #dimLabels, .gModalWrap", mine = e => e.target && e.target.closest && !e.target.closest(VIEW_UI);
+    const mark = e => { if (mine(e) && e.target.tagName !== "CANVAS") H.edit({ label: ctlName(e.target), tab, el: e.target }); syncHist(); };
+    document.addEventListener("input", mark, true); document.addEventListener("change", mark, true); // change too: some boxes are only read then (one that changes nothing makes no step)
+    document.addEventListener("click", e => { if (!mine(e) || e.target.tagName === "CANVAS" || e.target.closest(".undoImport,label") || TEXTY(e.target)) return; const b = e.target.closest("button"); H.edit({ label: b ? ctlName(b) : "", tab, el: null }); }, true);
+    // the next thing the user touches starts a new step; a slider held down is one step until it is let go
+    // (so is a drag on one of the dock's drawings, which set their boxes without an event)
+    let onDrawing = false; const drawing = e => mine(e) && !e.target.closest("button") && e.target.closest("canvas,svg") && e.target.parentElement !== $s("view");
+    document.addEventListener("pointerdown", e => { H.split(); onDrawing = !!drawing(e); if (onDrawing || (e.target && e.target.tagName === "INPUT" && e.target.type === "range")) H.hold(true); }, true);
+    const letGo = () => { if (!H.held()) return; H.hold(false); if (onDrawing) H.edit({ label: "Drag on the drawing", tab }); onDrawing = false; S.persistQuiet(); };
+    document.addEventListener("keydown", e => { if (/^Arrow/.test(e.key) && drawing(e)) H.edit({ label: "Move on the drawing", tab, el: e.target }); }, true);
+    ["pointerup", "pointercancel"].forEach(t => window.addEventListener(t, letGo, true)); window.addEventListener("blur", letGo);
+    document.addEventListener("focusin", () => { if (!H.held()) H.split(); }, true);
+    document.addEventListener("keydown", e => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented) return; const k = e.key.toLowerCase(), redo = k === "y" || (k === "z" && e.shiftKey);
+      if ((k !== "z" && !redo) || TEXTY(document.activeElement)) return; // in a box the keys undo the typing, as anywhere
+      e.preventDefault(); if (typeof Handles !== "undefined" && Handles.dragging()) return; S[redo ? "redo" : "undo"]();
+    });
+    H.start();
+  }
+  S._hist = H;
+  // a drag in the 3D view (src/shell/handles.js): one step from begin to end, or none of it; key(): arrow keys, a run of them is one step
+  S.step = { begin: () => H.hold(true), cancel: () => H.cancel(),
+    end: (label, t) => { H.hold(false); H.drop(); H.edit({ label, tab: t }); S.persistQuiet(); syncHist(); },
+    key: (label, t, el) => { H.drop(); H.edit({ label, tab: t, el }); S.persistQuiet(); syncHist(); } };
   const verNum = v => String(v || "0").split(".").map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
   function applyDesign(res, label) {
     const prev = fullState();
     const d = res.d;
+    H.before(prev, { label: `Loaded ${label}`, tab }); // v0.39.0: an import is a step like any other
     try {
       if (d.kind === "skidHalf") { if (!SkidApp.applyState(d.o)) throw new Error("the skid settings can't be read"); }
       else if (d.kind === "sliderHalf") {
@@ -595,7 +689,7 @@ const Shell = (() => {
       } else if (d.kind === "bumperHalf") { // v0.6.0: a bumper file goes to its own tab, or to the tab it was imported on (its keys, not its placement)
         const to = d.to || d.end || "bumper", o = Object.assign({}, d.o);
         // onto the other end's tab: its parts, and the tab's own placement (v0.6.1: kept from the tab; deleting the keys reset them to the defaults)
-        if (to !== (d.end || "bumper")) { const keep = BUMPERS[to]().getState(); ["bpPlace", "bpWheelbase", "bpReach", "bpFrontX", "bpZ"].forEach(k => { o[k] = keep[k]; }); }
+        if (to !== (d.end || "bumper")) { const keep = BUMPERS[to]().getState(); ["bpPlace", "bpWheelbase", "bpReach", "bpFrontX", "bpZ", "bpRails", "bpSkidFwd", "bpRise"].concat(BUMPERS[to]().ownKeys(d.o) /* v0.42.0: each end's own rail slope */, to === "rearBumper" ? ["rbGroundZ"] : []).forEach(k => { o[k] = keep[k]; }); }
         if (to === "rearBumper" && !("bbLenMode" in d.o)) o.bbLenMode = "frame";
         d.to = to; if (!BUMPERS[to]().applyState(o)) throw new Error("the bumper settings can't be read"); }
       else if (d.kind === "bm") { if (!BodyMountApp.applyState(d.o)) throw new Error("the body mount settings can't be read"); } // v0.8.0
@@ -606,10 +700,10 @@ const Shell = (() => {
       SkidApp.update(false); SliderApp.update(); refreshAssembly(); saveNow();
     } catch (e) {
       console.warn(e);
-      try { applyDecoded({ kind: "combined", o: prev }, false); SkidApp.update(false); SliderApp.update(); refreshAssembly(); saveNow(); } catch (_) {}
+      try { applyDecoded({ kind: "combined", o: prev }, false); SkidApp.update(false); SliderApp.update(); refreshAssembly(); H.drop(); saveNow(); } catch (_) {}
       return { ok: false, msg: `Couldn't read ${label}: ${e.message}. Nothing was changed.` };
     }
-    undoState = prev; undoWhat = "import";
+    offer = { key: histKey(prev), what: "import" };
     const notes = [];
     if (res.env && res.env.setTag && d.kind === "combined" && res.env.setTag !== tag()) notes.push(`File says set ${res.env.setTag}; this build gives ${tag()}. The geometry rules differ between app versions, so check before printing.`);
     if (res.env && res.env.appVersion && verNum(res.env.appVersion) > verNum(APP_VERSION)) notes.push(`Saved by a newer version (${res.env.appVersion}). Settings this version doesn't know were skipped.`);
@@ -623,22 +717,18 @@ const Shell = (() => {
     msgEl.className = "hint " + (r.ok ? "okTxt" : "warnTxt");
     msgEl.innerHTML = esc(r.msg) + (r.ok ? ` <a href="#" class="undoImport">Undo</a>` : "") + (r.notes && r.notes.length ? `<br><span class="warnTxt">${r.notes.map(esc).join("<br>")}</span>` : "");
     const u = msgEl.querySelector(".undoImport");
-    if (u) u.addEventListener("click", e => { e.preventDefault(); if (!undoState) { msgEl.textContent = "Nothing to undo."; return; }
-      restore(undoState); msgEl.className = "hint"; msgEl.textContent = undoWhat === "import" ? "Import undone." : "Undone."; });
-  }
-  function restore(back) {
-    undoState = null; quietUntil = Date.now() + 2000;
-    applyDecoded({ kind: "combined", o: back }, false); SkidApp.update(false); SliderApp.update(); refreshAssembly(); saveNow();
+    if (u) u.addEventListener("click", e => { e.preventDefault(); const o = offer; offer = null; H.flush(); const p = H.peek();
+      // v0.39.0: the same as the header's Undo, while the message's own change is the last step
+      if (o && p.prevKey === o.key) { S.undo(); msgEl.className = "hint"; msgEl.textContent = o.what === "import" ? "Import undone." : "Undone."; } else { u.remove(); msgEl.className = "hint"; msgEl.textContent = "Nothing to undo."; } });
   }
   /* v0.5.2: one Undo for every tab. Reset, a preset / quick build and an import keep the state before them; the tab's message
-     line offers Undo until the next edit (an edit takes the Undo link away). */
+     line offers Undo until the next edit (an edit takes the link away; the header's Undo still goes back through both). */
   const IO_MSG = { skid: "sk-ioMsg", slider: "sl-ioMsg", bumper: "bp-ioMsg", rearBumper: "rb-ioMsg", flatbed: "fb-ioMsg", accessories: "ac-ioMsg", bodyMount: "bm-ioMsg", batteryTray: "bt-ioMsg", standoff: "so-ioMsg", links: "lk-ioMsg", geometry: "ge-ioMsg", plate: "pl-ioMsg", gear: "gr-ioMsg", railSaddle: "rs-ioMsg", assembly: "as-ioMsg" };
-  let undoWhat = null;
   S.ioMsg = t => $s(IO_MSG[t || tab]);
   S.snapshot = () => fullState();
-  S.offerUndo = (t, msg, prev, notes) => { if (!prev) return; undoState = prev; undoWhat = "change"; quietUntil = Date.now() + 2000; showIo(S.ioMsg(t), { ok: true, msg, notes: notes || [] }); };
+  S.offerUndo = (t, msg, prev, notes) => { if (!prev) return; H.before(prev, { label: msg, tab: t === "assembly" ? tab : t }); offer = { key: histKey(prev), what: "change" }; quietUntil = Date.now() + 2000; showIo(S.ioMsg(t), { ok: true, msg, notes: notes || [] }); S.persistQuiet(); };
+  S.openTab = t => setTab(t); // v0.43.0: Link geometry → Suspension links
   S.withUndo = (t, msg, fn) => { const prev = fullState(); fn(); S.offerUndo(t, typeof msg === "function" ? msg() : msg, prev); };
-  S.undo = () => { if (!undoState) return false; restore(undoState); return true; };
   // a preset or quick-build <select>: the state before the pick is the page as it was last saved, with the old choice
   const undoSelects = [];
   S.undoableSelect = (el, t, msgFn) => { if (!el) return;
@@ -661,9 +751,9 @@ const Shell = (() => {
     if (file.size > JSON_MAX) { const r = { ok: false, msg: `Couldn't read ${file.name}: that doesn't look like a design file (it's over 5 MB).` }; showIo(msgEl, r); return Promise.resolve(r); }
     return file.text().then(t => S.importText(t, file.name, msgEl), e => { const r = { ok: false, msg: `Couldn't read ${file.name}: ${e.message}` }; showIo(msgEl, r); return r; });
   };
-  S.clearUndoOnEdit = () => { if (Date.now() > quietUntil && undoState) { undoState = null; document.querySelectorAll(".undoImport").forEach(a => a.remove()); } };
+  S.clearUndoOnEdit = () => { if (Date.now() > quietUntil && offer) { offer = null; dropLinks(); } };
   S.syncUndoSelects = syncSelects;
-  S._io = { parseDesign, jsonName, sliderMounts, undo: () => undoState };
+  S._io = { parseDesign, jsonName, sliderMounts, undo: () => offer };
 
   /* ---------------- assembly data (status chain, screws) ---------------- */
   function assemblyData() {
@@ -864,6 +954,7 @@ const Shell = (() => {
     const mm = A.ctx ? Link.mismatch(A.ctx) : null;
     tile("as-tMatch", !A.ctx ? "—" : !A.ctx.skidMode ? "holes" : mm <= 0.01 ? "exact" : mm.toFixed(3), A.ctx && A.ctx.skidMode && mm > 0.01 ? "mm" : "", A.ctx && A.ctx.skidMode && mm > 0.01 ? "bad" : A.ctx && !A.ctx.skidMode ? "warn" : "");
     // screw table
+    if (shown) railTopNote();
     if (shown) $s("as-screwTbl").innerHTML = A.rows.length ? `<table><tr><th>Hole</th><th>Side</th><th>Length</th><th>Stock</th><th>Head</th></tr>${A.rows.map(r =>
       `<tr title="${f2(r.grip)} grip in the slider + ${f2(r.rail)} rail + ${f2(r.travel)} through the skid + ${f2(r.engage)} thread"><td>${r.id}</td><td>${r.side}</td><td class="${r.full || !r.fits ? "warn" : ""}">${f2(r.L)}</td><td>${r.size}×${r.stock}</td><td>${r.head}</td></tr>`).join("")}</table>` +
       `<div class="hint" style="margin-top:6px">${A.slP ? "grip in the slider + rail + travel through the skid + thread engagement" : "no sliders in the set: rail + travel through the skid + thread engagement (the skid's own link-bolt figure)"}</div>` : `<div class="hint">No screws: the skid's rail faces have no holes${parts.skid ? "" : " (the skid is not in the set)"}.</div>`;
@@ -908,6 +999,7 @@ const Shell = (() => {
 
   /* ---------------- tabs ---------------- */
   function setTab(t) {
+    if (booted) H.flush(); // v0.39.0: what was changed so far is a step of the tab it was made on
     ensure(t); // v0.12.0: a tab boots the first time it is opened
     tab = t;
     TABS.forEach(k => {
@@ -927,6 +1019,7 @@ const Shell = (() => {
     if (t === "batteryTray") BatteryTrayApp.shown();
     if (FOLD[t]) FOLD[t]().shown();
     if (typeof Dims !== "undefined" && booted) Dims.tabShown(t);
+    if (typeof Handles !== "undefined" && booted) Handles.tabShown(); // v0.39.0
     if (typeof Look !== "undefined") Look.tabShown(t);
     if (typeof Unify !== "undefined") Unify.tabShown(t); // v0.27.0: one fold row, one "add to the set" row, names for every control
     S.persistSoon();
@@ -984,6 +1077,7 @@ const Shell = (() => {
   async function importLink(text) {
     const d = await decodeAnyAsync(text), msg = $s("as-importMsg");
     if (!d) { msg.textContent = "That isn't a design link from this app or one of the standalone generators it replaced."; msg.className = "hint warnTxt"; return; }
+    H.before(fullState(), { label: "Opened a link", tab });
     const r = applyDecoded(d, false);
     SkidApp.update(false); SliderApp.update(); refreshAssembly(); saveNow();
     msg.className = "hint okTxt";
@@ -1031,7 +1125,7 @@ const Shell = (() => {
     wireAssembly(); wireJson(); syncInc();
     if (VP.ok) VP.setOptions(view);
     setTab(init.tab || "skid");
-    refreshAssembly(); saveNow();
+    refreshAssembly(); saveNow(); wireHistory();
     // the new hash is read from the event, not location: a pending save (a part rebuilding after the skid) may already have
     // written the old design back over it with replaceState before this event is handled
     window.addEventListener("hashchange", async e => {
@@ -1039,6 +1133,7 @@ const Shell = (() => {
       if (h === lastHash) return;
       const dd = await decodeAnyAsync(h); if (!dd) return;
       clearTimeout(hashT); hashPending = false;
+      H.before(fullState(), { label: "Opened a link", tab }); S.persistQuiet();
       applyDecoded(dd, false); SkidApp.update(false); SliderApp.update(); BumperApp.update(false, true); if (lazyUp.rearBumper) RearBumperApp.update(false, true); refreshAssembly(); lastHash = h; lastJson = "";
       try { history.replaceState(null, "", h); } catch (_) {}
     });
@@ -1084,7 +1179,7 @@ const Shell = (() => {
     S.undoableSelect($s("sl-vehiclePreset"), "slider", el => `Applied the ${optText(el)} vehicle scale.`);
     // an edit (typing, a tick, a pick: all fire "input") takes the Undo away at once; the action that offers an Undo runs after
     // this, so it keeps its own. Not "change": a box's change-on-blur (e.g. when Undo itself is clicked) isn't a new edit
-    const dropUndo = () => { if (undoState) { undoState = null; document.querySelectorAll(".undoImport").forEach(a => a.remove()); } };
+    const dropUndo = () => { if (offer) { offer = null; dropLinks(); } };
     document.addEventListener("input", e => { if (e.target && e.target.closest && e.target.closest(".appPane")) dropUndo(); }, true);
     // a .json dropped anywhere on the page is imported (the tab's message line says what was loaded); other files are refused
     // rather than opened by the browser, which would leave the page and the design

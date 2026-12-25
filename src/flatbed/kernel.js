@@ -22,7 +22,7 @@ export const PRESETS = {
     // v0.5 flat-plate frames: measured from the owner's reference bed/cage files (see Frame_Presets_and_Cage_Styles.md).
     // v0.6: generic "Tab frame" labels (keys unchanged, so old recipes and file names keep working; `was` = the v0.5 label).
     // est = values still estimated until calipered on the truck (keys of MEAS_FIELDS); the Measured panel fills them in.
-    fp73: { label: 'Tab frame 73 · 317.5', was: 'Flat-plate 73 · 317', wb: 317.5, track: 190, tireDia: 120.7, tireW: 45, bump: 15, artic: 25, steer: 35, inside: 73, t: 3, h: 26, top: 62, est: ['tabAt', 'track', 'railH', 'frameTop', 'railT'],
+    fp73: { label: 'Tab frame 73 · 317.5', was: 'Flat-plate 73 · 317', wb: 317.5, track: 190, tireDia: 120.7, tireW: 45, bump: 15, artic: 25, steer: 35, inside: 73, t: 3, h: 12, hKnown: true, top: 62, est: ['tabAt', 'track', 'railH', 'frameTop', 'railT'], // v0.41.0 (Rail_Measurements_and_Presets_Spec.md R3): the rail is 12 tall at the bed (was a guess of 26); hKnown: an estimate only while a design holds another height
       mount: 'inboard', tab: { reliefs: [[-13.5, 4.5], [47.5, 64.5]] }, bed: { len: 145, w: 125, plateT: 3.5 }, cage: { L: 122, Wf: 121, Wr: 61, H: 80, od: 7 } },
     fp71l: { label: 'Tab frame 71 · 322', was: 'Flat-plate 71 · 322', wb: 322, track: 220, tireDia: 120.7, tireW: 45, bump: 15, artic: 25, steer: 35, inside: 71, t: 3, h: 26, top: 62, est: ['tabAt', 'track', 'railH', 'frameTop'],
       mount: 'inboard', build: 'vr', bed: { len: 130, w: 160, plateT: 3.5 }, cage: { L: 118, Wf: 150, Wr: 96, Habove: 39, od: 8 } },
@@ -39,10 +39,15 @@ export const PRESETS = {
     '324': { kind: 'hoop', x: 45, y: 50, z: 68, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 16, towerAbove: 10 },
     '330': { kind: 'hoop', x: 45, y: 50, z: 68, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 16, towerAbove: 10 }, // v0.34.0: the 324's
     '290': { kind: 'hoop', x: 42, y: 50, z: 64, od: 16, loDx: -4, loY: 50, loDz: -4, towerLen: 16, towerAbove: 10 },
-    fp73: { kind: 'tower', x: 73.5, y: 48, z: 20, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 17, towerAbove: 5 },
+    fp73: { kind: 'tower', x: 73.5, y: 48, z: 20, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 17, towerAbove: 11 }, // v0.41.0: the tower ends 31 above the rail top (was 25)
     fp71l: { kind: 'tower', x: 60, y: 47, z: 22, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 18, towerAbove: 5 },
     fp71s: { kind: 'tower', x: 60, y: 47, z: 22, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 18, towerAbove: 5 },
     fp71: { kind: 'tower', x: 60, y: 47, z: 22, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 18, towerAbove: 5 },
+  },
+  // v0.41.0: the holes in a frame's rear shock tower, measured from a photo: [mm behind the front bed tab hole, mm above the rail
+  // top]; top = the tower's top edge above the rail top
+  shockHoles: {
+    fp73: { top: 31, holes: [[44.1, 25.8], [37.6, 25.8], [31.4, 24.3], [25.2, 22.4], [19.3, 20.1], [13.4, 17.2], [7.7, 13.8], [2.6, 9.9], [-2.2, 5.8]] },
   },
   // frame-tab pattern (v0.5): between-rail tabs screwed through the rail from outside. (v0.6.4: the cross-brace
   // mount style was removed; recipes that used it load with between-rail tabs, see normalizeRecipe.)
@@ -114,7 +119,7 @@ export function estimatedItems(r) {
   const p = PRESETS.chassis[r.veh && r.veh.preset]; if (!p || !p.est) return [];
   const m = (r.frame && r.frame.meas && r.frame.meas[r.veh.preset]) || {};
   // the tab position also counts as known when it was typed straight into Pattern position
-  return p.est.filter((k) => (m[k] == null || m[k] === '' || !Number.isFinite(+m[k])) && !(k === 'tabAt' && r.tab && r.tab.at != null));
+  return p.est.filter((k) => (m[k] == null || m[k] === '' || !Number.isFinite(+m[k])) && !(k === 'tabAt' && r.tab && r.tab.at != null) && !(k === 'railH' && p.hKnown && +r.rail.h === p.h)); // v0.41.0 hKnown
 }
 
 // ---------------- body styles (v0.3) ----------------
@@ -122,6 +127,7 @@ export function estimatedItems(r) {
 // It never touches vehicle, rails, cab, keep-outs or print, so a builder's chassis survives switching.
 // v0.36.1 (Flatbed_Body_Defaults_and_Standoff_Spec.md): service, skirted, dump and stake start from the owner's saved designs
 // (75 mm rear overhang; no ladder rack on the service body; the skirted deck low, with notched edges).
+// v0.47.0: the open deck is low too, so every style's deck sits on the frame rails (its tag changes; saved designs don't).
 export const STYLES = ['flatbed', 'service', 'skirted', 'open', 'dump', 'stake'];
 export const STYLE_LABELS = { flatbed: 'Flatbed', service: 'Service body', skirted: 'Skirted hauler', open: 'Open deck', dump: 'Landscape dump', stake: 'Stake body' };
 export const STYLE_PATHS = ['body.style', 'deck.rearOH', 'deck.heightMode', 'deck.surface', 'clr.mode', 'clr.flatHeight', 'clr.tubShape', 'clr.tubAsBox', 'clr.boxFwd', 'clr.boxAft', 'clr.overWheelL', 'clr.overWheelR', 'clr.overWheelLink',
@@ -133,7 +139,7 @@ export const STYLE_PRESETS = {
   flatbed: {},
   service: { 'body.style': 'service', 'deck.rearOH': 75, 'deck.heightMode': 'low', 'deck.surface': 'diamond', 'clr.mode': 'tubs', 'clr.tubShape': 'box', 'clr.tubAsBox': true, 'clr.boxFwd': 'toRack', 'clr.boxAft': 'toRear', 'rack.on': false, 'stakes.pockets': false, 'stakes.rubRail': false, 'stakes.tiedowns': 'none', 'rear.bumper': 'step', 'rear.receiver': true, 'rear.lights': 'vertical', 'ladder.on': false, 'svc.tailgate': true, boxes: [] },
   skirted: { 'body.style': 'skirted', 'deck.rearOH': 75, 'deck.surface': 'diamond', 'clr.mode': 'flat', 'clr.flatHeight': 'notch', 'frm.edge.lip': 'on', 'stakes.pockets': true, 'stakes.pitch': 61, 'stakes.rubRail': true, 'stakes.tiedowns': 'none', 'rack.style': 'bands', 'rack.bands': [{ h: 1, fill: 'mesh' }], 'rack.lights': 'round2', 'rack.corner': 'square', 'rear.bumper': 'none', 'rear.lights': 'oval', 'rear.gooseneck': 'ball', 'skirt.on': true, boxes: [] },
-  open: { 'body.style': 'open', 'deck.surface': 'planks', 'clr.mode': 'flat', 'clr.flatHeight': 'clear', 'frm.edge.lip': 'on', 'frm.edge.lipH': 3, 'frm.edge.skirtTaper': true, 'stakes.pockets': true, 'stakes.pitch': 61, 'stakes.tiedowns': 'none', 'rack.style': 'bands', 'rack.bands': [{ h: 0.45, fill: 'perforated' }, { h: 0.55, fill: 'open' }], 'rack.lights': 'oval2', 'rear.bumper': 'none', 'rear.lights': 'oval', 'skirt.on': true, boxes: [] },
+  open: { 'body.style': 'open', 'deck.surface': 'planks', 'clr.mode': 'flat', 'clr.flatHeight': 'notch', 'frm.edge.lip': 'on', 'frm.edge.lipH': 3, 'frm.edge.skirtTaper': true, 'stakes.pockets': true, 'stakes.pitch': 61, 'stakes.tiedowns': 'none', 'rack.style': 'bands', 'rack.bands': [{ h: 0.45, fill: 'perforated' }, { h: 0.55, fill: 'open' }], 'rack.lights': 'oval2', 'rear.bumper': 'none', 'rear.lights': 'oval', 'skirt.on': true, boxes: [] },
   dump: { 'body.style': 'dump', 'deck.rearOH': 75, 'deck.heightMode': 'low', 'deck.surface': 'smooth', 'clr.mode': 'tubs', 'clr.tubShape': 'round', 'rack.on': false, 'stakes.pockets': false, 'stakes.tiedowns': 'none', 'rear.bumper': 'step', 'rear.lights': 'oval', boxes: [ub()] },
   stake: { 'body.style': 'stake', 'stakeBody.sides': 'one', 'deck.rearOH': 75, 'deck.heightMode': 'low', 'deck.surface': 'planks', 'clr.mode': 'tubs', 'clr.tubShape': 'round', 'rack.on': true, 'rack.style': 'bands', 'rack.bands': [{ h: 0.25, fill: 'slots' }, { h: 0.75, fill: 'slats' }], 'rack.corner': 'square', 'stakes.pockets': false, 'stakes.tiedowns': 'none', 'rear.bumper': 'step', 'rear.lights': 'oval', boxes: [] },
 };
@@ -179,9 +185,9 @@ export function defaultRecipe() {
     skirt: { on: false, depth: null, rearDepth: null, boxes: 'auto', boxDepth: null, steps: true, wMode: 'cab', print: 'separate', rearCorners: 'wrap', wrapMax: 80 },
     svc: { topZ: null, depth: null, frontBottomZ: null, rearBottomZ: null, tailgate: true, gateH: null, gateT: null }, // v0.20.0: gateH / gateT (null = Auto)
     ladder: { on: false, h: null, tube: null, overCab: false, overCabLen: 60, rearBar: 'fixed' }, // v0.20.0: rearBar fixed / removable / none
-    stakeBody: { h: null, slats: 4, rear: 'gates', sides: 'sections' }, // v0.37.0: sides one / sections (older designs have none = sections)
+    stakeBody: { h: null, slats: 4, rear: 'gates', sides: 'sections', front: 'panel' }, // v0.37.0: sides one / sections (older designs have none = sections); v0.44.0: front panel / none, with no headache rack
     dump: { sideH: null, upper: 'mesh', ribs: true, bulkheadH: null, shield: true, shieldLen: null, rearDoor: 'barn' },
-    print: { printer: 'P2S', bedX: 256, bedY: 256, bedZ: 256, nozzle: 0.4, layer: 0.2, holeComp: 0.2, shrink: null, split: 'auto', joint: 'pins', infill: 15 },
+    print: { printer: 'P2S', bedX: 256, bedY: 256, bedZ: 256, nozzle: 0.4, layer: 0.2, holeComp: 0.2, shrink: null, split: 'auto', joint: 'pins', infill: 15 }, // split, joint: unused since v0.45.0 (kept so older designs keep their set ID)
     weld: defaultWeld(),
     tab: defaultTab('inboard'),
     cage: defaultCage(),
@@ -204,13 +210,21 @@ export function defaultExp() { return { pdf: true, paper: 'letter', oneToOne: tr
 // centred cutX ahead of the rear axle and cutY out from the centreline, mirrored; hoodH = hood top above the deck top).
 // null sizes = not set yet (the UI fills them from the auto openings when you switch). Left out of the set ID at 'auto'.
 export const SHK_MANUAL_KEYS = ['size', 'cutL', 'cutW', 'cutX', 'cutY', 'hoodH'];
-export function defaultShk() { return { on: false, kind: 'tower', x: 60, y: 47, z: 20, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 18, towerAbove: 5, gap: 2, span: 'auto', cover: 'open', frame: true, size: 'auto', cutL: null, cutW: null, cutX: null, cutY: null, hoodH: 15, shockSize: '' }; } // v0.34.0 shockSize: a check only
+export function defaultShk() { return { on: false, kind: 'tower', x: 60, y: 47, z: 20, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 18, towerAbove: 5, gap: 2, span: 'auto', cover: 'open', frame: true, size: 'auto', cutL: null, cutW: null, cutX: null, cutY: null, hoodH: 15, shockSize: '', hole: '' }; } // v0.41.0 hole: a shock tower hole by number ('' = the typed top eye) // v0.34.0 shockSize: a check only
 export const SHK_LABEL = { x: 'top eye fore/aft', y: 'top eye out', z: 'top eye height', loDx: 'lower eye fore/aft', loY: 'lower eye out', loDz: 'lower eye height' };
 export const SHK_GEOM = ['kind', 'x', 'y', 'z', 'od', 'loDx', 'loY', 'loDz', 'towerLen', 'towerAbove'];
+// v0.41.0: the top eye at a numbered tower hole: { x ahead of the rear axle, z above the rail top, towerAbove }, or null when typed.
+// The holes are placed from the front bed tab hole, so one measurement (rear axle to that hole) places the tabs and the shocks.
+export function shockHole(ctx, r, n = r.shk && r.shk.hole) {
+  const P = PRESETS.shockHoles[r.veh && r.veh.preset], h = P && P.holes[+n - 1]; if (!h || !ctx || !ctx.tab) return null;
+  const tenth = (v) => Math.round(v * 10) / 10;
+  return { x: tenth(ctx.tab.at - h[0]), z: h[1], towerAbove: tenth(P.top - h[1]) };
+}
 // shock fields still at the frame preset's estimate (none when the preset has no shock data)
 export function shockEstimated(r) {
   const p = PRESETS.shocks[r.veh && r.veh.preset]; if (!p || !r.shk) return [];
-  return ['x', 'y', 'z', 'loDx', 'loY', 'loDz'].filter((k) => Math.abs(num(r.shk[k], NaN) - p[k]) < 1e-9);
+  const picked = !!(PRESETS.shockHoles[r.veh.preset] && r.shk.hole); // v0.41.0: a numbered hole's height is measured; its place is as good as the front tab hole's
+  return ['x', 'y', 'z', 'loDx', 'loY', 'loDz'].filter((k) => (picked && k === 'z' ? false : picked && k === 'x' ? !(r.tab && r.tab.at != null) : Math.abs(num(r.shk[k], NaN) - p[k]) < 1e-9));
 }
 // v0.6.2 extra rail-hole positions on the mount brackets (saddles, between-rail tabs). fwd / aft = steps
 // the BED can move forward / back on the same rail holes; rows (grid) = lift steps, nominal row included.
@@ -279,6 +293,7 @@ export function normalizeRecipe(r) {
   if (!Array.isArray(out.cage.locks)) out.cage.locks = [];
   if (!out.shk || typeof out.shk !== 'object') out.shk = defaultShk();
   if (out.shk.size !== 'manual') out.shk.size = 'auto'; // v0.25.1
+  if (!(+out.shk.hole >= 1 && +out.shk.hole <= 9)) out.shk.hole = ''; else out.shk.hole = String(out.shk.hole); // v0.41.0
   // v0.6.4: the cross-brace mount style was removed. A recipe that used it loads with between-rail tabs at the
   // tab defaults (the brace's hole pitch and drop don't carry over); the app tells the user once (lastMigrations).
   lastMigrations.length = 0;
@@ -493,7 +508,8 @@ export function derive(rIn) {
   };
   // edge frame (raised side rail, tapered skirt, framed wheel cut-outs)
   const eg = frm.edge || {};
-  const lipOn = eg.lip === 'on' || ((eg.lip === 'auto' || eg.lip == null) && clr.mode === 'flat');
+  const lipRoom = style !== 'stake'; // v0.44.0: Auto leaves it off a stake body, whose sides, posts and gates stand on that edge
+  const lipOn = eg.lip === 'on' || ((eg.lip === 'auto' || eg.lip == null) && clr.mode === 'flat' && lipRoom);
   ctx.edge = {
     lip: lipOn, lipH: clamp(num(eg.lipH, 5), 0.5, 30), lipW: clamp(num(eg.lipW, 2.4), 0.8, 12),
     lipFront: eg.lipFront === 'on' ? true : eg.lipFront === 'off' ? false : !r.rack.on,
@@ -503,7 +519,7 @@ export function derive(rIn) {
   // per-side over-wheel state (v0.3): auto follows the mode; box / none override it on that side
   const owSt = (s) => { const v = s > 0 || clr.overWheelLink !== false ? clr.overWheelL : clr.overWheelR; return v === 'box' || v === 'none' ? v : 'auto'; };
   ctx.clr.side = {};
-  const lipAuto = eg.lip === 'auto' || eg.lip == null, lipSide = {};
+  const lipAuto = (eg.lip === 'auto' || eg.lip == null) && lipRoom, lipSide = {};
   for (const s of [1, -1]) {
     const st = owSt(s); let kind;
     if (st === 'box') kind = 'box';
@@ -521,6 +537,7 @@ export function derive(rIn) {
   // service body: the floor narrows to the compartments' inner walls (tire-driven)
   ctx.svc = null;
   if (style === 'service') ctx.svc = serviceGeom(ctx, r);
+  ctx.bumperAutoW = bumperAutoW(ctx); // v0.47.0
   // skirts (skirted hauler, open deck, or a plain flatbed with skirts on)
   ctx.skirt = null;
   if (skirtOn) {
@@ -610,11 +627,40 @@ export function applyShockPreset(r, key) {
   const q = PRESETS.shocks[key]; if (!q) return r;
   r.shk = { ...defaultShk(), ...(r.shk || {}) };
   for (const k of SHK_GEOM) if (k in q) r.shk[k] = q[k];
+  r.shk.hole = ''; // v0.41.0: the holes belong to the frame
   return r;
 }
 export function applyRefBed(r, key) {
   const p = PRESETS.chassis[key]; if (!p || !p.bed) return r;
   r.deck.len = p.bed.len; r.deck.w = p.bed.w; r.deck.plateT = p.bed.plateT;
+  return r;
+}
+
+// ---------------- v0.47.0 bed sizes (Flatbed_On_Rails_and_Bed_Sizes_Spec.md) ----------------
+// inches = a real bed's length × width (made to the model scale); mm = a crawler bed, the same at any scale. styles: the body
+// styles that list it. Nothing about the choice is saved: a design is on a size when its length and width match.
+export const BED_SIZES = [
+  { id: 'c130', label: 'Crawler bed', mm: [160, 130], styles: ['flatbed'] },
+  { id: 'c157', label: 'Crawler bed', mm: [160, 157], styles: ['flatbed', 'open'] },
+  { id: 'ft7', label: '7 ft bed', inches: [84, 84], styles: ['flatbed', 'skirted', 'open', 'stake'] },
+  { id: 'svc7', label: '7 ft service body', inches: [80, 79], styles: ['service'] },
+];
+export function bedSizes(r) {
+  const den = num(r.veh && r.veh.scale, 10), style = (r.body && r.body.style) || 'flatbed';
+  return BED_SIZES.filter((q) => q.styles.includes(style)).map((q) => { const [len, w] = q.mm || q.inches.map((v) => Math.round((v * 25.4) / den)); return { id: q.id, len, w, label: `${q.label} · ${len} × ${w}` }; });
+}
+// 'auto' = length from the cab and the overhang; 'custom' = typed and on no size
+const tireWide = (r) => !!(r.skirt && r.skirt.wMode === 'tires' && (r.body.style === 'skirted' || r.skirt.on));
+export function bedSizeOf(r) {
+  if (r.deck.len == null) return 'auto';
+  if (tireWide(r)) return 'custom'; // the width comes from the tires there
+  const q = bedSizes(r).find((b) => b.len === +r.deck.len && b.w === +r.deck.w); return q ? q.id : 'custom';
+}
+// Sets length, width and (where the style has stake pockets) 24 in stake spacing. 'auto' takes the length from the cab again, and leaving a size, the style's own width and spacing; typed ones stay.
+export function applyBedSize(r, id) {
+  const base = defaultRecipe(), pre = STYLE_PRESETS[r.body.style] || {}, q = bedSizes(r).find((b) => b.id === id);
+  if (q) { if (tireWide(r)) r.skirt.wMode = 'cab'; r.deck.len = q.len; r.deck.w = q.w; if (r.stakes.pockets) r.stakes.pitch = 61; }
+  else if (id === 'auto') { const on = bedSizeOf(r); r.deck.len = null; if (on === 'auto' || on === 'custom') return r; r.deck.w = base.deck.w; r.stakes.pitch = pre['stakes.pitch'] ?? base.stakes.pitch; }
   return r;
 }
 
@@ -1007,7 +1053,7 @@ function serviceGeom(ctx, r) {
   const tireIn = zs.length ? Math.min(...zs.map((z) => z.yIn)) - wl : d.half - inch(14.5);
   let innerY = tireIn;
   if (sv.depth != null) innerY = Math.min(innerY, d.half - clamp(+sv.depth, 10, d.half - 10));
-  const saddleOut = ctx.rail.outside / 2 + ctx.fit + ctx.mnt.wall;
+  const saddleOut = ctx.rail.outside / 2 + ctx.fit + (ctx.mnt.seated ? 0 : ctx.mnt.wall); // v0.47.0: between-rail tabs have no saddle outside the rail
   d.fHalf = innerY - 0.2; // floor stops just inside the compartment inner walls
   let tubTop = d.topZ + 10;
   for (const z of zs) tubTop = Math.max(tubTop, z.zTop + wl, z.cz + z.rHoop + wl);
@@ -1051,6 +1097,15 @@ export function archProfile(ctx, s, yLo, yHi) {
 // half-width of an arch at height z (0 above the arch top)
 export function archHalfAt(a, z) { if (!a) return 0; const dz = z - a.cz; if (dz <= 0) return a.r; return dz >= a.r ? 0 : Math.sqrt(a.r * a.r - dz * dz); }
 
+// v0.47.0: the rear bumper's Auto width, 32 mm in from each deck edge. A bumper right behind the tire on a narrow track would sit
+// in the tire sweep, so there it narrows until it clears by the gap; one that already clears (over half the gap) keeps its width.
+function bumperAutoW(ctx) {
+  const d = ctx.deck, g = ctx.clr.gap, w = Math.max(30, 2 * d.fHalf - 64), x0 = d.xR - 12 * d.ds - g - 1, x1 = d.xR + g + 1;
+  let yIn = Infinity;
+  for (const { p, pts } of ctx.sweepPts.rear) for (const q of pts) if (q[0] > x0 && q[0] < x1 && q[2] > d.under - g && q[2] < d.topZ + g) yIn = Math.min(yIn, p.side * q[1]);
+  return yIn - w / 2 < g * 0.5 ? Math.max(30, Math.min(w, 2 * (yIn - g - 0.6))) : w;
+}
+
 // Per rear-wheel clearance zone: the box (in the deck's footprint) the tire sweeps through above the deck underside.
 function wheelZones(ctx) {
   const out = [], g = ctx.clr.gap, d = ctx.deck;
@@ -1070,6 +1125,14 @@ function wheelZones(ctx) {
     const cz = ctx.tire.R + ctx.tire.bump; let rr = 0;
     for (const q of pts) if (s * q[1] <= d.half + g && q[2] >= cz) rr = Math.max(rr, Math.hypot(q[0] - zone.axleX, q[2] - cz));
     zone.cz = cz; zone.rHoop = rr + g + sf;
+    // v0.47.0: the samples are rings across the tread, so on a deck edge between two rings the roof can end up low. Where the tire
+    // at the edge would come within half the gap (the tireNear warning), lift the roof to the full gap; every other roof stays.
+    let zE = -Infinity;
+    for (const { p, pts: P } of ctx.sweepPts.rear) if (p.side === s) for (let i = 0, n = P.length / 5; i + n < P.length; i++) {
+      const a = P[i], b = P[i + n], ya = s * a[1] - d.half, yb = s * b[1] - d.half; if (ya * yb > 0 || ya === yb) continue;
+      const t = ya / (ya - yb), x = a[0] + t * (b[0] - a[0]); if (x > zone.x0 && x < zone.x1) zE = Math.max(zE, a[2] + t * (b[2] - a[2]));
+    }
+    if (zone.zTop - zE < g * 0.5) { const up = zE + g + sf - zone.zTop; zone.zTop += up; zone.rHoop += up; }
     zone.needed = zone.zTop > d.under;
     out.push(zone);
   }
@@ -1085,6 +1148,7 @@ export function shockGeom(ctx, r) {
   const q = { ...defaultShk(), ...(r.shk || {}) };
   if (!q.on) return null;
   if (q.size === 'manual') return shockGeomManual(ctx, q);
+  Object.assign(q, shockHole(ctx, r) || {}); // v0.41.0
   const d = ctx.deck, rl = ctx.rail, T = ctx.tire, half = d.fHalf, t = ctx.frm.perimT;
   const kind = q.kind === 'hoop' ? 'hoop' : 'tower';
   const x = clamp(num(q.x, 60), -150, 400), y = clamp(num(q.y, 47), 0, 150), z = clamp(num(q.z, 20), -60, 250), od = clamp(num(q.od, 16), 4, 40);
@@ -1540,8 +1604,10 @@ export function fromSliderLink(url, cur) {
   if (n(sl.bodyRockerHeight)) r.body.rockerZ = n(sl.bodyRockerHeight);
   if (n(sl.sliderLength)) {
     const thk = Math.max(...['thicknessPeak', 'thicknessInboard', 'thicknessOutboard', 'thicknessFront', 'thicknessRear'].map((k) => n(sl[k]) || 0)) || 12;
+    // v0.38.0: a flat-sided slider's depth is its edge plus the width times the side angle's slope; its thickness fields are unused
+    const deep = sl.undersideShape === 'flat' && !sl.flatBody ? (n(sl.thicknessOutboard) || 4) + (n(sl.sliderWidth) ?? 38) * Math.tan(((n(sl.sideAngle) || 17) * Math.PI) / 180) : thk;
     r.slider = { ...defaultSlider(), on: true, len: n(sl.sliderLength), w: n(sl.sliderWidth) ?? 38, ref: sl.refMode === 'body' ? 'body' : 'chassis',
-      chassisW: n(sl.chassisWidth) ?? (r.rail.inside + 2 * r.rail.t), bodyW: n(sl.bodyWidth) ?? 150, gap: n(sl.groundClearanceGap) ?? 8, thk, at: r.slider && r.slider.at != null ? r.slider.at : null };
+      chassisW: n(sl.chassisWidth) ?? (r.rail.inside + 2 * r.rail.t), bodyW: n(sl.bodyWidth) ?? 150, gap: n(sl.groundClearanceGap) ?? 8, thk: deep, at: r.slider && r.slider.at != null ? r.slider.at : null };
   }
   return r;
 }

@@ -43,7 +43,11 @@ const STOCK_LEN = [6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30, 35, 40, 45, 50,
 function makeLink(SK, SL) {
   const IF = makeInterface(SK), MT = makeMatchTab(SK, SL, IF);
   const SC = typeof makeSmoothCopy === "function" ? makeSmoothCopy(SL) : null; // v0.3.8 (absent in the frozen oracles)
-  const smoothOn = () => !!(st.copySkidBottom && st.copyMode === "smooth" && SC);
+  /* v0.38.0: a flat-sided underside or a flat run has its own bottom, so Copy the skid's bottom (and with it Top)
+     is off while one is on; the setting is kept. Set from the slider's P at the start of prepSliderP. */
+  let ownBottom = false;
+  const copyOn = () => !!st.copySkidBottom && !ownBottom;
+  const smoothOn = () => !!(copyOn() && st.copyMode === "smooth" && SC);
   /* v0.5.3 Top mode (Slider_Top_Height_Spec.md): the top set separately from the bottom; Smooth copy only */
   const topSet = () => st.topZ !== null && st.topZ !== undefined && st.topZ !== "" && st.topZ !== "auto" && isFinite(+st.topZ);
   const topOn = () => smoothOn() && topSet();
@@ -389,6 +393,7 @@ function makeLink(SK, SL) {
   /* Fold the link into the slider's P (called at the end of the slider's readP).
      Does nothing unless a skid is in the set; the standalone build is untouched. */
   function prepSliderP(P) {
+    ownBottom = SL.rampsOn(P);
     const ctx = context(P);
     try { Object.defineProperty(P, "_sk", { value: ctx, enumerable: false, configurable: true, writable: true }); } catch (e) {}
     if (!ctx) return P;
@@ -421,8 +426,8 @@ function makeLink(SK, SL) {
            whole body upward by the shortfall (the bottom doesn't move). Below it (too near the rock
            face): add pad at the bolts. Only the built P changes, never the user's controls. */
         if (cur && cur.plc.height && topOn()) { setHoles(cur); cur = replace(); setHoles(cur); } // v0.5.3 Top: the top is set, the solve keeps the walls below
-        else if (cur && cur.plc.height) {
-          let up = 0, pad = 0;
+        else if (cur && (cur.plc.height || SL.flatSidedOn(P))) { // v0.38.0: flat-sided starts with no pads, so it always gets this check
+          let up = 0, pad = 0, short = Infinity, added = 0;
           for (let it = 0; it < 8; it++) {
             setHoles(cur);
             const specs = SL.integratedBoltSpecs(P, P.sliderWidth);
@@ -430,10 +435,13 @@ function makeLink(SK, SL) {
             specs.forEach(b => { above = Math.max(above, (b.r + 1.0) - b.want); below = Math.max(below, (b.want + b.r + 1.0) - b.localH); });
             if (above <= 1e-6 && below <= 1e-6) break;
             if (above <= 1e-6 && smoothOn()) break; // v0.3.8: the smooth copy's solve keeps the walls under the bolts itself
-            if (above > 1e-6) {
+            if (above > 1e-6 && cur.plc.height) {
               if (P.flatBody) { P.flatThickness = (+P.flatThickness || 0) + above; SL.flatNormalizeP(P); } else P.rockFaceExtra = (+P.rockFaceExtra || 0) + above;
               up += above;
             } else {
+              if (below <= 1e-6) break;
+              // v0.38.0: a pad has no height at the thin edge; on a flat side one that doesn't help is taken off again
+              if (SL.flatSidedOn(P)) { if (below > short - 1e-3) { P.intPadBoost -= added; pad -= added; cur = replace(); break; } short = below; added += below; }
               if (!((+P.intPadBoost || 0) > 0)) { P.intPadShape = "long"; P.intPadBlend = "merge"; }
               P.intPadBoost = (+P.intPadBoost || 0) + below; pad += below;
             }
@@ -448,7 +456,7 @@ function makeLink(SK, SL) {
       }
     }
     /* v0.3.6: Copy the skid's bottom (option, default off) */
-    if (st.copySkidBottom) {
+    if (copyOn()) {
       const c0 = P._sk;
       let done = false, failed = false;
       if (smoothOn() && c0 && c0.plc && c0.plc.height) { /* v0.3.8 Smooth copy */
@@ -744,7 +752,7 @@ function makeLink(SK, SL) {
     else if (nofit) L.push({ lvl: "warn", msg: `Hole ${nofit.id}: ${nofit.L.toFixed(1)} mm screw — no stock length within ±2 mm (nearest ${nofit.size}×${nofit.stock}).`, act: "sk:engage" });
     const big = b => b && !fitsBed(b);
     if (a.skidPresent && big(a.skidBox)) L.push({ lvl: "warn", msg: "The skid is larger than a 220 × 220 × 270 bed.", act: "sk:lenX" });
-    if (a.sliderPresent && big(a.sliderBox)) L.push({ lvl: "warn", msg: "A slider is larger than a 220 × 220 × 270 bed — print it diagonally or split it.", act: "sliderLength" });
+    if (a.sliderPresent && big(a.sliderBox)) L.push({ lvl: "warn", msg: "A slider is larger than a 220 × 220 × 270 bed — print it diagonally or cut it in your slicer.", act: "sliderLength" });
     const bad = L.filter(x => x.lvl === "bad"), warn = L.filter(x => x.lvl === "warn"), info = L.filter(x => x.lvl === "info");
     const first = bad[0] || warn[0]; // info lines never take the headline
     return { list: bad.concat(warn, info), first, summary: summaryLine(a) };
@@ -815,7 +823,7 @@ function makeLink(SK, SL) {
 
   return { PLACE_KEYS, IF, MT, st, getState, setState, resetPlacement, setSkidSource, setParts, getParts, linked, ifaces, sideMap, placement, tabOpts, context, prepSliderP, tabBuilder,
     screwStack, screwGroups, stockFor, statusChain, fitsBed, tabChecks, mismatch, lowestZ, frontSign, STOCK_LEN, sliderDepth, headBand,
-    skidBottomLine, bottomProfiles, copyHook, fitSliderBottom, lowerUntilSmooth, copyChecks, smoothOn, topOn, topSet, SC,
+    skidBottomLine, bottomProfiles, copyHook, fitSliderBottom, lowerUntilSmooth, copyChecks, copyOn, smoothOn, topOn, topSet, SC,
     throughBodyHoles, throughBodyChecks, topHoleZ, legacyOrient: () => legacyOrient, railBoltSpacing, sliderPairCc, spacingChecks };
 }
 if (typeof module !== "undefined") module.exports = { makeLink, LINK_DEFAULTS, STOCK_LEN };

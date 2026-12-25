@@ -11,12 +11,20 @@ export const rearModule = {
     const { ctx } = api, d0 = ctx.deck, rr = ctx.r.rear, f = ctx.frm, ds = d0.ds, hc = ctx.mat.holeComp;
     const d = { ...d0, half: d0.fHalf, w: 2 * d0.fHalf }; // floor (service body: inside the compartments)
     const deck = api.part('deck');
-    const bw = rr.bumperW == null ? Math.max(30, d.w - 64) : Math.min(+rr.bumperW, d.w);
+    const bw = rr.bumperW == null ? ctx.bumperAutoW : Math.min(+rr.bumperW, d.w);
     let rearFace = d.xR;
     if (rr.bumper === 'step') {
       const dep = 12 * ds, top = Math.max(d.under + 3, d.topZ - 6 * ds);
       deck.add(2, Solid.box(d.xR - dep, d.xR + 0.5, -bw / 2, bw / 2, d.under, top));
       rearFace = d.xR - dep;
+      // v0.47.0: on between-rail tabs the whole deck tail hangs off two screws a side, and a knock on the bumper's end tore it at the
+      // wheel tub. There the ends rise to deck height and the wall behind them is 5 thick (3D Builds, 3 kg on one end: 0.78 -> 0.86; now the screws set the limit).
+      const tubs = ctx.zones.filter((z) => z.needed), yTub = ctx.mnt.seated && ctx.clr.mode === 'tubs' && tubs.length ? Math.min(...tubs.map((z) => z.yIn)) : 0;
+      const yMax = d.half - 28; // inboard of every tail light pocket, which must stay open right through
+      if (yTub > 24 && bw / 2 > 24) for (const s of [1, -1]) {
+        const box = (x0, x1, a, b, z1) => deck.add(2, Solid.box(x0, x1, Math.min(s * a, s * b), Math.max(s * a, s * b), d.under, z1));
+        box(d.xR - dep / 2, d.xR + 0.5, 20, Math.min(bw / 2, yMax), d.topZ); box(d.xR, d.xR + 5, 5, Math.min(yTub, yMax), d.topZ - 0.5);
+      }
       if (top < d.topZ - 1) api.seam({ id: 'rear.bumper', part: 'deck', kind: 'fillet', cls: 'rear', path: [[d.xR, -bw / 2 + 0.5, top], [d.xR, bw / 2 - 0.5, top]], n: [UP, NX] });
       api.seam({ id: 'rear.bumper.top', part: 'deck', kind: 'outside', cls: 'rear', path: [[d.xR - dep, -bw / 2 + 0.5, top], [d.xR - dep, bw / 2 - 0.5, top]], n: [UP, NX] });
       if (ctx.r.deck.surface === 'diamond') deck.texture({ z: top, pitch: +ctx.r.deck.diaPitch || 3, height: +ctx.r.deck.diaH || 0.4, clip: { x0: d.xR - dep - 1, x1: d.xR + 0.2, y0: -bw / 2 - 1, y1: bw / 2 + 1 } });

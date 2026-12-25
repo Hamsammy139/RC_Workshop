@@ -53,7 +53,7 @@ head("The front is untouched (the Front tab's quick builds, and the same bytes w
   ok(JSON.stringify(Object.keys(F.BS_QUICK)) === JSON.stringify(["measured", "stubby", "plate", "stepped", "baja", "prerunner", "expedition", "ranch", "lowered"]), "front quick builds unchanged");
   ok(JSON.stringify(Object.keys(R.BS_QUICK)) === JSON.stringify(["measured"].concat(Object.keys(R.BR_STYLES))), "rear quick builds are the rear styles");
   ok(!Object.keys(F.BR_DEFAULTS).some(k => k in F.BS_DEFAULTS), "no rear key in the style defaults (tags never move)");
-  const OLD = loadCurrent(["deps.js", "plate2d.js", "standoff.js", "bumper-core.js", "bumper-body.js", "bumper-styles.js"]); // without bumper-rear.js
+  const OLD = loadCurrent(["deps.js", "plate2d.js", "standoff.js", "bumper-core.js", "bumper-body.js", "bumper-angle.js", "bumper-styles.js"]); // without bumper-rear.js
   const r = rng("front-unchanged"); let same = 0, n = N(60);
   for (let i = 0; i < n; i++) { const P = Object.assign(base(F), randBody(r)), a = build(F, P), b = build(OLD, P);
     if (a.parts.length === b.parts.length && a.parts.every((p, k) => sameBytes(p.print, b.parts[k].print) && p.tokens.join() === b.parts[k].tokens.join()) && a.checks.length === b.checks.length) same++; }

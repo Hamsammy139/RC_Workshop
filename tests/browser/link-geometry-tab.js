@@ -12,7 +12,7 @@
  *  6. Files: the build sheet (text, CSV), the drawing (SVG, a whole file with no drag handles), the tab's ZIP; the set's
  *     ZIP and BOM with "Add the link geometry" ticked; Identify a file reads the names.
  *  7. Design files and links: Export / Import JSON, a set link keeps the tab, a standalone setup code (LG1:) loads.
- *  8. The bridges: Use the Front bumper tab's wheelbase (with Undo). The Send-to-links button is not built (D5).
+ *  8. The bridges: Use the Front bumper tab's wheelbase (with Undo). v0.43.0: Send to Suspension links: tests/browser/link-lengths.js.
  *  9. The status chip follows the report card; the three themes keep the link colours apart; no page errors.
  * Needs Playwright + Chromium:  node tests/browser/link-geometry-tab.js
  */
@@ -177,7 +177,7 @@ const b64e = s => Buffer.from(s, "utf8").toString("base64");
   ok(await ev(() => GeometryApp._test.readP().wb === 318), "Undo puts 318 back");
   await ev(() => document.getElementById("ge-useTire").click()); await settle();
   ok(await ev(() => Math.abs(GeometryApp._test.readP().tireD - RearBumperApp.getState().rbTireD) < 1e-9), "Use the Rear bumper tab's tire Ø copies " + await ev(() => RearBumperApp.getState().rbTireD));
-  ok(await ev(() => !/send to/i.test(document.getElementById("ge-app").textContent + document.getElementById("ge-dockwrap").textContent)), "no Send to Suspension links yet (it waits for the rod-end allowance, D5)");
+  ok(await ev(() => !!document.getElementById("ge-sendLinks")), "v0.43.0: Send to Suspension links is there (tests/browser/link-lengths.js)");
 
   console.log("9. The dock, status, themes, errors");
   const dock = await ev(() => { const foot = document.getElementById("ge-foot"), kids = [...foot.children];
@@ -187,7 +187,8 @@ const b64e = s => Buffer.from(s, "utf8").toString("base64");
       quietReset: document.getElementById("ge-reset").classList.contains("tkQuiet") }; });
   ok(dock.chipFirst && dock.primary === 1 && dock.primaryId === "ge-dl" && dock.file && dock.exp && dock.quietReset, "the dock is laid out like every tab's: " + JSON.stringify(dock));
   await ev(() => document.getElementById("ge-reset").click()); await settle();
-  ok(await ev(() => TabKit.status("ge")) === "ok", "the default truck: the chip is ok");
+  // v0.43.0: this suite keeps the earlier example truck, whose lowers don't reach the skid; that line is the only one flagged
+  ok(await ev(() => TabKit.status("ge")) === "warn" && await ev(() => document.querySelectorAll("#ge-checks .chk").length === 1 && /Lower links meet the frame/.test(document.getElementById("ge-checks").textContent)), "the earlier example truck: only the lowers-reach-the-skid line is flagged");
   await ev(() => { const e = document.getElementById("ge-g-limit"); e.value = 8; e.dispatchEvent(new Event("input", { bubbles: true })); }); await page.waitForTimeout(400);
   ok(await ev(() => TabKit.status("ge")) === "bad" && await ev(() => document.querySelectorAll("#ge-checks .chk.bad").length) >= 2, "an 8° rod-end limit: the chip says what to fix (" + await ev(() => document.getElementById("ge-status").textContent) + ")");
   await ev(() => document.getElementById("ge-reset").click()); await settle();

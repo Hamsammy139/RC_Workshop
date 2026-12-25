@@ -22,7 +22,7 @@ for (const rel of inlined) {
   ok(html.includes(src), `${rel} is in the built page verbatim`);
 }
 // v0.4 / v0.5: the bumper modules and the accessory modules are read from lists in build.js, not one R() call each
-const listed = ["bumper/deps.js", "bumper/plate2d.js", "bumper/bumper-core.js", "bumper/bumper-body.js", "bumper/bumper-styles.js"]
+const listed = ["bumper/deps.js", "bumper/plate2d.js", "bumper/bumper-core.js", "bumper/bumper-body.js", "bumper/bumper-angle.js", "bumper/bumper-styles.js"]
   .concat(((buildSrc.match(/const ACC_FILES = \[([^\]]+)\]/) || [])[1] || "").split(",").map(x => x.trim().replace(/"/g, "")).filter(Boolean).map(f => "accessory/" + f));
 ok(listed.length >= 18, `build.js lists the bumper and accessory modules (${listed.length})`);
 for (const rel of listed) {

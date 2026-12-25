@@ -7,8 +7,7 @@
   "plate_bracket": "f01f10ee:68"
  },
  "deck250": {
-  "deck_1of2": "b86e7acc:46262",
-  "deck_2of2": "a226aa20:57016",
+  "deck": "c7b2b962:103182",
   "saddle_1": "22b9593d:874",
   "saddle_2": "61ddc60e:874",
   "rack": "88bce3af:764",
@@ -36,10 +35,7 @@
   "plate_bracket": "e0a7d04e:68"
  },
  "fendersS1": {
-  "deck_1of4": "4d7e1984:11102",
-  "deck_2of4": "d5065b06:10774",
-  "deck_3of4": "f167dfe:22490",
-  "deck_4of4": "28e99747:22118",
+  "deck": "de2db8a2:67204",
   "saddle_1": "22b9593d:874",
   "saddle_2": "61ddc60e:874",
   "rack": "88bce3af:764",
@@ -54,8 +50,7 @@
   "plate_bracket": "f01f10ee:68"
  },
  "skirtedLink": {
-  "deck_1of2": "b161fb5d:32802",
-  "deck_2of2": "c124aee3:57346",
+  "deck": "3894f611:88606",
   "skirt_Lf": "66a89382:1536",
   "skirt_Rf": "8533d74d:1744",
   "skirt_rear": "681f233a:1748",
@@ -71,8 +66,7 @@
   "plate_bracket": "fe053db2:1722"
  },
  "weldsFirstTry": {
-  "deck_1of2": "77b8a02d:100466",
-  "deck_2of2": "dcbcf744:96448",
+  "deck": "70cd1ff:195198",
   "skirt_Lf": "66a89382:1536",
   "skirt_Rf": "8533d74d:1744",
   "skirt_rear": "bc0b4c35:1880",

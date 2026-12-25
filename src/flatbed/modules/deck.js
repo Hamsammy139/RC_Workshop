@@ -9,6 +9,13 @@ export function lipEndX(ctx) {
   return g.backAt(d.topZ + ctx.edge.lipH) - (g.integral ? -0.05 : 0.5);
 }
 
+// v0.47.0: ...and on each side it stops behind the rack's bolt tab, which sits on the deck where the rail would run
+export function lipSideEnd(ctx, s) {
+  const g = ctx.rack, rk = ctx.r.rack, d = ctx.deck, end = lipEndX(ctx);
+  if (!g || g.integral || !(rk.attach === 'bolts' || rk.attach === 'both') || !ctx.edge.lipSide[s] || g.w / 2 <= d.half - ctx.edge.lipW) return end;
+  return Math.min(end, g.x0 - 10 * g.rds - 0.5);
+}
+
 export const deckModule = {
   id: 'deck', label: 'Deck & frame',
   enabled: () => true,
@@ -71,6 +78,7 @@ export const deckModule = {
         lip = lip.intersect(Solid.box(d.xR - 1, lipEnd, -d.half - 1, d.half + 1, d.topZ - 1, d.topZ + eg.lipH + 1));
         if (eg.lipFront) lip = Solid.unionAll([lip, Solid.box(lipEnd - eg.lipW, lipEnd, -d.half + eg.lipW - 0.02, d.half - eg.lipW + 0.02, d.topZ - 0.05, d.topZ + eg.lipH)]);
       }
+      for (const s of [1, -1]) if (lipSideEnd(ctx, s) < lipEnd) lip = lip.subtract(Solid.box(lipSideEnd(ctx, s), d.xF + 1, s * (d.half - eg.lipW - 0.5), s * (d.half + 1), d.topZ, d.topZ + eg.lipH + 1));
       for (const s of [1, -1]) if (!eg.lipSide[s]) lip = lip.subtract(Solid.box(d.xR + eg.lipW, d.xF + 1, s * (d.half - eg.lipW - 0.5), s * (d.half + 1), d.topZ - 1, d.topZ + eg.lipH + 1)); // that side keeps its box
       deck.add(0, lip);
       api.feature({ name: 'side rail', group: 'deck', bb: [d.xR, lipEnd, -d.half, d.half, d.topZ, d.topZ + eg.lipH], kind: 'rail', w: eg.lipW });
@@ -82,9 +90,9 @@ export const deckModule = {
       // raised side rail: inner foot on the deck top (sides + rear), stitched by default
       const yi = d.half - eg.lipW, xr = d.xR + eg.lipW, xe = eg.lipFront && lipEnd < d.xF - 0.01 ? lipEnd - eg.lipW : lipEnd;
       const pts = [], nbs = [];
-      if (eg.lipSide[1]) { pts.push([xe, yi, d.topZ], [xr, yi, d.topZ]); nbs.push(PY(-1)); } else pts.push([xr, yi, d.topZ]);
+      if (eg.lipSide[1]) { pts.push([Math.min(xe, lipSideEnd(ctx, 1)), yi, d.topZ], [xr, yi, d.topZ]); nbs.push(PY(-1)); } else pts.push([xr, yi, d.topZ]);
       pts.push([xr, -yi, d.topZ]); nbs.push(PX);
-      if (eg.lipSide[-1]) { pts.push([xe, -yi, d.topZ]); nbs.push(PY(1)); }
+      if (eg.lipSide[-1]) { pts.push([Math.min(xe, lipSideEnd(ctx, -1)), -yi, d.topZ]); nbs.push(PY(1)); }
       api.seam({ id: 'deck.lip', part: 'deck', kind: 'fillet', cls: 'edge', path: pts, nAt: polyNormals(UP, nbs, false), n: [UP, null], clip: tubBoxes, spread: Math.min(3, d.half - ctx.rail.sillY) });
       if (eg.lipFront && lipEnd < d.xF - 0.01) api.seam({ id: 'deck.lipFront', part: 'deck', kind: 'fillet', cls: 'edge', path: [[lipEnd - eg.lipW, yi, d.topZ], [lipEnd - eg.lipW, -yi, d.topZ]], n: [UP, NX] });
     } else {

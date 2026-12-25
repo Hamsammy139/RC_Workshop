@@ -13,7 +13,7 @@ import { Viewer, featureEdges, hexToRgb } from './viewer.js';
 import { drawingSVG } from './drawing.js';
 import { buildReport } from './report.js';
 import { measurementPDF } from './pdf.js';
-import { APP_NAME, APP_VERSION, APP_ID, PRESETS, defaultRecipe, normalizeRecipe, derive, decodeRecipe, encodeRecipe, fromBodyFitter, fromSliderLink, fullScale, clamp, STYLES, STYLE_LABELS, applyStyle, applyChassis, applyRefBed, applyBuild, BUILDS, lastMigrations, defaultTab, randomizeCage, MEAS_FIELDS, setMeasured, estimatedItems, COMP_CLASSES, fromVehicleProfile, toVehicleProfile, PROFILE_SCHEMA, shockEstimated, applyShockPreset, SHK_LABEL, shockGeom } from './kernel.js';
+import { APP_NAME, APP_VERSION, APP_ID, PRESETS, defaultRecipe, normalizeRecipe, derive, decodeRecipe, encodeRecipe, fromBodyFitter, fromSliderLink, fullScale, clamp, STYLES, STYLE_LABELS, applyStyle, applyChassis, applyRefBed, applyBuild, bedSizes, bedSizeOf, applyBedSize, BUILDS, lastMigrations, defaultTab, randomizeCage, MEAS_FIELDS, setMeasured, estimatedItems, COMP_CLASSES, fromVehicleProfile, toVehicleProfile, PROFILE_SCHEMA, shockEstimated, applyShockPreset, SHK_LABEL, shockGeom, shockHole } from './kernel.js';
 import { CAGE_STYLES, CAGE_LABELS, CAGE_USES, CAGE_LOCKABLE } from './cage.js';
 import { Solid } from './csg.js';
 import { GROUPS, oriLabel, toPrintFrame, STEP_IDS, stepState, buildModel, buildCoupon } from './assemble.js';
@@ -58,7 +58,7 @@ const ro = (label, fn, o = {}) => ({ type: 'ro', label, fn, ...o });
 const hdr = (label, o = {}) => ({ type: 'hdr', label, ...o });
 const custom = (render, o = {}) => ({ type: 'custom', render, ...o });
 
-const lipOn = (r) => r.frm.edge.lip === 'on' || (r.frm.edge.lip === 'auto' && (r.clr.mode === 'flat' || r.clr.overWheelL === 'none' || (!r.clr.overWheelLink && r.clr.overWheelR === 'none')));
+const lipOn = (r) => r.frm.edge.lip === 'on' || (r.frm.edge.lip === 'auto' && sty(r) !== 'stake' && (r.clr.mode === 'flat' || r.clr.overWheelL === 'none' || (!r.clr.overWheelLink && r.clr.overWheelR === 'none')));
 const sty = (r) => (r.body && r.body.style) || 'flatbed';
 const skirtOn = (r) => !!r.skirt.on && !['service', 'dump', 'stake'].includes(sty(r));
 const owNone = (r) => r.clr.overWheelL === 'none' || (!r.clr.overWheelLink && r.clr.overWheelR === 'none');
@@ -69,6 +69,15 @@ const shkOn = (r) => !!(r.shk && r.shk.on);
 const shkCutOn = (r) => shkOn(r) && r.shk.span !== 'none'; // v0.6.8: Openings = None hides the cut-out options (their values are kept)
 const shkMan = (r) => shkOn(r) && r.shk.size === 'manual'; // v0.25.1 Cut-out size = Length × width
 const shkAuto = (r) => shkOn(r) && r.shk.size !== 'manual';
+// v0.41.0: the frame's numbered shock tower holes; the typed top eye rows step aside while one is picked
+const shkHoles = (r) => { const P = PRESETS.shockHoles[r.veh.preset]; return P && r.mnt.style === 'inboard' ? P.holes : null; };
+const shkTyped = (r) => shkAuto(r) && !(shkHoles(r) && r.shk.hole);
+// the frame stops being the one with the holes (or its tabs go): the shock stays where the hole had it, as typed numbers
+function dropShockHole() { const q = state.recipe.shk; if (!q || !q.hole) return; setShockHole(''); q.hole = ''; }
+function customFrame() { dropShockHole(); state.recipe.veh.preset = 'custom'; }
+function setShockHole(v) { // the typed boxes take the hole's place too, so Typed carries on from there
+  const r = state.recipe, h = state.ctx ? shockHole(state.ctx, r, v || r.shk.hole) : null; if (h) Object.assign(r.shk, h);
+}
 const halfUp = (v) => Math.round(v * 100) / 100; // keeps the auto hole exactly (no shift on switching)
 // v0.25.1: switching to Length × width the first time fills the size from the openings the shock gives now (so nothing
 // moves); with none (shocks under the deck), 40 × 30 on the top eye. Typed numbers are kept when switching back and forth.
@@ -168,6 +177,7 @@ const FIELDSETS = [
   ] },
   { id: 'deck', legend: 'Deck', rows: [
     custom(renderStyleStrip),
+    custom(renderBedSize, { show: (r) => bedSizes(r).length > 0 }), // v0.47.0
     num('deck.len', 'Length', 'mm', 60, 450, 0.5, { nullable: true, derived: (c) => c.deck.len, tip: 'Derived from the cab gap and the rear overhang until you type a value.' }),
     num('deck.rearOH', 'Rear overhang', 'mm', -60, 150, 0.5, { tip: 'Deck rear behind the rear axle. Flatbed and Open deck start at 40 mm, the other bodies at 75.', show: (r) => r.deck.len == null }),
     num('deck.w', 'Width', 'mm', 100, 320, 0.5, { show: (r) => !(skirtOn(r) && r.skirt.wMode === 'tires'), after: () => el('button', { type: 'button', class: 'mini', onclick: () => { set('deck.w', Math.round(state.ctx.cab.w * 2) / 2); } }, 'Match cab') }),
@@ -198,7 +208,7 @@ const FIELDSETS = [
     num('svc.gateT', 'Tailgate thickness', 'mm', 1.2, 5, 0.1, { nullable: true, derived: (c) => c.svc && c.svc.gate.autoT, show: gateOn, tip: 'Auto is 1.6 mm × the deck\'s detail scale. It stays thinner than the hinge knuckles; thicken a tall gate so it doesn\'t flex.' }),
     hdr('Skirts', { show: (r) => !['service', 'dump', 'stake'].includes(sty(r)) }),
     bool('skirt.on', 'Skirts', { show: (r) => !['service', 'dump', 'stake'].includes(sty(r)), tip: 'Side skirts with radius wheel arches and a deep rear skirt. They print as separate parts and glue behind the deck perimeter.' }),
-    sel('skirt.wMode', 'Body width', [['cab', 'Cab width (one print)'], ['tires', 'Cover the tires (wider, splits)']], { show: skirtOn, tip: 'Cab width keeps the deck one print with the tires half outside. Covering the tires is the true hauler look; the deck rides a little higher and splits in two.' }),
+    sel('skirt.wMode', 'Body width', [['cab', 'Cab width'], ['tires', 'Cover the tires (wider)']], { show: skirtOn, tip: 'Cab width leaves the tires half outside. Covering the tires is the true hauler look; the deck is wider and rides a little higher.' }),
     num('skirt.depth', 'Side skirt depth', 'mm', 4, 150, 0.5, { nullable: true, derived: (c) => c.skirt && c.skirt.depth, show: skirtOn, tip: 'Auto is 20 in scale (skirted hauler) or 6 in (open deck), measured from the plate underside; never below the cab bottom.' }),
     num('skirt.rearDepth', 'Rear skirt depth', 'mm', 4, 150, 0.5, { nullable: true, derived: (c) => c.skirt && c.skirt.rearDepth, show: skirtOn, tip: 'Auto is 14 in scale. Carries the tail lights, markers and plate.' }),
     sel('skirt.boxes', 'Skirt toolboxes', [['auto', 'Where they fit'], ['off', 'Off']], { show: skirtOn, tip: 'A toolbox in the skirt ahead of the wheel; one behind it too when the overhang leaves room.' }),
@@ -211,6 +221,7 @@ const FIELDSETS = [
     num('stakeBody.h', 'Side height', 'mm', 15, 200, 0.5, { nullable: true, derived: (c) => clamp(c.cab.roofZ - 10 - c.deck.topZ, 20, 200), show: (r) => sty(r) === 'stake', tip: 'Auto runs to 10 mm under the cab roof: about 42 in scale on the low deck.' }),
     num('stakeBody.slats', 'Slats per side', '', 2, 8, 1, { show: (r) => sty(r) === 'stake' }),
     sel('stakeBody.sides', 'Sides', [['one', 'One piece'], ['sections', 'Sections']], { show: (r) => sty(r) === 'stake' }), // v0.37.0
+    sel('stakeBody.front', 'Front', [['panel', 'Panel'], ['none', 'Open']], { show: (r) => sty(r) === 'stake' && !r.rack.on }), // v0.44.0
     sel('stakeBody.rear', 'Rear', [['gates', 'Swing gates'], ['none', 'Open']], { show: (r) => sty(r) === 'stake' }),
     hdr('Dump body', { show: (r) => sty(r) === 'dump' }),
     num('dump.sideH', 'Side height', 'mm', 15, 220, 0.5, { nullable: true, derived: (c) => clamp(c.cab.roofZ - 10 - c.deck.topZ, 20, 200), show: (r) => sty(r) === 'dump' }),
@@ -252,16 +263,17 @@ const FIELDSETS = [
     num('shk.cutW', 'Cut-out width', 'mm', 5, 160, 0.5, { nullable: true, derived: (c) => c.shk && c.shk.cutW, show: shkMan, tip: 'Across the truck. With one opening across the frame this is the full width, centred on the centreline.' }),
     num('shk.cutX', 'Centre ahead of rear axle', 'mm', -150, 400, 0.5, { nullable: true, derived: (c) => c.shk && c.shk.cutX, show: shkMan, tip: 'Measure from the rear axle centre to the middle of the hole you want, along the truck.' }),
     num('shk.cutY', 'Centre from centreline', 'mm', 0, 150, 0.5, { nullable: true, derived: (c) => c.shk && c.shk.cutY, show: (r) => shkMan(r) && !(r.shk.span === 'across' || (r.shk.span === 'auto' && r.shk.kind === 'hoop')), tip: 'Truck centreline to the middle of each hole. Both sides get the same hole, mirrored.' }),
-    num('shk.x', 'Top eye ahead of rear axle', 'mm', -150, 400, 0.5, { show: shkAuto, tip: 'Along the rail, rear axle centre to the shock top bolt.' }),
+    sel('shk.hole', 'Top bolt hole', () => [['', 'Typed'], ...(shkHoles(state.recipe) || []).map((h, i) => [String(i + 1), `Hole ${i + 1} (${f1(h[1])} above the rail)`])], { show: (r) => shkAuto(r) && !!shkHoles(r), onSet: setShockHole, tip: 'The holes along the rear shock tower, counted from the back. Placed from the front bed tab hole, so typing where that hole is places the tabs and the shocks.' }), // v0.41.0
+    num('shk.x', 'Top eye ahead of rear axle', 'mm', -150, 400, 0.5, { show: shkTyped, tip: 'Along the rail, rear axle centre to the shock top bolt.' }),
     num('shk.y', 'Top eye from centreline', 'mm', 0, 150, 0.5, { show: shkAuto, tip: 'Truck centreline to the middle of the shock top eye.' }),
-    num('shk.z', 'Top eye above rail top', 'mm', -60, 250, 0.5, { show: shkAuto, tip: 'Rail top edge to the shock top bolt, at ride height. Negative when the shock top is below the rail top.' }),
+    num('shk.z', 'Top eye above rail top', 'mm', -60, 250, 0.5, { show: shkTyped, tip: 'Rail top edge to the shock top bolt, at ride height. Negative when the shock top is below the rail top.' }),
     num('shk.od', 'Shock / spring Ø', 'mm', 4, 40, 0.5, { show: shkAuto, tip: 'The widest part: spring OD on a coilover (about 15–19 mm on 1/10 crawler shocks), body Ø otherwise.' }),
     num('shk.loDx', 'Lower eye ahead of rear axle', 'mm', -150, 150, 0.5, { show: shkAuto, tip: 'Rear axle centre to the lower shock bolt, along the truck (+ = forward).' }),
     num('shk.loY', 'Lower eye from centreline', 'mm', 0, 150, 0.5, { show: shkAuto }),
     num('shk.loDz', 'Lower eye above rear axle', 'mm', -80, 80, 0.5, { show: shkAuto, tip: 'At ride height. The shock is checked from droop to bump (the bump allowance either way).' }),
     sel('shk.shockSize', 'Shock size', () => [['', 'Not set'], ...PRESETS.shockSizes.map(([x, n]) => [String(x), `${x} mm (${n} to ${x})`])], { show: shkAuto, tip: 'Optional. The size a shock is sold by (its extended length, eye to eye). The app checks it against the eye to eye it works out from droop to bump. A check only: nothing on the deck changes. 90 and 100 are from common listings, the others are estimates. Measure yours.' }), // v0.34.0
     num('shk.towerLen', 'Tower length along the rail', 'mm', 0, 80, 0.5, { show: shkAuto, tip: '0 = no tower (the shock bolts straight to the rail).' }),
-    num('shk.towerAbove', 'Tower above the top eye', 'mm', 0, 80, 0.5, { show: shkAuto }),
+    num('shk.towerAbove', 'Tower above the top eye', 'mm', 0, 80, 0.5, { show: shkTyped }),
     num('shk.gap', 'Gap around the shock', 'mm', 0, 15, 0.5, { show: shkAuto }),
     sel('shk.span', 'Openings', [['none', 'None (solid deck)'], ['auto', 'Auto'], ['side', 'One per shock'], ['across', 'One across the frame']], { show: shkOn, tip: 'Where the deck opens over the shocks. None keeps the deck solid over them. The shocks are still checked from droop to bump: if the shock keep-out hits the deck it turns red in the 3D view and you\'ll see a warning. The deck is never raised and nothing is added under it. Auto: one per shock on towers (one across when the deck left between them would be too thin), one across for a hoop.' }),
     custom(renderShockSolidNote, { show: (r) => shkAuto(r) && r.shk.span === 'none' }),
@@ -320,7 +332,7 @@ const FIELDSETS = [
     bool('frm.clear.frontWall', 'Also clear the front wall between the rails', { show: (r) => r.frm.clear.on, tip: "Takes the deck's front wall out between the rails as well, so nothing hangs below the plate across the deck front. The front edge then rests on the first cross-member and the frame tab or saddle behind it." }),
     custom(renderFrameOff, { show: (r) => (r.frm.off || []).length > 0 }),
     hdr('Edge frame'),
-    sel('frm.edge.lip', 'Raised side rail', [['auto', 'Auto (on for flat deck)'], ['on', 'On'], ['off', 'Off']], { tip: 'A rail standing up from the deck around the sides and rear, like a real flatbed side rail. Stiffens the deck edge.' }),
+    sel('frm.edge.lip', 'Raised side rail', [['auto', 'Auto (on for flat deck, not stake body)'], ['on', 'On'], ['off', 'Off']], { tip: 'A rail standing up from the deck around the sides and rear, like a real flatbed side rail. Stiffens the deck edge.' }),
     num('frm.edge.lipH', 'Rail height', 'mm', 0.5, 30, 0.5, { show: (r) => lipOn(r) }),
     num('frm.edge.lipW', 'Rail width', 'mm', 0.8, 12, 0.1, { show: (r) => lipOn(r), tip: 'At least 3 extrusion lines (1.2 mm at 0.4).' }),
     sel('frm.edge.lipFront', 'Close the front', [['auto', 'Auto (when there is no rack)'], ['on', 'On'], ['off', 'Off']], { show: (r) => lipOn(r) }),
@@ -415,7 +427,7 @@ const FIELDSETS = [
     sel('stakes.tiedowns', 'Tie-downs', [['none', 'None'], ['hooks', 'Rope hooks']]),
     hdr('Rear'),
     sel('rear.bumper', 'Bumper', [['step', 'Step bumper'], ['tube', 'Tube bumper'], ['none', 'None']]),
-    num('rear.bumperW', 'Bumper width', 'mm', 30, 320, 0.5, { nullable: true, derived: (c) => Math.max(30, c.deck.w - 64), show: (r) => r.rear.bumper !== 'none' }),
+    num('rear.bumperW', 'Bumper width', 'mm', 30, 320, 0.5, { nullable: true, derived: (c) => c.bumperAutoW, show: (r) => r.rear.bumper !== 'none' }),
     bool('rear.receiver', 'Receiver hitch'),
     sel('rear.lights', 'Tail lights', [['5mm2', '2 × 5 mm LEDs per side'], ['3mm2', '2 × 3 mm LEDs per side'], ['rect17', '17 mm light'], ['rect22', '22 mm light'], ['oval', 'Oval (6.5 in scale)'], ['round', 'Round (4 in scale)'], ['vertical', 'Vertical oval + round'], ['none', 'None']], { tip: 'Oval and round lights are scale-true sizes. Round needs a rear skirt (the plain perimeter is too thin); vertical sets go in service-body rear compartments.' }),
     bool('rear.markers', 'Marker light dimples'),
@@ -470,7 +482,7 @@ const FIELDSETS = [
     bool('weld.draw', 'Show on Drawing', { show: wOn }),
     custom(renderWeldTools, { show: wOn }),
   ] },
-  { id: 'print', legend: 'Printer', rows: [ // v0.18.0: the one tab that keeps them (they change the parts: shrink, holes, the bed split); v0.24.0: no material
+  { id: 'print', legend: 'Printer', rows: [ // v0.18.0: the one tab that keeps them (they change the parts: shrink, holes); v0.24.0: no material; v0.45.0: no splitting
     sel('print.printer', 'Printer', () => Object.entries(PRESETS.printers).map(([k, v]) => [k, v.label])),
     num('print.bedX', 'Bed X', 'mm', 100, 600, 1, { show: (r) => r.print.printer === 'custom' }),
     num('print.bedY', 'Bed Y', 'mm', 100, 600, 1, { show: (r) => r.print.printer === 'custom' }),
@@ -478,8 +490,6 @@ const FIELDSETS = [
     num('print.nozzle', 'Nozzle', 'mm', 0.2, 1.0, 0.05, { hiddenPrint: true }), // v0.18.0: hidden, kept in effect (the v0.7.0 rule)
     num('print.holeComp', 'Hole compensation', 'mm', 0, 0.6, 0.05, { tip: 'Added to every hole diameter.' }),
     num('print.shrink', 'Shrink compensation', '%', 0, 2, 0.05, { nullable: true, derived: () => 0, tip: 'XY scale-up applied on export. Calibrate for your printer; 0 = none.' }),
-    sel('print.split', 'Auto-split', [['auto', 'Split to fit the bed'], ['off', 'Off']]),
-    sel('print.joint', 'Split joints', [['pins', 'Dowel-pin holes'], ['butt', 'Butt (glue)']]),
     num('print.infill', 'Infill (weight estimate)', '%', 0, 100, 1, { hiddenPrint: true }), // v0.18.0
     { type: 'text', k: 'name', label: 'Build name' },
   ] },
@@ -559,7 +569,7 @@ function weldToggle(id) {
 
 // ---------------- presets ----------------
 function applyChassisPreset(v) {
-  const p = PRESETS.chassis[v]; if (!p) return;
+  const p = PRESETS.chassis[v]; if (!p) { dropShockHole(); return; }
   const was = state.recipe.mnt.style, prev = PRESETS.chassis[state.recipe.veh.preset];
   // v0.6.4: switching into a frame family that has a default build (from another family) loads that build
   const build = p.build && BUILDS[p.build] && !(prev && prev.build === p.build);
@@ -568,14 +578,14 @@ function applyChassisPreset(v) {
   else if (p.mount && p.mount !== was) toast('Mounts set to between-rail tabs for this frame.');
 }
 function applyMountStyle(v) {
-  const r = state.recipe;
+  const r = state.recipe; if (v !== 'inboard') dropShockHole();
   if (v === 'inboard' && v !== r.mnt.style) r.tab = { ...defaultTab(v), at: r.tab.at, reliefs: r.tab.reliefs };
 }
 function renderPresetNote(node) {
   const r = state.recipe, p = PRESETS.chassis[r.veh.preset]; node.innerHTML = '';
   if (!p || !p.est) return;
   const left = estimatedItems(r);
-  node.append(el('div', { class: 'hint' }, left.length ? `${p.estLead || 'Measured from reference parts.'} Still estimates until you caliper them: ${left.map((k) => MEAS_FIELDS[k].short).join(', ')}.` : 'Every value for this frame is calipered on your truck.', p.was ? el('span', { class: 'muted' }, ` (Called "${p.was}" before v0.6.)`) : null));
+  node.append(el('div', { class: 'hint' }, left.length ? `${p.estLead || 'Measured from reference parts.'} Still estimates until you caliper them: ${left.map((k) => MEAS_FIELDS[k].short).join(', ')}.${p.mount && left.includes('railH') && r.rail.h !== PRESETS.chassis.fp73.h ? ` The ${f1(r.rail.h)} rail height is doubtful: the rail on the Tab frame 73 measured ${f1(PRESETS.chassis.fp73.h)}.` : ''}` : 'Every value for this frame is calipered on your truck.', p.was ? el('span', { class: 'muted' }, ` (Called "${p.was}" before v0.6.)`) : null));
   const btns = [];
   if (p.build && BUILDS[p.build]) btns.push(el('button', { type: 'button', class: 'mini', title: 'Replaces the whole bed design (deck, body, mounts, rack, rear, shocks…) with the default build for this frame. Vehicle, rails, measured values and print settings stay.', onclick: () => { K.undoable(`${BUILDS[p.build].label} loaded.`, () => applyBuild(state.recipe, p.build)); changed(); toast(`${BUILDS[p.build].label} loaded.`); } }, BUILDS[p.build].label));
   if (p.bed) btns.push(el('button', { type: 'button', class: 'mini', onclick: () => { K.undoable(`Deck set to the reference bed ${p.bed.len} × ${p.bed.w}.`, () => applyRefBed(state.recipe, r.veh.preset)); changed(); toast(`Deck set to the reference bed: ${p.bed.len} × ${p.bed.w}, ${p.bed.plateT} mm plate.`); } }, `Reference bed ${p.bed.len} × ${p.bed.w}`));
@@ -631,7 +641,7 @@ function renderMeasured(node) {
     const inp = el('input', { type: 'number', step: 0.05, min: f.min, max: f.max, value: cur ?? '', placeholder: k === 'tabAt' && state.ctx && state.ctx.tab ? f1(state.ctx.tab.atAuto) : '' });
     inp.addEventListener('change', () => { setMeasured(state.recipe, k, inp.value === '' ? null : +inp.value); const mm = state.recipe.frame.meas[pk]; if (mm) mm.date = new Date().toISOString().slice(0, 10); changed(); });
     const done = !left.has(k);
-    node.append(el('div', { class: 'row' }, el('label', {}, f.label, qtip(f.tip)), el('div', { class: 'ctl' }, inp, el('span', { class: 'unit' }, 'mm'), el('span', { class: 'chip ' + (done ? 'good' : 'warn'), title: done ? 'Calipered on your truck' : 'Still the reference estimate' }, done ? 'measured' : 'estimated'))));
+    node.append(el('div', { class: 'row' }, el('label', {}, f.label, qtip(f.tip)), el('div', { class: 'ctl' }, inp, el('span', { class: 'unit' }, 'mm'), el('span', { class: 'chip ' + (done ? 'good' : 'warn'), title: done && k === 'railH' && m[k] == null ? 'Measured on a set of these rails' : done ? 'Calipered on your truck' : 'Still the reference estimate' }, done ? 'measured' : 'estimated'))));
   }
   if (m.date) node.append(el('div', { class: 'hint' }, `Last measured ${m.date}. Saved with the recipe and the vehicle profile.`));
 }
@@ -641,7 +651,8 @@ function applyCompClass(v) {
   if (c.noRearSteer != null) state.recipe.comp.noRearSteer = c.noRearSteer;
 }
 function exportProfile() {
-  const pf = toVehicleProfile(state.recipe, state.model ? state.model.metrics : null, state.lastProfile || null);
+  const r = JSON.parse(JSON.stringify(state.recipe)); if (r.shk && state.ctx) Object.assign(r.shk, shockHole(state.ctx, r) || {}); // v0.41.0: a picked hole's position, for the apps that read x and z
+  const pf = toVehicleProfile(r, state.model ? state.model.metrics : null, state.lastProfile || null);
   download(`${(state.recipe.name || 'vehicle').replace(/[^\w.-]+/g, '-')}.vehicle-profile.json`, JSON.stringify(pf, null, 1), 'application/json');
   toast('Vehicle profile saved: chassis, rails, measured frame values, tabs, keep-outs and this bed\'s weight and CG.');
 }
@@ -683,7 +694,7 @@ const BASIC = new Set(['veh.preset', 'veh.wb', 'veh.tire', 'rail.inside', 'rail.
   'rack.on', 'rack.style', 'rack.print', 'rack.attach', 'cage.on', 'cage.style', 'stakes.pockets', 'stakes.sides', 'stakes.rubRail', 'rear.bumper', 'rear.lights',
   'rear.gooseneck', 'rear.plate', 'ladder.on', 'rear.flapL.on', 'rear.flapLink', 'rear.flapR.on', 'weld.on', 'weld.look', 'exp.pdf', 'skirt.on', 'svc.tailgate',
   'svc.gateH']); // v0.20.0: the tailgate height is Basic
-const BASIC_CUSTOM = new Set(['renderPresetNote', 'renderMeasured', 'renderImports', 'renderStyleStrip', 'renderCageTools', 'renderCabFile']);
+const BASIC_CUSTOM = new Set(['renderPresetNote', 'renderMeasured', 'renderImports', 'renderStyleStrip', 'renderBedSize', 'renderCageTools', 'renderCabFile']);
 const fid = (k) => 'fb-f-' + String(k).replace(/\./g, '-'); // v0.18.0: a control's id
 function qtip(text) { return el('button', { type: 'button', class: 'qtip', 'data-tip': text, tabindex: -1 }, '?'); }
 function buildPanel() {
@@ -716,7 +727,7 @@ function renderRow(row, fsId) {
     if (row.unit) ctl.append(el('span', { class: 'unit' }, row.unit));
     if (row.nullable) ctl.append(el('button', { type: 'button', class: 'reset', title: 'Back to the derived value', 'aria-label': 'Back to the derived value', onclick: () => set(row.k, null) }, '↺'));
     if (row.after) ctl.append(row.after());
-    inp.addEventListener('change', () => { const v = inp.value === '' ? (row.nullable ? null : getP(state.recipe, row.k)) : clamp(+inp.value, row.min ?? -1e9, row.max ?? 1e9); if (row.onSet) row.onSet(v); set(row.k, v); if (row.custom) state.recipe.veh.preset = 'custom'; if (row.tireCustom) state.recipe.veh.tire = ''; });
+    inp.addEventListener('change', () => { const v = inp.value === '' ? (row.nullable ? null : getP(state.recipe, row.k)) : clamp(+inp.value, row.min ?? -1e9, row.max ?? 1e9); if (row.onSet) row.onSet(v); set(row.k, v); if (row.custom) customFrame(); if (row.tireCustom) state.recipe.veh.tire = ''; });
     ref.inp = inp; ref.rng = rng;
   } else if (row.type === 'sel') {
     const s = el('select', { id: fid(row.k) }); ctl.append(s); // v0.18.0: an id
@@ -794,6 +805,23 @@ function renderStyleStrip(node) {
     } }));
   }
   node.append(el('div', { class: 'hint' }, 'Body style: a starting point in the theme of a real work body (generic, no brands). Everything stays editable below.'), grid);
+}
+// v0.47.0: true-scale and crawler bed sizes for the body style on screen (the select is kept between refreshes, so it keeps the focus)
+function renderBedSize(node) {
+  const c = state.ctx, list = bedSizes(state.recipe), cur = bedSizeOf(state.recipe);
+  const opts = [['auto', 'Auto: cab to rear overhang'], ...list.map((b) => [b.id, b.label]), ...(cur === 'custom' ? [['custom', 'Custom']] : [])], sig = JSON.stringify(opts);
+  let s = node.querySelector('select');
+  if (!s) {
+    s = el('select', { id: fid('bedSize') });
+    s.addEventListener('change', () => { const v = s.value, t = s.selectedOptions[0].textContent; if (v === 'custom') return; K.undoable(`Bed size: ${t}.`, () => applyBedSize(state.recipe, v)); changed(); });
+    node.append(el('div', { class: 'row' }, el('label', { for: s.id }, 'Bed size', qtip('Sets the length, the width and, with stake pockets, 24 in stake spacing. The 7 ft sizes are real truck beds at your model scale.')), el('div', { class: 'ctl' }, s)), el('div', { class: 'hint' }));
+  }
+  if (s.dataset.sig !== sig) { s.innerHTML = ''; for (const [v, t] of opts) s.append(el('option', { value: v }, t)); s.dataset.sig = sig; }
+  s.value = cur;
+  const hint = node.querySelector('.hint'), on = !!c && list.some((b) => b.id === cur); hint.hidden = !on; if (!on) return;
+  const m = state.model, d = m && m.ctx.deck, dep = d && d.len === c.deck.len && d.w === c.deck.w ? m.metrics.departure : null; // the last build's, once it is this size
+  const ft = (v) => +((v * c.scaleDen) / 304.8).toFixed(1), oh = c.deck.rearOH;
+  hint.textContent = `Full scale ${ft(c.deck.len)} × ${ft(c.deck.w)} ft. Ends ${f1(Math.abs(oh))} mm ${oh < 0 ? 'ahead of' : 'behind'} the rear axle.${dep == null ? '' : ` Departure angle ${dep >= 89.99 ? '90' : dep.toFixed(0)}°.`}`;
 }
 const BAND_OPTS = [['perforated', 'Perforated'], ['mesh', 'Mesh'], ['slots', 'Slots'], ['louver', 'Louvers'], ['slats', 'Slats'], ['solid', 'Solid'], ['open', 'Open']];
 function renderBands(node) {
@@ -1101,6 +1129,7 @@ function showModel() {
   viewer.setPoints('p:hits', clr ? clr.hits : null, { color: '#FF5A44', size: 4, group: 'hits', order: 30, depthTest: false });
   viewer.setPoints('p:near', clr ? clr.near : null, { color: '#E9A13B', size: 3, group: 'hits', order: 29 });
   applyExplode(); applySel(); applyLayers(); updateDims(); updateMetrics(); updateChecks(); updateSteps();
+  for (const ref of rowsRef) if (ref.row.render === renderBedSize && !ref.node.hidden) renderBedSize(ref.node); // v0.47.0: its departure angle
   for (const ref of rowsRef) if (ref.row.render === renderFlapSketch && !ref.node.hidden) renderFlapSketch(ref.node); // departure numbers come from the build
   for (const ref of rowsRef) if (ref.row.render === renderWeldTools && !ref.node.hidden) renderWeldTools(ref.node); // bead count comes from the build
   drawShocks(state.ctx); applyLayers(); // v0.6.8: the shock colour follows this build's check
@@ -1124,6 +1153,7 @@ function explodeOffset(p, k) {
     return [0, 0, 30 * e];
   }
   if (g === 'stakes' && (p.part.startsWith('gate_') || p.part.startsWith('rear_post_'))) return [-35 * e, 0, 15 * e];
+  if (p.part === 'stake_front') return [35 * e, 0, 20 * e]; // v0.44.0
   if (g === 'boxes') return [0, 0, (p.part.includes('lid') ? 55 : 30) * e];
   if (g === 'mounts') return [0, 0, -45 * e];
   if (g === 'stakes') return [0, (p.part.endsWith('L') ? 1 : -1) * 40 * e, 20 * e];
@@ -1198,7 +1228,7 @@ function updateMetrics() {
     ...(mt.breakover && mt.breakover.at ? [['Breakover', f1(mt.breakover.angle), '°', `limited by ${mt.breakover.part}${mt.breakover.withSliders ? ' · incl. sliders' : ''}`, c.r.comp.on && c.r.comp.minBreakover != null && mt.breakover.angle < +c.r.comp.minBreakover ? 'warn' : '']] : []),
     ['Cab gap', f1(c.cab.backX - Math.max(...m.parts.filter((p) => p.group !== 'tpu' && !p.overCab).map((p) => p.props.bbox.mx[0]))), 'mm', 'cab back to bed', ''],
     ['Weight', f1(mt.mass), 'g', `CG ${f1(mt.cg[0] + c.wb)} fwd of axle · z ${f1(mt.cg[2])}`, ''],
-    ['Parts', String(pieces), '', fits ? `all fit the ${c.bed.join('×')}` : 'something is too big', fits ? 'good' : 'bad'],
+    ['Parts', String(pieces), '', fits ? `all fit the ${c.bed.join('×')}` : 'some larger than the bed', fits ? 'good' : ''],
     ['Screws', Object.entries(screws).map(([k, v]) => `${v}×${k}`).join(' · ') || '—', '', 'see BOM for the math', 'small'],
   ];
   $('#grid').innerHTML = items.map(([k, v, u, s, cls]) => `<div class="m ${cls}"><div class="k">${k}</div><div class="v">${v}<span class="u">${u}</span></div><div class="s">${s}</div></div>`).join('');
@@ -1267,21 +1297,22 @@ function renderPlate() {
   const c = state.model.ctx; const items = state.model.parts.map((p) => ({ part: p, size: p.printSize }));
   const plates = layoutPlates(items, c.bed);
   const [bx, by] = c.bed; const pad = 14, gap = 26;
-  const W = plates.length * (bx + gap) - gap + 2 * pad, H = by + 2 * pad + 22;
+  const W = plates.reduce((a, pl) => a + pl.w + gap, 0) - gap + 2 * pad, H = Math.max(...plates.map((pl) => pl.h)) + 2 * pad + 22;
   let s = `<svg viewBox="0 0 ${W} ${H}" class="plateSvg">`;
+  let left = pad;
   plates.forEach((pl, i) => {
-    const ox = pad + i * (bx + gap), oy = pad + 14;
+    const ox = left, oy = pad + 14; left += pl.w + gap;
     s += `<text x="${ox}" y="${oy - 5}" class="pt">PLATE ${i + 1}${pl.flex ? ' · mud flaps (flexible)' : ''}</text><rect x="${ox}" y="${oy}" width="${bx}" height="${by}" class="bed"/>`;
     for (const it of pl.items) {
       const p = it.item.part, col = GROUPS[p.group]?.color || '#999';
-      s += `<rect x="${ox + it.x + 4}" y="${oy + it.y + 4}" width="${it.w}" height="${it.h}" fill="${col}" fill-opacity=".22" stroke="${p.fits ? col : '#E0604B'}" stroke-width="1.2" rx="2"/>`;
+      s += `<rect x="${ox + it.x + 4}" y="${oy + it.y + 4}" width="${it.w}" height="${it.h}" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-width="1.2" rx="2"/>`;
       const cx = ox + it.x + 4 + it.w / 2, cy = oy + it.y + 4 + it.h / 2;
       if (it.w >= 60) s += `<text x="${cx}" y="${cy}" class="pl" text-anchor="middle">${p.label}</text><text x="${cx}" y="${cy + 9}" class="ps" text-anchor="middle">${it.item.size[0].toFixed(0)}×${it.item.size[1].toFixed(0)}×${it.item.size[2].toFixed(0)} · ${p.grams.toFixed(0)} g</text>`;
       else s += `<text x="${cx}" y="${cy}" class="pl" text-anchor="middle" transform="rotate(-90 ${cx} ${cy})">${p.label}</text>`;
     }
   });
   s += '</svg>';
-  const rows = state.model.parts.map((p) => `<tr><td><span class="swatch" style="background:${GROUPS[p.group]?.color}"></span>${p.label}</td><td>${p.printSize.map((v) => v.toFixed(1)).join(' × ')}</td><td>${oriLabel(p.ori)}</td><td>${p.grams.toFixed(0)} g</td><td class="${p.fits ? 'okc' : 'badc'}">${p.fits ? 'fits' : 'too big'}</td><td class="${p.watertight ? 'okc' : 'badc'}">${p.watertight ? 'yes' : 'no'}</td></tr>`).join('');
+  const rows = state.model.parts.map((p) => `<tr><td><span class="swatch" style="background:${GROUPS[p.group]?.color}"></span>${p.label}</td><td>${p.printSize.map((v) => v.toFixed(1)).join(' × ')}</td><td>${oriLabel(p.ori)}</td><td>${p.grams.toFixed(0)} g</td><td class="${p.fits ? 'okc' : ''}">${p.fits ? 'fits' : 'larger'}</td><td class="${p.watertight ? 'okc' : 'badc'}">${p.watertight ? 'yes' : 'no'}</td></tr>`).join('');
   $('#plateHost').innerHTML = s + `<table class="ptab"><thead><tr><th>Part</th><th>Print size (mm)</th><th>Orientation</th><th>Weight</th><th>Bed</th><th>Watertight</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
@@ -1311,8 +1342,8 @@ async function doExport(kind) {
   if (kind === 'pdf') { const t = performance.now(); const pdf = await makePDF(m, id, link); download(`${id}_measurements.pdf`, pdf.bytes, 'application/pdf'); toast(`Measurement PDF: ${pdf.pages} pages${pdf.tiles > pdf.oneToOne.length ? `, 1:1 views over ${pdf.tiles} pages (tape at the crop marks)` : ''}. Print the 1:1 pages at 100 %.`); console.info('pdf', Math.round(performance.now() - t), 'ms'); return; }
   const items = printItems(m);
   if (kind === '3mf') {
-    const plates = layoutPlates(items, m.ctx.bed); const placed = [];
-    plates.forEach((pl, pi) => { for (const it of pl.items) placed.push({ name: partFileName(id, it.item.part, m).replace(/\.stl$/, ''), mesh: it.rot ? rotZ(it.item.mesh) : it.item.mesh, welds: it.item.welds ? (it.rot ? rotZ(it.item.welds) : it.item.welds) : null, color: it.item.color, offset: [pi * (m.ctx.bed[0] + 20) + it.x + it.w / 2, it.y + it.h / 2] }); });
+    const plates = layoutPlates(items, m.ctx.bed); const placed = []; let left = 0;
+    plates.forEach((pl) => { for (const it of pl.items) placed.push({ name: partFileName(id, it.item.part, m).replace(/\.stl$/, ''), mesh: it.rot ? rotZ(it.item.mesh) : it.item.mesh, welds: it.item.welds ? (it.rot ? rotZ(it.item.welds) : it.item.welds) : null, color: it.item.color, offset: [left + it.x + it.w / 2, it.y + it.h / 2] }); left += pl.w + 20; });
     const tn = download(`${base}.3mf`, make3MF(placed, recipe), 'model/3mf');
     toast(`Exported ${placed.length} parts as 3MF.`);
     return tn; // v0.18.0
@@ -1607,7 +1638,7 @@ function refreshBridges() {
   set1('useRails', `Use the Skid tab's rails${rl ? ` (${+rl.inside.toFixed(2)} / ${+rl.t.toFixed(2)})` : ''}`, !rl || (Math.abs(rl.inside - r.rail.inside) < 1e-9 && Math.abs(rl.t - r.rail.t) < 1e-9));
   set1('useWb', `Use the Front bumper tab's wheelbase${w ? ` (${+w.toFixed(1)})` : ''}`, !w || Math.abs(w - r.veh.wb) < 1e-9);
 }
-function useNumbers(msg, fn) { K.undoable(msg, () => { fn(state.recipe); state.recipe.veh.preset = 'custom'; }); changed(); refreshBridges(); }
+function useNumbers(msg, fn) { K.undoable(msg, () => { fn(state.recipe); customFrame(); }); changed(); refreshBridges(); }
 function useRails() { const rl = skidRails(); if (!rl) return; useNumbers(`Rails from the Skid tab: ${rl.inside} mm inside, ${rl.t} mm thick.`, (r) => { r.rail.inside = rl.inside; r.rail.t = rl.t; }); }
 function useWb() { const w = frontWb(); if (!w) return; useNumbers(`Wheelbase from the Front bumper tab: ${state.recipe.veh.wb} → ${w} mm.`, (r) => { r.veh.wb = w; }); }
 function useTire() { const d = rearTire(); if (!d) return; K.undoable(`Tire diameter from the Rear bumper tab: ${state.recipe.veh.tireDia} → ${d} mm.`, () => { state.recipe.veh.tireDia = d; state.recipe.veh.tire = ''; }); changed(); }

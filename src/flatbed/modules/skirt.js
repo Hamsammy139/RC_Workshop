@@ -65,11 +65,7 @@ export const skirtModule = {
       let kind = 'lap', why = null;
       if (xRet == null) why = 'no wheel arch on that side, so the side skirt is one full-length piece';
       else if (xRet - d.xR > sk.wrapMax) why = `the return would be ${(xRet - d.xR).toFixed(0)} mm long (more than ${sk.wrapMax} mm)`;
-      else {
-        const L = xRet - d.xR + pT + fit + tabT, W = 2 * fh, b = ctx.bed, mg = 4;
-        if (!((L <= b[0] - mg && W <= b[1] - mg) || (W <= b[0] - mg && L <= b[1] - mg))) why = `the wrapped skirt (${W.toFixed(0)} × ${L.toFixed(0)} mm) doesn't fit the bed standing up`;
-        else if (mode === 'wrap') kind = 'wrap';
-      }
+      else if (mode === 'wrap') kind = 'wrap'; // v0.45.0: whatever the printer's bed
       if (mode === 'wrap' && kind === 'lap' && why) api.check({ id: 'skirtWrapLap', step: 'deck', level: 'info', msg: `Rear skirt ${s > 0 ? 'L' : 'R'} corner is lap-jointed instead of wrapped: ${why}.` });
       let xEnd = kind === 'wrap' ? xRet : Math.min(d.xR + lapL, xRet ?? Infinity);
       if (kind === 'lap' && xRet != null && xRet - (xEnd + fit) < MIN_PIECE) xEnd = xRet; // no stub behind the joint: the return runs to the arch

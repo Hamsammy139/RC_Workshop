@@ -4,6 +4,197 @@ Every release keeps the parts the same unless it says so: the same settings give
 link and design file still opens. Each release is a git tag (`v0.15.0`, …). The regression suites compare against the
 page at an earlier tag (`tests/run-all.js` fetches it with `git show`).
 
+## v0.47.0: flatbeds on the rails, and bed sizes
+
+`Flatbed_On_Rails_and_Bed_Sizes_Spec.md`. Saved designs and the other cards keep their settings and tags.
+
+- **Open deck** starts low, on the frame rails, with cut-outs around the tires (deck top 76 instead of 151 on the 313). It was the only
+  card that rode above the tires. *Clear the tires (high)* is still there. The card's tag changes.
+- **Bed size**, under the body styles: crawler beds 160 × 130 and 160 × 157, a 7 ft bed (213 × 213) and a 7 ft service body (203 × 201).
+  A line shows the full-scale size, where the bed ends and the departure angle. Nothing new is stored in the design.
+- **Rear bumper**: its Auto width narrows where the tire would hit it (a 7 ft bed on the Tab frame 73 was 2.0 mm into the tire).
+- **Step bumper on between-rail tabs**: its ends rise to deck height and the wall behind them is 5 mm thick. A small gain: the
+  estimated safety factor with 3 kg on one end goes from 0.78 to 0.86, and the two screws a side set the limit. Changes saved tab frame designs.
+- **Wheel tubs**: a tub roof that would pass within half the clearance gap of the tire is lifted to the full gap (160 × 130 on the
+  Tab frame 73 passed at 1.9 mm). Only designs that already showed a tire warning change.
+- **Side rail**: it stops 0.5 mm behind the headache rack's bolt tabs. It used to run 9.5 mm through them, so the rack couldn't sit flat
+  (Open deck, Skirted, and saved designs with a side rail and a bolted rack).
+- **Service body** on between-rail tabs no longer reports hitting saddles that aren't there.
+- **Tests**: `flatbed:styledefaults` checks that every card on every chassis preset sits on the rails, and every bed size is clean.
+
+## v0.46.0: lips stay attached over a Relief cut
+
+Changes only sliders with a *Relief* cut (Body fitment shaping) under a lip, end wall or end tab. Every other slider gives the same
+bytes, and no tag, link or file name changes.
+
+- **Loose lip**: a Relief cut pockets the flat face right up to the edge, but the lip's foot stopped 1.2 mm below that face, so over a
+  deeper relief the lip hung in the air and could print as a separate piece. The foot now goes 1.2 mm below the pocket's floor. The end wall
+  and an end tab without a wall had the same fault. This was so in every earlier version.
+- **Too deep to hold it**: where a relief leaves under 1 mm of slider, that stretch of lip (or the end wall) is left out, and a message
+  says so.
+- **Tests**: `slider-lip-relief` reads the built part and fails on any gap under a lip, end wall or end tab.
+
+## v0.45.0: the slicer does the splitting
+
+No part is cut to fit the printer's bed any more. Only the Flatbed tab did that. A design whose parts all fitted the bed gives the
+same files as before, except as noted for the rear skirt. One that was cut now exports each part whole, under the same set ID and
+without the `_1of2` in its file names.
+
+- **Flatbed**: decks, skirts, service modules, dump bodies, racks and cages export whole at any size. *Auto-split* and *Split joints*
+  are gone, with the dowel holes they put in the deck's sills. Older designs still open, and those two settings do nothing.
+- **Larger than the bed**: an info note lists the parts. It used to block the export when a part couldn't be split.
+- **Rear skirt**: *Wrap around the corners* no longer falls back to a lap joint because of the bed size. *Longest wrapped return*
+  still applies.
+- **3MF and Print plate**: a part larger than the bed gets a plate to itself, and the plates after it move over to make room.
+- **Tests**: `flatbed:nosplit` is new. The recorded cut decks were re-recorded whole, and match v0.43.1 with *Auto-split* off.
+
+## v0.44.0: the stake body locks together, with a front panel
+
+Reprint the stake sides and the rear posts together, and print the new front panel. The deck, the gates and the tags stay the same,
+except on a stake body with a flat deck (see below).
+
+- **Front panel**: with the headache rack off, a flat slatted panel joins the two sides at the cab end. Its ends drop into channels
+  on the front stakes, and four M2 x 10 screws lock it. *Front* set to *Open* leaves it out. A crossbox, a cage or a wheel tub at the
+  front of the deck leaves no room for it, and the tab says so.
+- **Rear corners**: the slats carry tongues that drop into a groove in each rear post, so a side can't pull off or slide. The lowest
+  slat that reaches the post takes one M2 x 6 screw, which stops the side lifting. The gates still come off with their hinge pins.
+- **Sides are never cut for the bed**: a one-piece side exports whole at any length, with a note when it is longer than the bed.
+  The slicer does the cutting. A side up to 6 mm too long still gives up a little at its ends to fit, where its ends are free.
+- **Flat deck**: *Raised side rail* on *Auto* stays off a stake body. It ran through the sides, posts and gates.
+- **Tests**: `flatbed:stakeside` moves the parts against each other to check that nothing overlaps, that each joint holds, and that
+  every part goes on from above.
+
+## v0.43.1: stake body sides without gaps or loose bits
+
+Changes the stake body's sides and rear posts, so reprint those together. The deck, the gates, the settings and the tags stay the
+same (a design with almost square deck corners can get its last stake pocket under 1 mm further forward).
+
+- **Loose bits**: *Sections* left short ends of slat behind the wheel that no stake held, so they printed as separate pieces. They are
+  left out now, and a tub taller than the side always starts a new section.
+- **Gaps**: sections meet edge to edge (0.4 mm) instead of stopping at their end stakes, over the wheel too. In both kinds of side the
+  slats run to the deck's rear edge. An end left bare by the stake spacing gets one more stake, which stands on the deck without a
+  pocket and so suits a deck already printed.
+- **Rear corners**: with *Swing gates*, the slats lap the rear posts, and two M2 screws a side tie them together. All of it still
+  prints as separate parts, and the gates lift off when their hinge pins are pulled. If the posts stand between the wheel tubs, a
+  message says the sides can't reach them.
+- **Tests**: `flatbed:stakeside` checks Sections as well, with two designs that showed the faults.
+
+## v0.43.0: link lengths from kit manuals
+
+`Manuals_Findings_and_Improvements_Spec.md`, items 1, 2, 3 and 5. The lengths were measured on full-size drawings in eleven kits'
+manuals. Older designs open with the same numbers, tags and files, except that a build sheet's text gains two lines.
+
+- **Link geometry, example truck**: lowers 118 front and 136 rear, uppers 108 and 130 (they were 106 and 88, the same at both ends).
+  The frame mounts are 38.5 apart, so the links reach the skid; before, they stopped 93 apart. Shocks start on the 90 size (67 to 90)
+  and the upper shock mount is 8.5 lower to suit. A 90 shock allows about 22 degrees of flex per axle here, so *Flex you need* starts at
+  20 (was 40). Mount heights and widths are still only plausible.
+- **Lower links and the skid**: a new line compares the lowers' frame mounts with the Skid tab's link bolts, and flags more than 2 mm.
+  An older design can now show it.
+- **Wheelbase preset**, and *Use the Front bumper tab's wheelbase*: only the rear links change length. Typing a wheelbase leaves the
+  links alone.
+- **Send to Suspension links**: opens that tab with one link's length, less a typed rod-end allowance at each end. It starts at 19.6,
+  measured on one M4 rod end.
+- **Suspension links**: *Define by* has *Centre to centre*, worked out along the bends. The two new settings are stored only when used.
+- The wheelbase button on the Link geometry tab now wakes up after a typed wheelbase; it used to stay greyed out.
+- **Tests**: `browser:link-lengths` is new. The older suites keep the earlier example truck (`oldLinksFresh`).
+
+## v0.42.0: set the bumper's angle at the mount
+
+`Bumper_Mount_Angle_Spec.md`, built on v0.41.0. For chassis rails whose bolt holes run downhill toward the bumper. With slope, aim
+and lift at 0, every file, name and tag is the same as before.
+
+- **Mount plate, both bumper tabs**: *Rail slopes down by* and *Aim the bumper* (together up to 20° either way), and *Correct it with*:
+  *Taller tab* (a level, taller rail arm with the bolt points at different heights; *Raise the bumper by* adds up to 8 mm), *Turned
+  arm*, *Bumper bores* (the plate file doesn't change, the body does) or *By hand* (a height per rail point, an angle for the bores).
+- A helper works out the slope from two bolts. A line says what the settings give and what to reprint.
+- **Fine adjust slot at B2**: ±5°, off by default, for a bumper held by B1 and B2. The parts list adds two washers.
+- **Forward skid rails**: a hole pattern for their four stepped front holes.
+- **Views**: the rail is drawn at its slope and the bumper at its real aim, on the tab, the Assembly and in the departure angle. The rail
+  bolts stay put on the truck and the bumper moves.
+- **Files**: `ta8` taller tab 8°, `ta8u5` also raised 5, `aa8` turned arm and `fa5` fine adjust on the plates' name; `ba8` on the bumper's. SVG
+  and DXF carry the sloped and curved slots. The parts list and `bumper.json` carry the angle.
+- *Copy from the front* and importing the other end's file leave the angle settings alone. Quick builds keep them.
+- **Code**: `src/bumper/bumper-angle.js` is new. `bumper-core.js` and `plate2d.js` are untouched.
+- **Tests**: `bumper-angle` and `browser:bumper-angle` are new.
+
+## v0.41.0: bumpers and shocks from measured chassis rails
+
+`Rail_Measurements_and_Presets_Spec.md`, built on v0.40.0. Two sets of rails were measured from photos (about 0.3 mm between nearby
+holes, 1 mm end to end). Older designs open with the same placement, files and tags.
+
+- **Bumper placement**: *Rails* on the Front bumper tab places both bumpers from where the rails hold their bolts. Standard (tab
+  frame 73): 38 above and 185 ahead of the skid's bolts, 43 and 197 at the rear. Forward skid rails: 31 / 170 and 31 / 228. The
+  reach is worked out and shown. A fresh page uses the standard set and stores it, so its tag is new. No part changes.
+- Two typed settings: *Rail bolts above the skid's bolts* (each end) and *Skid ahead of the wheelbase's middle* (one for the truck).
+  Blank and 0 place the bumper as before. Those heights were about 10 mm above the skid's bolts, not level with them as the
+  spec had it, so a typed 0 is not the same as blank.
+- **Rear departure angle**: uses the worked-out reach. Until its slot height is typed it is estimated as 43 + 6 + the rails' rise
+  (92 on the standard set), and the box shows that in grey. The readout says *estimate* until the slot height and the skid's position are typed.
+- A change of wheelbase on the Front bumper tab now moves the rear bumper at once; it used to wait for the rear's next rebuild.
+- **Round rail holes**: patterns for 2 holes 8 apart and 4 holes 8.4 apart. The slot stays the default. The stepped front holes
+  of the forward skid rails wait for the mount angle work.
+- **Flatbed, Tab frame 73**: rail height 12 (was 26), tower top 31 above the rail (was 25), and a picker for the nine shock holes,
+  placed from the front bed tab hole. The 71 frames keep 26, with a note that it is doubtful.
+- **Assembly**: a note when the Flatbed's rail top and the bumpers' rails differ by more than 10 mm in height.
+- **Tests**: `browser:rail-presets` is new.
+
+## v0.40.0: pockets and grip grooves for the sliders
+
+`Slider_Underside_and_Drag_Spec.md` part C, built on v0.39.0. Both are off by default: a design without them gives the same STL
+bytes, file name and tag.
+
+- **Pockets** in the slider's flat face: skin 3 mm (2 at least), rib 2.4, border 6, longest side 30. They are laid out round
+  the bolts, holes, strap slots, edge cuts, tab, gussets, lip and end wall as built, and each floor keeps the skin at its thinnest spot.
+- The side of a pocket that has to be bridged is 14 mm at most. The spec took the flat face to be on the bed; most slider files
+  lie on the frame side, so there the short side runs along the slider.
+- An estimate of the plastic added or saved, for the infill typed in. That box is not part of the design's tag. It puts the
+  break-even near 20 to 30 % infill, lower than the spec's 40 %, because an open pocket also leaves out a skin on the top face.
+- **Grip grooves** along the rock face: 2 wide, 0.8 deep, 6 apart, edges broken by 0.4, on the frame-side third of the level run.
+  They run out by themselves where the ramps rise.
+- A slider with either one shows its outline while a handle is dragged, then builds.
+- **Tests**: `slider-relief` and `browser:slider-relief` are new.
+
+## v0.39.0: undo, redo and drag handles
+
+`Slider_Underside_and_Drag_Spec.md` part B, built on v0.38.0. No part, file name or tag changes: the same settings give the same
+STL bytes.
+
+- **Undo and Redo** in the header, on every tab: the last 50 changes, with Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z). While typing in a
+  box those keys keep undoing the typing. One drag is one step, and so is quick typing in one box. Reset, presets, quick
+  builds, fixes and imports go through the same list; the message line's *Undo* link does the same thing.
+- An undo only rebuilds the tabs it changes, and opens the tab the change was made on. The open sections, Basic / Advanced and
+  the Assembly's display ticks stay as they are. The list is kept in memory only: never in a link, a file or the browser.
+- **Handles** on the Sliders tab's 3D view, with a switch beside Dimensions: both ends, width, height, position along the
+  skid, pitch, edge slope or side angle, tips, ramps, ridge rounding and the slider's own holes. Whole steps, Shift for fine ones,
+  Esc cancels. They write to the panel's own boxes, so the limits are the same.
+- Dragging one end keeps the other where it is: the skid position is written with the length, and the slider's own holes, lip
+  zones and cut-outs keep their place on the truck.
+- Holes that come from the skid are shown locked and say why. A through-body slider shows its outline while dragging and builds on a pause.
+- Keyboard: Tab to a handle, arrow keys to move it. Each is read out with its name and value.
+- **Tests**: `browser:undo-history` and `browser:slider-handles` are new.
+
+## v0.38.0: sliders that slide off the rock
+
+`Slider_Underside_and_Drag_Spec.md` part A (D1a, D2a), built on v0.37.0.
+
+- **Sliders, Edge slope** (0 to 15°): a straight slope under the whole width, with the S-curve scaled into what is left, so the
+  outer strip is no longer level. The outboard edge stays straight and the inboard thickness stays the total depth.
+- **Sliders, Flat run between two ramps**: the full depth held along the middle, with a front and a rear ramp of their own length.
+- **Sliders, Flat-sided**: a flat side at a set angle and two flat ramps. The outboard edge keeps its full thickness end to end.
+  Through-body pads come back only where a bolt is short of wall.
+- **A fresh slider changes**: 14 mm deep (was 12), an 8° edge slope and a 1.5 mm edge chamfer, so it has a new tag. The bottom
+  stays within about half a millimetre and the top rises 1.5 mm. Reset and the 1/10 trail preset give the same. Every saved design, link and file keeps
+  its parts and tag; quick builds keep their shape.
+- New read-out: the sideways slope, the friction up to which a stopped truck slides off unaided, and how much of the width is
+  under 8°. *Toward rocks* now says that it pushes the truck into the rock.
+- **Fixed**: "thinnest" and *Section lines* read the settings and missed the outboard tip corners. They now measure the shape
+  (the earlier fresh slider said 4.0 mm; its tip corners are 1.45 mm).
+- *Body corner radius* is greyed with the new shapes. On a slider with the taper underneath it had next to no effect, and on a
+  level tip it would cut a step.
+- Copy the skid's bottom, Top and Fit slider shape to skid are off while the underside is flat-sided or has a flat run.
+- **Tests**: `slider-underside` and `browser:slider-underside` are new. The older browser suites open the page with the earlier
+  fresh slider.
+
 ## v0.37.0: one-piece stake sides
 
 `Stake_Body_One_Piece_Sides_Spec.md` (D1-D4 as recommended), built on v0.36.1.

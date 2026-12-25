@@ -261,8 +261,11 @@
 <fieldset data-fs="place">
   <legend>Placement<button type="button" class="qtip" data-tip="Where the bumper sits on the Assembly tab. Auto places it from the wheelbase and the skid. It moves the 3D view only, never a part." data-guide="bumper-place">?</button></legend>
   <div class="row"><label for="bp-bpPlace">Position</label><div class="ctl"><select id="bp-bpPlace" style="width:auto"><option value="auto">Auto (from the skid)</option><option value="typed">Typed</option></select></div></div>
+  <div class="row" data-end="front"><label for="bp-bpRails">Rails</label><div class="ctl"><select id="bp-bpRails" style="width:auto"><option value="std73">Standard (tab frame 73)</option><option value="fwd">Forward skid rails</option><option value="">Typed</option></select></div></div>
   <div class="row" data-end="front"><label for="bp-wbPreset">Wheelbase preset</label><div class="ctl"><select id="bp-wbPreset" style="width:auto"><option value="313">313 mm</option><option value="324">324 mm</option><option value="330">330 mm</option><option value="">Typed</option></select></div></div>
   <div class="row"><label for="bp-bpWheelbase">Wheelbase<span data-end="rear"> (the Front bumper tab's)</span></label><div class="ctl"><input type="number" id="bp-bpWheelbase" step="1" min="100" max="700"></div></div>
+  <div class="row" data-end="front"><label for="bp-bpSkidFwd">Skid ahead of the wheelbase's middle</label><div class="ctl"><input type="number" id="bp-bpSkidFwd" step="0.5" min="-100" max="100"></div></div>
+  <div class="row"><label for="bp-bpRise">Rail bolts above the skid's bolts</label><div class="ctl"><input type="number" id="bp-bpRise" step="0.5" min="-50" max="100" placeholder="Auto"></div></div>
   <div class="row"><label for="bp-bpReach"><span data-end="front">Reach in front of the axle</span><span data-end="rear">Rear reach (rear axle → B1)</span></label><div class="ctl"><input type="number" id="bp-bpReach" step="1" min="-50" max="150"></div></div>
   <div class="row"><label for="bp-bpFrontX">B1 <span data-end="front">ahead of</span><span data-end="rear">behind</span> the skid centre</label><div class="ctl"><input type="number" id="bp-bpFrontX" step="0.5" min="0" max="500"></div></div>
   <div class="row"><label for="bp-bpZ">Slot height above the skid belly</label><div class="ctl"><input type="number" id="bp-bpZ" step="0.25" min="-50" max="150"></div></div>
@@ -295,6 +298,23 @@
   <div class="row"><label for="bp-bpRailL">Rail arm length (from B1)</label><div class="ctl"><input type="number" id="bp-bpRailL" step="0.05" min="10" max="120"></div></div>
   <div class="row"><label for="bp-bpRailH">Rail arm height</label><div class="ctl"><input type="number" id="bp-bpRailH" step="0.05" min="4" max="30"></div></div>
   <div class="row adv"><label for="bp-bpRailY">Rail arm offset Y</label><div class="ctl"><input type="number" id="bp-bpRailY" step="0.05" min="-10" max="10"></div></div>
+  <div class="row"><label for="bp-bpRailDip">Rail slopes down by (°)</label><div class="ctl"><input type="number" id="bp-bpRailDip" step="0.5" min="-20" max="20"></div></div>
+  <div class="quick"><button type="button" id="bp-dipShow" aria-expanded="false" aria-controls="bp-dipHelp">Work it out from two bolts</button></div>
+  <div id="bp-dipHelp" hidden>
+    <div class="row"><label for="bp-dipL">Distance between the rail bolts</label><div class="ctl"><input type="number" id="bp-dipL" step="0.1" min="1" max="100"></div></div>
+    <div class="row"><label for="bp-dipD">Bolt nearest the bumper is lower by</label><div class="ctl"><input type="number" id="bp-dipD" step="0.1" min="-40" max="40"></div></div>
+    <div class="quick"><button type="button" id="bp-dipUse">Use this angle</button></div>
+    <div class="hint">Measure from a straightedge along the straight part of the rail, not from the skid.</div>
+  </div>
+  <div class="row"><label for="bp-bpTiltBy">Correct it with</label><div class="ctl"><select id="bp-bpTiltBy" style="width:auto"><option value="tab">Taller tab</option><option value="arm">Turned arm</option><option value="bores">Bumper bores</option><option value="hand">By hand</option></select></div></div>
+  <div class="row" data-angle="auto"><label for="bp-bpLift">Raise the bumper by</label><div class="ctl"><input type="number" id="bp-bpLift" step="0.5" min="0" max="8"></div></div>
+  <div class="row" data-angle="auto"><label for="bp-bpAim">Aim the bumper (°, + up)</label><div class="ctl"><input type="number" id="bp-bpAim" step="0.5" min="-20" max="20"></div></div>
+  <div id="bp-handYs" data-angle="hand" hidden></div>
+  <input type="hidden" id="bp-bpRailYs">
+  <div class="row" data-angle="hand" hidden><label for="bp-bpRailHBy">Arm height by hand</label><div class="ctl"><select id="bp-bpRailHBy" style="width:auto"><option value="auto">Auto (covers the points)</option><option value="typed">Rail arm height, as typed</option></select></div></div>
+  <div class="row" data-angle="hand" hidden><label for="bp-bpBoreAng">Angle of the bumper's bores (°)</label><div class="ctl"><input type="number" id="bp-bpBoreAng" step="0.5" min="-20" max="20"></div></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-bpFine"> Fine adjust slot at B2 (±5°)</label></div>
+  <div class="hint" id="bp-angleInfo"></div>
   <div class="row"><label for="bp-bpArmW0">Bar arm width (bottom)</label><div class="ctl"><input type="number" id="bp-bpArmW0" step="0.05" min="4" max="30"></div></div>
   <div class="row"><label for="bp-bpArmW1">Bar arm width (top)</label><div class="ctl"><input type="number" id="bp-bpArmW1" step="0.05" min="4" max="30"></div></div>
   <div class="row"><label class="sw"><input type="checkbox" id="bp-bpArmSame"> Same width top and bottom</label></div>
@@ -328,6 +348,7 @@
   <div class="row" data-rail="slot"><label for="bp-bpSlotL">Slot length (end to end)</label><div class="ctl"><input type="number" id="bp-bpSlotL" step="0.05" min="4" max="80"></div></div>
   <div class="row" data-rail="slot"><label for="bp-bpSlotW">Slot width</label><div class="ctl"><input type="number" id="bp-bpSlotW" step="0.05" min="2" max="8"></div></div>
   <div class="row" data-rail="slot"><label for="bp-railKeep">Keep this end when resizing</label><div class="ctl"><select id="bp-railKeep" style="width:auto"><option value="front">Front end</option><option value="centre">Centre</option><option value="rear">Rear end</option></select></div></div>
+  <div class="row" data-rail="holes"><label for="bp-railHoles">Hole pattern</label><div class="ctl"><select id="bp-railHoles" style="width:auto"><option value="2x8">2 holes, 8 apart</option><option value="4x8.4">4 holes, 8.4 apart</option><option value="4step">4 stepped front holes</option><option value="">Typed</option></select></div></div>
   <div class="row" data-rail="holes"><label for="bp-bpRailN">Holes: count</label><div class="ctl"><input type="number" id="bp-bpRailN" step="1" min="1" max="6"></div></div>
   <div class="row" data-rail="holes"><label for="bp-bpRailD">Hole Ø</label><div class="ctl"><input type="number" id="bp-bpRailD" step="0.05" min="1.5" max="8"></div></div>
   <div class="row" data-rail="holes"><label for="bp-bpRailP">Pitch (centre to centre)</label><div class="ctl"><input type="number" id="bp-bpRailP" step="0.05" min="0" max="80"></div></div>

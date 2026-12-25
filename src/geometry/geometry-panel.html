@@ -23,7 +23,7 @@
     <fieldset class="full-only">
       <legend>Truck<button type="button" class="qtip" data-tip="The truck's own numbers. The wheelbase places the two axles; the tire diameter sets the axle centre height; the CG height is only used for anti-squat and the CG comparisons.">?</button></legend>
       <div class="globals geTruck" id="ge-truckRows"></div>
-      <div class="geBtns"><button type="button" id="ge-useWb" title="Copies the Front bumper tab's wheelbase here (with Undo). The tabs don't share it on their own.">Use the Front bumper tab's wheelbase</button><button type="button" id="ge-useTire" title="Copies the Rear bumper tab's tire diameter here (with Undo).">Use the Rear bumper tab's tire Ø</button></div>
+      <div class="geBtns"><button type="button" id="ge-useWb" title="Copies the Front bumper tab's wheelbase here and changes the rear links to suit (with Undo). The tabs don't share it on their own.">Use the Front bumper tab's wheelbase</button><button type="button" id="ge-useTire" title="Copies the Rear bumper tab's tire diameter here (with Undo).">Use the Rear bumper tab's tire Ø</button></div>
     </fieldset>
 
     <fieldset class="full-only">
@@ -38,6 +38,16 @@
       </figure>
       <div id="ge-fields" role="tabpanel"></div>
       <div class="geBtns"><button type="button" id="ge-copy">Copy front to rear</button></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Build the links<button type="button" class="qtip" data-tip="Checks that the lower links reach the skid, and hands one link's length to the Suspension links tab.">?</button></legend>
+      <p class="hint" id="ge-reach"></p>
+      <div class="row"><label for="ge-sendLink">Link</label><div class="ctl"><select id="ge-sendLink"></select></div></div>
+      <div class="row"><label for="ge-rodAllow">Rod-end allowance (mm)</label><div class="ctl"><input type="number" id="ge-rodAllow" inputmode="decimal" step="0.1" min="0" max="60" value="19.6"></div></div>
+      <p class="hint" id="ge-printLen"></p>
+      <p class="hint">19.6 was measured on one M4 rod end. Caliper one of yours before you print a set.</p>
+      <div class="geBtns"><button type="button" id="ge-sendLinks" title="Opens the Suspension links tab with this length set (with Undo). Bends and shaft shape stay as they are there.">Send to Suspension links</button></div>
     </fieldset>
 
     <fieldset>

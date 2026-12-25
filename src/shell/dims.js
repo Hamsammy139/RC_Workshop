@@ -90,9 +90,17 @@ const Dims = (() => {
     }
     return out;
   };
+  // v0.42.0: an aimed bumper is measured in its own frame (its sizes don't change), then its dimensions are turned with it
   function bumperDims(key) {
     const App = key === "rearBumper" ? RearBumperApp : BumperApp, C = App.current(), v = VP(); if (!C || !v || !v.extras[key]) return [];
-    const pre = key === "rearBumper" ? "rb" : "bp", items = v.extras[key].list.filter(it => it && it.pos && !it.ghost), out = [], o = 7;
+    const now = C.A.now, a = now * Math.PI / 180, turn = (p, s, o) => { const x = p[0] - o[0], z = p[2] - o[1], c = Math.cos(a), k = s * Math.sin(a); return [o[0] + c * x - k * z, p[1], o[1] + k * x + c * z]; };
+    let list = v.extras[key].list.filter(it => it && it.pos && !it.ghost);
+    if (now) list = list.map(it => { const p = new Float32Array(it.pos); for (let i = 0; i < p.length; i += 3) { const q = turn([p[i], 0, p[i + 2]], -1, C.fix); p[i] = q[0]; p[i + 2] = q[2]; } return Object.assign({}, it, { pos: p }); });
+    const out = bumperDimsAt(key, C, list); if (!now) return out;
+    return out.map(d => { if (d.arc) return d; const e = Object.assign({}, d); ["a", "b", "lab"].forEach(k => { if (e[k]) e[k] = turn(e[k], 1, C.fix); }); if (e.ext) e.ext = e.ext.map(s => s.map(p => turn(p, 1, C.fix))); if (e.n) e.n = turn(e.n, 1, [0, 0]); return e; });
+  }
+  function bumperDimsAt(key, C, items) {
+    const pre = key === "rearBumper" ? "rb" : "bp", out = [], o = 7;
     const all = bbox(items.map(it => it.pos)); if (!all) return out;
     const byPart = {}; items.forEach(it => { (byPart[it.part] = byPart[it.part] || []).push(it.pos); });
     // the mount plate (one of 2)
@@ -112,11 +120,11 @@ const Dims = (() => {
       if (p === "body" || p === "beam") out.push(lin({ id: pre + "-" + p + "D", name: nm + " depth", a: [q[0], q[4] + dz, q[5] + o], b: [q[3], q[4] + dz, q[5] + o], n: [0, 0, 1], value: q[3] - q[0], key: kk(2), cat: "S", prio: 2 }));
     });
     // fit to the truck: frame width, the rail fixing, the rail arm, top / lowest vs B1
-    const L = C.L, cb = C.core.BM, zf = all[2] - 2 * o;
+    const L = C.L, cb = C.A.set ? C.BM : C.core.BM /* v0.42.0: a turned plate, as it sits */, zf = all[2] - 2 * o;
     out.push(lin({ id: pre + "-fw", name: "Frame width", a: [cb.slot.x, -L / 2, zf], b: [cb.slot.x, L / 2, zf], n: [1, 0, 0], value: L, key: pre + "-bbFrameW", cat: "F", cls: "key", prio: 1 }));
     const yp = ml ? ml[1] - 2 * o : -L / 2 - o;
-    if (cb.railHoles && cb.railHoles.length > 1) chain(cb.railHoles.map(h => h.x).sort((a, c) => a - c), (p, q, i) => lin({ id: pre + "-rh" + i, name: "Rail holes", a: [p, yp, cb.railHoles[0].y], b: [q, yp, cb.railHoles[0].y], n: [0, 0, 1], value: q - p, key: pre + "-bpRailP", cat: "F", prio: 2 })).forEach(d => out.push(d));
-    else if (!cb.railHoles) { const s = cb.slot, h = s.hl + s.r, z = s.y - s.r - 3; out.push(lin({ id: pre + "-slot", name: "Rail slot", a: [s.x - h, yp, z], b: [s.x + h, yp, z], from: [[s.x - h, yp + o, s.y], [s.x + h, yp + o, s.y]], n: [0, 0, 1], value: C.P.bpSlotL, key: pre + "-bpSlotL", cat: "F", prio: 1 })); }
+    if (cb.railHoles && cb.railHoles.length > 1) chain(cb.railHoles.slice().sort((a, c) => a.x - c.x), (p, q, i) => lin({ id: pre + "-rh" + i, name: "Rail holes", a: [p.x, yp, p.y], b: [q.x, yp, q.y], n: [0, 0, 1], value: p.y === q.y ? q.x - p.x : Math.hypot(q.x - p.x, q.y - p.y), key: pre + "-bpRailP", cat: "F", prio: 2 })).forEach(d => out.push(d));
+    else if (!cb.railHoles) { const s = cb.slot, h = s.hl + s.r, z = s.y - s.r - 3 - Math.abs(h * Math.sin(s.ang || 0)); out.push(lin({ id: pre + "-slot", name: "Rail slot", a: [s.x - h, yp, z], b: [s.x + h, yp, z], from: [[s.x - h, yp + o, s.y], [s.x + h, yp + o, s.y]], n: [0, 0, 1], value: C.P.bpSlotL, key: pre + "-bpSlotL", cat: "F", prio: 1 })); }
     if (all[5] > 0.5) out.push(lin({ id: pre + "-top", name: "Top above B1", a: [all[3] + 3 * o, all[1], 0], b: [all[3] + 3 * o, all[1], all[5]], n: [1, 0, 0], value: all[5], key: C.S.info.body ? pre + "-bfTop" : null, cat: "F", prio: 2 }));
     if (all[2] < -0.5) out.push(lin({ id: pre + "-low", name: "Lowest below B1", a: [all[3] + 3 * o, all[1], all[2]], b: [all[3] + 3 * o, all[1], 0], n: [1, 0, 0], value: -all[2], cat: "F", prio: 2 }));
     // bar holes, bottom to top, on the plate's outer face

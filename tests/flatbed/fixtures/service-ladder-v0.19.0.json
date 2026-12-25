@@ -49,19 +49,15 @@
   "serviceDs15": {
    "id": "FBa30ona",
    "parts": {
-    "deck_1of2": "f504a85e:31912",
-    "deck_2of2": "cc80c8d8:39934",
-    "svc_L_1of2": "b1a7e6af:14290",
-    "svc_L_2of2": "ae865357:6366",
-    "svc_R_1of2": "f7fac49d:14074",
-    "svc_R_2of2": "b079bd9f:6296",
     "tailgate": "fd62379e:1380",
     "saddle_1": "22b9593d:874",
     "saddle_2": "61ddc60e:874",
-    "ladder_1of2": "9e4595d7:834",
-    "ladder_2of2": "b3447e96:552",
     "ladder_bar": "86c73851:258",
-    "plate_bracket": "a2ec473e:68"
+    "plate_bracket": "a2ec473e:68",
+    "deck": "f810f05b:70448",
+    "svc_L": "30a1bd30:20864",
+    "svc_R": "65e7be8c:20640",
+    "ladder": "9e3aeffe:928"
    },
    "checks": "breakover,cabGap,departure,export,noHoles,saddleFit,shkHint,split_deck,split_ladder,split_svc_L,split_svc_R"
   },

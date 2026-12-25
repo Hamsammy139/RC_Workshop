@@ -3,7 +3,7 @@
 const vm = require("vm"), fs = require("fs"), path = require("path");
 const SRC = path.join(__dirname, "..", "..", "src");
 const SKID_NAMES = "windingAt,orient,polyArea,circlePts,dedupePts,polyZRange,meshModel,pocketFlareInfo,pocketFlare,segDist,buildModel,buildMesh,meshStats,manifoldCheck,measure,DEFAULTS,BODY_PRESETS,PATTERNS,APP_VERSION,endParams,relevanceOf,parseRailHoles";
-const SLIDER_NAMES = "flatNormalizeP,lipLine,buildSliderMesh,mapToWorld,mirrorY,concatTris,meshVolume,manifoldReport,bodyTopAtX,bodyFlipped,bodyTopPlane,taperedRailThicknessAt,inboardTopAt,crossSectionPolygons,mountTabSpan,tabMountEntriesFor,integratedBoltSpecs,SCREW_PRESETS,clamp,railPatternNormalizeP,evenMountPositions,mountTabEdgeProfile";
+const SLIDER_NAMES = "flatNormalizeP,undersideNormalizeP,flatSidedOn,rampsOn,lipLine,buildSliderMesh,mapToWorld,mirrorY,concatTris,meshVolume,manifoldReport,bodyTopAtX,bodyFlipped,bodyTopPlane,taperedRailThicknessAt,inboardTopAt,crossSectionPolygons,mountTabSpan,tabMountEntriesFor,integratedBoltSpecs,SCREW_PRESETS,clamp,railPatternNormalizeP,evenMountPositions,mountTabEdgeProfile";
 function run(code, names) { // a name an older core doesn't have (e.g. the frozen pristine core) comes back undefined
   const exp = names.split(",").map(n => `${n}:(typeof ${n}!=="undefined"?${n}:undefined)`).join(",");
   const ctx = { console }; vm.createContext(ctx); vm.runInContext(code + `\n;this.__x={${exp}};`, ctx); return ctx.__x; }

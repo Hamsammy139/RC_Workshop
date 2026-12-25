@@ -17,11 +17,11 @@ function V(v, unit = 'mm', est = false, s = null) {
 }
 const kv = (k, v, unit, est, s, note) => ({ k, ...V(v, unit, est, s), note: note || null });
 const PRINTERS = [['P2S', [256, 256, 256]], ['S1', [220, 220, 270]]];
-function fits(sz, bed, margin = 4) { // same rule as the build (assemble.fitsBed)
+function fits(sz, bed) { // same rule as the build (assemble.fitsBed)
   const [bx, by, bz] = bed;
   if (sz[2] > bz) return null;
-  if (sz[0] <= bx - margin && sz[1] <= by - margin) return 'as laid out';
-  if (sz[1] <= bx - margin && sz[0] <= by - margin) return 'turned 90°';
+  if (sz[0] <= bx && sz[1] <= by) return 'as laid out';
+  if (sz[1] <= bx && sz[0] <= by) return 'turned 90°';
   return null;
 }
 const LEVELS = ['bad', 'warn', 'info', 'ok'];
@@ -44,7 +44,8 @@ export function buildReport(model, recipe, opt = {}) {
   // ---------- summary ----------
   const screws = (model.bom || []).filter((b) => b.kind === 'screw').reduce((t, b) => t + (+b.qty || 0), 0);
   const parts = model.parts || [];
-  const fitP = (k) => parts.every((p) => fits(p.printSize, PRINTERS.find((q) => q[0] === k)[1]));
+  const fitsOn = (p, bed) => fits(p.printSize.map((v) => v * (1 + (model.ctx.mat.shrink || 0) / 100)), bed); // v0.45.0: one rule for every part
+  const fitP = (k) => parts.every((p) => fitsOn(p, PRINTERS.find((q) => q[0] === k)[1]));
   const clrAt = m.clr && m.clr.minAt;
   const key = [
     kv('Deck length × width', d.len, 'mm', false, `${fmt1(d.len)} × ${fmt1(d.w)}`),
@@ -170,7 +171,7 @@ export function buildReport(model, recipe, opt = {}) {
   // ---------- holes ----------
   const hc = ctx.mat.holeComp;
   const holes = (model.holes || []).map((h) => {
-    const nominal = h.type === 'pilot' || h.type === 'dowel' || h.mod === 'split' ? null : Math.max(0, h.d - hc);
+    const nominal = h.type === 'pilot' ? null : Math.max(0, h.d - hc);
     return { part: h.label || h.piece, piece: h.piece, name: h.name || `Ø${fmt1(h.d)} hole`, x: ax(h.c[0]), y: h.c[1], z: h.c[2], axis: h.axis, d: h.d, dNom: nominal, type: h.type || (h.stage === 5 ? 'through' : h.h <= 1.2 ? 'recess' : 'hole'), depth: h.h, fastener: h.fastener || '' };
   }).sort((a, b) => (a.piece < b.piece ? -1 : a.piece > b.piece ? 1 : a.x - b.x || b.y - a.y || a.z - b.z));
   holes.forEach((h, i) => { h.id = `H${i + 1}`; });
@@ -184,10 +185,9 @@ export function buildReport(model, recipe, opt = {}) {
   // ---------- parts ----------
   const partRows = parts.map((p) => {
     const fn = opt.fileName ? opt.fileName(p) : partFileName(setId, p, model);
-    const fP = fits(p.printSize, PRINTERS[0][1]), fS = fits(p.printSize, PRINTERS[1][1]);
-    const piece = /_(\d+)of(\d+)$/.exec(p.name);
+    const fP = fitsOn(p, PRINTERS[0][1]), fS = fitsOn(p, PRINTERS[1][1]);
     const tris = p.mesh && p.mesh.idx ? p.mesh.idx.length / 3 : null;
-    return { file: fn, label: p.label, group: (GROUPS[p.group] || { label: p.group }).label, ori: oriLabel(p.ori), size: p.printSize, fitsP2S: fP, fitsS1: fS, piece: piece ? `${piece[1]} of ${piece[2]}` : '', joint: piece ? (r.print.joint || 'butt') : '', grams: p.grams, volume: p.props ? p.props.volume : null, tris, watertight: !!p.watertight, welds: p.weld ? (r.weld.export === 'separate' ? 'separate' : 'merged') : '' };
+    return { file: fn, label: p.label, group: (GROUPS[p.group] || { label: p.group }).label, ori: oriLabel(p.ori), size: p.printSize, fitsP2S: fP, fitsS1: fS, grams: p.grams, volume: p.props ? p.props.volume : null, tris, watertight: !!p.watertight, welds: p.weld ? (r.weld.export === 'separate' ? 'separate' : 'merged') : '' };
   });
 
   // ---------- fit and joints ----------
@@ -196,11 +196,6 @@ export function buildReport(model, recipe, opt = {}) {
   fit.push(kv('Side fit clearance', ctx.fit, 'mm', false, fmt2(ctx.fit)));
   fit.push(kv('Hole compensation', hc, 'mm', false, `+${fmt2(hc)} on clearance holes and sockets`));
   fit.push(kv('Nozzle / line width / layer', +r.print.nozzle, 'mm', false, `${r.print.nozzle} / ${fmt2(ctx.lineW)} / ${r.print.layer}`));
-  const splits = parts.filter((p) => /_\d+of\d+$/.test(p.name));
-  if (splits.length) {
-    const j = r.print.joint || 'butt';
-    fit.push(kv('Split joints', null, '', false, j === 'pins' ? `Ø3 dowel pins, holes Ø${fmt2(3 + 2 * ctx.fit + hc)} × 9 in the sills` : j === 'dovetail' ? 'dovetail 12 mm, 10°' : 'butt, glued'));
-  }
   if (r.rack && r.rack.on && ctx.rack) {
     const rk = r.rack;
     fit.push(kv('Rack', ctx.rack.w, 'mm', false, `${fmt1(ctx.rack.w)} wide × ${fmt1(ctx.rack.h)} tall × ${fmt1(ctx.rack.dep)} deep, lean ${fmt1(+rk.lean || 0)}°, printed ${rk.print === 'separate' ? 'separately' : 'with the deck'}`));

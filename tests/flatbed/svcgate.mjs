@@ -31,7 +31,8 @@ for (const [k, mk] of Object.entries(R)) {
   const diff = [...new Set([...Object.keys(o.parts), ...Object.keys(cur)])].filter((n) => !isLadder(n) && n !== 'rack' && o.parts[n] !== cur[n]);
   ok(diff.length === 0, `${k}: every part but the ladder rack's and the headache rack as v0.19.0 (${diff.join(', ')})`);
   ok(!cur.ladder_bar, `${k}: no separate rear bar with the default (fixed) crossbar`);
-  ok(m.checks.map((c) => c.id).sort().join(',') === o.checks, `${k}: the same checks as v0.19.0`);
+  const ids = (l) => l.filter((id) => !/^(split_|bedFit)/.test(id)).sort().join(','); // v0.45.0: nothing is split, so those notes are gone
+  ok(ids(m.checks.map((c) => c.id)) === ids(o.checks.split(',')), `${k}: the same checks as v0.19.0`);
   ok(m.parts.every((p) => p.watertight && p.props.volume > 0), `${k}: every part closed`);
 }
 

@@ -41,6 +41,15 @@ async function offline(ctx, o) {
   // v0.34.0: the fresh Front bumper / Link geometry wheelbase went from 322 / 318 to 313; the older checks keep the old ones
   // ({ oldWbFresh: false } opens with the real defaults)
   if (!(o && o.oldWbFresh === false)) await ctx.addInitScript(() => { window.__rssdOldWbFresh = true; });
+  // v0.38.0: the fresh slider went from 12 deep, level at the outboard edge, to 14 deep with an 8 degree edge slope and a 1.5
+  // edge chamfer; the older checks keep the earlier one ({ oldUnderside: false } opens with the real defaults)
+  if (!(o && o.oldUnderside === false)) await ctx.addInitScript(() => { window.__rssdOldUnderside = true; });
+  // v0.41.0: a fresh page places the bumpers from the standard rails; the older checks keep the earlier placement
+  // ({ oldRailsFresh: false } opens with the real defaults)
+  if (!(o && o.oldRailsFresh === false)) await ctx.addInitScript(() => { window.__rssdOldRailsFresh = true; });
+  // v0.43.0: the example truck's links and shocks on the Link geometry tab; the older checks keep the earlier ones
+  // ({ oldLinksFresh: false } opens with the real defaults)
+  if (!(o && o.oldLinksFresh === false)) await ctx.addInitScript(() => { window.__rssdOldLinksFresh = true; });
   if (th) await ctx.addInitScript(t => { try { if (!localStorage.getItem("rssd.theme")) localStorage.setItem("rssd.theme", t); } catch (_) {} }, th);
   // v0.17.0: slider files now lie in their print pose; the older suites compare bytes with earlier pages, so they keep the
   // earlier pose ("truck"). { pose: null } leaves the page's default (tests/browser/print-check.js checks the new pose).

@@ -75,6 +75,14 @@ const t0 = Date.now();
   ok(await ev(() => !!FlatbedApp._test.viewer() || !!document.querySelector("#fb-view3d .nogl")), "its own 3D view is up (or says why not)");
   ok(await ev(() => FlatbedApp.files(true).length > 0 && FlatbedApp.files(true).every(f => f.name.startsWith(FlatbedApp.tag() + "_"))), "every file name starts with its set ID");
 
+  { // v0.47.0: Bed size
+    const st = () => ev(() => { const s = document.getElementById("fb-f-bedSize"), h = s.closest(".customRow").querySelector(".hint"), d = FBG.state.recipe.deck; return { v: s.value, n: s.options.length, hint: h.hidden ? "" : h.textContent, len: d.len, w: d.w, tag: FlatbedApp.tag() }; });
+    const a = await st(); await page.selectOption("#fb-f-bedSize", "ft7"); await settle(); const b = await st();
+    ok(a.v === "auto" && a.hint === "" && b.v === "ft7" && b.len === 213 && b.w === 213 && /Full scale 7 × 7 ft.*Departure angle \d+°/.test(b.hint), `Bed size: 7 ft sets 213 × 213 and says "${b.hint}"`);
+    await ev(() => FBG.set("deck.len", 220)); await settle(); const c = await st(); ok(c.v === "custom" && c.hint === "", "a typed length reads Custom");
+    await page.selectOption("#fb-f-bedSize", "ft7"); await settle(); await page.selectOption("#fb-f-bedSize", "auto"); await settle(); const d = await st(); ok(d.v === "auto" && d.n === a.n && d.tag === a.tag, "Auto goes back to the fresh design and its tag");
+  }
+
   console.log("3. The same parts as the standalone v0.6.9");
   const fbFix = [];
   for (const f of fs.readdirSync(FBFIX)) {
@@ -84,7 +92,7 @@ const t0 = Date.now();
   }
   // v0.36.1 (Flatbed_Body_Defaults_and_Standoff_Spec.md): four body styles start from new values; the standalone's page gets them
   // too, so today's defaults are still compared with it (tests/flatbed/styledefaults.mjs checks the values themselves)
-  const STYLE_NOW = { service: { "deck.rearOH": 75, "ladder.on": false }, skirted: { "deck.rearOH": 75, "clr.flatHeight": "notch" }, dump: { "deck.rearOH": 75 }, stake: { "deck.rearOH": 75 } };
+  const STYLE_NOW = { service: { "deck.rearOH": 75, "ladder.on": false }, skirted: { "deck.rearOH": 75, "clr.flatHeight": "notch" }, dump: { "deck.rearOH": 75 }, stake: { "deck.rearOH": 75 }, open: { "clr.flatHeight": "notch" } }; // v0.47.0: open
   const STYLE_OLD = { stake: { "stakeBody.sides": "sections" } }; // v0.37.0: one-piece sides are not in the standalone (flatbed:stakeside tests them)
   const FP = async (pg, spec0) => pg.evaluate(async spec => {
     const Kn = self.__FBM["kernel.js"], A = self.__FBM["assemble.js"], E = self.__FBM["export.js"];
@@ -94,11 +102,14 @@ const t0 = Date.now();
     if (spec.build) { Kn.applyChassis(rec, "fp71l", { build: true }); rec = Kn.normalizeRecipe(rec); }
     if (spec.set) for (const [k, v] of Object.entries(spec.set)) { const ks = k.split("."); let o = rec; for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = v; }
     rec = Kn.normalizeRecipe(rec);
-    const m = A.buildModel(rec), id = E.setId(rec), out = [];
+    // v0.47.0: the side rail stops behind the rack's bolt tabs (flatbed:styledefaults checks it), so those designs compare with a hidden-bolt rack
+    if (rec.body.style !== "stake" && Kn.derive(rec).edge.lip && ["bolts", "both"].includes(rec.rack.attach)) rec.rack.attach = "hidden";
+    // v0.45.0: the tab never cuts a part for the bed, so the standalone builds on a bed that never needs it (its set ID is the design's own)
+    const m = A.buildModel(spec.wholeParts ? { ...rec, print: { ...rec.print, printer: "custom", bedX: 2000, bedY: 2000, bedZ: 2000, split: "off" } } : rec), id = E.setId(rec), out = [];
     const hex = async b => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].slice(0, 8).map(x => x.toString(16).padStart(2, "0")).join("");
     for (const it of E.printItems(m)) { out.push(E.partFileName(id, it.part, m) + " " + await hex(E.stlBinary(it.mesh, it.part.label).slice(80))); if (it.welds) out.push("welds " + await hex(E.stlBinary(it.welds, "w").slice(80))); }
     return { id, out, rec };
-  }, pg === stand && STYLE_NOW[spec0.style] ? { ...spec0, set: { ...STYLE_NOW[spec0.style], ...spec0.set } } : pg !== stand && STYLE_OLD[spec0.style] ? { ...spec0, set: { ...STYLE_OLD[spec0.style], ...spec0.set } } : spec0);
+  }, pg === stand ? { ...spec0, wholeParts: true, set: { ...STYLE_NOW[spec0.style], ...spec0.set } } : STYLE_OLD[spec0.style] ? { ...spec0, set: { ...STYLE_OLD[spec0.style], ...spec0.set } } : spec0);
   const stand = await ctx.newPage(); stand.on("pageerror", e => errors.push("standalone pageerror: " + e.message));
   await stand.goto(STAND, { waitUntil: "load" }); await stand.waitForFunction(() => self.__FBM && self.__FBM["export.js"] && window.FBG, null, { timeout: 60000 });
   let seed = 4242; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -111,7 +122,7 @@ const t0 = Date.now();
   // v0.20.0 (Service_Body_Enclosed_Tailgate_Ladder_Spec.md §5.1): the ladder rack's rear crossbar moved between the rails, so the
   // ladder rack's files (and their welds) differ from the standalone's and its separate rear-bar file is gone; every other file
   // is the standalone's. (tests/flatbed/svcgate.mjs checks the new rack.)
-  const noLadder = out => { const k = []; let skip = false; for (const e of out) { if (/^welds /.test(e)) { if (!skip) k.push(e); continue; } const rack = /_headache_|_plate_bracket_/.test(e); skip = rack || /_ladder(_bar)?_/.test(e); if (!skip) k.push(e); else if (rack) k.push(e.split(" ")[0]); } return k; };
+  const noLadder = out => { const k = []; let skip = false; for (const e of out) { if (/^welds /.test(e)) { if (!skip) k.push(e); continue; } const rack = /_headache_|_plate_bracket_/.test(e); skip = rack || /_ladder(_bar)?_|_stake_[LR]\d?_|_rear_post_/.test(e); if (!skip) k.push(e); else if (rack) k.push(e.split(" ")[0]); } return k; };
   // v0.36.0 (Headache_Rack_Prints_Flat_Spec.md §5): the separate headache rack's bars moved to its front face, and the plate bracket prints on its glue flange, so only those files' names are compared (tests/flatbed/rackflat.mjs checks the new rack)
   // v0.24.0 (Remove_Colour_and_Material_Options_Spec.md §7): the tab's file names end without the standalone's material token,
   // and a recipe saved with a material that shrinks (ASA, PETG…) carries that shrink as a number now, so only its set ID changes
@@ -231,8 +242,12 @@ const t0 = Date.now();
   await page.waitForTimeout(400); await settle();
   ok(/from the link/.test(await ioMsg()), "a pasted #z= link is read (F1): " + (await ioMsg()).slice(0, 80));
   // D10: the standalone's last design in this browser
-  await open(DIST); await ev(() => { try { localStorage.setItem("fbg:recipe:v1", JSON.stringify({ app: "HamSammy Flatbed Generator", version: 1, name: "my-old-bed" })); } catch (_) {} });
-  await open(DIST); await setTab("flatbed");
+  // v0.43.1: the browser sometimes drops an item written just before a file:// page is left, so write it until the next page has it
+  for (let i = 0, kept = false; i < 6 && !kept; i++) {
+    await open(DIST); await ev(() => { try { localStorage.setItem("fbg:recipe:v1", JSON.stringify({ app: "HamSammy Flatbed Generator", version: 1, name: "my-old-bed" })); } catch (_) {} });
+    await open(DIST); kept = await ev(() => !!localStorage.getItem("fbg:recipe:v1"));
+  }
+  await setTab("flatbed");
   const d10 = await ev(() => !!document.getElementById("fb-openLast"));
   if (d10) { await ev(() => document.getElementById("fb-openLast").click()); await settle(); ok((await recipe()).name === "my-old-bed", "Open your last flatbed from the standalone loads it (D10)"); }
   else ok(false, "D10: the button shows when the standalone's last design is in this browser");
