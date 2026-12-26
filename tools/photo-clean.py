@@ -6,8 +6,8 @@ public WebP files in media/photos/, with nothing in them but pixels.
   python tools/photo-clean.py [prints/crops.json] [--only name,name]
 
 For each entry of the crop list: turn the photo upright (its rotation flag), convert its colours to plain sRGB, blur the
-listed boxes, crop, shrink to maxEdge on the long side, a light auto-levels, and save as WebP from the pixels alone: no
-EXIF, GPS, XMP, ICC, maker notes, thumbnails or gain maps. Then it reads each file back and refuses one that holds any
+listed boxes, take dust specks out of the listed background boxes ("dust"), crop, shrink to maxEdge on the long side, a
+light auto-levels, brighten the shadows if asked ("lift", 1 = as shot), and save as WebP from the pixels alone: no EXIF, GPS, XMP, ICC, maker notes, thumbnails or gain maps. Then it reads each file back and refuses one that holds any
 of that. Needs Python 3 and Pillow (pip install pillow). node build.js never runs this; it only checks the results
 (tools/image-meta.js).
 """
@@ -40,9 +40,15 @@ def clean(entry, max_edge):
     for box in entry.get("blur", []):
         box = tuple(box)
         im.paste(im.crop(box).filter(ImageFilter.GaussianBlur(14)), box[:2])
+    for box in entry.get("dust", []):  # background only, never over a part: a wide median drops small bright specks
+        box = tuple(box)
+        im.paste(im.crop(box).filter(ImageFilter.MedianFilter(25)), box[:2])
     im = im.crop(tuple(entry["crop"]))
     im.thumbnail((max_edge, max_edge), Image.LANCZOS)
     im = ImageOps.autocontrast(im, cutoff=0.3, preserve_tone=True)
+    lift = entry.get("lift", 1)
+    if lift != 1:
+        im = im.point([round(255 * (v / 255) ** (1 / lift)) for v in range(256)] * 3)
     clean_im = Image.frombytes("RGB", im.size, im.tobytes())  # a fresh image: only the pixels come across, never im.info
     path = os.path.join(OUT, entry["out"] + ".webp")
     clean_im.save(path, "WEBP", quality=75, method=6, exif=b"", icc_profile=None)

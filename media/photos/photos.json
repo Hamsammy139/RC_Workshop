@@ -25,6 +25,7 @@
     { "file": "flatbed-side-shock-cutout.webp", "tab": "flatbed", "caption": "From the side, with the shock cut-out", "alt": "The flatbed from the side, showing the cut-out around the rear shock" },
     { "file": "flatbed-side-rear.webp", "tab": "flatbed", "caption": "From the side and rear", "alt": "The flatbed from the rear corner, with the headache rack and a spare tire behind it" },
     { "file": "flatbed-printed-deck.webp", "tab": "flatbed", "caption": "The printed deck, before paint", "alt": "The printed flatbed deck and headache rack in plain filament, before painting" },
+    { "file": "flatbed-stake-body.webp", "tab": "flatbed", "caption": "Stake body, before the rear gates go on", "alt": "A printed stake body flatbed on a cutting mat, seen from the rear: plank deck, slatted sides and front panel, with open hinges where the rear gates hang" },
     { "file": "skid-battery-tray-chassis-top.webp", "tab": "batteryTray", "caption": "Battery tray on the chassis", "alt": "A chassis from above with the printed battery tray beside the skid and sliders" },
     { "file": "battery-tray-skid-parts.webp", "tab": "batteryTray", "caption": "Battery tray and lid, with skid plates", "alt": "A printed battery tray, its lid, two skid plates and two rods on a cutting mat" },
     { "file": "standoffs-set.webp", "tab": "standoff", "caption": "A set of standoffs and spacers", "alt": "Printed standoffs, spacers and hex spacers of several sizes" },

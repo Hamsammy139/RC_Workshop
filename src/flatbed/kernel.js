@@ -186,7 +186,7 @@ export function defaultRecipe() {
     svc: { topZ: null, depth: null, frontBottomZ: null, rearBottomZ: null, tailgate: true, gateH: null, gateT: null }, // v0.20.0: gateH / gateT (null = Auto)
     ladder: { on: false, h: null, tube: null, overCab: false, overCabLen: 60, rearBar: 'fixed' }, // v0.20.0: rearBar fixed / removable / none
     stakeBody: { h: null, slats: 4, rear: 'gates', sides: 'sections', front: 'panel', gateT: null, gateW: null }, // v0.48.0: the rear gates' thickness and upright width (null = Auto); v0.37.0: sides one / sections (older designs have none = sections); v0.44.0: front panel / none, with no headache rack
-    dump: { sideH: null, upper: 'mesh', ribs: true, bulkheadH: null, shield: true, shieldLen: null, rearDoor: 'barn' },
+    dump: { sideH: null, upper: 'mesh', ribs: true, bulkheadH: null, shield: true, shieldLen: null, rearDoor: 'barn', doorT: null }, // v0.49.0: the rear doors' thickness (null = Auto)
     print: { printer: 'P2S', bedX: 256, bedY: 256, bedZ: 256, nozzle: 0.4, layer: 0.2, holeComp: 0.2, shrink: null, split: 'auto', joint: 'pins', infill: 15 }, // split, joint: unused since v0.45.0 (kept so older designs keep their set ID)
     weld: defaultWeld(),
     tab: defaultTab('inboard'),

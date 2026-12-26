@@ -559,6 +559,7 @@ const TIPS_UI = {
   "fb-f-dump-shield": "A cab shield that reaches forward over the cab from the bulkhead.",
   "fb-f-dump-shieldLen": "How far the cab shield reaches forward.",
   "fb-f-dump-rearDoor": "The dump body's rear: barn doors, or open.",
+  "fb-f-dump-doorT": "How thick the rear doors are. Auto is 4 mm at detail scale 1.",
   "fb-f-clr-overWheelLink": "Use the left side's over-wheel setting on the right too.",
   "fb-f-clr-overWheelR": "The right side's over-wheel box, when it isn't the same as the left: follow the mode, on, or off.",
   "fb-f-clr-offClear": "How the deck clears a tire that has no over-wheel box: a framed cut-out, or a fender.",

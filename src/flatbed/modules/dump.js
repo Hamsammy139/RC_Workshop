@@ -16,6 +16,12 @@ function meshHoles(u0, u1, v0, v1, hole, bar) { // square holes in (u, v), kept 
   return out;
 }
 
+// v0.49.0: the rear doors' thickness (null = Auto)
+export function dumpDoor(ctx) {
+  const v = ctx.r.dump.doorT, autoT = clamp(4 * ctx.deck.ds, 3, 6);
+  return { T: v != null && Number.isFinite(+v) ? clamp(+v, 2, 8) : autoT, autoT };
+}
+
 export const dumpModule = {
   id: 'dump', label: 'Dump body',
   enabled: (ctx) => ctx.style === 'dump',
@@ -85,7 +91,7 @@ export const dumpModule = {
     for (const yy of [-0.5, 0.5]) { const y = yy * fh; parts.push(Solid.cylinder('z', [xF - wT - 3, y, z0 - 1.25 + 0.01], 1.5, 2.52, 16)); deck.sub(3, Solid.cylinder('z', [xF - wT - 3, y, z0 - 1.25], (3 + 2 * fit + hc) / 2, 3.5, 16).tag({ name: 'bulkhead peg socket', type: 'socket', fastener: 'printed Ø3 peg, glue' })); }
     for (const s of [1, -1]) parts.push(Solid.box(xF - wT - 3 * ds, xF - wT + 0.02, ...[s * (fh - wT - 3 * ds), s * (fh - wT + 0.02)].sort((a, b) => a - b), z0, zB)); // corner posts
     // rear barn doors: knuckles on the wall ends above the wheel arch
-    const doorParts = [];
+    const doorParts = []; let short = 0;
     if (dp.rearDoor !== 'none') {
       const rK = 2.2 * ds, pin = 1.75 + fit + hc, xA = xR - rK - 0.35;
       for (const s of [1, -1]) {
@@ -100,13 +106,27 @@ export const dumpModule = {
         const hk = hingeKnuckles('z', [xA, s * yA, 0], zLo, zS - railT - 1, rK, 5, 0.4, pin);
         const webs = hk.A.map((k) => { const b = k.bbox; return Solid.box(xA, xR + 0.5, ...[s * (yA - wT / 2), s * (yA + wT / 2)].sort((a, b) => a - b), b.mn[2], b.mx[2]); });
         parts.push(...hk.A, ...webs); cuts.push(hk.pin);
-        let door = Solid.box(xA - 0.8 * ds, xA + 0.8 * ds, ...[s * 0.3, s * yA].sort((a, b) => a - b), z0 + 0.4, zS - 0.5);
-        const dh = (zS - z0) * 0.5;
-        door = Solid.unionAll([door, Solid.box(xA - 1.6 * ds, xA - 0.8 * ds + 0.02, ...[s * 3, s * (yA - 3)].sort((a, b) => a - b), z0 + dh - 1.5, z0 + dh + 1.5)]); // cross brace
-        door = Solid.subtractAll(door, [...hk.clearA, ...tubCut]);
-        door = Solid.unionAll([door, ...hk.B]).subtract(hk.pin);
+        // v0.49.0: the door's cab side is flat, level with the knuckles, and prints on the plate (it used to hang on the round knuckles).
+        // The body stands right in front of it, so more thickness goes to the rear.
+        const T = dumpDoor(ctx).T, xf = xA + rK, xr = xf - T, zt = zS - 0.5, sorted = (p, q) => p - q;
+        // a wheel tub that reaches into the door may take a 0.6 mm bite out of its cab side; past that the door starts above the tub, so it still lies flat
+        let zb = z0 + 0.4;
+        for (const t of tubs) if (t.side === s && !t.flat && t.x0 - fit < xf - 0.6 && t.x1 + fit > xr) {
+          if (!t.round) zb = Math.max(zb, t.topZ + fit); else { const R = t.rO + fit, dx = Math.max(0, (t.x0 + t.x1) / 2 - xf + 0.6); if (dx < R) zb = Math.max(zb, t.cz + Math.sqrt(R * R - dx * dx)); }
+        }
+        if (zb > z0 + 0.4) short = Math.max(short, zb - z0);
+        let door = Solid.box(xr, xf, ...[s * 0.3, s * yA].sort(sorted), zb, zt);
+        const zm = zb > z0 + 0.4 ? (zb + zt) / 2 : z0 + (zS - z0) * 0.5;
+        door = Solid.unionAll([door, Solid.box(xr - 0.8 * ds, xr + 0.02, ...[s * 3, s * (yA - 3)].sort(sorted), zm - 1.5, zm + 1.5)]); // cross brace
+        // room for the body's knuckles; a strip under 2 mm left above or below them goes too
+        const notch = hk.clearA.map((k) => { const b = k.bbox; return Solid.box(xr - 0.8 * ds - 1, xf + 1, ...[s * (yA - rK - 0.35), s * (yA + 1)].sort(sorted), b.mn[2] - zb < 2 ? z0 - 1 : b.mn[2], zt - b.mx[2] < 2 ? zS + 1 : b.mx[2]); });
+        // square feet under the door's knuckles, only as far out as clears the wall when the door swings
+        const out = Math.sqrt((rK + 0.2) ** 2 - rK ** 2), feet = hk.B.map((k) => { const b = k.bbox; return Solid.box(xA, xf, ...[s * (yA - 0.5), s * (yA + out)].sort(sorted), b.mn[2], b.mx[2]); });
+        door = Solid.subtractAll(door, [...notch, ...tubCut]);
+        door = Solid.unionAll([door, ...hk.B, ...feet]).subtract(hk.pin);
         doorParts.push({ s, door });
       }
+      if (doorParts.length && short) api.check({ id: 'dumpDoorTub', step: 'extras', level: 'info', msg: `The rear doors start ${short.toFixed(0)} mm above the deck, over the wheel tubs. More rear overhang gives full-height doors.` });
       if (doorParts.length) api.bom({ kind: 'part', qty: doorParts.length, size: `1.75 mm filament × ${Math.round(zS - z0)} mm`, what: 'rear door hinge pins' });
     }
     let body = Solid.subtractAll(Solid.unionAll(parts.filter((q) => !q._heavy)), [...cuts, ...tubCut]);

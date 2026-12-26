@@ -234,6 +234,7 @@ const FIELDSETS = [
     bool('dump.shield', 'Cab shield', { show: (r) => sty(r) === 'dump' }),
     num('dump.shieldLen', 'Shield reach', 'mm', 5, 120, 0.5, { nullable: true, derived: (c) => 12 * 25.4 / c.scaleDen * c.deck.ds, show: (r) => sty(r) === 'dump' && r.dump.shield }),
     sel('dump.rearDoor', 'Rear', [['barn', 'Barn doors'], ['none', 'Open']], { show: (r) => sty(r) === 'dump' }),
+    num('dump.doorT', 'Door thickness', 'mm', 2, 8, 0.1, { nullable: true, derived: (c) => clamp(4 * c.deck.ds, 3, 6), show: (r) => sty(r) === 'dump' && r.dump.rearDoor !== 'none' }), // v0.49.0
   ] },
   { id: 'clearance', legend: 'Tire clearance', rows: [
     sel('clr.mode', 'Mode', [['tubs', 'Wheel tubs'], ['flat', 'Flat deck (no boxes)'], ['notch', 'Notch only'], ['fenders', 'Round fenders'], ['none', 'None']], { tip: 'Flat deck drops the tubs and boxes for one continuous deck with a raised side rail; it either notches the edges over the tires (low) or rides over them (high).' }),

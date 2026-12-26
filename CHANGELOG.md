@@ -4,6 +4,26 @@ Every release keeps the parts the same unless it says so: the same settings give
 link and design file still opens. Each release is a git tag (`v0.15.0`, …). The regression suites compare against the
 page at an earlier tag (`tests/run-all.js` fetches it with `git show`).
 
+## v0.49.1: a photo of a printed stake body
+
+Changes no part: every STL has the same bytes as in v0.49.0.
+
+- **Guide, Printed parts**: a photo of a printed stake body, before its rear gates go on.
+- **`tools/photo-clean.py`**: a photo's entry can list background boxes to clear of dust specks (`dust`) and brighten the shadows (`lift`).
+  Both are off unless asked for.
+
+## v0.49.0: thicker dump body doors
+
+Changes only the dump body's two rear doors. Every other part gives the same bytes, and saved designs keep their set ID.
+
+- **Rear doors**: 4 mm thick (was 1.6). The cab side is now flat, level with the hinge knuckles, and lies on the plate; the door used to
+  rest on its round knuckles and needed supports. More thickness goes to the rear.
+- **Door thickness** (2 to 8 mm), under *Dump body* when the rear is *Barn doors*. It counts in the set ID only when typed.
+- With a short rear overhang the wheel tubs reach into the doors and used to leave a thin edge or a loose bit. A door now starts above the
+  tub, and a message says so.
+- The hinge has not moved: new doors hang on a dump body already printed.
+- **Tests**: `flatbed:dumpdoor` checks the doors' thickness, flat side, tub clearance and swing.
+
 ## v0.48.0: thicker stake body gates
 
 Changes only the stake body's two rear gates. Every other part gives the same bytes, and saved designs keep their set ID.

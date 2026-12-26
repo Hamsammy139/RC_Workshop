@@ -121,8 +121,8 @@ const t0 = Date.now();
     "weld.on": rnd() < 0.25, "print.material": pick(["PLA", "ASA", "PETG"]), "print.printer": pick(["P2S", "S1"]), "rear.bumper": pick(["step", "tube", "none"]) } }]);
   // v0.20.0 (Service_Body_Enclosed_Tailgate_Ladder_Spec.md §5.1): the ladder rack's rear crossbar moved between the rails, so the
   // ladder rack's files (and their welds) differ from the standalone's and its separate rear-bar file is gone; every other file
-  // is the standalone's. (tests/flatbed/svcgate.mjs checks the new rack.) v0.48.0: the stake body's thicker rear gates differ too (flatbed:stakeside).
-  const noLadder = out => { const k = []; let skip = false; for (const e of out) { if (/^welds /.test(e)) { if (!skip) k.push(e); continue; } const rack = /_headache_|_plate_bracket_/.test(e); skip = rack || /_ladder(_bar)?_|_stake_[LR]\d?_|_rear_post_|_gate_[LR]_/.test(e); if (!skip) k.push(e); else if (rack) k.push(e.split(" ")[0]); } return k; };
+  // is the standalone's. (tests/flatbed/svcgate.mjs checks the new rack.) v0.48.0: the stake body's thicker rear gates differ too (flatbed:stakeside). v0.49.0: and the dump body's rear doors (flatbed:dumpdoor).
+  const noLadder = out => { const k = []; let skip = false; for (const e of out) { if (/^welds /.test(e)) { if (!skip) k.push(e); continue; } const rack = /_headache_|_plate_bracket_/.test(e); skip = rack || /_ladder(_bar)?_|_stake_[LR]\d?_|_rear_post_|_gate_[LR]_|_door_[LR]_/.test(e); if (!skip) k.push(e); else if (rack) k.push(e.split(" ")[0]); } return k; };
   // v0.36.0 (Headache_Rack_Prints_Flat_Spec.md §5): the separate headache rack's bars moved to its front face, and the plate bracket prints on its glue flange, so only those files' names are compared (tests/flatbed/rackflat.mjs checks the new rack)
   // v0.24.0 (Remove_Colour_and_Material_Options_Spec.md §7): the tab's file names end without the standalone's material token,
   // and a recipe saved with a material that shrinks (ASA, PETG…) carries that shrink as a number now, so only its set ID changes
