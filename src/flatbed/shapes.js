@@ -72,3 +72,6 @@ export function archLip(a, s, yFace, zLow, zHigh, w = 1.6, proud = 0.8, seg = 40
   const legs = [Solid.box(a.cx - a.r - w, a.cx - a.r, lo, hi, zLow, a.cz + 0.02), Solid.box(a.cx + a.r, a.cx + a.r + w, lo, hi, zLow, a.cz + 0.02)];
   return Solid.unionAll([upper, ...legs]).intersect(Solid.box(a.cx - a.r - w - 1, a.cx + a.r + w + 1, lo - 1, hi + 1, zLow, zHigh));
 }
+
+// v0.54.0: whether a side skirt hangs under the deck (it is left off when under 3 mm of it would show)
+export function skirtHangs(ctx) { return !!ctx.skirt && ctx.skirt.zB <= ctx.deck.under - 0.2 - 3; }

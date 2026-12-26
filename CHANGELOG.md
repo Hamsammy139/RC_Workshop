@@ -4,6 +4,46 @@ Every release keeps the parts the same unless it says so: the same settings give
 link and design file still opens. Each release is a git tag (`v0.15.0`, …). The regression suites compare against the
 page at an earlier tag (`tests/run-all.js` fetches it with `git show`).
 
+## v0.55.0: find a setting
+
+No part changes: every design gives the same bytes and keeps its set tag.
+
+- **Every tab**: a search box at the top of the panel (`src/shell/search.js`, `search.css`). Type part of a name, a section, a group
+  or a choice in a drop-down, and Enter or a click goes to the setting. `/` goes to the box. The list is read from the panel
+  itself, so a new setting is found without being registered.
+- Closed sections open, and Advanced settings switch the app to Advanced and say so. A setting that another one hides names the
+  change that shows it, and picking it goes to that switch without pressing it. The Flatbed works this out from its rows' own rules
+  (`gateOf` in `flatbed-ui.js`); the other tabs have a table in `search.js`.
+- **Tests**: `browser:settings-search` goes to every setting on every tab in Basic and Advanced, and makes each named change.
+
+## v0.54.0: no more holes above the flatbed's skirt
+
+Designs change only where they had one of these holes or clashes. Every design keeps its set tag.
+
+- **Tapered rear skirt corners** cut the deck frame open right above a skirt, about 10 mm long and 7 mm high on each side. It is on by
+  default on the **Open deck** card. With skirts on, the deck corners now stay square and the skirt keeps its own angled corners.
+  Beds without skirts are the same as before.
+- **Separate and lap-jointed rear corners**: the rear skirt's glue tab ran into the side skirt's strap, tab or box by up to 1.6 mm, so the
+  pieces could not sit flush. The rear tab now stops short of them. Only the rear skirt changes.
+- **Rear skirt lower than boxed side skirts**: the side skirt's corner angle no longer cuts a slot through the rear panel.
+- **Side skirts lower than the rear, with a short return** (lap-jointed corners, or a wheel arch close to the rear): the corner angle is
+  steeper, so no strip hangs below a hole.
+- **Tests**: `flatbed:skirtgaps` looks at each outer face of a bed for openings, on fixed designs and 40 random ones.
+  `flatbed:skirtfit` now also checks the skirt pieces against each other.
+- **Not test-printed yet.**
+
+## v0.53.0: the two-angle quick build starts from the printed slider
+
+Saved designs give the same bytes and keep their set tag. Only what the quick build fills in has changed.
+
+- **Quick build** *Cab-only slider, two-angle sides* opens as the slider that was printed and fitted: the Match skid mount when a skid is
+  set, Slider height 12 mm, and 3.3 mm screw holes with 6.2 mm head recesses. Length, width, angles and lip were already the same. The printed
+  slider's strap slots are left out: beside the lip they cut its estimated strength from 2.0 to 0.6.
+- **Slider height** moves clear when 12 mm would put the plate over the skid's screw heads. The width still follows the frame (34.5 mm on 83 mm).
+- **Change the bottom only** keeps the flat face, and the body on it, at the same height over the skid where it can, and says so when it can't.
+  The shaped bottom could end up too high for its frame bolts when a Slider height was set.
+- **Tests**: `browser:slider-two-angle` sections 2 and 7.
+
 ## v0.52.1: a photo of the comp cab slider
 
 No part changes: every design gives the same bytes and keeps its set tag.

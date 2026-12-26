@@ -1,0 +1,20 @@
+/* Find a setting (v0.55.0, src/shell/search.js): the box above every tab's panel, its list, and the mark on the row it goes to */
+#tabFind{position:relative;padding:8px 18px;border-bottom:1px solid var(--rule)}
+#tabFind #tfQ{width:100%;min-height:28px;padding:4px 8px;font-size:13px;text-align:left;color:var(--text);background:var(--panel2);border:1px solid var(--rule);border-radius:5px}
+#tabFind #tfQ::placeholder{color:var(--muted);opacity:1}
+#tabFind #tfQ:focus-visible{outline:2px solid var(--signal);outline-offset:1px}
+#tfList{position:absolute;z-index:60;left:18px;right:18px;top:calc(100% - 4px);max-height:min(60vh,460px);overflow-y:auto;background:var(--raise);border:1px solid var(--rule);border-radius:5px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+#tfList[hidden],#tfNote[hidden]{display:none}
+.tfOpt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:8px;cursor:pointer;border-bottom:1px solid var(--rule)}
+.tfOpt:last-child{border-bottom:0}
+.tfOpt[aria-selected="true"]{background:var(--panel2);box-shadow:inset 3px 0 0 var(--signal)}
+.tfOpt:hover .tfName{color:var(--signal)}
+.tfName{font-size:13px;color:var(--text)}
+.tfWait .tfName{color:var(--muted)}
+.tfTag{font-size:11px;color:var(--muted);align-self:center}
+.tfWhere,.tfNeeds{grid-column:1 / -1;font-size:12px;line-height:1.4;color:var(--muted)}
+.tfNeeds{color:var(--text)}
+.tfNone{display:block;padding:8px;font-size:12px;color:var(--muted)}
+#tfNote{margin-top:8px;font-size:12px;line-height:1.4;color:var(--text)}
+.appPane .tfFound{outline:2px solid var(--signal);outline-offset:3px;border-radius:3px}
+@media (max-width:900px){ #tfList{max-height:50vh} }

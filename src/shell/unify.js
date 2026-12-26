@@ -250,6 +250,7 @@ const Unify = (() => {
     tidy(cur);
     const pane = paneOf(cur); if (pane) pane.querySelectorAll("fieldset").forEach(summarise);
   }, 120); }
+  U.openFold = fs => { makeFold(fs); const f = foldOf(fs); if (f) f.set(true); }; // v0.55.0: the settings search
   U.tabShown = key => {
     cur = key; tidy(key);
     const pane = paneOf(key); if (pane && inited) basicFolds(key, pane); // not before TabKit has applied Basic
@@ -260,7 +261,7 @@ const Unify = (() => {
     if (key0()) U.tabShown(key0());
     assemblyNote();
     // a tab rewrites its tiles, notes and checks as it builds: tidy the open tab after the edits settle
-    const root = $s("appRoot"); if (root) new MutationObserver(muts => { if (muts.some(m => !(m.target.closest && m.target.closest("#uViewBar, .uFoldSum, .dimLbl, #dimLayer, canvas")))) soon(); })
+    const root = $s("appRoot"); if (root) new MutationObserver(muts => { if (muts.some(m => !(m.target.closest && m.target.closest("#tabFind, #uViewBar, .uFoldSum, .dimLbl, #dimLayer, canvas")))) soon(); })
       .observe(root, { childList: true, subtree: true, characterData: true });
     document.addEventListener("input", soon, true); document.addEventListener("change", soon, true);
   };

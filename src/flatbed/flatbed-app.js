@@ -32,6 +32,7 @@ const FlatbedApp = (() => {
     supports: () => ui ? ui.supports() : [], // v0.36.0
     exportFile: k => load().exportFile(k),
     focusControl: id => load().focusControl(id),
+    gateOf: id => ui && ui.gateOf ? ui.gateOf(id) : null, // v0.55.0
     setMode: adv => { if (ui) ui.setMode(!adv); },
     setInZipBox: v => { if (ui) ui.setInZipBox(v); else { const z = document.getElementById("fb-inZip"); if (z) z.checked = !!v; } },
     shown: () => { if (ui) ui.shown(); },

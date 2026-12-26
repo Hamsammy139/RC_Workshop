@@ -99,6 +99,7 @@ console.log("5. The Flatbed: every file but its app layer is the frozen v0.6.9 s
     const EDITED_3 = { "modules/headache.js": 5, "assemble.js": 1, "export.js": 1, "report.js": 1, "modules/rear.js": 1 };
     EDITED["modules/deck.js"] = 0; // v0.47.0: the side rail stops behind the rack's bolt tabs
     EDITED["modules/headache.js"] = EDITED["modules/rear.js"] = 0;
+    EDITED["shapes.js"] = 0; // v0.54.0, checked below
     EDITED["modules/stakebody.js"] = 0; // v0.37.0, checked below
     EDITED["modules/dump.js"] = 0; // v0.49.0, checked below
     // v0.45.0: no part is cut to fit the printer's bed; each edit marked v0.45.0
@@ -134,6 +135,8 @@ console.log("5. The Flatbed: every file but its app layer is the frozen v0.6.9 s
     for (const [f, n] of Object.entries({ "kernel.js": 1, "export.js": 1, "modules/dump.js": 2 })) { const marks = (R("src/flatbed/" + f).match(/v0\.49\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.49.0 where marked (${marks} marks)`); }
     // v0.47.0 (Flatbed_On_Rails_and_Bed_Sizes_Spec.md): the open deck on the rails, bed sizes, tire room, side rail and bumper ends
     for (const [f, n] of Object.entries({ "kernel.js": 5, "modules/deck.js": 1, "modules/rear.js": 1 })) { const marks = (R("src/flatbed/" + f).match(/v0\.47\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.47.0 where marked (${marks} marks)`); }
+    // v0.54.0: the deck's corner taper stays off above a skirt
+    for (const [f, n] of Object.entries({ "shapes.js": 1, "modules/deck.js": 1, "modules/skirt.js": 1 })) { const marks = (R("src/flatbed/" + f).match(/v0\.54\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.54.0 where marked (${marks} marks)`); }
     // v0.37.0 (Stake_Body_One_Piece_Sides_Spec.md): one-piece stake sides
     for (const [f, n] of Object.entries({ "kernel.js": 2, "export.js": 1, "modules/stakebody.js": 2 })) { const marks = (R("src/flatbed/" + f).match(/v0\.37\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.37.0 where marked (${marks} marks)`); }
     ok(/export const APP_VERSION = '0\.6\.9';/.test(R("src/flatbed/kernel.js")), "flatbed: the kernel is v0.6.9's");

@@ -1,6 +1,7 @@
 // modules/deck.js — deck plate, surface, under-frame (perimeter, sills, cross-members).
 import { Solid, roundRect } from '../csg.js';
 import { UP, PX, NX, PY, polyNormals } from '../seams.js';
+import { skirtHangs } from '../shapes.js';
 
 // where the raised side rail stops at the front: just behind the rack (lean-aware), else the deck end
 export function lipEndX(ctx) {
@@ -108,7 +109,8 @@ export const deckModule = {
       xs.forEach((x, i) => { const half = d.half - f.perimT - 4, n = Math.max(1, Math.floor((2 * half) / pitch)); for (let k = 0; k <= n; k++) { const y = -half + (2 * half * k) / n; if (Math.abs(Math.abs(y) - ctx.rail.sillY) < 5) continue; api.seam({ id: `deck.plug.xm.${i}.${k}`, part: 'deck', kind: 'plug', cls: 'edge', path: [[x, y, d.topZ]], n: [UP, null], clip: tubBoxes }); } });
     }
     // tapered rear skirt: chamfer the bottom outer corners of the last part of the skirt
-    if (eg.skirtTaper) {
+    // v0.54.0: not over a separate or integral skirt, which has its own corner taper: the chamfer left a hole above it
+    if (eg.skirtTaper && !skirtHangs(ctx)) {
       const cy = 6 * d.ds, cz = Math.max(1, f.perimH - 1), L = 12 * d.ds;
       for (const s of [1, -1]) deck.sub(1, Solid.prism([[s * (d.half + 1), d.under - 1], [s * (d.half + 1), d.under + cz], [s * (d.half - cy), d.under - 1]], [], d.xR - 1, d.xR + L, 'x'));
     }

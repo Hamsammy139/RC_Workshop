@@ -822,7 +822,7 @@ function makeLink(SK, SL) {
   }
 
   return { PLACE_KEYS, IF, MT, st, getState, setState, resetPlacement, setSkidSource, setParts, getParts, linked, ifaces, sideMap, placement, tabOpts, context, prepSliderP, tabBuilder,
-    screwStack, screwGroups, stockFor, statusChain, fitsBed, tabChecks, mismatch, lowestZ, frontSign, STOCK_LEN, sliderDepth, headBand,
+    screwStack, screwGroups, stockFor, statusChain, fitsBed, tabChecks, mismatch, lowestZ, frontSign, STOCK_LEN, sliderDepth, headBand, headsBlocked,
     skidBottomLine, bottomProfiles, copyHook, fitSliderBottom, lowerUntilSmooth, copyChecks, copyOn, smoothOn, topOn, topSet, SC,
     throughBodyHoles, throughBodyChecks, topHoleZ, legacyOrient: () => legacyOrient, railBoltSpacing, sliderPairCc, spacingChecks };
 }

@@ -4998,7 +4998,7 @@ const QUICK_BUILDS=[
   }, fitCuts:[{edge:"outboard",shape:"rampOut",type:"through",start:0,end:108,depth:7,radius:1,reliefDepth:3}]},
   {name:"Cab-only slider, two-angle sides",
    desc:"Flat plate for a cab whose sides run in at two angles, with a lip along the outboard edge and a smooth rock face that ramps up at both ends. Change the length, the width and the lip height to fit. Starting values from a photo, not a copy of any part: caliper your cab and adjust before printing.",
-   style:"tapered-rail",frameMount:"tab",mountPositions:[],tabMountPositions:[33,103],across:157.3,set:{ // across: over both sliders at the back, so the width starts right for the frame
+   style:"tapered-rail",frameMount:"auto",mountPositions:[],tabMountPositions:[33,103],across:157.3,bottomZ:12,link:{boltDia:3.3,cbOn:true,cbScrew:"m3",cbDia:6.2,cbDepth:2},set:{ // across: over both sliders at the back, so the width starts right for the frame; bottomZ: Slider height over the skid's belly
     sliderLength:125, sliderWidth:41, flatBody:true, flatThickness:4, taperSide:"under", rockFaceExtra:0, shoulderWidth:0, contourFullness:0,
     twoAngleOn:true, edgeAngleRear:2.7, edgeAngleFront:7.1, edgeBendAt:51,
     frameMountStyle:"tab", bodyMountHolesEnabled:false, bracketEnabled:false, counterboreEnabled:false, mountHoleDia:3.4, insertMode:false,

@@ -1,4 +1,4 @@
-// Skirt fit: every separate skirt piece must slide up against the deck without touching it.
+// Skirt fit: every separate skirt piece must slide up against the deck without touching it, or another skirt piece (v0.54.0).
 // Builds the parts in the world frame (before split / print transform) and intersects each skirt piece with the deck.
 // node test/skirtfit.mjs [count] [seed]   — the reported recipe, then `count` random skirted builds.
 import fs from 'fs';
@@ -32,6 +32,8 @@ export function skirtFit(recipe) {
     const bb = x.empty ? null : x.bbox;
     out.push({ name: p.name, vol: v, bb: bb && [bb.mn, bb.mx].map((q) => q.map((t) => +t.toFixed(2))) });
   }
+  const skirts = [...parts.values()].filter((p) => /^skirt_/.test(p.name)).map((p) => [p.name, resolve(p)]);
+  skirts.forEach(([a, sa], i) => { for (const [b, sb] of skirts.slice(i + 1)) { const x = sa.intersect(sb), v = x.empty ? 0 : meshProps(x.toMesh()).volume; if (v > 0.01) out.push({ name: `${a} x ${b}`, vol: v, bb: [x.bbox.mn, x.bbox.mx].map((q) => q.map((t) => +t.toFixed(2))) }); } });
   return { out, checks, ctx };
 }
 if (import.meta.url.endsWith(process.argv[1].split(/[\\/]/).pop())) {
@@ -39,6 +41,7 @@ if (import.meta.url.endsWith(process.argv[1].split(/[\\/]/).pop())) {
   let bad = 0;
   const show = (tag, r) => { const { out, ctx } = skirtFit(r); for (const o of out) { const b = o.vol > 0.01; bad += b; if (b || tag === 'reported') console.log(`${b ? 'CLASH' : 'ok   '} ${tag} ${o.name} ${o.vol.toFixed(2)} mm³ ${o.bb ? JSON.stringify(o.bb) : ''}  [hang ${(ctx.deck.under - 0.2 - ctx.skirt.zB).toFixed(1)}]`); } };
   show('reported', rep);
+  show('taper-313', normalizeRecipe(JSON.parse(fs.readFileSync(new URL('./fixtures/skirt-taper-313.recipe.json', import.meta.url), 'utf8'))));
   const N = +(process.argv[2] || 0); let seed = +(process.argv[3] || 1);
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const pick = (a) => a[Math.floor(rnd() * a.length)];

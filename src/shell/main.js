@@ -650,7 +650,7 @@ const Shell = (() => {
       w.innerHTML = '<button type="button" id="histUndo" class="shellBtn" disabled>Undo</button><button type="button" id="histRedo" class="shellBtn" disabled>Redo</button><span id="histMsg" role="status"></span>';
       bar.insertBefore(w, bar.firstChild); $s("histUndo").addEventListener("click", S.undo); $s("histRedo").addEventListener("click", S.redo); }
     // what the user does: a control, a button, a pick. The header, the tab bar and the 3D view's own controls change no part.
-    const VIEW_UI = "#shellHead, #tabBar, #dimCtl, #handleCtl, #dimLabels, .gModalWrap", mine = e => e.target && e.target.closest && !e.target.closest(VIEW_UI);
+    const VIEW_UI = "#shellHead, #tabBar, #tabFind, #dimCtl, #handleCtl, #dimLabels, .gModalWrap", mine = e => e.target && e.target.closest && !e.target.closest(VIEW_UI);
     const mark = e => { if (mine(e) && e.target.tagName !== "CANVAS") H.edit({ label: ctlName(e.target), tab, el: e.target }); syncHist(); };
     document.addEventListener("input", mark, true); document.addEventListener("change", mark, true); // change too: some boxes are only read then (one that changes nothing makes no step)
     document.addEventListener("click", e => { if (!mine(e) || e.target.tagName === "CANVAS" || e.target.closest(".undoImport,label") || TEXTY(e.target)) return; const b = e.target.closest("button"); H.edit({ label: b ? ctlName(b) : "", tab, el: null }); }, true);
@@ -1021,6 +1021,7 @@ const Shell = (() => {
     if (typeof Dims !== "undefined" && booted) Dims.tabShown(t);
     if (typeof Handles !== "undefined" && booted) Handles.tabShown(); // v0.39.0
     if (typeof Look !== "undefined") Look.tabShown(t);
+    if (typeof Search !== "undefined") Search.tabShown(); // v0.55.0
     if (typeof Unify !== "undefined") Unify.tabShown(t); // v0.27.0: one fold row, one "add to the set" row, names for every control
     S.persistSoon();
   }
@@ -1140,6 +1141,7 @@ const Shell = (() => {
     if (typeof UI !== "undefined") UI.init(); // v0.7.0 UI pass: sliders + boxes, one "?" pop-up, dimensions, Guide, themes
     if (typeof TabKit !== "undefined") { TabKit.init(); tabKitReady = true; } // v0.13.0 Release B: one Basic / Advanced, one dock layout, the status chip
     if (typeof Look !== "undefined") Look.init(); // v0.14.0 Release C: one header, grouped tabs, the tab's purpose line
+    if (typeof Search !== "undefined") Search.init(); // v0.55.0: find a setting on the open tab
     if (typeof Unify !== "undefined") Unify.init(); // v0.27.0 UI audit (D2, D3, D8-D11, D13, D14)
     // v0.14.0: a theme change redraws the skid's, the slider's and the bumpers' own drawings (the plan, the side view, the
     // rail elevation), which take their colours when drawn; the body mount and battery tray already listen for it
@@ -1176,7 +1178,7 @@ const Shell = (() => {
     const optText = el => (el.selectedOptions && el.selectedOptions[0] ? el.selectedOptions[0].textContent : el.value).trim();
     S.undoableSelect($s("sk-presetBody"), "skid", el => el.value === "custom" ? null : `Applied the ${optText(el)} preset.`);
     S.undoableSelect($s("sl-quickBuild"), "slider", el => el.value === "" ? null : `Applied the ${optText(el)} quick build.`);
-    S.undoableSelect($s("sl-bottomSwap"), "slider", el => { const n = el.dataset.last; el.dataset.last = ""; return n ? `Changed the bottom: ${n}.` : null; });
+    S.undoableSelect($s("sl-bottomSwap"), "slider", el => { const n = el.dataset.last; el.dataset.last = ""; return n ? `Changed the bottom: ${n}.${el.dataset.moved || ""}` : null; });
     S.undoableSelect($s("sl-vehiclePreset"), "slider", el => `Applied the ${optText(el)} vehicle scale.`);
     // an edit (typing, a tick, a pick: all fire "input") takes the Undo away at once; the action that offers an Undo runs after
     // this, so it keeps its own. Not "change": a box's change-on-blur (e.g. when Undo itself is clicked) isn't a new edit

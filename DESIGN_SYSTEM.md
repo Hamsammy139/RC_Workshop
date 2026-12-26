@@ -104,6 +104,7 @@ Each tab uses these. Prefix ids with the tab's two letters (`bt-`). `build.js` s
 | Component | Markup (canonical) | States | Notes |
 |---|---|---|---|
 | **Add-to-the-set row** | `<div class="uInSet"><label><input type="checkbox" id="xx-inZip"> Add to the set's ZIP</label> ?</div>` at the top of the panel | on / off | One per tab. The tip says it never changes the set tag. |
+| **Find a setting** | `#tabFind`, from `src/shell/search.js` | closed / list open / note under the box | Reads the panel, so new rows need a real label and nothing else. A row that another setting hides also needs a line in `GATES` (the Flatbed's come from each row's `show`). |
 | **Section (fold)** | `<fieldset><legend>Name <button class="qtip" data-tip="…">?</button></legend> rows…</fieldset>` | open / folded / `.off` (muted) | Write a **plain legend**. Unify adds `.uFoldBtn`, `.uChev`, `.uFoldSum` and the summary. Don't hand-roll `.fsToggle`, `.secbtn` or `.secTog` in new tabs. |
 | **Row** | `<div class="row [adv]"><label for="xx-k">Label</label><div class="ctl"><input type="number" id="xx-k"><span class="unit">mm</span></div></div>` | normal / `.off` (greyed, value kept) / Advanced only (`.adv`) | Every input has a `<label for>`. The tip lives in `tips.js` under `"xx-k"`. |
 | **Switch row** | `<div class="row"><label class="sw"><input type="checkbox" id="xx-k"> Label</label></div>` | on / off | Rows it gates go `.off` and keep their values. |

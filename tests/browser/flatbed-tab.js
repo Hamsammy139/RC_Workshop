@@ -88,7 +88,7 @@ const t0 = Date.now();
   for (const f of fs.readdirSync(FBFIX)) {
     const t = fs.readFileSync(path.join(FBFIX, f), "utf8").trim();
     if (/\.link\.txt$/.test(f)) fbFix.push([f, { link: t }]);
-    else if (/\.recipe\.json$/.test(f) && !/body-fitter/.test(f)) fbFix.push([f, { recipe: JSON.parse(t) }]);
+    else if (/\.recipe\.json$/.test(f) && !/body-fitter|skirt-taper-313/.test(f)) fbFix.push([f, { recipe: JSON.parse(t) }]);
   }
   // v0.36.1 (Flatbed_Body_Defaults_and_Standoff_Spec.md): four body styles start from new values; the standalone's page gets them
   // too, so today's defaults are still compared with it (tests/flatbed/styledefaults.mjs checks the values themselves)
@@ -129,14 +129,18 @@ const t0 = Date.now();
   const MAT_TOK = /_(PLA|PETG|ASA|ABS|PC|PA6-CF|TPU95A)\.stl /;
   const noMat = (out, from, to) => out.map(e => e.replace(MAT_TOK, ".stl ").split(from).join(to));
   const keepsId = rec => !rec.print || !rec.print.material || rec.print.material === "PLA" || rec.print.material === "TPU 95A";
+  // v0.54.0: the deck corners stay square above a skirt, and the rear skirt's glue tab stops short of the side skirts, so just these files
+  // of just these designs are compared by name (flatbed:skirtgaps and flatbed:skirtfit check them). skirt-taper-313 has settings the standalone never had.
+  const V54 = { "the open body style": /_deck_/, "cage-notch-tower.link.txt": /_deck_/, "random recipe 3": /_deck_/, "random recipe 4": /_deck_/, "random recipe 5": /_skirt_rear_/ };
+  const nameOnly = (out, re) => re ? out.map(e => re.test(e) ? e.split(" ")[0] : e) : out;
   let same = 0, ladders = 0;
   for (const [nm, spec] of specs) {
     const a = await FP(stand, spec), b = await FP(page, spec);
-    const eq = (keepsId(a.rec) ? a.id === b.id : true) && JSON.stringify(noLadder(noMat(a.out, a.id, b.id))) === JSON.stringify(noLadder(b.out));
+    const eq = (keepsId(a.rec) ? a.id === b.id : true) && JSON.stringify(nameOnly(noLadder(noMat(a.out, a.id, b.id)), V54[nm])) === JSON.stringify(nameOnly(noLadder(b.out), V54[nm]));
     if (eq) same++; else ok(false, `${nm}: tab ${b.id} (${b.out.length} files) vs standalone ${a.id} (${a.out.length} files)`);
     if (a.rec.ladder && a.rec.ladder.on) { ladders++; ok(b.out.some(e => /_ladder_/.test(e)) && !b.out.some(e => /_ladder_bar_/.test(e)), `${nm}: a ladder rack, with its rear crossbar built in (no separate bar file)`); }
   }
-  ok(same === specs.length, `${same} / ${specs.length} designs: the same set ID, file names and STL bytes as the frozen standalone (the headache rack's, the plate bracket's and the ladder rack's apart, in ${ladders})`);
+  ok(same === specs.length, `${same} / ${specs.length} designs: the same set ID, file names and STL bytes as the frozen standalone (the headache rack's, the plate bracket's, the ladder rack's and v0.54.0's skirt corners apart, in ${ladders})`);
   { // the tab's own export path (files()), on the owner's work-flatbed-313 link
     const spec = fbFix.find(([f]) => /work-flatbed-313\.link/.test(f))[1], a = await FP(stand, spec);
     await ev(r => FlatbedApp.applyState(r), a.rec); await settle();

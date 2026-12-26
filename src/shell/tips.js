@@ -599,7 +599,7 @@ const TIPS_UI = {
   "fb-f-frm-clear-side": "Which side of the clear zone is cleared: both, the left only or the right only.",
   "fb-f-frm-edge-lipH": "Height of the raised side rail above the deck top.",
   "fb-f-frm-edge-lipFront": "Whether the raised side rail also closes across the front of the deck: auto (when there is no rack), on or off.",
-  "fb-f-frm-edge-skirtTaper": "Tapers the rear skirt's corners so they don't catch.",
+  "fb-f-frm-edge-skirtTaper": "Angles the deck frame's rear corners so they don't catch. With skirts on, the skirt has its own angled corners instead.",
   "fb-f-slider-len": "Length of your rock sliders.",
   "fb-f-slider-w": "Width of your rock sliders, out from the frame or the body.",
   "fb-f-slider-ref": "Whether the slider's width is measured from the rail's outside face or in from the body edge.",

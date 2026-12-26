@@ -783,6 +783,40 @@ function refreshPanel() {
   }
 }
 
+// v0.55.0: what a hidden row is waiting for, for the settings search: the first change, of the fewest that show it (up to three,
+// each one a setting that shows by then), tried on a copy of the recipe. { id or sel, label, to }, or null when none does.
+let gates = { sig: '', by: new Map() };
+function gateOf(id) {
+  const sig = JSON.stringify(state.recipe) + !!state.weldMore; if (gates.sig !== sig) gates = { sig, by: new Map() };
+  if (!gates.by.has(id)) gates.by.set(id, firstChange(id));
+  return gates.by.get(id);
+}
+function firstChange(id) {
+  const ref = rowsRef.find((x) => x.row.k && fid(x.row.k) === id), own = rowsRef.indexOf(ref); if (!ref || !ref.row.show || ref.row.show(state.recipe)) return null;
+  const r = JSON.parse(JSON.stringify(state.recipe)), more = state.weldMore;
+  const shows = (row) => { try { return !row.show || !!row.show(r); } catch (_) { return false; } };
+  // a row's other values: [value, its words]
+  const others = (row) => { const cur = getP(r, row.k); if (row.type === 'bool') return [[!cur, cur ? 'off' : 'on']];
+    let o = []; try { o = typeof row.options === 'function' ? row.options() : row.options; } catch (_) { /* its options need the row shown */ }
+    return o.filter(([v]) => v !== '' && String(v) !== String(cur)).map(([v, l]) => [typeof cur === 'number' ? +v : v, l]); };
+  const switches = rowsRef.map((x, i) => ({ row: x.row, fsId: x.fsId, far: (x.fsId === ref.fsId ? 0 : 1e4) + Math.abs(i - own) })).filter(({ row }) => (row.type === 'bool' || row.type === 'sel') && row.k !== 'veh.preset' && row !== ref.row).sort((a, b) => a.far - b.far);
+  const near = switches.filter((s) => s.fsId === ref.fsId);
+  function search(list, left) {
+    for (const { row } of list) { const was = getP(r, row.k);
+      for (const [v, to] of others(row)) { setP(r, row.k, v); const hit = then(left); setP(r, row.k, was); if (hit) return { id: fid(row.k), label: row.label, to }; } }
+    return null;
+  }
+  const then = (left) => shows(ref.row) || (left > 1 && !!search(near.filter((s) => shows(s.row)), left - 1));
+  const first = (left) => { const hit = search(switches.filter((s) => shows(s.row)), left); if (hit) return hit;
+    if (r.body) { const was = { ...r }; for (const s of STYLES) { if (s === sty(was)) continue; Object.assign(r, applyStyle(was, s).recipe); const ok = then(left) || (left > 1 && !!search(switches.filter((x) => shows(x.row)), 1)); Object.assign(r, was); if (ok) return { sel: '.styleStrip button', label: 'Body style', to: STYLE_LABELS[s] }; } }
+    return null; };
+  try {
+    if (r.weld.on && !more) { state.weldMore = true; if (shows(ref.row)) return { sel: '#fb-fs-welds .btnrow button', label: 'More', to: 'open' }; }
+    if (ref.fsId === 'welds') state.weldMore = true; // the switch first, then More
+    return first(1) || first(2) || (near.length < 20 || /^(shk|rear)\./.test(ref.row.k) ? first(3) : null);
+  } finally { state.weldMore = more; }
+}
+
 // ---------------- custom rows ----------------
 // body-style strip: generic side-view pictograms (drawn here, no photos) with Apply + Undo
 const PICTO = {
@@ -1685,4 +1719,4 @@ const _test = { state, buildModel, setId, partFileName, stlBinary, printItems, b
   set: (k, v) => set(k, v), setRecipe: (r) => { state.recipe = normalizeRecipe(r); changed(); }, viewer: () => viewer };
 
 export const FB_UI = { boot, getState, designState, applyState, looksLike, files, bomLines, exportFile, setMode, shown, busy, supports, wireDock,
-  tag: () => K.tag(), K, focusControl: (id) => K.focusControl(id), setInZipBox: (v) => { K.setInZipBox(v); if (v) afterBuild(); }, recipeFrom3mf, rearBumperOn, refresh: () => { refreshPanel(); refreshBridges(); }, _test };
+  tag: () => K.tag(), K, focusControl: (id) => K.focusControl(id), setInZipBox: (v) => { K.setInZipBox(v); if (v) afterBuild(); }, recipeFrom3mf, rearBumperOn, gateOf, refresh: () => { refreshPanel(); refreshBridges(); }, _test };

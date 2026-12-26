@@ -41,7 +41,7 @@ body *{text-transform:none!important;letter-spacing:normal!important}
 #appRoot :is(button,legend,label,select,option,summary,p,li,th,h1,h2,h3,h4,.k,.hint,.sub,.hud,.fsName,.fsSum,.legTxt,.secSum,.secsum,.secbtn,.secTog,
   .endHead,.subhead,.cap,.grp,.tkChip,.tkMenuHead,.tabGrpName,[id$="-note"],[id$="-ioMsg"]),.uiTip,#themePop,#guideWrap{font-family:var(--disp)!important}
 /* values, inputs and file names stay in the mono face */
-#appRoot :is(input,.v,.v *,.dimLbl,.val,td.v,code,kbd,[id$="-fileNames"],[id$="-fileNames"] *),.uiTip .tipMeta,#guideWrap code{font-family:var(--mono)!important}
+#appRoot :is(input:where(:not(#tfQ)),.v,.v *,.dimLbl,.val,td.v,code,kbd,[id$="-fileNames"],[id$="-fileNames"] *),.uiTip .tipMeta,#guideWrap code{font-family:var(--mono)!important}
 /* sizes: 13 px labels, section names and buttons (v0.29.0: was 12.5), 12 px hints and tile names */
 .appPane label,.appPane .row label{font-size:13px!important}
 .appPane legend,.appPane legend .fsName,.appPane legend .legTxt,.appPane .secbtn,.appPane .secTog{font-size:13px!important;font-weight:600!important;color:var(--text)}

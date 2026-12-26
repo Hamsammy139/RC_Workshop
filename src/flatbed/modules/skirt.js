@@ -3,7 +3,7 @@
 // Skirts print as separate parts standing on their bottom edge; a tab behind the deck perimeter takes the glue.
 import { Solid } from '../csg.js';
 import { archProfile, archHalfAt, clamp } from '../kernel.js';
-import { archCutter, archLip, stadium2 } from '../shapes.js';
+import { archCutter, archLip, stadium2, skirtHangs } from '../shapes.js';
 
 const STEP_MIN = 12; // v0.6.1: tread 2 + roof 1.6 + an 8 mm opening
 
@@ -14,7 +14,8 @@ export const skirtModule = {
     const { ctx } = api, d = ctx.deck, sk = ctx.skirt, f = ctx.frm, fit = ctx.fit, hc = ctx.mat.holeComp, inch = ctx.inch, ds = d.ds;
     const fh = d.fHalf, pT = f.perimT, tabT = 1.6, zTop = d.under - 0.2, g = ctx.clr.gap;
     const deck = api.part('deck');
-    if (sk.zB > zTop - 3) { api.check({ id: 'skirtLow', step: 'deck', level: 'info', msg: `Skirts left off: the deck underside (z ${d.under.toFixed(0)}) is already at the body rocker line (${ctx.body.rockerZ} mm).` }); return; }
+    // v0.54.0: deck.js asks the same question before it tapers its rear corners
+    if (!skirtHangs(ctx)) { api.check({ id: 'skirtLow', step: 'deck', level: 'info', msg: `Skirts left off: the deck underside (z ${d.under.toFixed(0)}) is already at the body rocker line (${ctx.body.rockerZ} mm).` }); return; }
     const integral = sk.integral;
     if (sk.wantIntegral && !integral) api.check({ id: 'skirtIntegral', step: 'print', level: 'info', msg: 'Integral skirts need the deck to print top-down, which a diamond-plate top can\'t do; the skirts print separately.' });
     if (integral) {
@@ -72,12 +73,21 @@ export const skirtModule = {
       corner[s] = { kind, xEnd, zB: sk.zB };
     }
     // x-z taper on a return (grown to hide a deeper side skirt), cutting only the return wall's y band
+    const taperOf = (zB, xEnd) => { // its length along the return and its height
+      const tp = Math.min(12 * ds, zTop - zR0 - 2), hide = zR0 - zB + 4, max = zTop - zB - 2;
+      const tx = Math.min(Math.max(tp, hide), max, xEnd - d.xR - 1);
+      return { tp, tx, tz: Math.max(tx, Math.min(hide, max)), short: Math.min(hide, max) > tx + 0.01 }; // v0.54.0: steeper where the return is too short for 45 degrees (it left a strip hanging under a hole)
+    };
     const returnTaper = (s, zB, xEnd, yIn) => {
-      const tp = Math.min(12 * ds, zTop - zR0 - 2), tr = Math.min(Math.max(tp, zR0 - zB + 4), zTop - zB - 2, xEnd - d.xR - 1);
-      return tr > 0.5 ? Solid.prism([[zB - 1, d.xR - 1], [zB - 1, d.xR + tr], [zB + tr + 1, d.xR - 1]], [], s * yIn, s * (fh + 2), 'y') : null;
+      const { tp, tx, tz } = taperOf(zB, xEnd);
+      if (!(tx > 0.5)) return null;
+      const cut = Solid.prism([[zB - 1, d.xR - 1], [zB - 1, d.xR + tx], [zB + tz + 1, d.xR - 1]], [], s * yIn, s * (fh + 2), 'y');
+      // v0.54.0: where the rear skirt hangs lower than the side, the taper stays off the rear panel (it cut a slot through it)
+      const slots = zR0 < zB - 0.01 && (yIn < fh - pT - 1 || zB - 1 > zR0 + tp - pT - 0.3);
+      return slots ? cut.intersect(Solid.box(d.xR + pT, d.xR + tx + 1, -fh - 3, fh + 3, zB - 2, zTop + 1)) : cut;
     };
     // ---------------- side skirts ----------------
-    const returns = [];
+    const returns = [], butt = {}; // butt: per side, the inner face of a separate side skirt right at the rear panel
     for (const s of [1, -1]) {
       const a = archOf[s];
       const wTop = archHalfAt(a, zTop), wB = archHalfAt(a, sk.zB);
@@ -100,7 +110,7 @@ export const skirtModule = {
         const sol = wrapped ? [] : [Solid.box(x0, x1, ...sy(s, fh - pT, fh), sk.zB, zTop)];
         const tx0 = Math.max(x0, d.xR + pT + fit), tx1 = Math.min(x1, d.xF - pT - fit);
         if (!cn && mode === 'separate' && tx1 - tx0 < MIN_TAB || !cn && mode === 'separate' && x1 - x0 < MIN_PIECE) api.check({ id: 'skirtSliver', step: 'deck', level: 'warn', msg: `Skirt ${s > 0 ? 'L' : 'R'} ${front ? 'front' : 'rear'} is ${(x1 - x0).toFixed(1)} mm long with ${Math.max(0, tx1 - tx0).toFixed(0)} mm of glue tab; it will break off. Use Wrap around the corners.` });
-        if (lapped) { // glue strap on the inner face, 6 mm past the joint, against the rear skirt's return
+        if (lapped) { cn.strap = true; // glue strap on the inner face, 6 mm past the joint, against the rear skirt's return
           const yi = fh - pT, yf = yi - fit, strap = [[x0 - 6, yf - 1.2], [x0 + 6, yf - 1.2], [x0 + 6, yi + 0.02], [x0, yi + 0.02], [x0, yf], [x0 - 6, yf]].map(([x, y]) => [x, s * y]);
           sol.push(Solid.prism(strap, [], sk.zB + 2, zTop, 'z'));
         }
@@ -109,6 +119,7 @@ export const skirtModule = {
           sol.push(Solid.box(tx0, tx1, ...sy(s, fh - pT - fit - tabT, fh - pT + 0.02), d.under - 3, zTop));
         }
         if (isBox) sol.push(Solid.box(wrapped ? d.xR + pT - 0.02 : x0, x1, ...sy(s, fh - boxD, fh - pT + 0.02), sk.zB, zTop));
+        if (!cn && x0 < d.xR + pT + 2 * fit + tabT) butt[s] = isBox ? fh - boxD : fh - pT - fit - tabT;
         // side step next to the arch: a tread with a pocket above it, open to the outside
         let step = null;
         if (sk.steps && sk.depth >= 30 && a && stepH < STEP_MIN) stepShallow = true;
@@ -170,8 +181,8 @@ export const skirtModule = {
         const cn = corner[s]; if (!cn) continue;
         if (cn.zB < zU - 0.01) sol.push(Solid.box(d.xR + M, cn.xEnd - M, ...sy(s, fh - pT + M, fh - M), cn.zB, zU + M));
         // inside-corner gusset, starting above both corner tapers so nothing hangs below the clipped corner
-        const tp = Math.min(12 * ds, zTop - zR0 - 2), tr = Math.min(Math.max(tp, zR0 - cn.zB + 4), zTop - cn.zB - 2, cn.xEnd - d.xR - 1);
-        const zp = zR0 - 1 + (tp - pT) * (tp + 2) / (tp + 1), zr = tr > 0.5 ? cn.zB + tr + 1 - (pT + 1) * (tr + 2) / (tr + 1) : cn.zB;
+        const { tp, tx, tz } = taperOf(cn.zB, cn.xEnd);
+        const zp = zR0 - 1 + (tp - pT) * (tp + 2) / (tp + 1), zr = tx > 0.5 ? cn.zB + tz + 1 - (pT + 1) * (tz + 2) / (tx + 1) : cn.zB;
         const gg = clamp(4 * ds, 3, 6), gz0 = Math.max(zR0 + 2, zp + 0.3, zr + 0.3);
         if (zTop - gz0 > 2 && cn.xEnd - d.xR > pT + gg + 1) sol.push(Solid.prism([[d.xR + pT - M, fh - pT + M], [d.xR + pT + gg, fh - pT + M], [d.xR + pT - M, fh - pT - gg]].map(([x, y]) => [x, s * y]), [], gz0, zTop, 'z'));
       }
@@ -184,9 +195,14 @@ export const skirtModule = {
       // tapered bottom corners
       const tp = Math.min(12 * ds, zTop - zR0 - 2);
       for (const s of [1, -1]) {
-        cuts.push(Solid.prism([[s * (fh + 1), zR0 - 1], [s * (fh - tp), zR0 - 1], [s * (fh + 1), zR0 + tp + 1]], [], d.xR - 2, d.xR + pT + fit + tabT + 2, 'x'));
-        const cn = corner[s]; if (!cn) continue;
+        const cn = corner[s], short = cn && taperOf(cn.zB, cn.xEnd).short;
+        cuts.push(Solid.prism([[s * (fh + 1), zR0 - 1], [s * (fh - tp), zR0 - 1], [s * (fh + 1), zR0 + tp + 1]], [], d.xR - 2, d.xR + pT + (short ? 0 : fit + tabT + 2), 'x'));
+        // v0.54.0: the rear glue tab ends beside a side skirt that butts against the rear panel (it ran into its tab or box)
+        if (butt[s] != null && !integral) cuts.push(Solid.box(d.xR + pT, d.xR + pT + 2 * fit + tabT, ...sy(s, butt[s] - fit, fh - pT + 1), d.under - 4, d.under + f.perimH));
+        if (!cn) continue;
         if (cn.kind === 'lap') { const c = returnTaper(s, cn.zB, cn.xEnd, fh - pT - 0.3); if (c) cuts.push(c); }
+        // v0.54.0: room for the side skirt's glue strap, which sits where the rear glue tab and the corner gusset end
+        if (cn.strap && !integral) cuts.push(Solid.box(d.xR + pT, cn.xEnd + fit + 6, ...sy(s, fh - pT - 2 * fit - 1.2, fh - pT), cn.zB + 2 - fit, d.under + f.perimH));
       }
       for (const q of returns) cuts.push(...q.cuts); // a wrapped side's arch, doors, taper and notches cut the U too
       // wheel arches where the tire passes the rear corners

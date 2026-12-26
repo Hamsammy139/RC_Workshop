@@ -262,7 +262,7 @@ function build() {
     ...[["so", "standoff"], ["lk", "links"], ["pl", "plate"], ["gr", "gear"]].map(([p, d]) => scopeCss(R(`${d}/${d}.css`), p)),
     "/* ---- v0.16.0 link geometry (its own, scoped; its colours per theme, not scoped) ---- */", scopeCss(R("geometry/geometry.css"), "ge"), R("geometry/geometry-theme.css"),
     "/* ---- v0.18.0 flatbed (its own, scoped) ---- */", scopeCss(R("flatbed/flatbed.css"), "fb"),
-    "/* ---- v0.7.0 shared UI layer ---- */", R("shell/ui.css"), R("shell/themes.css"), "/* ---- v0.14.0 look and words (last, so it wins) ---- */", R("shell/look.css"), "/* ---- v0.27.0 UI audit: one visual system (last of all) ---- */", R("shell/unify.css"), "/* ---- v0.32.0 printed-part photos ---- */", R("shell/photos.css")].join("\n");
+    "/* ---- v0.7.0 shared UI layer ---- */", R("shell/ui.css"), R("shell/themes.css"), "/* ---- v0.14.0 look and words (last, so it wins) ---- */", R("shell/look.css"), "/* ---- v0.27.0 UI audit: one visual system (last of all) ---- */", R("shell/unify.css"), "/* ---- v0.55.0 find a setting ---- */", R("shell/search.css"), "/* ---- v0.32.0 printed-part photos ---- */", R("shell/photos.css")].join("\n");
   const cssT = themeCss(css);
   const ver = R("shell/version.js").match(/APP_VERSION = "([^"]+)"/)[1];
   // v0.7.0 (UI pass §7.2): the Guide must have this version's What's new
@@ -444,6 +444,7 @@ ${R("shell/supports.js")}
 ${R("shell/tabkit.js")}
 ${R("shell/look.js")}
 ${R("shell/unify.js")}
+${R("shell/search.js")}
 ${R("shell/dims.js")}
 ${R("shell/handles.js")}
 ${R("shell/guide.js")}

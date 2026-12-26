@@ -488,9 +488,23 @@ function initSelects(){
     // v0.50.0: the width that makes the pair this wide on the frame in use (a standoff tab sits half in the plate's edge)
     if(b.across) $("sliderWidth").value=clamp(Math.round(b.across-readP().chassisWidth-b.set.mountTabThickness)/2,20,b.set.sliderWidth+20);
     // v0.3.5: a quick build with a skid in the set starts flush with the skid
-    if(Link.linked()){ Link.st.bottomZ="auto"; Link.st.bodyTopZ=null; applyLinkState(Link.st); }
+    if(Link.linked()){ Link.st.bottomZ="auto"; Link.st.bodyTopZ=null; Object.assign(Link.st,b.link); applyLinkState(Link.st);
+      // v0.53.0: a build with its own Slider height, unless that puts the plate in front of the skid's screw heads
+      if(b.bottomZ!=null) setHeightClear(b.bottomZ); }
     update();
   });
+
+  /* v0.53.0: a Slider height; when the body would cover a skid screw's head there, the nearer of just above the heads and Auto */
+  function setHeightClear(z){
+    const put=v=>{ Link.st.bottomZ=v; applyLinkState(Link.st); const P=readP(), SK=P._sk;
+      const hit=SK&&SK.skidMode&&SK.lays?Object.values(SK.lays).map(l=>l&&l.holes&&Link.headsBlocked(P,SK,l)).filter(Boolean):[];
+      return { up:hit.length?Math.max(...hit.map(h=>h.clearUp||0)):null, want:((SK&&SK.plc.height)||{}).want||0 }; };
+    const r=put(z); if(r.up===null) return;
+    // with a pitch one end's screw needs more than the other's, so go up in 0.5 mm steps
+    const auto=put("auto").want;
+    for(let up=Math.max(z,Math.ceil(r.up*10)/10);up-z<=Math.abs(auto-z);up+=0.5) if(put(+up.toFixed(2)).up===null) return;
+    put("auto");
+  }
 
   /* v0.52.0: a new underside and frame mount only; everything on top stays */
   const bs=$("bottomSwap");
@@ -507,7 +521,24 @@ function initSelects(){
     const shift=((was==="tab"&&P.mountTabEnabled)-(to==="tab"))*half, move=id=>{ $(id).value=+(+$(id).value+shift).toFixed(2); };
     if(shift){ move("sliderWidth"); if(!P.endTabAuto) move("endTabOffsetU"); }
     for(const k in b.set){ const el=$(k); if(!el) continue; if(el.type==="checkbox") el.checked=b.set[k]; else el.value=b.set[k]; }
-    $("frameMountStyle").value=to; bs.dataset.last=b.name; bs.value="";
+    $("frameMountStyle").value=to;
+    // v0.53.0: on a skid the flat face, and the body on it, stay at the same height where they can (levelZ: before the pitch moves it)
+    const plc=P._sk&&P._sk.plc; let moved="";
+    if(plc&&plc.height&&Link.linked()){
+      const at=()=>((readP()._sk||{}).plc||{}), t=$("thicknessInboard"), z0=plc.levelZ;
+      Link.st.bottomZ="auto"; Link.st.topZ=null; applyLinkState(Link.st);
+      if(to==="integrated"){
+        // the frame side takes up the difference in its own 0.5 mm steps, the Slider height the rest; a step that doesn't help is undone
+        const start=t.value; let d=at().levelZ-z0;
+        t.value=clamp(Math.floor((+t.value-d)*2+1e-6)/2,Math.max(8,+t.min),+t.max);
+        let h=at().height; d=at().levelZ-z0;
+        if(h&&d<-0.02&&d>-0.52){ Link.st.bottomZ=+(h.want-d).toFixed(2); applyLinkState(Link.st); h=at().height; d=at().levelZ-z0; }
+        if(!h||h.limited||h.want<-0.05||d<-0.52){ t.value=start; Link.st.bottomZ="auto"; applyLinkState(Link.st); }
+      }else{ const h=at().height; if(h) setHeightClear(+(z0-h.depth-h.zLow).toFixed(2)); }
+      const q=at(), e=(q.levelZ||0)-z0; if(Math.abs(e)>0.1) moved=` The flat face, and the body on it, now sits ${Math.abs(e).toFixed(1)} mm ${e>0?"higher":"lower"}.`;
+    }
+    bs.dataset.moved=moved;
+    bs.dataset.last=b.name; bs.value="";
     update(); scheduleSaveHash();
   });
 
