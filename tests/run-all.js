@@ -46,6 +46,7 @@ const SUITES = [
   { id: "slider-underside", run: ["tests/slider/underside.js"], inputs: [...SLIDER, "tests/slider/underside.js", "tests/check.js"], tiers: "qsr" }, // v0.38.0
   { id: "slider-relief", run: ["tests/slider/relief.js"], inputs: [...SLIDER, "tests/slider/relief.js", "tests/check.js"], tiers: "qsr" }, // v0.40.0
   { id: "slider-lip-relief", run: ["tests/slider/lip-relief.js"], inputs: [...SLIDER, "tests/slider/lip-relief.js", "tests/check.js"], tiers: "qsr" }, // v0.46.0
+  { id: "slider-two-angle", run: ["tests/slider/two-angle.js"], inputs: [...SLIDER, "tests/slider/two-angle.js", "tests/check.js"], tiers: "qsr" }, // v0.50.0
   ...LINK_SHARDS.map(([s]) => ({ id: "link§" + s, group: "link", run: ["tests/link/run-link-tests.js", "--sections=" + s, ...Q, ...V],
     inputs: [...SKID, ...SLIDER, ...LINKSRC, "tests/link", "tools/slider-core.pristine.js"], tiers: "qsr" })),
   { id: "bumper", run: ["tests/bumper/bumper-tests.js", ...Q, ...V], inputs: ["src/bumper", "src/standoff/standoff-core.js", "tools/standoff-so.js", ...SKID, "src/shell/names.js", "tests/bumper", "src/kernel", "src/flatbed/earcut.js", "src/flatbed/csg.js", "tools/kernel-libs.js", "tests/browser/fixtures/saved-bumper-2026-11-24.json", ...HL], tiers: "qsr", optional: true },
@@ -78,6 +79,7 @@ const SUITES = [
   { id: "browser:undo-history", run: ["tests/browser/undo-history.js"], inputs: [...PAGE, "tests/browser/undo-history.js", "tests/browser/helpers.js"], tiers: "sr", browser: true, optional: true }, // v0.39.0
   { id: "browser:slider-handles", run: ["tests/browser/slider-handles.js"], inputs: [...PAGE, "tests/browser/slider-handles.js", "tests/browser/helpers.js"], tiers: "sr", browser: true, optional: true }, // v0.39.0
   { id: "browser:slider-relief", run: ["tests/browser/slider-relief.js"], inputs: [...PAGE, "tests/browser/slider-relief.js", "tests/browser/helpers.js"], tiers: "sr", browser: true, optional: true }, // v0.40.0
+  { id: "browser:slider-two-angle", run: ["tests/browser/slider-two-angle.js"], inputs: [...PAGE, "tests/browser/slider-two-angle.js", "tests/browser/helpers.js", "tests/check.js"], tiers: "sr", browser: true, optional: true }, // v0.50.0
   { id: "browser:slider-top-height", run: ["tests/browser/slider-top-height.js"], inputs: [...PAGE, "tests/browser/slider-top-height.js", "tests/browser/fixtures"], tiers: "sr", browser: true },
   { id: "browser:bumper-gap-hook-bores", run: ["tests/browser/bumper-gap-hook-bores.js", ...V], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/bumper-gap-hook-bores.js", "tests/browser/fixtures"], tiers: "sr", browser: true },
   { id: "browser:bumper-rail-wings-plate", run: ["tests/browser/bumper-rail-wings-plate.js", ...V], inputs: [...PAGE, "tests/golden", "tests/golden.js", "tests/browser/bumper-rail-wings-plate.js", "tests/browser/fixtures", "backups/rock_slider_skid_designer_v0.5.4_pre-rail-wings-plate.html"], tiers: "sr", browser: true },
@@ -125,7 +127,7 @@ const tierKey = { quick: "q", standard: "s", release: "r", changed: "s" }[TIER];
 const SHARED_SRC = ["src/shell", "src/kernel", "src/vendor", "src/flatbed/earcut.js", "src/flatbed/csg.js", "src/standoff/standoff-core.js", "build.js", "tools/standoff-so.js", "tools/kernel-libs.js", "media/header-icon.png"];
 const SET = ["skid", "slider", "link"], BUMP = ["bumper", "skid"];
 const TABS_OF = {
-  "browser:combined": SET.concat("bumper"), "browser:skip-rebuilds": SET.concat("bumper"), "browser:slider": SET, "browser:slider-height-lip-json": SET, "browser:slider-pitch": SET, "browser:slider-underside": SET, "browser:slider-handles": SET, "browser:slider-relief": SET, "browser:strap-side": SET,
+  "browser:combined": SET.concat("bumper"), "browser:skip-rebuilds": SET.concat("bumper"), "browser:slider": SET, "browser:slider-height-lip-json": SET, "browser:slider-pitch": SET, "browser:slider-underside": SET, "browser:slider-handles": SET, "browser:slider-relief": SET, "browser:slider-two-angle": SET, "browser:strap-side": SET,
   "browser:slider-smooth-copy": SET, "browser:slider-top-height": SET, "browser:skid-lcg-pattern": SET, "browser:skid-inset-cbore": SET, "browser:skid-pocket-screw": SET, "browser:skid-adaptor-plate": SET,
   "browser:battery-wall-holes": ["battery"], "browser:battery-tray-tab": ["battery"], "browser:shock-cutout": ["flatbed"], "browser:link-lengths": ["geometry", "links", "skid"], "browser:wb-shock-presets": ["bumper", "geometry", "flatbed"], "browser:flatbed-tab": ["flatbed"], "browser:rail-presets": ["bumper", "skid", "flatbed"],
   "browser:bumper-tab": BUMP, "browser:bumper-angle": BUMP, "browser:bumper-body-styles": BUMP, "browser:bumper-gap-hook-bores": BUMP, "browser:bumper-rail-wings-plate": BUMP,

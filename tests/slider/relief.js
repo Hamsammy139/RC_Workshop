@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /*
- * v0.40.0 (Slider_Underside_and_Drag_Spec.md part C): pockets in the slider's flat face and grip grooves in its rock face, on the
- * slider core alone (tests/browser/slider-relief.js does the page).
+ * v0.40.0 (Slider_Underside_and_Drag_Spec.md part C): pockets in the slider's flat face, on the slider core alone (tests/browser/slider-relief.js does the page).
  *   node tests/slider/relief.js
  */
 "use strict";
@@ -33,16 +32,21 @@ const SHAPES = { curved: Object.assign({ edgeChamfer: 1.5 }, S14), "extra smooth
   "flat-sided": { undersideShape: "flat", sideAngle: 17, ridgeRound: 6, rampFront: 75, rampSame: true, rampRear: 75, intPadBoost: 0 }, "flat slider": { flatBody: true, flatThickness: 8 }, "taper on top": Object.assign({ taperSide: "top" }, S14),
   lip: Object.assign({ lipEnabled: true }, S14), "edge cuts": Object.assign({ fitCuts: [{ edge: "outboard", shape: "arc", type: "through", start: 80, end: 150, depth: 8, radius: 3 }, { edge: "inboard", shape: "notch", type: "relief", start: 100, end: 120, depth: 9, radius: 2, reliefDepth: 3 }], planCornerFrontOutboard: 8 }, S14) };
 MOUNTS.straps = { strapSlotsEnabled: true };
-const ON = { pocketsOn: true, groovesOn: true };
+const ON = { pocketsOn: true };
+/* the rock face stays as it is (smooth, so the truck slides off): the lowest and highest v on a grid of (x, u), but not on a screw hole's rim */
+const faces = pos => { const lo = new Map(), hi = new Map(); for (let t = 0; t < pos.length; t += 9) { const [ax, au, av, bx, bu, bv, cx, cu, cv] = pos.subarray(t, t + 9), d = (bx - ax) * (cu - au) - (cx - ax) * (bu - au); if (Math.abs(d) < 1e-9) continue;
+  for (let i = Math.ceil((Math.min(ax, bx, cx) - 0.37) / 2); i * 2 + 0.37 <= Math.max(ax, bx, cx); i++) for (let j = Math.ceil(Math.min(au, bu, cu) - 0.41); j + 0.41 <= Math.max(au, bu, cu); j++) { const x = i * 2 + 0.37, u = j + 0.41, s = ((x - ax) * (cu - au) - (cx - ax) * (u - au)) / d, q = ((bx - ax) * (u - au) - (x - ax) * (bu - au)) / d; if (s < -1e-9 || q < -1e-9 || s + q > 1 + 1e-9) continue;
+    const v = av + s * (bv - av) + q * (cv - av), k = i + "," + j; if (!(lo.get(k) < v)) lo.set(k, v); if (!(hi.get(k) > v)) hi.set(k, v); } } return [lo, hi]; };
+const rockDiff = (a, b, holes) => { const A = faces(a), B = faces(b); return Math.min(...[0, 1].map(s => { let w = 0; for (const [k, v] of A[s]) if (!holes.some(h => Math.hypot(+k.split(",")[0] * 2 + 0.37 - h, +k.split(",")[1] + 0.41 - 12) < 2.5)) w = Math.max(w, Math.abs(v - B[s].get(k))); return w; })); };
 
 C.section("1. Off is the same mesh; the settings alone change nothing");
-for (const [n, m] of Object.entries(MOUNTS)) { const P = base(Object.assign({}, S14, m)), a = hash(build(P).pos), b = hash(build(Object.assign({}, P, { pocketsOn: false, groovesOn: false, pocketSkin: 2, pocketRib: 5, pocketBorder: 9, pocketCell: 50, pocketInfill: 90 })).pos); C.ok(a === b, `${n}: ${a}`); }
+for (const [n, m] of Object.entries(MOUNTS)) { const P = base(Object.assign({}, S14, m)), a = hash(build(P).pos), b = hash(build(Object.assign({}, P, { pocketsOn: false, pocketSkin: 2, pocketRib: 5, pocketBorder: 9, pocketCell: 50, pocketInfill: 90 })).pos); C.ok(a === b, `${n}: ${a}`); }
 
 C.section("2. Every shape on every mount: watertight, and the layout keeps its distances");
 for (const [sn, sh] of Object.entries(SHAPES)) for (const [mn, m] of Object.entries(MOUNTS)) {
   if (sn === "taper on top" && mn === "tab") continue; // open edges there since before v0.37.0, with or without these
   const P = base(Object.assign({}, sh, m)), a = build(P), b = build(Object.assign({}, P, ON)), r = g.manifoldReport(b.pos);
-  C.ok(r.ok && !r.degenerate, `${sn}, ${mn}: ${r.unpaired} open edges, ${r.degenerate} empty triangles; ${b.cells.length} pockets, ${b.grooves.length} grooves`);
+  C.ok(r.ok && !r.degenerate, `${sn}, ${mn}: ${r.unpaired} open edges, ${r.degenerate} empty triangles; ${b.cells.length} pockets`);
   C.ok(b.cells.length > 0, `${sn}, ${mn}: has pockets`);
   const flat = g.printsFlatDown(P), N = g.pocketNumbers(P), bad = [];
   for (const c of b.cells) { const len = c.x1 - c.x0, wid = c.u1 - c.u0;
@@ -52,18 +56,13 @@ for (const [sn, sh] of Object.entries(SHAPES)) for (const [mn, m] of Object.entr
     for (const d of b.cells) if (d !== c && c.x0 < d.x1 + N.rib - 1e-6 && d.x0 < c.x1 + N.rib - 1e-6 && c.u0 < d.u1 + N.rib - 1e-6 && d.u0 < c.u1 + N.rib - 1e-6) bad.push("rib");
     if (mn === "body" || mn === "bolts") for (const x of mn === "body" ? P.intMountPositions : P.mountPositions) { const rr = 3.1 + N.rib - 0.01, du = mn === "body" ? 0 : Math.max(c.u0 - 12, 12 - c.u1, 0); if (Math.hypot(Math.max(c.x0 - x, x - c.x1, 0), du) < rr * (mn === "body" ? 1 : 0.99) && du < rr) bad.push(`bolt at ${x}`); } }
   C.ok(!bad.length, `${sn}, ${mn}: skin, rib, border, size and bolts kept${bad.length ? ": " + bad.slice(0, 3).join("; ") : ""}`);
-  C.ok(b.grooves.every(q => q.u - 1.4 >= 2 && q.u + 1.4 <= W / 3 + 1e-6 && q.x1 - q.x0 >= 14), `${sn}, ${mn}: grooves on the frame side's third`);
+  const rd = rockDiff(a.pos, b.pos, mn === "bolts" ? P.mountPositions : []); C.ok(rd <= 0.05, `${sn}, ${mn}: the rock face stays as it was (${rd.toFixed(3)} mm at most)`);
 }
 function thickness(P, x, u) { const Q = Object.assign({}, P); if (Q.flatBody) g.flatNormalizeP(Q); else if (Q.undersideShape === "flat") g.undersideNormalizeP(Q); return g.taperedRailThicknessAt(Q, x, u, W); }
 
 C.section("3. What is cut out is what was laid out");
 for (const [sn, m] of [["curved", {}], ["flat slider", {}], ["flat-sided", MOUNTS.tab], ["curved", MOUNTS.body]]) { const P = base(Object.assign({}, SHAPES[sn], m)), v0 = g.meshVolume(build(P).pos), b = build(Object.assign({}, P, { pocketsOn: true })), dv = v0 - g.meshVolume(b.pos);
   const want = b.cells.reduce((s, c) => { const r = Math.min(2, (c.x1 - c.x0) / 3, (c.u1 - c.u0) / 3); return s + ((c.x1 - c.x0) * (c.u1 - c.u0) - (4 - Math.PI) * r * r) * c.deep; }, 0); C.ok(Math.abs(dv / want - 1) < 0.01, `${sn}: ${dv.toFixed(0)} mm³ out, ${want.toFixed(0)} laid out`); }
-{ const P = base(SHAPES["flat slider"]), v0 = g.meshVolume(build(P).pos), b = build(Object.assign({}, P, { groovesOn: true })), dv = v0 - g.meshVolume(b.pos), len = b.grooves.reduce((s, q) => s + q.x1 - q.x0, 0);
-  C.ok(b.grooves.length === 2 && Math.abs(dv / (len * (2 * 0.8 + 0.16)) - 1) < 0.05, `grooves: ${(dv / len).toFixed(2)} mm² across (2 × 0.8 and two broken edges is 1.76), ${b.grooves.length} of them`);
-  C.ok(b.grooves[1].u - b.grooves[0].u === 6, "6 apart"); let lo = Infinity, hi = -Infinity; for (let i = 0; i < b.pos.length; i += 3) if (Math.abs(b.pos[i + 1] - 4) < 1.01 && b.pos[i] > 20 && b.pos[i] < 200 && b.pos[i + 2] < 4) { lo = Math.min(lo, b.pos[i + 2]); hi = Math.max(hi, b.pos[i + 2]); }
-  C.ok(Math.abs(lo - 0.4) < 1e-3 && Math.abs(hi - 0.8) < 1e-3, `the groove's floor is 0.8 deep, its walls start 0.4 in (${lo.toFixed(3)} to ${hi.toFixed(3)})`); }
-C.ok(!build(base(Object.assign({}, S14, { taperOrientation: "toward", groovesOn: true }))).grooves.length, "no grooves with the deep side outboard");
 C.ok(!build(base({ thicknessInboard: 4.5, thicknessPeak: 4.5, pocketsOn: true })).cells.length, "a thin slider gets no pockets");
 
 C.section("3b. From the code review");
@@ -75,7 +74,7 @@ const skinOf = b => { let m = Infinity; for (const c of b.cells) for (let i = 0;
 for (const [n, o] of Object.entries({ "side-axis holes": { mountAxis: "u", bodyMountHolesEnabled: true, mountStyle: "through" }, "a counterbore by the end": { bodyMountHolesEnabled: true, mountStyle: "through", counterboreEnabled: true, mountPositions: [3.5, 99, 150] } })) {
   const P = base(Object.assign({}, S14, o)), a = build(P), b = build(Object.assign({}, P, ON)), x = P.mountPositions; C.ok(g.manifoldReport(b.pos).ok || !g.manifoldReport(a.pos).ok, `${n}: watertight`); C.ok(x.every(q => cross(a.pos, q, 12).length === 0 && cross(b.pos, q, 12).length === 0), `${n}: every hole still goes through`); }
 for (const r of [0.3, 2]) { const b = build(base({ flatBody: true, flatThickness: 9, pocketsOn: true, fitCuts: [{ edge: "inboard", shape: "notch", type: "through", start: 100, end: 130.5, depth: 14, radius: r }] })); C.ok(b.cells.every(c => c.u0 >= 20 - 1e-6 || c.x1 <= 94.001 || c.x0 >= 136.4), `a notch keeps the border on its end walls too (radius ${r})`); }
-for (const [n, o, min] of [["grooves under them", { flatThickness: 8, groovesOn: true, pocketSkin: 2 }, 2], ["round ends", { flatThickness: 10, cornerRadiusBody: 15 }, 3], ["a wide chamfer", { flatThickness: 10, edgeChamfer: 5, pocketBorder: 3, pocketSkin: 2, roundCornersEnabled: false }, 2]]) { const b = build(base(Object.assign({ flatBody: true, pocketsOn: true }, o))), m = skinOf(b); C.ok(b.cells.length && m >= min - 0.02 && g.manifoldReport(b.pos).ok, `${n}: ${m.toFixed(2)} mm of skin on the mesh (${min} asked), ${b.cells.length} pockets, watertight`); }
+for (const [n, o, min] of [["round ends", { flatThickness: 10, cornerRadiusBody: 15 }, 3], ["a wide chamfer", { flatThickness: 10, edgeChamfer: 5, pocketBorder: 3, pocketSkin: 2, roundCornersEnabled: false }, 2]]) { const b = build(base(Object.assign({ flatBody: true, pocketsOn: true }, o))), m = skinOf(b); C.ok(b.cells.length && m >= min - 0.02 && g.manifoldReport(b.pos).ok, `${n}: ${m.toFixed(2)} mm of skin on the mesh (${min} asked), ${b.cells.length} pockets, watertight`); }
 { const up = base(Object.assign({}, SHAPES["taper on top"], { lipEnabled: true, pocketsOn: true })); C.ok(!g.printsFlatDown(up) && build(up).cells.every(c => c.x1 - c.x0 <= 14.001), "an up lip on the flat face: the file lies on its side, so the short side runs along x"); }
 for (const w of [66, 86, 120, 160]) for (const o of [{ lipEnabled: true, lipDir: "down" }, { pocketCell: 8 }]) { const b = build(base(Object.assign({ flatBody: true, flatThickness: 10, sliderWidth: w, pocketsOn: true }, o))); C.ok(b.cells.length > 20, `${w} wide: ${b.cells.length} pockets`); }
 

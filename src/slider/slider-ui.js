@@ -89,6 +89,8 @@ function readP(){
     planCornerFrontInboard:+$("planCornerFrontInboard").value, planCornerFrontOutboard:+$("planCornerFrontOutboard").value,
     planCornerRearInboard:+$("planCornerRearInboard").value, planCornerRearOutboard:+$("planCornerRearOutboard").value,
     fitCuts:fitCuts.map(c=>Object.assign({},c)),
+    twoAngleOn:$("twoAngleOn").checked, edgeAngleRear:+$("edgeAngleRear").value, edgeAngleFront:+$("edgeAngleFront").value, edgeBendAt:+$("edgeBendAt").value,
+    lipThicknessAuto:$("lipThicknessAuto").checked, endTabAuto:$("endTabAuto").checked,
     strapSlotsEnabled:$("strapSlotsEnabled").checked, strapSlotSide:(v=>v==="L"||v==="R"?v:"both")($("strapSlotSide").value), strapLayout:$("strapLayout").value, strapCount:+$("strapCount").value,
     strapSpacing:+$("strapSpacing").value, strapOffsetX:+$("strapOffsetX").value, strapSlotLength:+$("strapSlotLength").value,
     strapSlotWidth:+$("strapSlotWidth").value, strapSlotInset:+$("strapSlotInset").value,
@@ -107,11 +109,11 @@ function readP(){
     undersideShape:$("undersideShape").value, edgeSlope:+$("edgeSlope").value, sideAngle:+$("sideAngle").value, ridgeRound:+$("ridgeRound").value,
     rampOn:$("rampOn").checked, rampSame:$("rampSame").checked, rampFront:+$("rampFront").value, rampRear:+$("rampRear").value,
     pocketsOn:$("pocketsOn").checked, pocketSkin:numOrNull("pocketSkin"), pocketRib:numOrNull("pocketRib"), pocketBorder:numOrNull("pocketBorder"), pocketCell:numOrNull("pocketCell"), pocketInfill:numOrNull("pocketInfill"),
-    groovesOn:$("groovesOn").checked,
     style:'tapered-rail', refMode:refMode
   }));
   // v0.38.0: a flat-sided underside starts with no pads; they come back only where a frame bolt is short of wall
   if(flatSidedOn(P)) P.intPadBoost=0;
+  rimAutoNormalizeP(twoAngleNormalizeP(P)); // v0.50.0
   Link.prepSliderP(railPatternNormalizeP(P));
   if(flatSidedOn(P)&&P.frameMountStyle==="integrated"&&(!P._sk||!Link.st.matchHoles)){ padShortBolts(P); if(P._sk) P._sk=Link.context(P); }
   return P;
@@ -320,6 +322,8 @@ $("evenIntMounts").addEventListener("click",()=>{
 });
 
 /* ---- body fitment edge cuts ---- */
+// true when an inboard cut would run through a stretch of edge kept whole for the frame screws
+function landsHoldCut(P){ const k=inboardLands(P,P.sliderWidth); return !!k&&fitCutsFor(P,P.sliderWidth).some(c=>c.edge==="inboard"&&c.type==="through"&&k.lands.some(l=>l[1]>c.s-1&&l[0]<c.e+1)); }
 let fitCuts=[];
 function renderFitCutList(){
   const wrap=$("fitCutList");
@@ -355,8 +359,16 @@ function renderFitCutList(){
 $("addFitCut").addEventListener("click",()=>{
   const len=+$("sliderLength").value, w=+$("sliderWidth").value;
   const last=fitCuts.length?fitCuts[fitCuts.length-1].end:len*0.15;
-  const start=Math.round(Math.min(len-30,last+10));
-  fitCuts.push({edge:"outboard",shape:"arc",type:"through",start,end:Math.min(len,start+40),depth:+(w*0.3).toFixed(1),radius:4,reliefDepth:3});
+  let start=Math.round(Math.min(len-30,last+10)), end=Math.min(len,start+40);
+  // v0.52.0: Two-angle edge owns the outboard side, so a new cut starts on the inboard side, in the longest stretch between the frame screws and other cuts
+  const two=$("twoAngleOn").checked;
+  if(two){
+    const P=Object.assign({},(lastBuilt&&lastBuilt.P)||readP()); P.fitCuts=[{edge:"inboard",shape:"notch",type:"through",start:0,end:len,depth:2,radius:0,reliefDepth:3}]; P._twoAngle=P._twoAngle||{};
+    const busy=(inboardLands(P,w)||{lands:[]}).lands.concat(fitCuts.filter(c=>c.edge==="inboard").map(c=>[c.start,c.end])).sort((p,q)=>p[0]-q[0]);
+    let at=0,a=0,b=0; for(const [x0,x1] of [...busy,[len,len]]){ if(x0-at>b-a){ a=at; b=x0; } at=Math.max(at,x1); }
+    if(b-a>=8){ const n=Math.min(40,b-a); start=Math.round((a+b-n)/2); end=Math.floor((a+b+n)/2); }
+  }
+  fitCuts.push({edge:two?"inboard":"outboard",shape:"arc",type:"through",start,end,depth:+(two?Math.min(w*0.2,(end-start)*0.3):w*0.3).toFixed(1),radius:4,reliefDepth:3});
   renderFitCutList(); update(); scheduleSaveHash();
 });
 
@@ -473,9 +485,30 @@ function initSelects(){
     if(b.frameMount) $("frameMountStyle").value=(b.frameMount==="auto")?(Link.linked()?"skid":"tab"):b.frameMount;
     if(b.tabMountPositions){ tabMountPositions=b.tabMountPositions.slice(); renderTabMountList(); }
     if(b.fitCuts){ fitCuts=b.fitCuts.map(c=>Object.assign({},c)); renderFitCutList(); }
+    // v0.50.0: the width that makes the pair this wide on the frame in use (a standoff tab sits half in the plate's edge)
+    if(b.across) $("sliderWidth").value=clamp(Math.round(b.across-readP().chassisWidth-b.set.mountTabThickness)/2,20,b.set.sliderWidth+20);
     // v0.3.5: a quick build with a skid in the set starts flush with the skid
     if(Link.linked()){ Link.st.bottomZ="auto"; Link.st.bodyTopZ=null; applyLinkState(Link.st); }
     update();
+  });
+
+  /* v0.52.0: a new underside and frame mount only; everything on top stays */
+  const bs=$("bottomSwap");
+  bs.appendChild(new Option("Pick a bottom…",""));
+  BOTTOMS.forEach((b,i)=>bs.appendChild(new Option(b.name,i)));
+  bs.addEventListener("change",()=>{
+    if(bs.value==="") return;
+    const b=BOTTOMS[+bs.value], P=(lastBuilt&&lastBuilt.P)||readP(), was=$("frameMountStyle").value;
+    const to=b.frameMount==="auto"?(Link.linked()?"skid":"tab"):b.frameMount, half=(+$("mountTabThickness").value||0)/2;
+    // the frame screws stay where they are along the slider
+    if(to==="integrated"&&was!=="integrated"&&P.mountTabEnabled){ const sk=was==="skid"&&P._sk&&P._sk.skidMode, xs=sk?P._sk.lays.R.holes.filter(h=>h.onFace).map(h=>h.x):tabMountPositionsFor(P,P.mountPositions||[],...mountTabSpan(P)); if(xs.length){ intMountPositions=xs.map(x=>+x.toFixed(2)); renderIntMountList(); } }
+    if(to==="tab"&&was==="integrated"){ const xs=integratedMountPositions(P); if(xs.length){ $("mountTabLengthMode").value="full"; tabMountPositions=xs.map(x=>+x.toFixed(2)); renderTabMountList(); } }
+    // a standoff tab holds the plate half its thickness off the frame: keep the outboard edge, and the lip on it, in the same place
+    const shift=((was==="tab"&&P.mountTabEnabled)-(to==="tab"))*half, move=id=>{ $(id).value=+(+$(id).value+shift).toFixed(2); };
+    if(shift){ move("sliderWidth"); if(!P.endTabAuto) move("endTabOffsetU"); }
+    for(const k in b.set){ const el=$(k); if(!el) continue; if(el.type==="checkbox") el.checked=b.set[k]; else el.value=b.set[k]; }
+    $("frameMountStyle").value=to; bs.dataset.last=b.name; bs.value="";
+    update(); scheduleSaveHash();
   });
 
   const rp=$("railPattern");
@@ -862,9 +895,15 @@ function applyScenarioGating(P,ctx){
     $("flatThickness").disabled=!flatOn;
     for(const id of ["pocketSkin","pocketRib","pocketBorder","pocketCell","pocketInfill"]) $(id).disabled=!P.pocketsOn;
     $("lipConstWall").disabled=!P.lipEnabled;
+    // v0.50.0
+    for(const id of ["edgeAngleRear","edgeAngleFront","edgeBendAt"]) $(id).disabled=!P.twoAngleOn;
+    $("lipThicknessAuto").disabled=!P.lipEnabled;
+    { const el=$("lipThickness"), a=P.lipEnabled&&P.lipThicknessAuto; if(a) el.disabled=true; el.title=a?"Set by Auto lip thickness":""; }
+    $("endTabAuto").disabled=!P.endTabOn;
     for(const id of ["endWallThickness","endWallHeight"]) $(id).disabled=!P.endWallOn;
     $("endWallEnd").disabled=!(P.endWallOn||P.endTabOn);
     for(const id of ["endTabWidth","endTabHeight","endTabThickness","endTabProtrude","endTabOffsetU","endTabHoleDia","endTabHoleHeight"]) $(id).disabled=!P.endTabOn;
+    { const el=$("endTabOffsetU"), a=P.endTabOn&&P.endTabAuto; if(a) el.disabled=true; el.title=a?"Set by Centre the end tab":""; }
     const rfTab=tabOn; // v0.8.1: frame tabs only (the end tab is never reinforced)
     $("tabReinfMode").disabled=!rfTab;
     const custom=rfTab&&P.tabReinfMode==="custom";
@@ -951,6 +990,11 @@ function update(){
   $("shoulderWidthV").textContent=P.shoulderWidth.toFixed(1);
   $("contourFullnessV").textContent=P.contourFullness.toFixed(2);
   undersideReadout(P);
+  { const landCut=landsHoldCut(P);
+    const q=P._twoAngle, held=q&&Math.abs(q.bend-P.edgeBendAt)>0.05, idle=q?fitCuts.filter(c=>c.edge==="outboard"&&c.type!=="relief").length:0;
+    $("twoAngleInfo").textContent=!q?"Off: the edge follows the cuts below."
+      :`${P.sliderWidth.toFixed(1)} mm wide at the back, ${(P.sliderWidth-q.rear*(P.sliderLength-q.bend)).toFixed(1)} at the bend, ${q.frontWidth.toFixed(1)} at the front.${held?` The bend is held at ${q.bend.toFixed(0)} mm, 5 mm from the end.`:""}${idle?` It replaces ${idle===1?"your outboard Through cut":`your ${idle} outboard Through cuts`} until you switch it off. Switch ${idle===1?"it":"them"} to Inboard to cut the frame side.`:""}${landCut?" Inboard cuts leave the edge whole at the frame screws.":""}`;
+    [...$("fitCutList").children].forEach((row,i)=>{ const c=fitCuts[i], off=!!q&&!!c&&c.edge==="outboard"&&c.type!=="relief"; row.style.opacity=off?"0.4":""; row.title=off?"Replaced by Two-angle edge. Switch it to Inboard to use it":""; }); }
   $("endCutAngleFrontV").textContent=P.endCutAngleFront.toFixed(0)+"\u00b0";
   $("endCutAngleRearV").textContent=P.endCutAngleRear.toFixed(0)+"\u00b0";
   $("endCutTipFrontV").textContent=P.endCutTipFront.toFixed(1);
@@ -1356,10 +1400,18 @@ function update(){
       lipWarn=`The lip stands ${Math.max(ln.front,ln.rear).toFixed(1)} mm tall on a ${P.lipThickness.toFixed(1)} mm wall at its high end, likely to flex or snap. Thicken the lip or lower that end.`;
     }
   }
+  // v0.50.0: the two-angle edge and a lip too thin for its height
+  let edgeWarn=null;
+  if(P._twoAngle){
+    if(P._twoAngle.frontWidth<18) edgeWarn=`The front is only ${P._twoAngle.frontWidth.toFixed(0)} mm wide. Widen the slider, shorten it, or use smaller angles.`;
+    else if(P.flatBody&&tabOn&&P.sliderWidth>45&&(P.flatThickness<5||P.mountTabThickness<7)) edgeWarn=`A plate ${P.sliderWidth.toFixed(0)} mm wide puts more load on the frame tab. Use a 5 mm plate and a 7 mm tab.`;
+    else if(P.flatBody&&tabOn&&((inboardLands(P,P.sliderWidth)||{}).tabs||[[0,50]]).reduce((s,t)=>s+t[1]-t[0],0)<50) edgeWarn="The inboard cuts leave little frame tab. Shorten them, or use the shaped bottom under Presets.";
+    else if(P.lipEnabled&&!lipWarn){ const q=lipLine(P,P.sliderLength), h=Math.max(q.front,q.rear), t=lipAutoThickness(h); if(P.lipThickness<t-0.01) edgeWarn=`A ${h.toFixed(1)} mm lip at ${P.lipThickness.toFixed(1)} mm thick may break when hit. Auto uses ${t.toFixed(1)} mm.`; }
+  }
   const skidMode=!!(SK&&SK.skidMode);
   const tabHoleCountUI=skidMode ? SK.lays.R.holes.filter(h=>h.onFace).length : (tabOn ? tabMountPositionsFor(P,(P.mountPositions||[]),...mountTabSpan(P)).length : 0);
   const tabEdge=P.wallPosition==='outboard'?'outboard':'inboard';
-  const fitHitsTab=tabOn && (()=>{ const [a,b]=mountTabSpan(P); for(let x=a;x<=b;x+=1){ const f=bodyFootprintAt(P,x,P.sliderWidth); if(tabEdge==='inboard'?f[0]>0.05:f[1]<P.sliderWidth-0.05) return true; } return false; })();
+  const fitHitsTab=tabOn && (()=>{ for(const [a,b] of (inboardLands(P,P.sliderWidth)||{}).tabs||[mountTabSpan(P)]) for(let x=a;x<=b;x+=1){ const f=bodyFootprintAt(P,x,P.sliderWidth); if(tabEdge==='inboard'?f[0]>0.05:f[1]<P.sliderWidth-0.05) return true; } return false; })();
 
   // v0.3.0: reinforcement / rim notes and the thin-body tab warning
   const v3Notes=[].concat((built.reinf&&built.reinf.notes)||[],(built.endReinf&&built.endReinf.notes)||[],(built.rimInfo&&built.rimInfo.notes)||[])
@@ -1458,9 +1510,11 @@ function update(){
   } else if(cbOn && cbClamped){
     cls="warn";
     n=`Counterbore depth (${P.counterboreDepth.toFixed(1)}mm) is deeper than the local material can take with a safe wall left below it, clamped automatically at each hole that's too thin. Shrink Counterbore depth or thicken the material there to get the full requested depth.`;
+  } else if(edgeWarn){ // last: it is advice, and never hides a part that can't be bolted on or printed
+    cls="warn"; n=edgeWarn;
   } else {
     // v0.31.0 (Unslop D1): one summary shape, "a · b · c".
-    const fitN=fitCutsFor(P,P.sliderWidth).length;
+    const fitN=fitCutsFor(P,P.sliderWidth).length-(P._twoAngle?P._twoAngle.cuts:0);
     n=dockNote([
       "Tapered Boat Rail", `${P.refMode} fit`,
       P.bodyMountHolesEnabled?`${built.mounts.length} body mount${built.mounts.length===1?'':'s'}`:'no body mount holes',
@@ -1471,6 +1525,7 @@ function update(){
       integratedOn?`through-body mount, ${intBoltSpecsUI.length} bolt${intBoltSpecsUI.length===1?'':'s'}${(P.intBoreStyle!=='plain'&&P.intHeadDia>P.intBoltDia)?', recessed heads':''}`:null,
       railRep.n?`${railPatternOf(P).name} pattern, ${railRep.n} fixed hole${railRep.n===1?'':'s'}`:null,
       P.strapSlotsEnabled?`${strapSpecsUI.length} strap slot${strapSpecsUI.length===1?'':'s'}${P.strapSlotSide==='L'?' (left slider)':P.strapSlotSide==='R'?' (right slider)':''}`:null,
+      P._twoAngle?`two-angle edge ${P.edgeAngleRear}° / ${(Math.atan(P._twoAngle.front)*180/Math.PI).toFixed(1).replace(/\.0$/,'')}°`:null,
       fitN?`${fitN} fitment cut${fitN===1?'':'s'}`:null
     ]);
     const v3=v3Info(P,built,v3Notes); if(v3) n+="."+v3;
@@ -1553,7 +1608,7 @@ $("fitTaperUndo").addEventListener("click",()=>{ if(!fitTaperUndo) return; for(c
 /* info lines for the v0.3.0 features, appended to the default status line */
 function v3Info(P,built,notes){
   const bits=[];
-  if(P.flatBody) bits.push("Flat slider: the rock face is flat, so it won't ride up over a ledge. Use End shape or Rounded corners if the ends catch.");
+  if(P.flatBody&&!(endCutFront(P)&&endCutRear(P))) bits.push("Flat slider: the rock face is flat, so it won't ride up over a ledge. Use End shape or Rounded corners if the ends catch.");
   if(P.frameMountStyle==="integrated"&&(+P.intPadBoost>0)&&(P.intPadShape==="linear"||P.intPadShape==="step")) bits.push("Linear and Step pads leave a crease on the rock face. Use Long blend for a smooth slider.");
   if(P.lipEnabled&&P.lipDir==="down"){
     const tabUp=(P._sk&&P._sk.skidMode)||P.frameMountStyle==="skid"||(P.mountTabEnabled&&P.frameMountStyle!=="integrated");
@@ -1584,11 +1639,11 @@ const FIELD_IDS=["chassisWidth","railSpacing","wheelbase","bodyWidth","bodyRocke
  "roundCornersEnabled","cornerRadiusBody","cornerRadiusTab",
  "cornerRadiusBodyTopFront","cornerRadiusBodyTopRear","cornerRadiusBodyBottomFront","cornerRadiusBodyBottomRear",
  "cornerRadiusTabTopFront","cornerRadiusTabTopRear","cornerRadiusTabBottomFront","cornerRadiusTabBottomRear",
- "lipEnabled","lipSide","lipEdge","lipDir","lipHeight","lipThickness","lipAutoClearHoles",
+ "lipEnabled","lipSide","lipEdge","lipDir","lipHeight","lipThickness","lipThicknessAuto","lipAutoClearHoles",
  "lipAngleMode","lipAngle","lipPivot","lipPivotX","lipHeightFront","lipHeightRear",
  "rockFaceExtra","shoulderWidth","contourFullness",
  "undersideShape","edgeSlope","sideAngle","ridgeRound","rampOn","rampSame","rampFront","rampRear",
- "pocketsOn","pocketSkin","pocketRib","pocketBorder","pocketCell","pocketInfill","groovesOn",
+ "pocketsOn","pocketSkin","pocketRib","pocketBorder","pocketCell","pocketInfill",
  "frameMountStyle","intFrameSide","intBoltDia","intHeadDia","intBoltHeight","intSeatWall","intPadBoost","intPadLength",
  "intPadShape","intPadBlend","intBoreStyle","intPadRamp","intPocketChamfer","taperCurve",
  "railPattern","railPatternSet","railPatternAnchorX","railPatternFlip","railPatternMargin",
@@ -1598,15 +1653,16 @@ const FIELD_IDS=["chassisWidth","railSpacing","wheelbase","bodyWidth","bodyRocke
  "nozzle","chassisGeoEnabled",
  "endShapeEnabled","endMirror","endCutAngleFront","endCutTipFront","endCutAngleRear","endCutTipRear","endCutSoft",
  "flatBody","flatThickness","lipConstWall","edgeChamfer",
+ "twoAngleOn","edgeAngleRear","edgeAngleFront","edgeBendAt",
  "endWallOn","endWallEnd","endWallThickness","endWallHeight",
- "endTabOn","endTabWidth","endTabHeight","endTabThickness","endTabProtrude","endTabOffsetU","endTabHoleDia","endTabHoleHeight",
+ "endTabOn","endTabAuto","endTabWidth","endTabHeight","endTabThickness","endTabProtrude","endTabOffsetU","endTabHoleDia","endTabHoleHeight",
  "tabReinfMode","tabFilletOn","tabFilletRadius","tabGussetOn","tabGussetThickness","tabGussetHeight","tabGussetLength","tabGussetPitch","tabGussetEnds","tabEmbedDeep"];
 /* Through-body bolts and strap slots run a solid-boolean pass that takes a
    few hundred ms, so slider drags are coalesced: at most one rebuild is
    queued at a time, and it always reads the latest control values. */
-/* v0.40.0: what the pockets and grooves came to, under their switches */
+/* v0.40.0: what the pockets came to, under their switch */
 function reliefPanel(P,built){
-  const cells=built.cells||[], lines=built.grooves||[];
+  const cells=built.cells||[];
   let t="Normal infill already leaves a slider mostly hollow, so pockets often add plastic instead of saving it.";
   if(P.pocketsOn&&!cells.length) t="No room for a pocket: the slider is too thin or too full of holes. Try a thinner skin or a smaller border.";
   else if(P.pocketsOn){
@@ -1614,7 +1670,6 @@ function reliefPanel(P,built){
     t=`${cells.length} pocket${cells.length===1?"":"s"}, ${b-a<0.1?b.toFixed(1):a.toFixed(1)+" to "+b.toFixed(1)} mm deep. Estimate at ${Math.round(pocketNumbers(P).infill*100)} % infill: ${cc<0.05?"about the same plastic":`${cc.toFixed(1)} cm³ ${w.saved>0?"less":"more"} plastic per slider`}. They save above about ${k}. Your slicer has the exact figure.`;
   }
   $("pocketInfo").textContent=t;
-  $("grooveInfo").textContent=!P.groovesOn?"Off. A smooth face slides off a rock more easily.":!lines.length?(P.taperOrientation==="toward"?"No grooves: they need the deep side at the frame (Away from rocks).":"No level run long enough for a groove."):"Grooves hold the truck on the rock. They work against sliding off.";
 }
 let updTimer=null;
 /* v0.39.0: while a handle is dragged (src/shell/handles.js) a slow build waits for a pause: until then the handle draws the
@@ -1622,13 +1677,13 @@ let updTimer=null;
 let dragOutline=null;
 function setDrag(fn,flush){ dragOutline=fn; if(!fn&&updTimer){ clearTimeout(updTimer); updTimer=null; if(flush) update(); } }
 function requestUpdate(){
-  if(dragOutline&&($("frameMountStyle").value==="integrated"||$("strapSlotsEnabled").checked||$("pocketsOn").checked||$("groovesOn").checked||Link.copyOn())){
+  if(dragOutline&&($("frameMountStyle").value==="integrated"||$("strapSlotsEnabled").checked||$("pocketsOn").checked||Link.copyOn())){
     clearTimeout(updTimer); updTimer=setTimeout(()=>{ updTimer=null; update(); },160);
     dragOutline(readP()); return;
   }
   if(updTimer) return;
   const P=readP();
-  const heavy=(P.frameMountStyle==="integrated")||P.strapSlotsEnabled||P.pocketsOn||P.groovesOn;
+  const heavy=(P.frameMountStyle==="integrated")||P.strapSlotsEnabled||P.pocketsOn;
   updTimer=setTimeout(()=>{ updTimer=null; update(); }, heavy?70:0);
 }
 // v0.36.0: the M3 counterbores follow the tab's thickness while they are still at its own depth (tabCbDepth, src/link/link.js)
@@ -1703,13 +1758,14 @@ $("reset").addEventListener("click",()=>{
     intPadShape:"smooth",intPadBlend:"merge",intPadRamp:"auto",intPocketChamfer:0,taperCurve:"std",lipDir:"up",
     planCornerFrontInboard:0,planCornerFrontOutboard:0,planCornerRearInboard:0,planCornerRearOutboard:0,
     strapSlotSide:"both",strapLayout:"pair",strapCount:1,strapSpacing:60,strapOffsetX:0,strapSlotLength:22,strapSlotWidth:3,strapSlotInset:3.5,
+    edgeAngleRear:2.7,edgeAngleFront:7.1,edgeBendAt:51,
     flatThickness:3.5,edgeChamfer:1.5,endWallEnd:"rear",endWallThickness:2.5,endWallHeight:"",
     endTabWidth:9,endTabHeight:14.5,endTabThickness:5,endTabProtrude:2,endTabOffsetU:20,endTabHoleDia:3.3,endTabHoleHeight:10,
     tabReinfMode:"off",tabFilletRadius:2,tabGussetThickness:2.4,tabGussetHeight:10,tabGussetLength:10,tabGussetPitch:30};
   if(slOldM3()) for(const k of ["mountHoleDia","intBoltDia","frameHoleDia","endTabHoleDia","tabCounterboreDepth"]) d[k]=SL_OLD_M3[k];
   if(slOldUnder()) Object.assign(d,SL_OLD_UNDER);
   for(const k in d) if($(k)) $(k).value=d[k];
-  for(const id of ["flatBody","lipConstWall","endWallOn","endTabOn","rampOn","pocketsOn","groovesOn"]) $(id).checked=false;
+  for(const id of ["twoAngleOn","lipThicknessAuto","endTabAuto","flatBody","lipConstWall","endWallOn","endTabOn","rampOn","pocketsOn"]) $(id).checked=false;
   for(const id of ["rampSame","tabFilletOn","tabGussetOn","tabGussetEnds","tabEmbedDeep"]) $(id).checked=true;
   removedPresetNote=false;
   $("insertMode").checked=false; $("exportPair").checked=true;
@@ -1782,7 +1838,7 @@ function updateSectionSummaries(P,ctx){
   set("secPlacement",`${P.sliderLength}×${P.sliderWidth} mm · `+(P.bodyMountHolesEnabled&&mountPositions.length?`${mountPositions.length} mount${mountPositions.length===1?"":"s"}`:"no body holes"));
   const ecF=endCutFront(P), ecR=endCutRear(P);
   set("secEndShape",(ecF||ecR)?`${ecF?ecF.angle+"\u00b0 front":""}${ecF&&ecR?" \u00b7 ":""}${ecR?ecR.angle+"\u00b0 rear":""}`:"off");
-  set("secRockFace",(flatSidedOn(P)?`flat-sided · ${P.sideAngle}°`:(P.edgeSlope||rampsOn(P))&&!P.flatBody?[P.edgeSlope?`edge slope ${P.edgeSlope}°`:null,rampsOn(P)?`flat run ${rampLengths(P).run.toFixed(0)} mm`:null,(P.rockFaceExtra||P.shoulderWidth||P.contourFullness)?`+${P.rockFaceExtra} / ${P.shoulderWidth} / ${P.contourFullness}`:null].filter(Boolean).join(" · "):(P.rockFaceExtra||P.shoulderWidth||P.contourFullness)?`+${P.rockFaceExtra} / ${P.shoulderWidth} / ${P.contourFullness}`:"default")+(P.groovesOn?" · grooves":""));
+  set("secRockFace",(flatSidedOn(P)?`flat-sided · ${P.sideAngle}°`:(P.edgeSlope||rampsOn(P))&&!P.flatBody?[P.edgeSlope?`edge slope ${P.edgeSlope}°`:null,rampsOn(P)?`flat run ${rampLengths(P).run.toFixed(0)} mm`:null,(P.rockFaceExtra||P.shoulderWidth||P.contourFullness)?`+${P.rockFaceExtra} / ${P.shoulderWidth} / ${P.contourFullness}`:null].filter(Boolean).join(" · "):(P.rockFaceExtra||P.shoulderWidth||P.contourFullness)?`+${P.rockFaceExtra} / ${P.shoulderWidth} / ${P.contourFullness}`:"default"));
   set("secFrameMount",ctx.integratedOn?`through-body · ${integratedBoltSpecs(P,P.sliderWidth).length} bolt${integratedBoltSpecs(P,P.sliderWidth).length===1?"":"s"}`:"standoff tab");
   {
     const pe=railPatternEntries(P), pat=railPatternOf(P);
@@ -1802,7 +1858,7 @@ function updateSectionSummaries(P,ctx){
     const bits=[]; if(P.endWallOn) bits.push(`end wall (${P.endWallEnd})`); if(P.endTabOn) bits.push("end tab"); if(P.edgeChamfer>0) bits.push(`${P.edgeChamfer} mm chamfer`); if(P.lipConstWall&&P.lipEnabled) bits.push("even lip");
     set("secRim",bits.length?bits.join(" · "):"off");
   }
-  set("secFitment",fitCuts.length?`${fitCuts.length} cut${fitCuts.length===1?"":"s"}`:"none");
+  set("secFitment",P._twoAngle?`two-angle · ${P.edgeAngleRear}° / ${P.edgeAngleFront}°, bend at ${P._twoAngle.bend.toFixed(0)}`:fitCuts.length?`${fitCuts.length} cut${fitCuts.length===1?"":"s"}`:"none");
   set("secStraps",P.strapSlotsEnabled?`${P.strapCount} strap${P.strapCount===1?"":"s"} · ${P.strapLayout}${P.strapSlotSide==="L"?" · left only":P.strapSlotSide==="R"?" · right only":""}`:"off");
 }
 $("modeBasicBtn").addEventListener("click",()=>{setMode(true); scheduleSaveHash();});
@@ -1810,7 +1866,7 @@ $("modeAdvBtn").addEventListener("click",()=>{setMode(false); scheduleSaveHash()
 
 /* save/share as a URL hash */
 const PERSIST_IDS=FIELD_IDS.concat(["exportPair"]);
-const PERSIST_CHECKBOXES=new Set(["pocketsOn","groovesOn","chassisGeoEnabled","endShapeEnabled","endMirror","insertMode","exportPair","bodyMountHolesEnabled","bracketEnabled","mountTabEnabled","mountTabBridgeGap","counterboreEnabled","tabCounterboreEnabled","mountTabFlattenTop","mountTabFlattenBottom","roundCornersEnabled","lipEnabled","lipAutoClearHoles","strapSlotsEnabled","railPatternFlip","flatBody","lipConstWall","endWallOn","endTabOn","tabFilletOn","tabGussetOn","tabGussetEnds","tabEmbedDeep","rampOn","rampSame"]);
+const PERSIST_CHECKBOXES=new Set(["twoAngleOn","lipThicknessAuto","endTabAuto","pocketsOn","chassisGeoEnabled","endShapeEnabled","endMirror","insertMode","exportPair","bodyMountHolesEnabled","bracketEnabled","mountTabEnabled","mountTabBridgeGap","counterboreEnabled","tabCounterboreEnabled","mountTabFlattenTop","mountTabFlattenBottom","roundCornersEnabled","lipEnabled","lipAutoClearHoles","strapSlotsEnabled","railPatternFlip","flatBody","lipConstWall","endWallOn","endTabOn","tabFilletOn","tabGussetOn","tabGussetEnds","tabEmbedDeep","rampOn","rampSame"]);
 function serializeConfig(){
   const o={}; for(const id of PERSIST_IDS){ const el=$(id); o[id]=PERSIST_CHECKBOXES.has(id)?el.checked:el.value; }
   o._mode=basicMode?"basic":"advanced"; o._ref=refMode; o._mounts=mountPositions; o._tabMounts=tabMountPositions;
@@ -1833,8 +1889,10 @@ const V3_DEFAULTS={flatBody:false,flatThickness:3.5,lipConstWall:false,edgeChamf
   strapSlotSide:"both",
   /* v0.38.0 underside shaping: absent = the shape before it */
   undersideShape:"curved",edgeSlope:0,sideAngle:17,ridgeRound:6,rampOn:false,rampSame:true,rampFront:75,rampRear:75,
-  /* v0.40.0 pockets and grooves: absent = none */
-  pocketsOn:false,pocketSkin:3,pocketRib:2.4,pocketBorder:6,pocketCell:30,pocketInfill:15,groovesOn:false};
+  /* v0.40.0 pockets: absent = none */
+  pocketsOn:false,pocketSkin:3,pocketRib:2.4,pocketBorder:6,pocketCell:30,pocketInfill:15,
+  /* v0.50.0 two-angle edge, sizes on Auto: absent = off */
+  twoAngleOn:false,edgeAngleRear:2.7,edgeAngleFront:7.1,edgeBendAt:51,lipThicknessAuto:false,endTabAuto:false};
 let removedPresetNote=false;
 function applyConfig(o){
   for(const id of PERSIST_IDS){ if(!(id in o)) continue; const el=$(id); if(PERSIST_CHECKBOXES.has(id)) el.checked=!!o[id]; else el.value=o[id]; }
@@ -1887,6 +1945,7 @@ function designState(){
   const o=serializeConfig();
   for(const id in V3_DEFAULTS) if(id in o && String(o[id])===String(V3_DEFAULTS[id])) delete o[id];
   delete o.pocketInfill; if(!o.pocketsOn) for(const id of ["pocketSkin","pocketRib","pocketBorder","pocketCell"]) delete o[id]; // v0.40.0: not in the part, so not in its tag
+  if(!o.twoAngleOn) for(const id of ["edgeAngleRear","edgeAngleFront","edgeBendAt"]) delete o[id]; // v0.50.0: the same
   return o;
 }
 function getState(){ return serializeConfig(); } // exactly what the standalone app put in its #cfg= link

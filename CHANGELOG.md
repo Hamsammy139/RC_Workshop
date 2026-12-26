@@ -4,6 +4,52 @@ Every release keeps the parts the same unless it says so: the same settings give
 link and design file still opens. Each release is a git tag (`v0.15.0`, …). The regression suites compare against the
 page at an earlier tag (`tests/run-all.js` fetches it with `git show`).
 
+## v0.52.1: a photo of the comp cab slider
+
+No part changes: every design gives the same bytes and keeps its set tag.
+
+- **Guide, Printed parts**: a photo of a printed cab slider with the two-angle edge, first under *Sliders*.
+- **`tools/photo-clean.py`**: `hide` blurs lettering inside an outline, and an entry can set its own `maxEdge`. The blur grows with
+  the area it covers, and a photo that fails the metadata check is no longer written.
+- **Not test-printed yet**: the shaped bottom and the inboard cuts from v0.52.0. The two-angle slider itself has been printed and fits its cab.
+
+## v0.52.0: inboard cuts on the two-angle slider, and a shaped bottom for the cab sliders
+
+Older designs give the same bytes and keep their set tag, apart from two-angle designs with an inboard Through cut over the frame tab or a
+bolt (see below) and designs whose mesh had open edges beside a bolt.
+
+- **Inboard edge cuts** work with *Two-angle edge*. A cut leaves the edge whole beside each frame screw, and the standoff tab is left out
+  where the edge is cut, so nothing floats. With Match skid the whole tab stays on the edge.
+- **+ Add cut** starts on the inboard side while *Two-angle edge* is on, in the longest stretch between the screws.
+- **Change the bottom only** (Sliders, *Presets*): puts the through-body mount's shaped underside, or the flat plate with its frame tab, on
+  the slider in use. The outline, cuts, lip, end wall and end tab stay. The screws keep their places along the slider.
+- **Message** when the cuts leave less than 50 mm of standoff tab on a flat plate.
+- **Fixed**: a through-body bolt beside a slanted edge could leave open edges in the mesh.
+- **Tests**: `slider-two-angle` sections 7 to 9 and `browser:slider-two-angle` section 7.
+
+## v0.51.0: no more grip grooves on the sliders
+
+Changes only sliders that had *Grip grooves in the rock face* turned on (off by default since v0.40.0). Every other part gives the same
+bytes and keeps its set ID.
+
+- **Grip grooves** are removed: the switch, the geometry and the guide text. The rock face is there to slide off a rock, so it stays smooth.
+- **Pockets in the top face** stay, with the same bytes as before.
+- A design saved with grip grooves opens as the same slider without them.
+- **Tests**: `slider-relief` now checks that pockets leave the rock face as it was (0.05 mm at most, on every shape and mount).
+
+## v0.50.0: a two-angle slider edge and taller lips
+
+Every new setting is off by default. Older designs give the same bytes and keep their set tag.
+
+- **Two-angle edge** (Sliders, *Body fitment shaping*): the outboard edge is two straight parts with one bend. Set the rear angle, the front
+  angle and the bend's distance from the front. Length and Width stay the user's own numbers. It takes the place of outboard Through cuts
+  while it is on; they come back when it is off.
+- **Quick build** *Cab-only slider, two-angle sides*: a flat plate with a lip, a smooth rock face and a ramp at each end.
+- **Auto lip thickness**: 2.5 mm up to 7 mm high, 5 mm at 20. It grows inward. **Centre the end tab** keeps the tab centred when the width changes.
+- **Handles** for the lip height and the bend. Dragging the front end keeps the bend where it is on the truck.
+- **Messages** for a front end under 18 mm wide, a wide plate on a thin tab, and a two-angle slider's lip too thin for its height.
+- **Tests**: `slider-two-angle` and `browser:slider-two-angle`.
+
 ## v0.49.1: a photo of a printed stake body
 
 Changes no part: every STL has the same bytes as in v0.49.0.

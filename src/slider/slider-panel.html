@@ -17,6 +17,9 @@
       <div style="height:12px"></div>
       <div class="row"><label>Quick build<button type="button" class="qtip" data-tip="Bundles a slider style with matching shape settings. Changes style + shape-detail fields; leaves your chassis/body dimensions alone.">?</button></label></div>
       <select id="sl-quickBuild"></select>
+      <div style="height:12px"></div>
+      <div class="row"><label for="sl-bottomSwap">Change the bottom only<button type="button" class="qtip" data-tip="Puts a new underside and frame mount on this slider. The outline, edge cuts, lip, end wall and end tab stay as they are.">?</button></label></div>
+      <select id="sl-bottomSwap"></select>
       <div style="height:14px"></div>
       <div class="row"><label>Fit around<button type="button" class="qtip" data-tip="Chassis: the slider builds outward from the outside of the frame rail. Body: it builds inward from the body's rocker edge, so it stays under the body line.">?</button></label></div>
       <div class="swrow">
@@ -206,8 +209,6 @@
         <div class="ctl"><input type="range" id="sl-shoulderWidth" min="0" max="15" step="0.5" value="0.0"><span class="val" id="sl-shoulderWidthV">0.0</span></div></div>
       <div class="row"><label>Contour fullness<button type="button" class="qtip" data-tip="shape blend only, no dimension changes · Reshapes the drop from the frame side to the outboard edge. 0 = the original concave S-curve (thins out quickly). 1 = a full, convex sweep that stays thick most of the way out and only rolls off near the outboard edge.">?</button></label>
         <div class="ctl"><input type="range" id="sl-contourFullness" min="0" max="1" step="0.05" value="0.0"><span class="val" id="sl-contourFullnessV">0.00</span></div></div>
-      <div class="row"><label class="sw"><input type="checkbox" id="sl-groovesOn"> Grip grooves in the rock face</label><button type="button" class="qtip" data-tip="Shallow grooves along the slider, near the frame, where it is deepest. 2 mm wide, 0.8 deep, 6 apart.">?</button></div>
-      <div class="hint" id="sl-grooveInfo" style="margin:0 0 10px">—</div>
     </div>
     </fieldset>
 
@@ -436,6 +437,7 @@
         <div class="ctl"><input type="range" id="sl-lipHeight" min="1" max="20" step="0.5" value="5"><span class="val" id="sl-lipHeightV">5.0</span></div></div>
       <div class="row"><label>Lip thickness<button type="button" class="qtip" data-tip="Wall thickness of the lip itself.">?</button></label>
         <div class="ctl"><input type="range" id="sl-lipThickness" min="1" max="6" step="0.5" value="2"><span class="val" id="sl-lipThicknessV">2.0</span></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-lipThicknessAuto"> Auto lip thickness</label><button type="button" class="qtip" data-tip="Thicker as the lip gets taller: 2.5 mm up to 7 mm high, 5 mm at 20. It grows inward, so the outside stays put.">?</button></div>
       <div class="row"><label>Lip top edge<button type="button" class="qtip" data-tip="How the lip's top edge is set: level, tilted by an angle, or from heights you measured at each end.">?</button></label>
         <div class="ctl"><select id="sl-lipAngleMode"><option value="angle" selected>Level / angle</option><option value="heights">Front &amp; rear heights</option></select></div></div>
       <div class="row"><label>Lip angle<button type="button" class="qtip" data-tip="+ raises the rear end, - raises the front end. 0 = level. Tilts only the lip's top edge about the pivot below; the base stays on the flat face. The top edge never drops below 1 mm, so a steep angle flattens out at the low end rather than digging into the slider. Measured from the flat face.">?</button></label>
@@ -483,6 +485,7 @@
         <div class="ctl"><input type="number" id="sl-endTabProtrude" value="2" step="0.5" min="0" max="6"></div></div>
       <div class="row"><label>Tab position<button type="button" class="qtip" data-tip="Moved inboard automatically if it would hang off the plate. Measured from the inboard edge to the tab's centre.">?</button></label>
         <div class="ctl"><input type="number" id="sl-endTabOffsetU" value="20" step="0.5" min="0" max="200"></div></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-endTabAuto"> Centre the end tab</label><button type="button" class="qtip" data-tip="Keeps the tab in the middle of the straight part of that end when the width changes.">?</button></div>
       <div class="row"><label>Cross hole<button type="button" class="qtip" data-tip="Diameter of the hole through the tab along the slider's length. · 0 = no hole.">?</button></label>
         <div class="ctl"><input type="number" id="sl-endTabHoleDia" value="3.3" step="0.1" min="0" max="10"></div></div>
       <div class="row"><label>Hole height<button type="button" class="qtip" data-tip="Kept at least a hole radius + 2 mm from the base and the top of the tab. Measured above the flat face, to the hole's centre.">?</button></label>
@@ -492,6 +495,14 @@
 
     <fieldset id="sl-secFitment" class="sec collapsed"><legend><button type="button" class="secbtn" aria-expanded="false" aria-controls="sl-secFitmentBody"><span class="caret"></span>Body fitment shaping</button><button type="button" class="qtip" data-tip="Cuts in the outline to clear a body. Through moves the edge; Relief only pockets down from the flat face. The Plan view shows the result.">?</button><span class="secsum"></span></legend>
       <div class="secbody" id="sl-secFitmentBody">
+      <div class="row"><label class="sw"><input type="checkbox" id="sl-twoAngleOn"> Two-angle edge</label><button type="button" class="qtip" data-tip="Makes the outboard edge from two straight parts, for a cab whose sides run in at two angles. Length and Width stay your own numbers.">?</button></div>
+      <div class="row"><label for="sl-edgeAngleRear">Rear side angle<button type="button" class="qtip" data-tip="How fast the edge runs in from the back to the bend. Width is measured at the back.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-edgeAngleRear" value="2.7" step="0.1" min="0" max="10"></div></div>
+      <div class="row"><label for="sl-edgeAngleFront">Front side angle<button type="button" class="qtip" data-tip="From the bend to the front. Never less than the rear angle; the same angle gives one straight edge.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-edgeAngleFront" value="7.1" step="0.1" min="0" max="20"></div></div>
+      <div class="row"><label for="sl-edgeBendAt">Bend, from the front<button type="button" class="qtip" data-tip="Where the two parts meet. It stays put when the slider gets longer at the back.">?</button></label>
+        <div class="ctl"><input type="number" id="sl-edgeBendAt" value="51" step="1" min="5"></div></div>
+      <div class="hint" id="sl-twoAngleInfo">—</div>
       <div class="row"><label>Corner: front-inboard<button type="button" class="qtip" data-tip="Plan-view corner radius at the front (x=0) end, frame-side edge. 0 = square. · in the plan (top-down) outline.">?</button></label>
         <div class="ctl"><input type="number" id="sl-planCornerFrontInboard" value="0" step="0.5" min="0"></div></div>
       <div class="row"><label>Corner: front-outboard<button type="button" class="qtip" data-tip="In the plan (top-down) outline.">?</button></label>

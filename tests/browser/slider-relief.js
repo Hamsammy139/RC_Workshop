@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * v0.40.0 (Slider_Underside_and_Drag_Spec.md part C): pockets and grip grooves on the Sliders tab.
+ * v0.40.0 (Slider_Underside_and_Drag_Spec.md part C): pockets on the Sliders tab. The grip grooves are gone; an old design with them opens without.
  *   1. off on a fresh page, on an older design and after Reset; the tag is as before
  *   2. on: watertight on both sides, the tag changes, the infill box and settings that do nothing don't change it
  *   3. undo, redo and a design read back give the same thing; the lines under the switches
@@ -25,12 +25,12 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   const cam = async (yaw, pitch, dist) => { await ev(([y, p, d]) => { const v = Shell._test.vp(), c = v.cams.slider; c.yaw = y; c.pitch = p; if (d) c.dist = d; v.invalidate(); }, [yaw, pitch, dist]); await settle(); };
   const undo = async () => { await ev(() => Shell.undo()); await settle(); }, redo = async () => { await ev(() => Shell.redo()); await settle(); };
 
-  const txt = id => ev(id => document.getElementById("sl-" + id).textContent, id), tag = () => ev(() => Shell._test.tag()), built = () => ev(() => { const b = SliderApp.last(), M = SliderApp.core.manifoldReport; return { ok: M(b.world).ok && M(b.mirrored).ok, cells: (b.built.cells || []).length, grooves: (b.built.grooves || []).length, tris: b.world.length / 9 }; });
+  const txt = id => ev(id => document.getElementById("sl-" + id).textContent, id), tag = () => ev(() => Shell._test.tag()), built = () => ev(() => { const b = SliderApp.last(), M = SliderApp.core.manifoldReport; return { ok: M(b.world).ok && M(b.mirrored).ok, cells: (b.built.cells || []).length, tris: b.world.length / 9 }; });
   const val = id => ev(id => { const e = document.getElementById("sl-" + id); return e.type === "checkbox" ? e.checked : e.value; }, id), off = id => ev(id => document.getElementById("sl-" + id).disabled, id);
   await ev(() => Shell._test.setTab("slider")); await settle();
 
   console.log("1. Off to start with");
-  const t0 = await tag(), b0 = await built(), k0 = await full(); ok(!(await val("pocketsOn")) && !(await val("groovesOn")) && b0.cells === 0 && b0.grooves === 0, "a fresh slider has neither");
+  const t0 = await tag(), b0 = await built(), k0 = await full(); ok(!(await val("pocketsOn")) && b0.cells === 0 && !(await ev(() => document.getElementById("sl-groovesOn"))), "a fresh slider has none, and there is no switch for grooves");
   ok(await off("pocketSkin") && await off("pocketInfill"), "the settings are greyed"); ok(/often add plastic/.test(await txt("pocketInfo")), "and the line says what pockets do to the weight");
   await setv({ pocketSkin: 4, pocketInfill: 40 }); ok(await tag() === t0, "settings that do nothing leave the tag alone"); await setv({ pocketSkin: 3, pocketInfill: 15 });
 
@@ -38,17 +38,16 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   await setv({ pocketsOn: true }); let b = await built(); const t1 = await tag(); ok(b.ok && b.cells >= 5 && t1 !== t0, `pockets: ${b.cells}, watertight on both sides, tag ${t0} → ${t1}`); ok(!(await off("pocketSkin")), "the settings are live");
   const line = await txt("pocketInfo"); ok(/^\d+ pockets, [\d.]+ to [\d.]+ mm deep\. Estimate at 15 % infill: [\d.]+ cm³ more plastic per slider\. They save above about \d+ %/.test(line), line);
   await setv({ pocketInfill: 100 }); ok(/less plastic/.test(await txt("pocketInfo")) && await tag() === t1, `solid, they save, and the tag stays: ${await txt("pocketInfo")}`); await setv({ pocketInfill: 15 });
-  await setv({ groovesOn: true }); b = await built(); const t2 = await tag(); ok(b.ok && b.grooves >= 1 && t2 !== t1, `grooves: ${b.grooves}, watertight, tag ${t2}`); ok(await txt("grooveInfo") === "Grooves hold the truck on the rock. They work against sliding off.", "and what they do is said");
-  ok(await ev(() => /pockets/.test(document.querySelector("#sl-secBodyType .secsum").textContent) && /grooves/.test(document.querySelector("#sl-secRockFace .secsum").textContent)), "the folded sections name them");
-  for (const m of [{ frameMountStyle: "integrated" }, { undersideShape: "flat" }, { strapSlotsEnabled: true, strapSlotSide: "L" }, { frameMountStyle: "skid" }, { flatBody: true, flatThickness: 8 }]) { await setv(m); b = await built(); ok(b.ok && b.cells > 0, `${JSON.stringify(m)}: ${b.cells} pockets, ${b.grooves} grooves, watertight`); }
+  ok(await ev(() => /pockets/.test(document.querySelector("#sl-secBodyType .secsum").textContent)), "the folded section names them");
+  for (const m of [{ frameMountStyle: "integrated" }, { undersideShape: "flat" }, { strapSlotsEnabled: true, strapSlotSide: "L" }, { frameMountStyle: "skid" }, { flatBody: true, flatThickness: 8 }]) { await setv(m); b = await built(); ok(b.ok && b.cells > 0, `${JSON.stringify(m)}: ${b.cells} pockets, watertight`); }
   await setv({ flatThickness: 3.5 }); ok(/No room/.test(await txt("pocketInfo")), "too thin: it says so"); await setv({ flatBody: false, undersideShape: "curved", strapSlotsEnabled: false, strapSlotSide: "both" });
-  await setv({ taperOrientation: "toward" }); ok(/Away from rocks/.test(await txt("grooveInfo")), "deep side outboard: no grooves, and why"); await setv({ taperOrientation: "away" });
 
   console.log("3. Undo, and a design read back");
   await setv({ pocketSkin: 2 }); const k = await full(), tk = await tag(), n = (await built()).tris; await setv({ pocketsOn: false }); await undo(); ok(await full() === k && await tag() === tk && (await built()).tris === n, "undo puts the pockets back exactly"); await redo(); ok(!(await val("pocketsOn")), "redo"); await undo();
-  const design = await ev(() => JSON.parse(JSON.stringify(SliderApp.getState()))); await page.click("#sl-reset"); await settle(); ok(!(await val("pocketsOn")) && !(await val("groovesOn")) && await val("pocketSkin") === "3", "Reset turns both off");
+  const design = await ev(() => JSON.parse(JSON.stringify(SliderApp.getState()))); await page.click("#sl-reset"); await settle(); ok(!(await val("pocketsOn")) && await val("pocketSkin") === "3", "Reset turns them off");
   await ev(o => { SliderApp.applyState(o); SliderApp.update(); }, design); await settle(); ok((await built()).tris === n && await val("pocketSkin") === "2", "the saved design builds the same slider");
-  await ev(o => { const q = Object.assign({}, o); for (const i of Object.keys(q)) if (/^pocket|^grooves/.test(i)) delete q[i]; SliderApp.applyState(q); SliderApp.update(); }, design); await settle(); b = await built(); ok(b.cells === 0 && b.grooves === 0, "a design from before has neither");
+  await ev(o => { const q = Object.assign({}, o); for (const i of Object.keys(q)) if (/^pocket/.test(i)) delete q[i]; SliderApp.applyState(q); SliderApp.update(); }, design); await settle(); b = await built(); ok(b.cells === 0, "a design from before has none");
+  await ev(o => { SliderApp.applyState(Object.assign({}, o, { groovesOn: true })); SliderApp.update(); }, design); await settle(); ok(await tag() === tk && (await built()).tris === n, "a design saved with grip grooves opens without them: the same part and tag as if it never had them");
   await ev(o => { SliderApp.applyState(o); SliderApp.update(); }, design); await settle();
 
   console.log("4. The files; dragging");

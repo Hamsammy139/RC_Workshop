@@ -1660,7 +1660,8 @@ function mountTabEdgeProfile(P,cs,x0,x1,tabMounts,holeR){
   const phi=(clamp(P.mountTabAngle,60,120)-90)*Math.PI/180; // deviation from perpendicular
   const thick=Math.max(0.6,P.mountTabThickness);
   const reach=Math.max(1,P.mountTabWidth);
-  const overlap=tabOverlapFor(P,cs,x0,x1);
+  const [w0,w1]=P._tabWhole||[x0,x1]; // v0.52.0: a piece of a cut tab keeps the whole tab's tilt and flat heights
+  const overlap=tabOverlapFor(P,cs,w0,w1);
   const d=overlap+reach;
   const vExtentDefault=d*Math.cos(phi); // today's fixed top->bottom V offset
   const defaultTopAt=x=>inboardTopAt(P,cs,x)-overlap;
@@ -1676,9 +1677,9 @@ function mountTabEdgeProfile(P,cs,x0,x1,tabMounts,holeR){
   // sample the same stations the actual loft below uses, so the flattened
   // height (a minimum) and the tilt-extent clamp (a min-over-x check) both
   // see exactly the set of x's the geometry is actually built at.
-  const Nx=clamp(Math.round((x1-x0)/6),8,48);
-  const xs=[]; for(let i=0;i<=Nx;i++) xs.push(x0+(x1-x0)*i/Nx);
-  const xMid=(x0+x1)/2;
+  const Nx=clamp(Math.round((w1-w0)/6),8,48);
+  const xs=[]; for(let i=0;i<=Nx;i++) xs.push(w0+(w1-w0)*i/Nx);
+  const xMid=(w0+w1)/2;
 
   // Change 1 -- flatten: pick the flattened TOP height as the minimum of
   // the body's real edge across the tab's span, so the flat attach line is
@@ -1990,6 +1991,19 @@ function buildPatternTabBand(fullPolyAt,x0,x1,mounts,holeR,rCB,cbDepth,thick,ext
   const tmp=[];
   buildCutBody(profAt,L,baseXs,cutters,tmp,null);
   for(let i=0;i<tmp.length;i+=3){ out.push(tmp[i]+x0,tmp[i+1],tmp[i+2]); }
+}
+/* v0.52.0: the standoff tab in pieces, one beside each stretch of whole edge; every hole keeps its place on the frame */
+function buildTabPieces(P,cs,mounts,spans,out){
+  const [x0,x1]=mountTabSpan(P), all=tabMountEntriesFor(P,mounts,x0,x1), info={reinf:null};
+  for(const [a,b] of spans){
+    const Q=Object.assign({},P,{_tabSpan:[a,b],_tabWhole:[x0,x1],railPattern:"",tabMountPositions:all.filter(e=>e.x>=a-1e-6&&e.x<=b+1e-6).map(e=>({x:e.x-a,h:e.h}))});
+    if(all.length&&!Q.tabMountPositions.length) continue;
+    const r=buildMountTab(Q,cs,all.length?mounts:[],out); if(!r) continue;
+    const q=r.reinf; if(!q) continue;
+    if(!info.reinf) info.reinf=Object.assign({},q,{notes:[...new Set(q.notes||[])]});
+    else { const t=info.reinf; t.fillet=Math.max(t.fillet,q.fillet); t.gussets+=q.gussets; t.skipped+=q.skipped; t.notes=[...new Set(t.notes.concat(q.notes||[]))]; }
+  }
+  return info;
 }
 function buildMountTab(P,cs,mounts,out){
   const [x0,x1]=mountTabSpan(P);
@@ -2570,7 +2584,7 @@ function endFeatureHeight(P,length,rear){
    on the flat face, following the plan footprint (so it follows a rounded
    corner). A bonded solid, like the lip. */
 /* returns {width, built}: the mm across the slider asked for and built (a relief can leave too little to stand on) */
-function buildEndWall(P,uMax,length,baseAt,materialAt,out,lipGaps){
+function buildEndWall(P,uMax,length,baseAt,materialAt,out,lipGaps,lay){
   const rear=P.endWallEnd==='rear';
   const thick=clamp(+P.endWallThickness||2.5,0.8,12);
   const H=endFeatureHeight(P,length,rear);
@@ -2629,6 +2643,20 @@ function buildEndWall(P,uMax,length,baseAt,materialAt,out,lipGaps){
     const v0=riseV(P,uMax,base,-e), v1=riseV(P,uMax,base,H);
     return ensureCCW([[lo,v0],[hi,v0],[hi,v1],[lo,v1]]);
   };
+  /* v0.50.0: a wall as tall as the end tab's hole closed it. With the new two-angle edge or centred tab the wall carries the hole
+     too: a piece with the bore behind the tab, and the wall on either side of it. (Older designs keep their bytes.) */
+  if(lay&&lay.rh>0&&(P.twoAngleOn||P.endTabAuto)&&!overRelief&&!(P.lipEnabled&&P.lipDir==='down')&&lay.hh-lay.rh<H+0.4){
+    const s=Math.max(lay.W/2-0.3,lay.rh+0.8), u0=lay.uc-s, u1=lay.uc+s, IN=0.3, xm=(a+b)/2;
+    if(ds.every(x=>{ const [lo,hi]=bodyFootprintAt(P,x,uMax); return u0>Math.max(lo,range(x)[0])+0.05&&u1<hi-0.05; })){ // it may reach into the lip, never past the edge
+      const part=(x,left)=>{ const [lo,hi]=range(x), base=baseAt(x), e=rimEmbedAt(materialAt,x,lo,hi), p=left?lo:u1-IN, q=left?u0+IN:Math.max(hi,u1-IN+0.1), v0=riseV(P,uMax,base,-e), v1=riseV(P,uMax,base,H); return ensureCCW([[p,v0],[q,v0],[q,v1],[p,v1]]); };
+      for(const left of [true,false]) for(let i=1;i<ds.length;i++) loftAxis(part(ds[i-1],left),'x',ds[i-1],ds[i],out,i===1,i===ds.length-1,part(ds[i],left));
+      const [lo,hi]=range(xm), base=baseAt(xm), e=rimEmbedAt(materialAt,xm,lo,hi), top=Math.max(H,lay.hh+lay.rh+1.2);
+      const ring=starRing([[u0,-e],[u1,-e],[u1,top],[u0,top]],lay.uc,lay.hh,lay.rh,24), toV=p=>[p[0],riseV(P,uMax,base,p[1])];
+      let o=ring.outer.map(toV), n=ring.inner.map(toV); if(polyArea(o)<0){ o=o.slice().reverse(); n=n.slice().reverse(); }
+      ringPrismX(o,n,a,b,out);
+      return {width,built:width};
+    }
+  }
   for(let i=1;i<ds.length;i++) loftAxis(quad(ds[i-1]),'x',ds[i-1],ds[i],out,i===1,i===ds.length-1,quad(ds[i]));
   return {width,built:width*(f1-f0)};
 }
@@ -2918,13 +2946,14 @@ function buildTabReinforcement(P,root,out){
 /* the rim features after the lip: end wall + end tab (+ its reinforcement) */
 function buildEndFeatures(P,uMax,length,baseAt,materialAt,out,lipGaps){
   const info={notes:[],endTab:null,reinf:null};
-  const wall=P.endWallOn?buildEndWall(P,uMax,length,baseAt,materialAt,out,lipGaps):null, wallOn=!!wall&&wall.built>0;
+  const wall=P.endWallOn?buildEndWall(P,uMax,length,baseAt,materialAt,out,lipGaps,P.endTabOn?endTabLayout(P,uMax,length):null):null, wallOn=!!wall&&wall.built>0;
   if(wall) info.wallGap=wall.width-wall.built>0.05?wall:null;
   if(P.endTabOn){
     const lay=endTabLayout(P,uMax,length);
     info.tabLeftOut=!buildEndTab(P,uMax,length,baseAt,lay,out,materialAt,wallOn);
     info.endTab=lay;
     for(const n of lay.notes) info.notes.push(n);
+    if((P.twoAngleOn||P.endTabAuto)&&lay.rh>0&&lay.uc+lay.rh>lipClearAtEnd(P,uMax,length)&&endFeatureHeight(P,length,lay.rear)>lay.hh-lay.rh) info.notes.push("The lip covers part of the end tab's hole. Move the tab inboard, widen the slider or lower the lip.");
     if(!P.endWallOn) info.notes.push("End tab without an end wall: only the plate holds it.");
     // v0.8.1: the end tab holds the body, so it gets no fillet or gussets
     // (they stood in the body's way); Tab reinforcement is for frame tabs only
@@ -2992,18 +3021,17 @@ function buildSliderMesh(P){
   // narrower, at the mount. Round-profile styles ignore this and pin to
   // their own true circle center instead (see cuFor below).
   const holeCu = wantThrough ? clamp(P.holeOffset,holeR+1.5,cs.uMax-holeR-1.5) : null;
-  /* v0.40.0 Pockets and grooves: a first build without them shows where everything else sits; only the body is built again */
+  /* v0.40.0 Pockets: a first build without them shows where everything else sits; only the body is built again */
   let relief=null, bodyEnd=0;
-  if((P.pocketsOn||P.groovesOn)&&cs.kind==='tapered'&&!P._plain){
+  if(P.pocketsOn&&cs.kind==='tapered'&&!P._plain){
     const plain=buildSliderMesh(Object.assign({},P,{_plain:true})), rest=plain.pos.subarray(plain.bodyEnd), cut=bodyKeepOuts(P,cs.uMax,wantThrough?holeCu:null,holeR,mounts);
     const round=cr.bodyTopFront||cr.bodyTopRear||cr.bodyBottomFront||cr.bodyBottomRear;
     const profAt=x=>{ const p=taperedRailProfileAt(P,x,cs.uMax,28); return round?applyBodyCornerFillet(p,x,0,length,cr.bodyTopFront,cr.bodyTopRear,cr.bodyBottomFront,cr.bodyBottomRear):p; };
-    const lines=P.groovesOn?grooveLines(P,cs.uMax,cut.concat(addOnKeepOuts(P,rest,cs.uMax,GROOVE.deep+1))):[];
-    const cells=P.pocketsOn?pocketCells(P,cs.uMax,cut.concat(addOnKeepOuts(P,rest,cs.uMax,null)),profAt,lines):[];
+    const cells=pocketCells(P,cs.uMax,cut.concat(addOnKeepOuts(P,rest,cs.uMax)),profAt);
     const nudge=P._nudge||0;
-    if(nudge){ const d=0.037*nudge; for(const c of cells){ c.x0+=d; c.x1-=d*0.7; } for(const g of lines){ g.x0+=d; g.x1-=d*0.7; g.u+=d*0.1; } }
-    relief={plain,cells,lines};
-    if(!cells.length&&!lines.length) return Object.assign(plain,{cells,grooves:lines});
+    if(nudge){ const d=0.037*nudge; for(const c of cells){ c.x0+=d; c.x1-=d*0.7; } }
+    relief={plain,cells};
+    if(!cells.length) return Object.assign(plain,{cells});
   }
   const throughDone=new Set(); // "mx#tag" keys that actually got a real through-hole cut
   const cutKey=(mx,tag)=>mx+'#'+tag;
@@ -3054,7 +3082,7 @@ function buildSliderMesh(P){
     const boltSpecs=integratedBoltSpecs(P,cs.uMax);
     const slotSpecs=strapSlotSpecs(P,cs.uMax);
     const shaped=planShapingActive(P,cs.uMax);
-    const reliefCutters=fitReliefCutters(P,cs.uMax).concat(relief?pocketCutters(P,cs.uMax,relief.cells):[],relief?grooveCutters(P,cs.uMax,relief.lines):[]);
+    const reliefCutters=fitReliefCutters(P,cs.uMax).concat(relief?pocketCutters(P,cs.uMax,relief.cells):[]);
     if(boltSpecs.length || slotSpecs.length || shaped || reliefCutters.length){
       const cutters=reliefCutters.slice();
       const vTop=400;
@@ -3084,7 +3112,7 @@ function buildSliderMesh(P){
       for(const sl of slotSpecs){
         cutters.push({x0:sl.cx-sl.len/2,x1:sl.cx+sl.len/2,solids:[cutterPrismV(stadiumFootprint(sl.cx,sl.cu,sl.len,sl.wid,10),-1,vTop)]});
       }
-      if(wantThrough && (P.mountAxis!=='u'||relief)){ // with pockets or grooves: the same holes as the plain body gets
+      if(wantThrough && (P.mountAxis!=='u'||relief)){ // with pockets: the same holes as the plain body gets
         const cbR2 = cbOn ? Math.max(holeR,P.counterboreDiameter/2) : holeR;
         for(const mx of mounts){
           { const need=relief?holeR:cbR2; if(!(mx-need-1>0 && mx+need+1<length)) continue; }
@@ -3225,7 +3253,7 @@ function buildSliderMesh(P){
     const rest=relief.plain.pos.subarray(relief.plain.bodyEnd), pos=new Float32Array(out.length+rest.length); pos.set(out); pos.set(rest,out.length);
     /* now and then a wall lands so close to a loft station that the cut leaves a hairline: move the walls a few hundredths and cut again */
     if((P._nudge||0)<4&&manifoldReport(pos).unpaired>manifoldReport(relief.plain.pos).unpaired) return buildSliderMesh(Object.assign({},P,{_nudge:(P._nudge||0)+1}));
-    return Object.assign(relief.plain,{pos,bodyEnd,cells:relief.cells,grooves:relief.lines});
+    return Object.assign(relief.plain,{pos,bodyEnd,cells:relief.cells});
   }
   for(const mx of mounts){
     if(bodyHoles) for(const prof of cs.profiles){
@@ -3329,9 +3357,11 @@ function buildSliderMesh(P){
     // per-part local-space flip, not the whole-assembly mirror, which is
     // why it happens here rather than reusing mirrorY directly.
     let tabOut=[];
+    const tabPieces=typeof P._tabBuild==='function'?null:(inboardLands(P,cs.uMax)||{}).tabs;
     /* COMBINED-APP HOOK (default off): Match skid -- the mirrored tab is built
        by src/link/match-tab.js from the skid's rail interface. */
     if(typeof P._tabBuild==='function') tabInfo=P._tabBuild(P,cs,mounts,tabOut);
+    else if(tabPieces) tabInfo=buildTabPieces(P,cs,mounts,tabPieces,tabOut);
     else tabInfo=buildMountTab(P,cs,mounts,tabOut);
     // Tab vertical drop: a pure post-build translation of the tab's own
     // vertices (see translateV) -- buildMountTab itself is never touched,
@@ -3344,8 +3374,7 @@ function buildSliderMesh(P){
     if(dropZ>0){
       tabOut=translateV(tabOut,-dropZ);
       if(dropZ>overlap && P.mountTabBridgeGap){
-        const [tx0,tx1]=mountTabSpan(P);
-        if(tx1-tx0>=1) buildTabDropBridge(P,cs,tx0,tx1,dropZ,overlap,tabOut);
+        for(const [tx0,tx1] of tabPieces||[mountTabSpan(P)]) if(tx1-tx0>=1) buildTabDropBridge(tabPieces?Object.assign({},P,{_tabWhole:mountTabSpan(P)}):P,cs,tx0,tx1,dropZ,overlap,tabOut);
       }
     }
     const tabTris=(P.wallPosition==='outboard') ? mirrorU(tabOut,cs.uMax) : tabOut;
@@ -3658,7 +3687,9 @@ function strapSlotSpecs(P,uMax){
   const out=[];
   for(let k=0;k<count;k++){
     const cx=clamp(cx0+(k-(count-1)/2)*spacing, len/2+1, L-len/2-1);
-    for(const cu of us) out.push({cx,cu,len,wid});
+    // v0.50.0: along a two-angle edge the outboard slot keeps its inset from the edge at the slot's narrow end
+    const cut=P._twoAngle?uMax-Math.min(bodyFootprintAt(P,cx-len/2,uMax)[1],bodyFootprintAt(P,cx+len/2,uMax)[1]):0;
+    for(const u of us) out.push({cx,cu:cut&&u===uMax-inset?Math.max(wid/2+0.6,u-cut):cut&&lay==='center'?u-cut/2:u,len,wid});
   }
   return out;
 }
@@ -3793,13 +3824,51 @@ function planShapingActive(P,uMax){
   const pc=planCornerRadii(P);
   return (pc.fi||pc.fo||pc.ri||pc.ro)>0 || fitCutsFor(P,uMax==null?P.sliderWidth:uMax).some(c=>c.type==='through');
 }
+/* v0.52.0: with the two-angle edge, an inboard Through cut keeps clear of the frame hardware: the edge stays whole beside each
+   frame screw (the whole tab with Match skid, whose tab is one piece) and the standoff tab is left out where the edge is cut.
+   Returns { lands:[[a,b]] kept whole, tabs:[[a,b]] pieces of standoff tab } or null when no such cut is there. */
+const LAND_WALL=3.5;
+function inboardLands(P,uMax){
+  if(!P._twoAngle||(P.wallPosition==='outboard'&&!integratedMountActive(P))||!(P.fitCuts||[]).some(c=>c.edge==='inboard'&&c.type!=='relief')) return null;
+  const key=[P.fitCuts,P.intMountPositions,P.tabMountPositions,P.mountPositions,P._tabSpan,P.wallPosition,P.frameMountStyle,P.mountTabEnabled,P.sliderLength,uMax], m=P.__lands;
+  if(m&&m.key.every((k,i)=>k===key[i])) return m.val;
+  const L=P.sliderLength, val={lands:[],tabs:null}, integ=integratedMountActive(P);
+  const keep=(x,h)=>val.lands.push([x-h,x+h]);
+  if(integ){ if(P.intFrameSide!=='outboard'){ const h=Math.max(+P.intBoltDia||0,+P.intHeadDia||0)/2+Math.max(0,+P.intPocketChamfer||0)+LAND_WALL; for(const x of integratedMountPositions(P)) keep(x,h); } }
+  else if(P.mountTabEnabled){
+    const [a,b]=mountTabSpan(P);
+    if(P._tabSpan) val.lands.push([a-1,b+1]);
+    else {
+      const h=Math.max(+P.mountHoleDia||0,P.insertMode?+P.insertHoleDia||0:0,P.tabCounterboreEnabled?+P.tabCounterboreDiameter||0:0,P.tabMountStyle!=='through'?+P.bossOD||0:0)/2+LAND_WALL, xs=tabMountPositionsFor(P,P.mountPositions||[],a,b);
+      for(const x of xs) keep(x,h);
+      const cuts=fitCutsFor(P,uMax).filter(c=>c.edge==='inboard'&&c.type==='through'), cutAt=x=>cuts.some(c=>fitCutDepthAt(c,x)>0.05)&&!val.lands.some(l=>x>=l[0]&&x<=l[1]);
+      let from=null; val.tabs=[];
+      const n=Math.max(1,Math.ceil((b-a)/0.5));
+      for(let i=0;i<=n+1;i++){ const x=a+(b-a)*i/n, on=i<=n&&!cutAt(x); if(on&&from==null) from=x; if(!on&&from!=null){ val.tabs.push([from,a+(b-a)*(i-1)/n]); from=null; } }
+      const holds=t=>xs.some(x=>x>=t[0]-1e-6&&x<=t[1]+1e-6);
+      if(val.tabs.length<2) val.tabs=val.tabs.length&&val.tabs[0][0]<=a&&val.tabs[0][1]>=b-1e-9?null:val.tabs; // not cut anywhere: one tab, as without the cut
+      if(val.tabs) val.tabs=val.tabs.filter(t=>t[1]-t[0]>=2&&(holds(t)||!xs.length)); // a piece with no screw holds nothing
+    }
+  }
+  val.lands=val.lands.map(l=>[Math.max(0,l[0]),Math.min(L,l[1])]).filter(l=>l[1]>l[0]);
+  try{ Object.defineProperty(P,'__lands',{value:{key,val},enumerable:false,configurable:true,writable:true}); }catch(e){}
+  return val;
+}
+/* 0 on a kept piece of edge, rising to 1 over the cut's own corner radius */
+const landRamp=c=>Math.max(2,+c.radius||0);
+function landFactor(lands,x,r){
+  let f=1; for(const [a,b] of lands){ const d=x<a?a-x:x>b?x-b:0; if(d<r) f=Math.min(f,easeCos(d/r)); }
+  return f;
+}
 function bodyFootprintAt(P,x,uMax){
   if(!(P.fitCuts&&P.fitCuts.length) && !(P.planCornerFrontInboard>0||P.planCornerFrontOutboard>0||P.planCornerRearInboard>0||P.planCornerRearOutboard>0)) return [0,uMax];
   const L=P.sliderLength;
   let lo=0, hi=0;
+  const keep=inboardLands(P,uMax);
   for(const c of fitCutsFor(P,uMax)){
     if(c.type!=='through') continue;
-    const d=fitCutDepthAt(c,x);
+    let d=fitCutDepthAt(c,x);
+    if(keep&&d>0&&c.edge==='inboard') d*=landFactor(keep.lands,x,landRamp(c));
     if(c.edge==='inboard') lo=Math.max(lo,d); else hi=Math.max(hi,d);
   }
   const pc=planCornerRadii(P), half=uMax/2;
@@ -3812,7 +3881,7 @@ function bodyFootprintAt(P,x,uMax){
   return [lo,uMax-hi];
 }
 function fitBreakpoints(P,uMax){
-  const L=P.sliderLength, xs=[];
+  const L=P.sliderLength, xs=[], keep=inboardLands(P,uMax);
   for(const c of fitCutsFor(P,uMax)){
     if(c.type!=='through') continue;
     let a=c.s, b=c.e;
@@ -3822,6 +3891,7 @@ function fitBreakpoints(P,uMax){
     for(let i=0;i<=n;i++) xs.push(a+(b-a)*i/n);
     if(c.shape==='notch'){ const rt=Math.min(c.radius,(c.e-c.s)/2); for(let i=1;i<10;i++){ xs.push(c.s+rt*i/10, c.e-rt*i/10); } }
     if(c.shape==='rampIn'||c.shape==='rampOut'){ const x0=c.shape==='rampIn'?c.e:c.s-c.radius; for(let i=0;i<=10;i++) xs.push(x0+c.radius*i/10); }
+    if(keep&&c.edge==='inboard') for(const l of keep.lands) for(let i=0;i<=8;i++){ const d=landRamp(c)*i/8; xs.push(l[0]-d,l[1]+d); }
   }
   const pc=planCornerRadii(P);
   const zone=(r,front)=>{ r=Math.min(r,uMax/2,L/2); if(!(r>0)) return; for(let i=0;i<=16;i++){ const dx=r*(1-Math.cos(Math.PI/2*i/16)); xs.push(front?dx:L-dx); } };
@@ -3864,14 +3934,12 @@ function fitReliefCutters(P,uMax){
 }
 
 
-/* ---- v0.40.0 Pockets and grooves (Slider_Underside_and_Drag_Spec.md part C), both off by default ----
+/* ---- v0.40.0 Pockets (Slider_Underside_and_Drag_Spec.md part C), off by default ----
    Pockets open in the FLAT face, so nothing on the rock side can catch. Each is a rounded box with a level floor, `pocketSkin`
    short of the rock face at its thinnest spot, and keeps clear of everything bolted, bored or bonded on: those places are read
    from the parts themselves (`keep`: boxes in x, u). The files lie on the frame-side face unless the flat face is already
-   down, so the walls that have to bridge run along x there and across the width otherwise: 14 mm at most.
-   Grooves run front to back on the frame side's third of the rock face: 2 wide, 0.8 deep, 6 apart, edges broken by 0.4. Their
-   floor is level, so each one runs out by itself where the ramps start. */
-const POCKET_BRIDGE=14, POCKET_MIN_DEEP=2, GROOVE={wide:2,deep:0.8,pitch:6,edge:0.4,first:4,run:4,min:14};
+   down, so the walls that have to bridge run along x there and across the width otherwise: 14 mm at most. */
+const POCKET_BRIDGE=14, POCKET_MIN_DEEP=2;
 function printsFlatDown(P){
   const tab=P.frameMountStyle==='skid'||!!P._tabBuild||(P.mountTabEnabled&&!integratedMountActive(P)), down=P.lipEnabled&&P.lipDir==='down';
   if(tab||P.endWallOn||P.endTabOn||(P.lipEnabled&&!down)) return false; // something stands on the flat face
@@ -3891,31 +3959,28 @@ function bodyKeepOuts(P,uMax,holeCu,holeR,mounts){
   if(holeCu!=null) for(const mx of mounts){ const r=P.counterboreEnabled?Math.max(holeR,P.counterboreDiameter/2):holeR; k.push({x0:mx-r,x1:mx+r,u0:holeCu-r,u1:holeCu+r}); }
   return k;
 }
-/* the same for what is bonded on (tab, gussets, lip, end wall, bosses): the plan boxes of its triangles, u mapped to the body.
-   deep=null: whatever reaches the flat face; a number: only what comes within that many mm of the rock face */
-function addOnKeepOuts(P,tris,uMax,deep){
+/* the same for what is bonded on (tab, gussets, lip, end wall, bosses): the plan boxes of its triangles, u mapped to the body that reach the flat face */
+function addOnKeepOuts(P,tris,uMax){
   const k=[], vT=bodyFlipped(P)?bodyTopPlane(P,uMax):null, L=P.sliderLength, seen=new Set();
   for(let i=0;i<tris.length;i+=9){
     const xs=[tris[i],tris[i+3],tris[i+6]], us=[tris[i+1],tris[i+4],tris[i+7]], ss=[tris[i+2],tris[i+5],tris[i+8]].map(v=>vT==null?v:vT-v);
     const b={x0:Math.min(...xs),x1:Math.max(...xs),u0:Math.min(...us),u1:Math.max(...us)};
     if(b.u1<0||b.u0>uMax||b.x1<0||b.x0>L) continue;
-    if(deep==null){ if(Math.max(...ss)<-0.5) continue; }
-    else if(Math.max(...ss)<taperedRailThicknessAt(P,clamp((b.x0+b.x1)/2,0,L),clamp((b.u0+b.u1)/2,0,uMax),uMax)-deep) continue;
+    if(Math.max(...ss)<-0.5) continue;
     const key=[b.x0,b.x1,b.u0,b.u1].map(q=>Math.round(q*10)).join(); if(!seen.has(key)){ seen.add(key); k.push(b); }
   }
   return k;
 }
-/* profAt(x): the section as lofted, with its chamfer and rounded ends; lines: the grooves, which come off the skin too */
-function pocketCells(P,uMax,keep,profAt,lines){
+/* profAt(x): the section as lofted, with its chamfer and rounded ends */
+function pocketCells(P,uMax,keep,profAt){
   const N=pocketNumbers(P), L=P.sliderLength, flat=printsFlatDown(P), maxU=flat?POCKET_BRIDGE:N.cell, maxX=flat?N.cell:POCKET_BRIDGE, minU=5, minX=6;
   const feet=new Map(), nx=Math.floor(L), vT=bodyFlipped(P)?bodyTopPlane(P,uMax):null, polys=[], thk=new Map();
-  const T=(x,u)=>{ const q=x+'_'+Math.round(u*1000); let t=thk.get(q); if(t==null){ const c=verticalSpanAt(polys[x]||(polys[x]=profAt(x)),u); t=c.length<2?0:vT==null?c[c.length-1]:vT-c[0];
-    if(lines.some(g=>Math.abs(u-g.u)<GROOVE.wide/2+GROOVE.edge&&x>g.x0-5&&x<g.x1+5)) t-=GROOVE.deep; thk.set(q,t); } return t; };
+  const T=(x,u)=>{ const q=x+'_'+Math.round(u*1000); let t=thk.get(q); if(t==null){ const c=verticalSpanAt(polys[x]||(polys[x]=profAt(x)),u); t=c.length<2?0:vT==null?c[c.length-1]:vT-c[0]; thk.set(q,t); } return t; };
   // the outline's narrowest within a border's length either way, so an edge cut's end walls keep the border too
   const foot=x=>{ let f=feet.get(x); if(!f){ f=[0,uMax]; for(let d=-N.border;d<=N.border;d+=0.5){ const h=bodyFootprintAt(P,clamp(x+d,0,L),uMax); f=[Math.max(f[0],h[0]),Math.min(f[1],h[1])]; } feet.set(x,f); } return f; };
   const over=(k,a,b)=>k.u1+N.rib>a&&k.u0-N.rib<b;
   const row=(ua,ub)=>{ // one row of cells between ua and ub: where it is thick and clear enough, split to size
-    const ks=keep.filter(k=>over(k,ua,ub)), us=[0,0.25,0.5,0.75,1].map(q=>ua+(ub-ua)*q).concat(lines.map(g=>g.u).filter(u=>u>ua&&u<ub)), room=new Array(nx+1).fill(-1), out=[];
+    const ks=keep.filter(k=>over(k,ua,ub)), us=[0,0.25,0.5,0.75,1].map(q=>ua+(ub-ua)*q), room=new Array(nx+1).fill(-1), out=[];
     for(let x=Math.ceil(N.border);x<=L-N.border;x++){ const f=foot(x); if(f[0]+N.border>ua+1e-6&&f[0]>0||f[1]-N.border<ub-1e-6&&f[1]<uMax) continue; let m=Infinity; for(const u of us) m=Math.min(m,T(x,u)); room[x]=m-N.skin; }
     for(const k of ks) for(let x=Math.max(0,Math.floor(k.x0-N.rib)+(Number.isInteger(k.x0-N.rib)?1:1));x<k.x1+N.rib&&x<=nx;x++) room[x]=-1;
     for(let a=0;a<=nx;a++){ if(room[a]<POCKET_MIN_DEEP) continue; let b=a; while(b<nx&&room[b+1]>=POCKET_MIN_DEEP) b++;
@@ -3945,42 +4010,6 @@ function pocketCutters(P,uMax,cells){
     [[c.x1-r,c.u1-r,0],[c.x0+r,c.u1-r,1],[c.x0+r,c.u0+r,2],[c.x1-r,c.u0+r,3]].forEach(([cx,cu,q])=>{ for(let i=0;i<=4;i++){ const t=Math.PI/2*(q+i/4); foot.push([cx+r*Math.cos(t),cu+r*Math.sin(t)]); } });
     return {x0:c.x0,x1:c.x1,solids:[vT==null?cutterPrismV(foot,-1,c.deep):cutterPrismV(foot,vT-c.deep,vT+1)]}; });
 }
-function grooveLines(P,uMax,keep){
-  if(P.taperOrientation==='toward') return []; // the frame side is the high side there: a rock never reaches it
-  const L=P.sliderLength, G=GROOVE, out=[];
-  for(let u=G.first;u+G.wide/2+G.edge<=uMax/3+1e-9;u+=G.pitch){
-    const n=Math.ceil(L), ts=[]; let top=0; for(let i=0;i<=n;i++){ const t=taperedRailThicknessAt(P,L*i/n,u,uMax); ts.push(t); top=Math.max(top,t); }
-    const free=ts.map((t,i)=>{ const x=L*i/n, f=bodyFootprintAt(P,x,uMax); return x>=6&&x<=L-6&&f[0]<=u-G.wide/2-G.edge-1.5+1e-9||f[0]===0&&x>=6&&x<=L-6 ? !keep.some(k=>x>k.x0-2&&x<k.x1+2&&k.u1>u-G.wide/2-1.5&&k.u0<u+G.wide/2+1.5) : false; });
-    // z: the depth of the run the grooves sit in. The deepest place, unless pads stand out of a longer level run beside them
-    const runs=z=>{ const low=i=>ts[i]<z-G.deep-0.05, ok=i=>{ if(!free[i]||low(i)) return false; for(let j=Math.max(0,i-4);j<=Math.min(n,i+4);j++) if(ts[j]>z+0.1) return false; return true; }, r=[];
-      for(let a=0;a<=n;a++){ if(!ok(a)) continue; let b=a, m=ts[a]; while(b<n&&ok(b+1)) m=Math.max(m,ts[++b]);
-        if((b-a)*L/n>=G.min&&m>z-G.deep*0.4) r.push({u,x0:L*a/n,x1:L*b/n,openF:a>0&&low(a-1),openR:b<n&&low(b+1),t:z,slope:0}); // open: the face rises away there, so the groove just runs out
-        a=b; }
-      return r; };
-    const len=r=>r.reduce((t,q)=>t+q.x1-q.x0,0); let best=runs(top), most=len(best)*1.3+1;
-    for(const z of new Set(ts.filter(t=>t<top-1&&t>top*0.7).map(t=>Math.round(t*10)/10))){ const r=runs(z), l=len(r); if(l>most){ best=r; most=l; } }
-    for(const g of best){ const xp=(g.x0+g.x1)/2; g.slope=taperedRailThicknessAt(P,xp,u+0.5,uMax)-taperedRailThicknessAt(P,xp,u-0.5,uMax); out.push(g); }
-  }
-  return out;
-}
-/* a convex block between two rectangles, each {n, h, x0, x1}: n out of the rock face, h half the width across */
-function cutterBlock(P,uMax,g,lo,hi){
-  const vT=bodyFlipped(P)?bodyTopPlane(P,uMax):null, q=Math.hypot(1,g.slope), c=1/q, s=g.slope/q;
-  const at=(x,a,n)=>{ const d=g.t+a*s+n*c; return [x,g.u+a*c-n*s,vT==null?d:vT-d]; };
-  const ring=r=>[at(r.x0,-r.h,r.n),at(r.x1,-r.h,r.n),at(r.x1,r.h,r.n),at(r.x0,r.h,r.n)], A=ring(lo), B=ring(hi), polys=[csgPoly(A.slice()),csgPoly(B.slice())];
-  for(let i=0;i<4;i++){ const j=(i+1)%4; polys.push(csgPoly([A[i],A[j],B[j],B[i]])); }
-  const m=[0,1,2].map(k=>A.concat(B).reduce((t,v)=>t+v[k],0)/8);
-  return polys.map(pl=>{ const e=[0,1,2].map(k=>pl.v.reduce((t,v)=>t+v[k],0)/pl.v.length-m[k]); return e[0]*pl.p.n[0]+e[1]*pl.p.n[1]+e[2]*pl.p.n[2]<0?csgFlipPoly(pl):pl; });
-}
-function grooveCutters(P,uMax,lines){
-  const G=GROOVE, up=0.6, k=G.run/G.deep;
-  return lines.map(g=>{
-    const rect=(n,h,ext)=>({n,h,x0:g.openF?g.x0-3-ext:g.x0-ext-n*k,x1:g.openR?g.x1+3+ext:g.x1+ext+n*k});
-    return {x0:g.x0-(g.openF?4:up*k+1),x1:g.x1+(g.openR?4:up*k+1),solids:[
-      cutterBlock(P,uMax,g,rect(-G.deep,G.wide/2,0),rect(up,G.wide/2,0)),
-      cutterBlock(P,uMax,g,rect(-G.edge-0.3,G.wide/2-0.3,0.7),rect(up,G.wide/2+G.edge+up,0.7))]}; });
-}
-
 /* tolerance vertex welder with a numeric spatial hash: returns id for p,
    reusing any existing vertex within q on every axis */
 function makeWelder(q,verts){
@@ -4256,7 +4285,10 @@ function buildCutBody(profAt,length,baseXs,cutters,out,footAt,wide){
   // at an untouched station ring, so it goes straight to the output --
   // only the (much smaller) patch geometry needs repair/stitching.
   for(let i=0;i<plain.length;i++) out.push(plain[i]);
-  for(const pt of patches){
+  /* v0.52.0: a slanted edge can cross a cutter right on a triangle's border and leave the skin open there; then the patch is
+     cut again with the wide search, which looks at the triangles on both sides. A patch that closes the first time keeps its bytes. */
+  for(const pt of patches){ let q=cutPatch(pt,!!wide); if(q.open&&!wide){ const q2=cutPatch(pt,true); if(q2.open<q.open) q=q2; } for(let i=0;i<q.tris.length;i++) out.push(q.tris[i]); }
+  function cutPatch(pt,wide){
     polys.length=0;
     const tris=[];
     const i0=xs.findIndex(x=>Math.abs(x-pt.a)<1e-6), i1=xs.findIndex(x=>Math.abs(x-pt.b)<1e-6);
@@ -4290,8 +4322,9 @@ function buildCutBody(profAt,length,baseXs,cutters,out,footAt,wide){
     });
     const soup=[];
     repairAndTriangulate(polys,soup);
-    const fixed=stitchCracks(soup,0.01,wide?80:6);
-    for(let i=0;i<fixed.length;i++) out.push(fixed[i]);
+    const seam=x=>pt.a>1e-9&&Math.abs(x-pt.a)<1e-3||pt.b<length-1e-9&&Math.abs(x-pt.b)<1e-3, info={};
+    const fixed=stitchCracks(soup,0.01,wide?80:6,info);
+    return {tris:fixed,open:info.open.filter(([a,b])=>!(seam(a[0])&&seam(b[0]))).length};
   }
 }
 /* ---- final crack stitching ------------------------------------------
@@ -4302,7 +4335,7 @@ function buildCutBody(profAt,length,baseXs,cutters,out,footAt,wide){
    open-edge vertices are merged, open-edge vertices lying on another open
    edge are inserted into it, and zero-area / cancelling faces are dropped.
    Real geometry (all features >= ~0.1mm) is never affected. */
-function stitchCracks(soup,tol,rounds){
+function stitchCracks(soup,tol,rounds,info){
   tol=tol||0.01;
   const q=1e-4, V=[];
   const weld=makeWelder(q,V);
@@ -4419,6 +4452,7 @@ function stitchCracks(soup,tol,rounds){
     if(!changed) break;
     clean();
   }
+  if(info) info.open=openEdges().map(([a,b])=>[V[a],V[b]]);
   const out=new Array(T.length*9);
   let o=0; for(const t of T) for(const v of t){ out[o++]=V[v][0]; out[o++]=V[v][1]; out[o++]=V[v][2]; }
   return out;
@@ -4872,6 +4906,45 @@ function railPatternNormalizeP(P){
   return P;
 }
 
+/* v0.50.0: an outboard edge of two straight parts, for a cab whose sides run in at two angles. x=0 is the front.
+   sliderWidth stays the widest point (the rear) and sliderLength the length; two overlapping "Ramp out" cuts make the edge,
+   since bodyFootprintAt takes the deeper one at each x. They replace the outboard Through cuts and are marked `twoAngle`. */
+function twoAngleNormalizeP(P){
+  if(!P||!P.twoAngleOn) return P;
+  const L=Math.max(11,+P.sliderLength||0), W=+P.sliderWidth||0, b=clamp(+P.edgeBendAt||0,5,L-5), tan=d=>Math.tan(clamp(+d||0,0,20)*Math.PI/180);
+  const r=tan(P.edgeAngleRear), f=Math.max(r,tan(P.edgeAngleFront));
+  const cut=(end,depth)=>({edge:"outboard",shape:"rampOut",type:"through",start:0,end,depth,radius:1,reliefDepth:3,twoAngle:true});
+  const cuts=[cut(L,r*L)];
+  if(f-r>1e-6) cuts.push(cut(b+r*(L-b)/f, f*b+r*(L-b)));
+  // an outboard Relief keeps its depth from the edge that has moved in
+  const inset=x=>x>=b?r*(L-x):r*(L-b)+f*(b-x), moved=c=>c.edge==="outboard"?Object.assign({},c,{depth:+c.depth+inset(clamp((+c.start+ +c.end)/2,0,L))}):c;
+  P.fitCuts=(P.fitCuts||[]).filter(c=>c.edge!=="outboard"||c.type==="relief").map(moved).concat(cuts.filter(c=>c.depth>0.05));
+  P._twoAngle={bend:b,rear:r,front:f,frontWidth:W-(f*b+r*(L-b)),cuts:P.fitCuts.filter(c=>c.twoAngle).length};
+  return P;
+}
+/* v0.50.0: a taller lip needs a thicker wall: 2.5 mm up to 7 high, 5 at 20, in steps of 0.5 */
+function lipAutoThickness(h){ return Math.ceil((2.5+2.5*Math.max(0,h-7)/13)*2-1e-6)/2; }
+/* how far out from the frame side the end tab's hole can go before an outboard lip covers it */
+function lipClearAtEnd(P,uMax,L){
+  if(!P.lipEnabled||P.lipEdge==="inboard"||P.lipDir==="down") return Infinity;
+  const rear=P.endWallEnd!=="front", d=Math.max(P.endWallOn?+P.endWallThickness||2.5:0,(+P.endTabThickness||5)-(+P.endTabProtrude||0)); let m=Infinity;
+  for(let i=0;i<=10;i++) m=Math.min(m,lipEdgeUsAt(P,uMax,L,rear?L-d*i/10:d*i/10)[0]);
+  return m;
+}
+/* the sizes left on Auto, after the outline is known */
+function rimAutoNormalizeP(P){
+  if(!P) return P;
+  if(P.lipThicknessAuto&&P.lipEnabled){ const q=lipLine(P,P.sliderLength); P.lipThickness=lipAutoThickness(Math.max(q.front,q.rear)); }
+  if(P.endTabAuto&&P.endTabOn){ // centred on the straight part of that end
+    const L=P.sliderLength, W=P.sliderWidth, rear=P.endWallEnd!=="front", cap=v=>clamp(+v||0,0,W/2);
+    const cO=cap(rear?P.planCornerRearOutboard:P.planCornerFrontOutboard), cI=cap(rear?P.planCornerRearInboard:P.planCornerFrontInboard), c=Math.max(cO,cI);
+    const [lo,hi]=bodyFootprintAt(P,rear?L-c:c,W); let u=(lo+cI+Math.max(lo+cI,hi-cO))/2;
+    u=Math.max(lo+(+P.endTabWidth||9)/2+0.8,Math.min(u,lipClearAtEnd(P,W,L)-(+P.endTabHoleDia||0)/2-0.8)); // the hole stays clear of a lip coming round the corner
+    P.endTabOffsetU=Math.floor(u*10+1e-6)/10;
+  }
+  return P;
+}
+
 const QUICK_BUILDS=[
   {name:"Tapered Rail w/ Frame Tab",desc:"Thin tips and outer edge, thick near the frame, plus a full-length parametric frame-mount tab instead of small per-mount brackets.",style:"tapered-rail",mounts:4,set:{
     taperPeakPosition:0.5, taperSharpness:0.5, taperSide:"top",
@@ -4922,7 +4995,33 @@ const QUICK_BUILDS=[
     endWallOn:true, endWallEnd:"rear", endWallThickness:2.5, endWallHeight:"",
     endTabOn:true, endTabWidth:9, endTabHeight:14.5, endTabThickness:5, endTabProtrude:2, endTabOffsetU:20, endTabHoleDia:3.2, endTabHoleHeight:10,
     endShapeEnabled:false, strapSlotsEnabled:false
-  }, fitCuts:[{edge:"outboard",shape:"rampOut",type:"through",start:0,end:108,depth:7,radius:1,reliefDepth:3}]}
+  }, fitCuts:[{edge:"outboard",shape:"rampOut",type:"through",start:0,end:108,depth:7,radius:1,reliefDepth:3}]},
+  {name:"Cab-only slider, two-angle sides",
+   desc:"Flat plate for a cab whose sides run in at two angles, with a lip along the outboard edge and a smooth rock face that ramps up at both ends. Change the length, the width and the lip height to fit. Starting values from a photo, not a copy of any part: caliper your cab and adjust before printing.",
+   style:"tapered-rail",frameMount:"tab",mountPositions:[],tabMountPositions:[33,103],across:157.3,set:{ // across: over both sliders at the back, so the width starts right for the frame
+    sliderLength:125, sliderWidth:41, flatBody:true, flatThickness:4, taperSide:"under", rockFaceExtra:0, shoulderWidth:0, contourFullness:0,
+    twoAngleOn:true, edgeAngleRear:2.7, edgeAngleFront:7.1, edgeBendAt:51,
+    frameMountStyle:"tab", bodyMountHolesEnabled:false, bracketEnabled:false, counterboreEnabled:false, mountHoleDia:3.4, insertMode:false,
+    mountTabEnabled:true, mountTabLengthMode:"full", mountTabWidth:12, mountTabThickness:5.5, mountTabAngle:90, mountTabHoleInset:6,
+    mountTabDropZ:0, mountTabBridgeGap:false, mountTabFlattenTop:false, mountTabFlattenBottom:false, mountTabTopTilt:0, mountTabBottomTilt:0,
+    wallPosition:"inboard", tabMountStyle:"through", tabCounterboreEnabled:true, tabCounterboreScrewPreset:"custom", tabCounterboreDiameter:6, tabCounterboreDepth:2,
+    tabReinfMode:"auto",
+    roundCornersEnabled:false,
+    planCornerFrontInboard:0, planCornerFrontOutboard:0, planCornerRearInboard:0, planCornerRearOutboard:9.5,
+    lipEnabled:true, lipSide:"both", lipEdge:"outboard", lipHeight:7, lipThickness:2.5, lipThicknessAuto:true, lipAngleMode:"angle", lipAngle:0, lipPivot:"center",
+    lipAutoClearHoles:false, lipConstWall:true,
+    edgeChamfer:2,
+    endWallOn:true, endWallEnd:"rear", endWallThickness:2.5, endWallHeight:"",
+    endTabOn:true, endTabAuto:true, endTabWidth:9, endTabHeight:14.5, endTabThickness:5, endTabProtrude:2, endTabOffsetU:16, endTabHoleDia:3.2, endTabHoleHeight:10,
+    endShapeEnabled:true, endMirror:true, endCutAngleFront:20, endCutTipFront:2, endCutSoft:3, strapSlotsEnabled:false
+  }, fitCuts:[]}
+];
+/* v0.52.0: a new underside and frame mount for the slider in use; the outline, edge cuts, lip, end wall and end tab stay as they are */
+const BOTTOMS=[
+  {name:"Shaped, through-body mount",frameMount:"integrated",set:(()=>{ const s=Object.assign({},QUICK_BUILDS.find(b=>b.name==="Through-body mount").set,{flatBody:false,undersideShape:"curved",rampOn:false,taperSide:"under"});
+    delete s.strapSlotsEnabled; return s; })()},
+  {name:"Flat plate, frame tab",frameMount:"auto",set:{flatBody:true,flatThickness:4,undersideShape:"curved",rampOn:false,taperSide:"under",rockFaceExtra:0,shoulderWidth:0,contourFullness:0,taperCurve:"std",intPocketChamfer:0,
+    mountTabEnabled:true,tabReinfMode:"auto"}}
 ];
 
 module.exports = {

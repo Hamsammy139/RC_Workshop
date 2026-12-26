@@ -24,13 +24,18 @@
 <li><b>Chassis &amp; body</b> only matters when no skid is in the set.</li>
 </ul>
 <h4 class="gSub" id="g-slider-handles">Handles</h4>
-<p>The dots on the 3D view set the same numbers as the boxes. A round dot slides and a diamond turns: the two ends (the other end stays put), the outboard edge, the height, the position along the skid, the pitch, the slope of the rock face, the tips, the ramps, the ridge and the slider's own holes. Point at a dot to see its name and value. Hold <b>Shift</b> for fine steps, press <b>Esc</b> to give a drag up. Dragging anywhere else still turns the view.</p>
+<p>The dots on the 3D view set the same numbers as the boxes. A round dot slides and a diamond turns: the two ends (the other end stays put), the outboard edge, the height, the position along the skid, the pitch, the slope of the rock face, the tips, the ramps, the ridge, the top of the lip, the bend of a two-angle edge and the slider's own holes. Point at a dot to see its name and value. Hold <b>Shift</b> for fine steps, press <b>Esc</b> to give a drag up. Dragging anywhere else still turns the view.</p>
 <ul>
 <li>A small grey dot is locked. Holes that come from the skid follow the skid, so drag the position instead.</li>
 <li>A dot you would see end-on is hidden until you turn the view. The slope shows from the side or from below.</li>
 <li>With the keyboard: <b>Tab</b> to a dot, then the arrow keys. <b>Handles</b>, beside Dimensions, turns them all off.</li>
 <li>A through-body slider takes a moment to build, so it shows its outline while you drag.</li>
 </ul>
+<h4 class="gSub" id="g-slider-twoangle">Two-angle edge</h4>
+<p>For a cab that gets narrower toward the front in two steps. Measure the cab's width at the back, where the angle changes, and behind the front wheel flares. <b>Rear side angle</b> and <b>Front side angle</b> are how fast each side runs in, and <b>Bend, from the front</b> is where they meet. Making the slider longer adds to the back, so the bend stays where it is.</p>
+<p>The rock face stays one flat surface past the bend. <b>End shape</b> ramps both ends so they don't catch, and the quick build has it on.</p>
+<p><b>Inboard cuts</b>: the outboard side belongs to the two angles, so <b>+ Add cut</b> starts on the inboard side. A cut leaves the edge whole beside each frame screw. With Match skid the whole tab stays, so cut in front of it or behind it.</p>
+<p><b>Change the bottom only</b> (under <b>Presets</b>) swaps the flat plate for the through-body mount's shaped underside, or back. The edge, cuts, lip and ends stay. The slider gets a little wider when it replaces a standoff tab, because the plate then sits right on the frame and the lip keeps its place.</p>
 <h4 class="gSub" id="g-slider-height">Slider height</h4>
 <p>The height of the slider's flat face above the skid's belly (Z = 0). On the truck the flat face is always up and the rock face down, whichever face carries the taper.</p>
 <p>Blank means Auto. With Match skid or the standoff tab, the slider sits level with the skid's belly, the lowest point of its rail-contact outline, so the tab's lower edge meets the body along the flat belly. With a through-body mount it sits at the highest rail hole plus the slider's Bolt height, so every bolt passes through the body at its designed depth.</p>
@@ -46,13 +51,12 @@
 </ul>
 <p>The line under the settings gives the friction up to which a stopped truck slides off by itself. To find your own figure, lay a printed slider on a rock slab, tilt the slab until it slides, and read the angle: friction is the tangent of that angle.</p>
 <p>Copy the skid's bottom is off while the underside is flat-sided or has a flat run, because those set the bottom themselves.</p>
-<h4 class="gSub" id="g-slider-relief">Pockets and grooves</h4>
-<p>Both are off to start with. Pockets are under <b>Body type</b>, grooves under <b>Rock-face shape</b>.</p>
+<h4 class="gSub" id="g-slider-relief">Pockets</h4>
+<p>Pockets are off to start with. They are under <b>Body type</b>, and the rock face stays smooth with them on.</p>
 <ul>
 <li><b>Pockets</b> are boxes sunk into the flat top face, so nothing on the rock side can catch. They keep clear of the bolts, slots, tab and lip, and only go where the slider is thick enough. On the truck they face up, so they can hold dirt and water.</li>
 <li><b>They may not save plastic.</b> Infill already leaves a slider mostly hollow, and every pocket adds solid walls. The line under the settings gives an estimate for your infill. It assumes 1.2 mm walls; your slicer has the exact figure.</li>
 <li>One side of each pocket is 14 mm at most, so the printer can bridge it. Which side that is follows the way the file lies on the bed.</li>
-<li><b>Grip grooves</b> run front to back, on the third of the rock face nearest the frame. Driving forward stays free, and the truck is held more firmly sideways, so they work against sliding off. How much grip they add hasn't been measured.</li>
 </ul>
 <h4 class="gSub" id="g-slider-pitch">Pitch pivot</h4>
 <p>The point on the flat face that stays put when you change the pitch. Slider height is set first, level, and the pitch then turns the slider about this point.</p>
@@ -243,8 +247,13 @@
 </ul>
 
 <h3 id="g-new">What's new</h3>
-<h4>What's new in v0.49.1</h4>
+<h4>What's new in v0.52.1</h4>
 <ul>
-<li><b>Printed parts</b>: a photo of a printed stake body, under <b>Flatbed</b>.</li>
-<li><b>Flatbed, dump body doors</b>: the rear doors are 4 mm thick instead of 1.6, and they print flat on the plate. Set your own with <b>Door thickness</b>. New doors fit a dump body you already printed.</li>
+<li><b>Printed parts</b>: a photo of a printed comp cab slider with the two-angle edge.</li>
+<li><b>Sliders, inboard cuts</b>: edge cuts on the frame side now work with <b>Two-angle edge</b>. The edge stays whole beside the frame screws.</li>
+<li><b>Change the bottom only</b>: put the through-body mount's shaped underside on a cab slider and keep its edge, lip and ends. It is under <b>Presets</b>.</li>
+<li><b>Sliders</b>: the grip grooves are gone, so the rock face is always smooth. Pockets in the top face stay.</li>
+<li><b>Sliders, Two-angle edge</b>: an outboard edge made of two straight parts, for a cab whose sides run in at two angles. Switch it on under <b>Body fitment shaping</b>, or pick the quick build <b>Cab-only slider, two-angle sides</b>. Length and Width stay your own numbers.</li>
+<li><b>Taller lips</b>: <b>Auto lip thickness</b> makes the lip thicker as it gets taller.</li>
+<li><b>Two new handles</b>: drag the lip's top edge up, or slide the bend along the edge.</li>
 </ul>

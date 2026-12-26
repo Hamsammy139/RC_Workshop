@@ -373,7 +373,7 @@ const Shell = (() => {
     if (P.lipEnabled) t.lip = fT(P.lipHeight);
     { const ss = P.strapSlotSide === "L" || P.strapSlotSide === "R" ? P.strapSlotSide : ""; // v0.25.0: one-sided slots carry the side; the plain slider no token
       if (P.strapSlotsEnabled && (!ss || side === "LR" || side === ss)) t.straps = String(P.strapCount) + ss; }
-    if ((P.fitCuts || []).length) t.cuts = String(P.fitCuts.length);
+    { const n = (P.fitCuts || []).filter(c => !c.twoAngle).length; if (n) t.cuts = String(n); }
     if (P.flatBody) t.flat = fT(P.flatThickness);
     if (P.endWallOn) t.endw = fT(P.endWallThickness);
     if (P.endTabOn) t.endt = [fT(P.endTabWidth), fT(P.endTabHeight)];
@@ -1176,6 +1176,7 @@ const Shell = (() => {
     const optText = el => (el.selectedOptions && el.selectedOptions[0] ? el.selectedOptions[0].textContent : el.value).trim();
     S.undoableSelect($s("sk-presetBody"), "skid", el => el.value === "custom" ? null : `Applied the ${optText(el)} preset.`);
     S.undoableSelect($s("sl-quickBuild"), "slider", el => el.value === "" ? null : `Applied the ${optText(el)} quick build.`);
+    S.undoableSelect($s("sl-bottomSwap"), "slider", el => { const n = el.dataset.last; el.dataset.last = ""; return n ? `Changed the bottom: ${n}.` : null; });
     S.undoableSelect($s("sl-vehiclePreset"), "slider", el => `Applied the ${optText(el)} vehicle scale.`);
     // an edit (typing, a tick, a pick: all fire "input") takes the Undo away at once; the action that offers an Undo runs after
     // this, so it keeps its own. Not "change": a box's change-on-blur (e.g. when Undo itself is clicked) isn't a new edit

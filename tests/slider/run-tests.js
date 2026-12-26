@@ -2607,7 +2607,7 @@ test("a recess wider than the closest hole spacing is called out", () => {
 });
 
 test("every shipped quick build resolves to a buildable part", () => {
-  assert.strictEqual(gc.QUICK_BUILDS.length, 4, "expected the four shipped quick builds");
+  assert.strictEqual(gc.QUICK_BUILDS.length, 5, "expected the five shipped quick builds");
   for (const qb of gc.QUICK_BUILDS) {
     const P = baseParams(Object.assign({ style: "tapered-rail", sliderLength: 230 }, qb.set));
     const pos = gc.buildSliderMesh(P).pos;
@@ -3025,9 +3025,9 @@ const qbP = (name, over) => { const qb = gc.QUICK_BUILDS.find(q => q.name === na
   return gc.flatNormalizeP(baseParams(Object.assign({ style: "tapered-rail", sliderLength: 230 }, qb.set, extra, over || {}))); };
 const WAGON = "Cab-only wagon slider", FLAT = "Flat slider + frame tabs";
 
-test("the four shipped quick builds are the expected set, with no outside names", () => {
+test("the five shipped quick builds are the expected set, with no outside names", () => {
   assert.deepStrictEqual(gc.QUICK_BUILDS.map(q => q.name),
-    ["Tapered Rail w/ Frame Tab", "Through-body mount", FLAT, WAGON]);
+    ["Tapered Rail w/ Frame Tab", "Through-body mount", FLAT, WAGON, "Cab-only slider, two-angle sides"]);
   assert.strictEqual(gc.RAIL_PATTERNS.filter(p => p.id !== "fixture").length, 0, "the app ships a frame-hardware pattern");
 });
 

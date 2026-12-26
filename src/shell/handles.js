@@ -49,6 +49,7 @@ const Handles = (() => {
     const own = !(ctx && (ctx.mode === "skid" || st.matchHoles)), sk0 = plc && plc.skidAtX, tabOn = own && P.mountTabEnabled && P.frameMountStyle !== "integrated", tabMid = tabOn && P.mountTabLengthMode === "custom";
     const pat = own && !!P.railPattern && C.railPatternOn(P), anchor = +P.railPatternAnchorX || 0, tabOff = +P.mountTabOffsetX || 0;
     const mv = { body: !!P.bodyMountHolesEnabled || (tabOn && !H0.tab.length), int: own, tab: tabOn && !tabMid };
+    const bend0 = P._twoAngle ? P._twoAngle.bend : 0;
     const setLen = (v, fromFront) => {
       const d = v - L; let sk = sk0 + (fromFront ? d : 0);
       if (fromFront) { SliderApp.setHoles(shift(H0, d, mv)); if (pat && P.railPatternAlign === "fixed") put("railPatternAnchorX", anchor + d); }
@@ -59,6 +60,7 @@ const Handles = (() => {
           const z = plc.levelZ + dD * Math.sin(t), hh = plc.height, zl = Link.lowestZ(ctx.I);
           if (hh && hh.top) put("topZ", z - zl - fs * (xP ? v - sk : -sk) * -Math.tan(t)); else put("bottomZ", z - zl - (hh ? hh.depth : Link.sliderDepth(P))); }
       }
+      if (fromFront && P._twoAngle) put("edgeBendAt", Math.max(5, bend0 + d)); // v0.50.0: the bend is measured from the front end too
       if (plc) put("skidAtX", sk); put("sliderLength", v);
     };
     add("rear", "Length, rear end", { box: "sliderLength", value: L, step: 1, min: l0, max: Math.max(l1, L), prio: 1, at: line(pt(S, L + 7, W / 2, vFlat), dirX)(L), set: v => setLen(v, false) });
@@ -74,6 +76,12 @@ const Handles = (() => {
       const dp = -fs * (xP - sk0), d0 = -fs * (xE - sk0) - dp, dd = d0 + Math.sign(d0 || 1) * 22, y = pt(S, xE, W / 2, vFlat)[1];
       add("pitch", "Pitch", { box: "pitch", value: +st.pitch || 0, unit: "°", step: 0.1, fine: 0.05, min: -30, max: 30, at: v => { const t = v * Math.PI / 180; return [plc.f * (dp + dd * Math.cos(t)), y, plc.levelZ + dd * Math.sin(t)]; } });
     }
+    // v0.50.0: the bend of a two-angle edge slides along the edge; the lip's top edge moves up and down
+    if (P._twoAngle) { const q = P._twoAngle, m = Math.max(6, L - 5);
+      add("bend", "Bend, from the front", { box: "edgeBendAt", value: q.bend, step: 1, fine: 0.5, min: 5, max: m, at: v => pt(S, v, W - q.rear * (L - v), vFlat) }); }
+    const lipHere = P.lipEnabled && (P.lipSide === "both" || (P.lipSide === "right") === (S === (ctx ? ctx.sm.R : 1)));
+    if (lipHere && P.lipAngleMode !== "heights") { const q = C.lipLine(P, L), x = q.flat ? L * 0.62 : clamp(q.xp, 0, L), [lo, hi] = C.bodyFootprintAt(P, x, W), u = P.lipEdge === "inboard" ? lo : hi, down = P.lipDir === "down";
+      add("lip", "Lip height", { box: "lipHeight", value: +P.lipHeight, min: +el("lipHeight").min, max: +el("lipHeight").max, at: v => pt(S, x, u, down ? rock(x, u) + dn * v : vFlat - dn * v) }); }
     const flatS = C.flatSidedOn(P), copy = !!ctx && Link.copyOn();
     if (!P.flatBody && !copy) {
       // the slope of the rock face, turned about the outboard edge
