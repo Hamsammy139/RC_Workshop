@@ -60,6 +60,7 @@ const custom = (render, o = {}) => ({ type: 'custom', render, ...o });
 
 const lipOn = (r) => r.frm.edge.lip === 'on' || (r.frm.edge.lip === 'auto' && sty(r) !== 'stake' && (r.clr.mode === 'flat' || r.clr.overWheelL === 'none' || (!r.clr.overWheelLink && r.clr.overWheelR === 'none')));
 const sty = (r) => (r.body && r.body.style) || 'flatbed';
+const stakeGates = (r) => sty(r) === 'stake' && r.stakeBody.rear !== 'none' && r.stakeBody.rear !== 'fixed';
 const skirtOn = (r) => !!r.skirt.on && !['service', 'dump', 'stake'].includes(sty(r));
 const owNone = (r) => r.clr.overWheelL === 'none' || (!r.clr.overWheelLink && r.clr.overWheelR === 'none');
 const seatedR = (r) => r.mnt.style === 'inboard';
@@ -223,6 +224,8 @@ const FIELDSETS = [
     sel('stakeBody.sides', 'Sides', [['one', 'One piece'], ['sections', 'Sections']], { show: (r) => sty(r) === 'stake' }), // v0.37.0
     sel('stakeBody.front', 'Front', [['panel', 'Panel'], ['none', 'Open']], { show: (r) => sty(r) === 'stake' && !r.rack.on }), // v0.44.0
     sel('stakeBody.rear', 'Rear', [['gates', 'Swing gates'], ['none', 'Open']], { show: (r) => sty(r) === 'stake' }),
+    num('stakeBody.gateT', 'Gate thickness', 'mm', 2, 8, 0.1, { nullable: true, derived: (c) => clamp(4 * c.deck.ds, 3, 6), show: stakeGates }), // v0.48.0
+    num('stakeBody.gateW', 'Gate upright width', 'mm', 3, 15, 0.5, { nullable: true, derived: (c) => clamp(5 * c.deck.ds, 4, 10), show: stakeGates }),
     hdr('Dump body', { show: (r) => sty(r) === 'dump' }),
     num('dump.sideH', 'Side height', 'mm', 15, 220, 0.5, { nullable: true, derived: (c) => clamp(c.cab.roofZ - 10 - c.deck.topZ, 20, 200), show: (r) => sty(r) === 'dump' }),
     sel('dump.upper', 'Upper band', [['mesh', 'Expanded metal'], ['solid', 'Solid']], { show: (r) => sty(r) === 'dump' }),

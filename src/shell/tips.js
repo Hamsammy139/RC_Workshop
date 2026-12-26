@@ -550,6 +550,8 @@ const TIPS_UI = {
   "fb-f-stakeBody-sides": "One piece runs the slats over the wheel. Sections splits long sides into removable lengths.",
   "fb-f-stakeBody-front": "With no headache rack, a flat panel joins the two sides at the cab end. Open leaves it out.",
   "fb-f-stakeBody-rear": "The stake body's rear: swing gates, or open.",
+  "fb-f-stakeBody-gateT": "How thick the rear gates are. Auto is 4 mm at detail scale 1.",
+  "fb-f-stakeBody-gateW": "How wide the upright at each end of a gate is. Auto is 5 mm at detail scale 1. The hinge side adds room for the hinge.",
   "fb-f-dump-sideH": "Height of the dump body's sides above the deck.",
   "fb-f-dump-upper": "The band along the top of the dump body's sides: expanded metal or solid.",
   "fb-f-dump-ribs": "Vertical ribs on the outside of the sides.",

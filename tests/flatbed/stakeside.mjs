@@ -1,6 +1,6 @@
 // v0.37.0 (Stake_Body_One_Piece_Sides_Spec.md): the stake body's one-piece sides: no gap over the wheel, no thin film over the
 // tub, no loose bits, one print when it can be. v0.43.1: the same for Sections, no bare ends, and the sides screwed to the rear posts.
-// v0.44.0: a side is never cut for the bed, the front panel, and the interlocks (section 7). Run: node tests/flatbed/stakeside.mjs
+// v0.44.0: a side is never cut for the bed, the front panel, and the interlocks (section 7), the rear gates (section 8). Run: node tests/flatbed/stakeside.mjs
 import fs from 'fs';
 import { buildModel } from '../../src/flatbed/assemble.js';
 import { defaultRecipe, normalizeRecipe, applyStyle, applyChassis } from '../../src/flatbed/kernel.js';
@@ -150,6 +150,34 @@ for (const [name, set, held] of [['a one-piece side', { 'deck.len': 200 }, true]
 { const m = build(card('290', { 'rack.on': false, 'stakeBody.rear': 'gates', 'deck.rearOH': 130, 'stakeBody.h': 30, 'clr.tubShape': 'box', 'clr.tubAsBox': true, 'clr.boxLenFwd': 70, 'clr.boxLenAft': 0 })); ok(has(m, 'stakeFront') && !m.parts.some((p) => p.part === 'stake_front'), 'sides only behind the wheel: no front panel at the rear'); }
 { const m = build(put(JSON.parse(JSON.stringify(gates)), { 'stakeBody.sides': 'one', 'rack.on': false, 'deck.len': 257.3, 'print.shrink': 0.5 })), p = left(m)[0], long = p.printSize[0] * 1.005; ok(p.fits === long <= 256 && !!big(m, 'Stake side L') === !p.fits, `shrink counts against the bed (${long.toFixed(1)}, ${p.fits})`); }
 { const m = build(card('313', { 'rack.on': false, 'boxes': [{ type: 'crossbox', x: null, len: 40, h: 34, w: null, side: 'both', door: 'panel', diamond: true, hollow: false, attach: 'integral' }] })); ok(has(m, 'stakeFront') && !m.anchors.stakeFront, 'a crossbox at the front: no panel, and it says why'); }
+
+// 8. v0.48.0: the rear gates: thick, flat on the plate, whole uprights beside the hinge, and they still open
+for (const [name, set, T, W] of [['Auto', {}, 4, 5], ['typed', { 'stakeBody.gateT': 6, 'stakeBody.gateW': 8, 'deck.rearOH': 100 }, 6, 8], ['thin', { 'stakeBody.gateT': 2, 'stakeBody.gateW': 3 }, 2, 3], ['thickest', { 'stakeBody.gateT': 8, 'stakeBody.gateW': 15, 'deck.rearOH': 100 }, 8, 15], ['a big detail scale', { 'deck.detailScale': 1.5 }, 6, 7.5], ['a small detail scale', { 'deck.detailScale': 0.6 }, 3, 4]]) {
+  const m = build(put(JSON.parse(JSON.stringify(gates)), { 'rack.on': false, ...set })), ds = m.ctx.deck.ds, rK = 2.2 * ds;
+  for (const s of [1, -1]) {
+    const L = s > 0 ? 'L' : 'R', p = m.parts.find((q) => q.name === 'gate_' + L), post = m.parts.find((q) => q.name === 'rear_post_' + L), b = p.props.bbox, pb = post.props.bbox, g = solid(p), xf = b.mx[0], tag = `gate ${L}, ${name}`;
+    const xA = (pb.mn[0] + pb.mx[0]) / 2, yA = (s > 0 ? b.mx[1] : -b.mn[1]) - rK, vol = (x0, x1, y0, y1, z0, z1) => meshProps(g.intersect(Solid.box(x0, x1, Math.min(s * y0, s * y1), Math.max(s * y0, s * y1), z0, z1)).toMesh()).volume, H = b.mx[2] - b.mn[2];
+    ok(p.watertight && bodies(p.mesh) === 1, `${tag}: one closed solid`);
+    const y1 = yA - rK - 0.35, up = vol(xf - T, xf, y1 - W, y1, b.mn[2], b.mx[2]); ok(Math.abs(up - T * W * H) < 0.5, `${tag}: the hinge upright is ${T} x ${W} from end to end (${up.toFixed(1)} of ${(T * W * H).toFixed(1)})`);
+    const film = vol(xf - 0.2, xf, 0, yA + rK, b.mn[2], b.mx[2]), above = vol(xf - 0.4, xf - 0.2, 0, yA + rK, b.mn[2], b.mx[2]); ok(film > 0.2 * 1500 && Math.abs(film - above) < 0.1, `${tag}: flat on the plate, knuckles included (${(film / 0.2).toFixed(0)} mm2)`);
+    const o = solid(post), other = solid(m.parts.find((q) => q.name === 'gate_' + (s > 0 ? 'R' : 'L'))), stuck = [];
+    for (let a = 0; a <= 100; a += 10) { // swung open to the rear about the pin
+      const c = Math.cos(-s * a * Math.PI / 180), n = Math.sin(-s * a * Math.PI / 180), M = p.plain, at = (i) => { const j = M.idx[i] * 3, x = M.pos[j] - xA, y = M.pos[j + 1] - s * yA; return [xA + x * c - y * n, s * yA + x * n + y * c, M.pos[j + 2]]; }, f = [];
+      for (let i = 0; i < M.idx.length; i += 3) f.push([at(i), at(i + 1), at(i + 2)]);
+      const q = Solid.fromFaces(f); if (hit(q, o) > 0.05 || hit(q, other) > 0.05) stuck.push(a);
+    }
+    ok(!stuck.length, `${tag}: opens to 100 degrees (${stuck})`);
+  }
+}
+// … clear of the wheel tubs and a bed cage (found in review), with a message when that holds the thickness back
+for (const [name, r, note] of [['tubs, Auto', card('313', { 'stakeBody.rear': 'gates' }), null], ['tubs, 8 mm', card('313', { 'stakeBody.rear': 'gates', 'stakeBody.gateT': 8 }), 'info'], ['more overhang, 8 mm', card('313', { 'stakeBody.rear': 'gates', 'stakeBody.gateT': 8, 'deck.rearOH': 100, 'rack.on': false }), null],
+  ['box tubs, 8 mm', card('313', { 'stakeBody.rear': 'gates', 'stakeBody.gateT': 8, 'clr.tubShape': 'box' }), undefined], ['a cage, 8 mm', card('313', { 'stakeBody.rear': 'gates', 'stakeBody.gateT': 8, 'deck.rearOH': 100, 'cage.on': true }), undefined], ['a cage, Auto', card('313', { 'stakeBody.rear': 'gates', 'deck.rearOH': 100, 'cage.on': true }), undefined]]) {
+  const m = build(r), c = has(m, 'stakeGateRoom'), rest = m.parts.filter((p) => p.part === 'deck' || p.part === 'cage' || /^stake_/.test(p.part)).map((p) => [p.name, solid(p)]), over = [];
+  for (const p of m.parts.filter((q) => /^gate_/.test(q.name))) for (const [n, o] of rest) { const v = hit(solid(p), o); if (v > 0.02) over.push(`${p.name}/${n} ${v.toFixed(1)}`); }
+  ok(m.parts.some((q) => q.name === 'gate_L') && (!over.length || (c && c.level === 'warn')), `gates, ${name}: nothing stands in them, or it says so (${over})`); if (note !== undefined) ok((c ? c.level : null) === note, `gates, ${name}: message ${note} (${c && c.msg})`);
+  if (process.env.SHOW) console.log(name, c && c.msg, over);
+}
+{ const a = put(JSON.parse(JSON.stringify(gates)), {}), b = JSON.parse(JSON.stringify(a)), c = put(JSON.parse(JSON.stringify(gates)), { 'stakeBody.gateT': 5 }); delete b.stakeBody.gateT; delete b.stakeBody.gateW; ok(setId(a) === setId(b) && setId(c) !== setId(a), 'the gate sizes count in the set ID only when typed'); }
 
 console.log(`stakeside: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -4,6 +4,19 @@ Every release keeps the parts the same unless it says so: the same settings give
 link and design file still opens. Each release is a git tag (`v0.15.0`, …). The regression suites compare against the
 page at an earlier tag (`tests/run-all.js` fetches it with `git show`).
 
+## v0.48.0: thicker stake body gates
+
+Changes only the stake body's two rear gates. Every other part gives the same bytes, and saved designs keep their set ID.
+
+- **Rear gates**: 4 mm thick (was 1.6) with 5 mm uprights (were 3). Beside the hinge notches the upright was only 0.6 mm wide; it now
+  keeps its full width there. The slivers above and below the hinge are gone.
+- **Prints flat**: the gate used to rest on its round hinge knuckles with the panel 1.4 mm above the plate, so it needed supports. Its cab
+  side is now flat and lies on the plate, knuckles included.
+- **Gate thickness** (2 to 8 mm) and **Gate upright width** (3 to 15 mm), under *Stake body* when the rear is *Swing gates*. They count
+  in the set ID only when typed. A gate stops short of a wheel tub or a bed cage's foot, and a message gives the thickness it was held to.
+- The hinge has not moved: new gates hang on rear posts already printed, and they swing as far as before.
+- **Tests**: `flatbed:stakeside` section 8 checks the gates' thickness, uprights, flat side, hinge and swing.
+
 ## v0.47.0: flatbeds on the rails, and bed sizes
 
 `Flatbed_On_Rails_and_Bed_Sizes_Spec.md`. Saved designs and the other cards keep their settings and tags.

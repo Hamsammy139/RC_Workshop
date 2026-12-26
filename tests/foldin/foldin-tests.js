@@ -127,6 +127,8 @@ console.log("5. The Flatbed: every file but its app layer is the frozen v0.6.9 s
     { const marks = (R("src/flatbed/modules/stakebody.js").match(/v0\.43\.1/g) || []).length; ok(marks >= 4, `flatbed: modules/stakebody.js is edited for v0.43.1 where marked (${marks} marks)`); }
     // v0.44.0: the stake body's front panel and interlocks, and sides that are never cut for the bed
     for (const [f, n] of Object.entries({ "kernel.js": 1, "export.js": 1, "modules/stakebody.js": 3 })) { const marks = (R("src/flatbed/" + f).match(/v0\.44\.0/g) || []).length; ok(marks >= n, `flatbed: ${f} is edited for v0.44.0 where marked (${marks} marks)`); }
+    // v0.48.0: thicker rear gates on the stake body
+    for (const [f, n] of Object.entries({ "kernel.js": 1, "export.js": 1, "modules/stakebody.js": 2 })) { const marks = (R("src/flatbed/" + f).match(/v0\.48\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.48.0 where marked (${marks} marks)`); }
     // v0.47.0 (Flatbed_On_Rails_and_Bed_Sizes_Spec.md): the open deck on the rails, bed sizes, tire room, side rail and bumper ends
     for (const [f, n] of Object.entries({ "kernel.js": 5, "modules/deck.js": 1, "modules/rear.js": 1 })) { const marks = (R("src/flatbed/" + f).match(/v0\.47\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.47.0 where marked (${marks} marks)`); }
     // v0.37.0 (Stake_Body_One_Piece_Sides_Spec.md): one-piece stake sides

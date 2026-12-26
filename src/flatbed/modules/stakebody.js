@@ -13,6 +13,13 @@ import { PX, NX, PY } from '../seams.js';
 import { clamp } from '../kernel.js';
 import { hingeKnuckles } from '../shapes.js';
 
+// v0.48.0: the rear gates' thickness, and the width of the upright at each end (yA = the leaf's width, hinge to centre)
+export function stakeGate(ctx, yA = Infinity) {
+  const sb = ctx.r.stakeBody, ds = ctx.deck.ds, typed = (v) => v != null && Number.isFinite(+v);
+  const autoT = clamp(4 * ds, 3, 6), autoW = clamp(5 * ds, 4, 10), T = typed(sb.gateT) ? clamp(+sb.gateT, 2, 8) : autoT, W = typed(sb.gateW) ? clamp(+sb.gateW, 3, 15) : autoW;
+  return { T, autoT, W: Math.min(W, Math.max(3, (yA - 3 * ds) / 2 - 2)), autoW };
+}
+
 export const stakeBodyModule = {
   id: 'stakeBody', label: 'Stake body',
   enabled: (ctx) => ctx.style === 'stake',
@@ -231,6 +238,7 @@ export const stakeBodyModule = {
     api.anchors.pockets = pockets; api.anchors.stakeTies = ties; api.anchors.stakeKeys = keys; api.anchors.stakeFront = front;
     // rear posts + swing gates
     if (gates) {
+      let held = null, blocked = null; // v0.48.0: what limits the gates' thickness
       for (const s of [1, -1]) {
         const yh = halfRear(s), yA = gateY(s);
         if (!gatesFit) { api.check({ id: 'stakeGate', step: 'extras', level: 'info', msg: 'No room for rear gates between the wheel tubs.' }); break; }
@@ -246,18 +254,32 @@ export const stakeBodyModule = {
         const pp = api.part(`rear_post_${s > 0 ? 'L' : 'R'}`, { group: 'stakes', ori: 'up', split: 'none', label: `Rear post ${s > 0 ? 'L' : 'R'}` });
         pp.add(0, post);
         for (const z of ties[s]) pp.sub(1, Solid.cylinder('y', [xA, s * (yh - lapGap - bite / 2 + 0.25), z], 0.85, bite + 0.5, 16).tag({ name: 'side screw pilot', type: 'pilot', fastener: 'M2 self-tapping' })); // pilot bites: no hole comp
-        // gate: stile at the centre, slats, knuckles on the hinge edge
-        const gp = [Solid.box(xA - 0.8 * ds, xA + 0.8 * ds, ...[s * 0.3, s * (0.3 + 3 * ds)].sort((p, q) => p - q), d.topZ + 0.4, d.topZ + H)];
+        // gate: a stile at each end, slats, knuckles on the hinge edge. v0.48.0: its cab side is flat, level with the knuckles, and prints on the
+        // plate (it used to hang on the round knuckles). It never comes more than 0.8 mm behind the pin, so it opens as far as before; more
+        // thickness goes toward the cab. The hinge stile keeps its whole width beside the notches for the post's knuckles.
+        // Thickness stops short of what stands on the deck in front of the gate: a wheel tub, or a bed cage's foot.
+        const g = stakeGate(ctx, yA), cg = ctx.cage, reach = yA + rK + 0.3;
+        const xTub = Math.min(Infinity, ...tubs.filter((t) => t.side === s && !t.flat && t.yIn < reach && t.x1 > xA).map((t) => t.x0)) - 0.5;
+        const xFoot = cg && cg.feetW ? Math.min(Infinity, ...cg.feetW.map((q, k) => (Math.abs(q[1]) - cg.bosses.fr[k] < reach ? q[0] - cg.bosses.fr[k] : Infinity))) - 0.5 : Infinity;
+        const room = Math.min(xTub, xFoot) - xA, Tmax = Math.max(room, rK) + 0.8 * ds, what = xTub < xFoot ? 'wheel tubs' : "bed cage's rear feet";
+        if (room < rK) blocked = what; else if (g.T > Tmax + 1e-9) { g.T = Math.floor(Tmax * 10) / 10; held = { T: g.T, what }; }
+        const xf = xA + Math.max(rK, g.T - 0.8 * ds), xr = xf - g.T, sorted = (p, q) => p - q;
+        const yC = s * Math.max(0.3, (xf - xA) ** 2 / (4 * yA) + 0.1), zb0 = d.topZ + 0.4, zt0 = d.topZ + H, nIn = rK + 0.35; // yC: a thick, narrow leaf swings past its partner
+        const bar = (ya, yb, za, zb) => Solid.box(xr, xf, ...[ya, yb].sort(sorted), za, zb);
+        const gp = [bar(yC, yC + s * g.W, zb0, zt0), bar(s * (yA - nIn - g.W), s * yA, zb0, zt0)];
         const gap = (H - 1 - nS * slatH) / (nS - 1);
-        for (let k = 0; k < nS; k++) { const zt = d.topZ + H - k * (slatH + gap); gp.push(Solid.box(xA - 0.8 * ds, xA + 0.8 * ds, ...[s * 0.3, s * yA].sort((p, q) => p - q), Math.max(zt - slatH, d.topZ + 0.4), zt)); }
-        gp.push(Solid.box(xA - 0.8 * ds, xA + 0.8 * ds, ...[s * (yA - 3 * ds), s * yA].sort((p, q) => p - q), d.topZ + 0.4, d.topZ + H));
-        let gate = Solid.subtractAll(Solid.unionAll(gp), hk.clearA);
-        gate = Solid.unionAll([gate, ...hk.B]).subtract(hk.pin);
+        for (let k = 0; k < nS; k++) { const zt = d.topZ + H - k * (slatH + gap); gp.push(bar(yC, s * yA, Math.max(zt - slatH, zb0), zt)); }
+        const notch = hk.clearA.map((k, i) => { const b = k.bbox; return Solid.box(xr - 1, xf + 1, ...[s * (yA - nIn), s * (yA + 1)].sort(sorted), i ? b.mn[2] : d.topZ, i < hk.clearA.length - 1 ? b.mx[2] : zt0 + 1); });
+        const feet = hk.B.map((k) => { const b = k.bbox; return Solid.box(xA, xf, ...[s * (yA - 0.5), s * (yA + rK)].sort(sorted), b.mn[2], b.mx[2]); }); // square to the plate, not a round edge
+        let gate = Solid.subtractAll(Solid.unionAll(gp), notch);
+        gate = Solid.unionAll([gate, ...hk.B, ...feet]).subtract(hk.pin);
         const gpart = api.part(`gate_${s > 0 ? 'L' : 'R'}`, { group: 'stakes', ori: 'faceDown', split: 'none', label: `Rear gate ${s > 0 ? 'L' : 'R'}` });
         gpart.add(0, gate);
-        api.feature({ name: 'rear gate', group: 'stakes', bb: [xA - 0.8, xA + 0.8, ...[s * 0.3, s * yh].sort((p, q) => p - q), d.topZ, d.topZ + H], side: s });
+        api.feature({ name: 'rear gate', group: 'stakes', bb: [xr, xf, ...[s * 0.3, s * yh].sort((p, q) => p - q), d.topZ, d.topZ + H], side: s });
       }
       api.bom({ kind: 'part', qty: 2, size: `1.75 mm filament × ${Math.round(H)} mm`, what: 'rear gate hinge pins (pull them to lift the gates off)' });
+      if (blocked) api.check({ id: 'stakeGateRoom', step: 'extras', level: 'warn', msg: `The ${blocked} stand against the closed rear gates. Move them forward, or set the rear to Open.` });
+      else if (held) api.check({ id: 'stakeGateRoom', step: 'extras', level: 'info', msg: `Rear gates held to ${held.T.toFixed(1)} mm thick: the ${held.what} stand right in front of them.` });
       const nT = ties[1].length + ties[-1].length;
       if (nT) api.bom({ kind: 'screw', qty: nT, size: 'M2', len: tie.L, need: tie.L, what: 'stake sides to the rear posts, from outside through the slats (self-tapping)' });
 for (const [why, msg] of [['tub', (w) => `The rear post stands between the wheel tubs, so ${w} can't be screwed to it. More rear overhang moves the posts out to the sides.`], ['small', (w) => `The slats or rear posts are too small for a screw: glue ${w} to the rear post.`], ['short', (w) => `No slat of ${w} reaches the rear post, so nothing ties them together there. Higher sides or more rear overhang can close it.`]]) {
