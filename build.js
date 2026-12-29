@@ -193,7 +193,8 @@ const BATTERY_EXPORTS = `{
 /* v0.10.0: the Standoff, Links and Plate tabs (v0.11.0: and the Gear tab, the Gear Designer: GearApp, prefix gr-, tag G). Each is its standalone's geometry (…-core.js, verbatim) and UI (…-ui.js, verbatim
    but for the fold-in edits marked "v0.10.0"), on the shell through src/shell/foldkit.js. Each has its own tag (O / L / P + 6 hex)
    and never changes the set tag. v0.16.0: and the Link geometry tab (GeometryApp, prefix ge-, tag K): the 4-link geometry page's
-   pure core and its app layer; it prints nothing (a build sheet and a drawing). */
+   pure core and its app layer; it prints nothing (a build sheet and a drawing). v0.66.0: and the two calculator tabs, Gearing
+   (GearingApp, gx-, tag R) and Weight & tip (WeightApp, wt-, tag W), on src/shell/calckit.js; they print nothing (a text sheet). */
 const FOLD_EXPORTS = `{
   boot, getState, designState, applyState, looksLike, files, bomLines, exportFile,
   focusControl: id => K.focusControl(id), setMode: adv => setMode(!adv), setInZipBox: v => K.setInZipBox(v),
@@ -258,7 +259,7 @@ const wrap = (name, pre, core, ui, exp) =>
 // the full page, comments and all: what the checks read. build() writes it without them
 function fullPage() {
     // v0.12.0: the skid's styles once, for every tab that uses them (sk, bp, rb, ac, bm, bt, so, lk, pl, gr; v0.19.0: rs); each tab's own CSS after it, as before
-  const css = [R("shell/shell.css"), "/* ---- the skid's styles (scoped once to every tab that uses them) ---- */", scopeCssMulti(R("skid/skid.css"), ["sk", "bp", "rb", "ac", "bm", "rs", "bt", "so", "lk", "pl", "gr", "ge"]),
+  const css = [R("shell/shell.css"), "/* ---- the skid's styles (scoped once to every tab that uses them) ---- */", scopeCssMulti(R("skid/skid.css"), ["sk", "bp", "rb", "ac", "bm", "rs", "bt", "so", "lk", "pl", "gr", "ge", "gx", "wt"]),
     "/* ---- slider (scoped) ---- */", scopeCss(R("slider/slider.css"), "sl"),
     "/* ---- accessories (its own, scoped) ---- */", scopeCss(R("accessory/accessory.css"), "ac"),
     "/* ---- body mount (its own, scoped) ---- */", scopeCss(R("bodymount/bodymount.css"), "bm"),
@@ -267,6 +268,7 @@ function fullPage() {
     "/* ---- v0.10.0 standoff, links, plate, gear (their own, scoped) ---- */",
     ...[["so", "standoff"], ["lk", "links"], ["pl", "plate"], ["gr", "gear"]].map(([p, d]) => scopeCss(R(`${d}/${d}.css`), p)),
     "/* ---- v0.16.0 link geometry (its own, scoped; its colours per theme, not scoped) ---- */", scopeCss(R("geometry/geometry.css"), "ge"), R("geometry/geometry-theme.css"),
+    "/* ---- v0.66.0 gearing, weight & tip (scoped to both) ---- */", scopeCssMulti(R("shell/calc.css"), ["gx", "wt"]),
     "/* ---- v0.18.0 flatbed (its own, scoped) ---- */", scopeCss(R("flatbed/flatbed.css"), "fb"),
     "/* ---- v0.7.0 shared UI layer ---- */", R("shell/ui.css"), R("shell/themes.css"), "/* ---- v0.14.0 look and words (last, so it wins) ---- */", R("shell/look.css"), "/* ---- v0.27.0 UI audit: one visual system (last of all) ---- */", R("shell/unify.css"), "/* ---- v0.55.0 find a setting ---- */", R("shell/search.css"), "/* ---- v0.63.0 style cards ---- */", R("shell/stylecards.css"), "/* ---- v0.32.0 printed-part photos ---- */", R("shell/photos.css")].join("\n");
   const cssT = themeCss(css);
@@ -301,7 +303,7 @@ ${THEME_SRC}
     <div id="tabBar" role="tablist" aria-label="Part">
       <div class="tabGrp" role="presentation"><span class="tabGrpName">Armor</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="skid">Skid</button><button type="button" role="tab" data-tab="slider">Sliders</button><button type="button" role="tab" data-tab="bumper">Front bumper</button><button type="button" role="tab" data-tab="rearBumper">Rear bumper</button></div></div>
       <div class="tabGrp" role="presentation"><span class="tabGrpName">Body</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="flatbed">Flatbed</button></div></div>
-      <div class="tabGrp" role="presentation"><span class="tabGrpName">Chassis parts</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="bodyMount">Body mounts</button><button type="button" role="tab" data-tab="batteryTray">Battery tray</button><button type="button" role="tab" data-tab="standoff">Standoffs</button><button type="button" role="tab" data-tab="links">Suspension links</button><button type="button" role="tab" data-tab="geometry">Link geometry</button><button type="button" role="tab" data-tab="gear">Gears</button></div></div>
+      <div class="tabGrp" role="presentation"><span class="tabGrpName">Chassis parts</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="bodyMount">Body mounts</button><button type="button" role="tab" data-tab="batteryTray">Battery tray</button><button type="button" role="tab" data-tab="standoff">Standoffs</button><button type="button" role="tab" data-tab="links">Suspension links</button><button type="button" role="tab" data-tab="geometry">Link geometry</button><button type="button" role="tab" data-tab="weight">Weight &amp; tip</button><button type="button" role="tab" data-tab="gear">Gears</button><button type="button" role="tab" data-tab="gearing">Gearing</button></div></div>
       <div class="tabGrp" role="presentation"><span class="tabGrpName">Scale details</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="accessories">Accessories</button><button type="button" role="tab" data-tab="plate">License plate</button></div></div>
       <div class="tabGrp tabGrpSet" role="presentation"><span class="tabGrpName">The set</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="assembly">Assembly</button></div></div>
     </div>
@@ -349,6 +351,12 @@ ${R("plate/plate-panel.html")}
   <div class="gr-scope appPane" id="gr-app" hidden>
 ${R("gear/gear-panel.html")}
   </div>
+  <div class="gx-scope appPane" id="gx-app" hidden>
+${R("gearing/gearing-panel.html")}
+  </div>
+  <div class="wt-scope appPane" id="wt-app" hidden>
+${R("weight/weight-panel.html")}
+  </div>
   <div class="as-scope appPane" id="as-app" hidden>
 ${R("shell/assembly-panel.html")}
   </div>
@@ -369,6 +377,8 @@ ${R("shell/assembly-panel.html")}
     <div class="ge-scope">${R("geometry/geometry-hud.html").trim()}</div>
     <div class="pl-scope">${R("plate/plate-hud.html").trim()}</div>
     <div class="gr-scope">${R("gear/gear-hud.html").trim()}</div>
+    <div class="gx-scope">${R("gearing/gearing-hud.html").trim()}</div>
+    <div class="wt-scope">${R("weight/weight-hud.html").trim()}</div>
     <div class="as-scope"><div id="as-hud" class="hud" hidden>Drag to orbit · Shift-drag to pan · scroll to zoom · each part in its own colour</div></div>
     <div id="glFail">3D preview unavailable (WebGL or Three.js failed to load).<br>The 2-D views, readouts and STL export still work.</div>
   </div>
@@ -413,6 +423,12 @@ ${R("plate/plate-dock.html")}
   <div class="gr-scope dockPane" id="gr-dockwrap" hidden>
 ${R("gear/gear-dock.html")}
   </div>
+  <div class="gx-scope dockPane" id="gx-dockwrap" hidden>
+${R("gearing/gearing-dock.html")}
+  </div>
+  <div class="wt-scope dockPane" id="wt-dockwrap" hidden>
+${R("weight/weight-dock.html")}
+  </div>
   <div class="as-scope dockPane" id="as-dockwrap" hidden>
 ${R("shell/assembly-dock.html")}
   </div>
@@ -443,6 +459,7 @@ ${R("shell/viewport.js")}
 ${R("shell/history.js")}
 ${R("shell/main.js")}
 ${R("shell/foldkit.js")}
+${R("shell/calckit.js")}
 ${R("shell/tips.js")}
 ${R("shell/ui.js")}
 ${R("shell/supports.js")}
@@ -494,7 +511,13 @@ ${wrap("GeometryApp", "ge", R("geometry/geometry-core.js"), R("geometry/geometry
 ${wrap("PlateApp", "pl", R("plate/plate-core.js"), R("plate/plate-ui.js"), FOLD_EXPORTS)}
 </script>
 <script>
-${wrap("GearApp", "gr", R("gear/gear-core.js"), R("gear/gear-ui.js"), FOLD_EXPORTS)}
+${wrap("GearApp", "gr", R("gear/gear-core.js"), R("gear/gear-ui.js"), FOLD_EXPORTS.replace("_test: {", "receive, _test: {"))}
+</script>
+<script>
+${R("gearing/gearing-core.js")}
+${R("weight/weight-core.js")}
+${wrap("GearingApp", "gx", "", R("gearing/gearing-ui.js"), FOLD_EXPORTS)}
+${wrap("WeightApp", "wt", "", R("weight/weight-ui.js"), FOLD_EXPORTS.replace("_test: {", "cg, _test: {"))}
 </script>
 <script>
 ${wrap("RailSaddleApp", "rs", R("railsaddle/railsaddle-core.js"), R("railsaddle/railsaddle-ui.js"), RAILSADDLE_EXPORTS)}

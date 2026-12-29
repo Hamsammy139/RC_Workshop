@@ -1213,6 +1213,14 @@ function useNumber(key, v, what) {
   update(); K.persist();
 }
 $("useWb").addEventListener("click", () => useNumber("wb", otherWb(), "Wheelbase from the Front bumper tab"));
+// v0.66.0 (Gearing_Weight_Tip_Spec.md): the CG height from a tilt test, to this field's 1 mm step
+$("useCg").addEventListener("click", () => {
+  const w = WeightApp.cg(), say = t => { $("ioMsg").textContent = t; };
+  if (!w) return say("The Weight & tip tab has no CG height yet: fix the numbers marked there.");
+  const v = Math.round(w.h), was = +(+state.cg).toFixed(2), ex = w.example ? " That tab still has its example numbers, so weigh and tilt your truck first." : "";
+  if (v === was) return say(`The CG height is already ${v} mm.${ex}`);
+  K.undoable(`CG height from Weight & tip: ${was} → ${v} mm.${ex}`, () => { state.cg = v; }); syncGlobals(); update(); K.persist();
+});
 $("useTire").addEventListener("click", () => useNumber("tireD", otherTire(), "Tire diameter from the Rear bumper tab"));
 
 /* v0.43.0 (Manuals_Findings_and_Improvements_Spec.md): Build the links. Whether the lowers reach the skid, and one link's length

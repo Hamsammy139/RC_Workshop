@@ -13,13 +13,13 @@ const Shell = (() => {
   let VP = null, tab = "skid", booted = false, skidInfo = null, sliderInfo = null, asRaf = 0, hashT = 0, lastHash = "";
   let parts = { skid: true, slider: true };
   // v0.4.0+: parts that join the set only when ticked (kept out of "parts", which is hashed into every tag)
-  let inc = { bumper: false, rearBumper: false, accessories: false, bodyMount: false, batteryTray: false, standoff: false, links: false, plate: false, gear: false, geometry: false, flatbed: false, railSaddle: false };
-  const TABS = ["skid", "slider", "bumper", "rearBumper", "flatbed", "accessories", "bodyMount", "batteryTray", "standoff", "links", "geometry", "plate", "gear", "railSaddle", "assembly"], PRE = { skid: "sk", slider: "sl", bumper: "bp", rearBumper: "rb", flatbed: "fb", accessories: "ac", bodyMount: "bm", batteryTray: "bt", standoff: "so", links: "lk", geometry: "ge", plate: "pl", gear: "gr", railSaddle: "rs", assembly: "as" };
+  let inc = { bumper: false, rearBumper: false, accessories: false, bodyMount: false, batteryTray: false, standoff: false, links: false, plate: false, gear: false, geometry: false, gearing: false, weight: false, flatbed: false, railSaddle: false };
+  const TABS = ["skid", "slider", "bumper", "rearBumper", "flatbed", "accessories", "bodyMount", "batteryTray", "standoff", "links", "geometry", "plate", "gear", "gearing", "weight", "railSaddle", "assembly"], PRE = { skid: "sk", slider: "sl", bumper: "bp", rearBumper: "rb", flatbed: "fb", accessories: "ac", bodyMount: "bm", batteryTray: "bt", standoff: "so", links: "lk", geometry: "ge", plate: "pl", gear: "gr", gearing: "gx", weight: "wt", railSaddle: "rs", assembly: "as" };
   // v0.19.0: a tab that has no button of its own lights another's (the Rail saddle / Tie-brace panes are the Body mounts tab's)
   const BTN_TAB = { railSaddle: "bodyMount" };
   // v0.10.0: the tabs folded in whole from a standalone generator (src/shell/foldkit.js): each its own tag, never the set's
-  const FOLD = { flatbed: () => FlatbedApp, standoff: () => StandoffApp, links: () => LinksApp, geometry: () => GeometryApp, plate: () => PlateApp, gear: () => GearApp, railSaddle: () => RailSaddleApp }, FOLD_KEYS = Object.keys(FOLD); // v0.11.0: + the Gear tab; v0.16.0: + Link geometry; v0.19.0: + the rail saddle (last: its looksLike is the widest)
-  const FOLD_LABEL = { flatbed: "Flatbed", standoff: "Standoff", links: "Links", geometry: "Link geometry", plate: "Plate", gear: "Gear", railSaddle: "Rail saddle" }, FOLD_BOM = { flatbed: "FLATBED", standoff: "STANDOFFS", links: "LINKS", geometry: "LINK GEOMETRY", plate: "LICENSE PLATE", gear: "GEARS", railSaddle: "BODY MOUNTS: RAIL SADDLE / TIE-BRACE" };
+  const FOLD = { flatbed: () => FlatbedApp, standoff: () => StandoffApp, links: () => LinksApp, geometry: () => GeometryApp, plate: () => PlateApp, gear: () => GearApp, gearing: () => GearingApp, weight: () => WeightApp, railSaddle: () => RailSaddleApp }, FOLD_KEYS = Object.keys(FOLD); // v0.11.0: + the Gear tab; v0.16.0: + Link geometry; v0.19.0: + the rail saddle (last: its looksLike is the widest)
+  const FOLD_LABEL = { flatbed: "Flatbed", standoff: "Standoff", links: "Links", geometry: "Link geometry", plate: "Plate", gear: "Gear", gearing: "Gearing", weight: "Weight & tip", railSaddle: "Rail saddle" }, FOLD_BOM = { flatbed: "FLATBED", standoff: "STANDOFFS", links: "LINKS", geometry: "LINK GEOMETRY", plate: "LICENSE PLATE", gear: "GEARS", gearing: "GEARING", weight: "WEIGHT AND TIP ANGLES", railSaddle: "BODY MOUNTS: RAIL SADDLE / TIE-BRACE" };
   const FOLD_TAB = { railSaddle: "Body mounts" }; // v0.19.0: the tab a folded-in pane is on, when it has no button of its own
   const BUMPERS = { bumper: () => BumperApp, rearBumper: () => RearBumperApp }; // v0.6.0: the two bumper tabs (Rear_Bumper_Designer_Spec.md §6, §10)
   const view = { explode: 0, showRails: true, showScrews: true, ghosts: true };
@@ -235,7 +235,7 @@ const Shell = (() => {
     if (d.kind === "combined") {
       const o = d.o;
       parts = Object.assign({ skid: true, slider: true }, (o.ui && o.ui.parts) || {}); Link.setParts(parts);
-      inc = Object.assign({ bumper: false, rearBumper: false, accessories: false, bodyMount: false, batteryTray: false, standoff: false, links: false, plate: false, gear: false, geometry: false, flatbed: false, railSaddle: false }, (o.ui && o.ui.inc) || {});
+      inc = Object.assign({ bumper: false, rearBumper: false, accessories: false, bodyMount: false, batteryTray: false, standoff: false, links: false, plate: false, gear: false, geometry: false, gearing: false, weight: false, flatbed: false, railSaddle: false }, (o.ui && o.ui.inc) || {});
       Link.setState(o.link || {});
       const on = k => !d.only || d.only.has(k); // v0.39.0: an undo step only touches the tabs it changes
       if (!fresh) { if (o.skid && on("skid")) SkidApp.applyState(o.skid); if (o.slider && on("slider")) SliderApp.applyState(o.slider); SliderApp.applyLinkState(Link.st); if (o.bumper && on("bumper")) BumperApp.applyState(o.bumper);
@@ -731,7 +731,7 @@ const Shell = (() => {
   }
   /* v0.5.2: one Undo for every tab. Reset, a preset / quick build and an import keep the state before them; the tab's message
      line offers Undo until the next edit (an edit takes the link away; the header's Undo still goes back through both). */
-  const IO_MSG = { skid: "sk-ioMsg", slider: "sl-ioMsg", bumper: "bp-ioMsg", rearBumper: "rb-ioMsg", flatbed: "fb-ioMsg", accessories: "ac-ioMsg", bodyMount: "bm-ioMsg", batteryTray: "bt-ioMsg", standoff: "so-ioMsg", links: "lk-ioMsg", geometry: "ge-ioMsg", plate: "pl-ioMsg", gear: "gr-ioMsg", railSaddle: "rs-ioMsg", assembly: "as-ioMsg" };
+  const IO_MSG = { skid: "sk-ioMsg", slider: "sl-ioMsg", bumper: "bp-ioMsg", rearBumper: "rb-ioMsg", flatbed: "fb-ioMsg", accessories: "ac-ioMsg", bodyMount: "bm-ioMsg", batteryTray: "bt-ioMsg", standoff: "so-ioMsg", links: "lk-ioMsg", geometry: "ge-ioMsg", plate: "pl-ioMsg", gear: "gr-ioMsg", gearing: "gx-ioMsg", weight: "wt-ioMsg", railSaddle: "rs-ioMsg", assembly: "as-ioMsg" };
   S.ioMsg = t => $s(IO_MSG[t || tab]);
   S.snapshot = () => fullState();
   S.offerUndo = (t, msg, prev, notes) => { if (!prev) return; H.before(prev, { label: msg, tab: t === "assembly" ? tab : t }); offer = { key: histKey(prev), what: "change" }; quietUntil = Date.now() + 2000; showIo(S.ioMsg(t), { ok: true, msg, notes: notes || [] }); S.persistQuiet(); };

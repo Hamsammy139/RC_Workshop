@@ -32,6 +32,8 @@ const TabKit = (() => {
     { key: "geometry", pre: "ge", app: () => GeometryApp, set: (A, adv) => A.setMode(adv) }, // v0.16.0: Basic = its Simple view, Advanced = Full
     { key: "plate", pre: "pl", app: () => PlateApp, set: (A, adv) => A.setMode(adv) },
     { key: "gear", pre: "gr", app: () => GearApp, set: (A, adv) => A.setMode(adv) },
+    { key: "gearing", pre: "gx", app: () => GearingApp, set: (A, adv) => A.setMode(adv) }, // v0.66.0
+    { key: "weight", pre: "wt", app: () => WeightApp, set: (A, adv) => A.setMode(adv) },
     { key: "railSaddle", pre: "rs", app: () => RailSaddleApp, set: (A, adv) => A.setMode(adv) } // v0.19.0: the Body mounts tab's Rail saddle / Tie-brace panes
   ];
   const BY_KEY = Object.fromEntries(TABS.map(t => [t.key, t])), BY_PRE = Object.fromEntries(TABS.map(t => [t.pre, t]));
@@ -131,7 +133,8 @@ const TabKit = (() => {
     const many = (w, k) => (n > 1 ? `${n} ${w}s` : n === 1 ? `1 ${w}` : k); // a note-only level (no listed checks) keeps the old words
     // v0.36.0 (R1.5): nothing to fix, but a part starts in mid-air as exported: say so, and which one
     let sup = []; if (lvl === "ok") { try { const t = BY_PRE[pre], A = t && booted(t.key) && t.app(); sup = (A && A.supports && A.supports()) || []; } catch (_) { sup = []; } }
-    const txt = sup.length ? "Ready, needs supports" : lvl === "bad" ? "Fix " + many("problem", "before printing") : lvl === "warn" ? "Check " + many("warning", "before printing") : pre === "ge" ? "No problems" : "Ready to print"; // v0.27.0 (D6): Link geometry prints nothing
+    const calc = /^(ge|gx|wt)$/.test(pre), todo = calc ? "the numbers" : "before printing"; // the tabs that print nothing
+    const txt = sup.length ? "Ready, needs supports" : lvl === "bad" ? "Fix " + many("problem", todo) : lvl === "warn" ? "Check " + many("warning", todo) : calc ? "No problems" : "Ready to print"; // v0.27.0 (D6): Link geometry prints nothing
     chip.className = "tkChip " + lvl + (sup.length ? " sup" : ""); chip.dataset.level = sup.length ? "support" : lvl;
     chip.querySelector(".tkIc").textContent = lvl === "bad" ? "✕" : lvl === "warn" ? "!" : sup.length ? "i" : "✓";
     chip.querySelector(".tkTx").textContent = txt;

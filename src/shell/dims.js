@@ -12,7 +12,7 @@ const Dims = (() => {
   const D = {};
   const $s = id => document.getElementById(id);
   const CATS = [["S", "Size"], ["H", "Holes & bolts"], ["F", "Fit to truck"], ["A", "Shape"]];
-  const TABS = ["skid", "slider", "bumper", "rearBumper", "flatbed", "accessories", "bodyMount", "batteryTray", "standoff", "links", "geometry", "plate", "gear", "railSaddle", "assembly"];
+  const TABS = ["skid", "slider", "bumper", "rearBumper", "flatbed", "accessories", "bodyMount", "batteryTray", "standoff", "links", "geometry", "plate", "gear", "gearing", "weight", "railSaddle", "assembly"];
   // defaults (§5.3): Size + Holes & bolts; the bumpers also show the mounts to the frame (2026-11-24); More details off
   const DEF = t => ({ on: true, cats: { S: true, H: true, F: t === "bumper" || t === "rearBumper", A: false }, detail: false, names: false, dock: true });
   const KEY = t => "rssd.dims." + t;
@@ -303,7 +303,7 @@ const Dims = (() => {
   }
   function syncPanel() {
     if (!box) return; const t = tab(), s = st[t], list = lists[t] || [];
-    box.hidden = !VP() || t === "geometry" || t === "flatbed"; // v0.16.0: the Link geometry tab draws its own dimensioned views, over the 3D view; v0.18.0: the Flatbed its own 3D view (its Dimensions toggle)
+    box.hidden = !VP() || t === "geometry" || t === "gearing" || t === "weight" || t === "flatbed"; // v0.16.0: the Link geometry tab draws its own dimensioned views, over the 3D view; v0.18.0: the Flatbed its own 3D view (its Dimensions toggle)
     $s("dimOn").checked = s.on; btn.classList.toggle("on", s.on);
     box.querySelectorAll("label[data-cat]").forEach(l => { const k = l.dataset.cat; l.hidden = !list.some(d => d.cat === k); l.querySelector("input").checked = !!s.cats[k]; });
     $s("dimDetail").checked = s.detail; $s("dimDetail").closest("label").hidden = !list.some(d => d.detail);

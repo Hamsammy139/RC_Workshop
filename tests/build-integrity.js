@@ -46,7 +46,7 @@ for (const rel of listed) {
   ok(html.includes(src), `${rel} is in the built page verbatim${rel === "accessory/kernel.js" ? " (but its app name and version)" : ""}`);
 }
 // the frozen geometry cores are named explicitly, so a build.js that stopped inlining one is caught too
-for (const core of ["skid/skid-core.js", "slider/slider-core.js", "link/link.js", "link/interface.js", "link/match-tab.js", "link/smooth-copy.js", "kernel/shapes.js", "bodymount/bodymount-core.js", "bodymount/bodymount-ui.js", "geometry/geometry-core.js", "railsaddle/railsaddle-core.js", "railsaddle/railsaddle-ui.js"])
+for (const core of ["skid/skid-core.js", "slider/slider-core.js", "link/link.js", "link/interface.js", "link/match-tab.js", "link/smooth-copy.js", "kernel/shapes.js", "bodymount/bodymount-core.js", "bodymount/bodymount-ui.js", "geometry/geometry-core.js", "gearing/gearing-core.js", "weight/weight-core.js", "railsaddle/railsaddle-core.js", "railsaddle/railsaddle-ui.js"])
   ok(inlined.includes(core), `build.js inlines ${core}`);
 // v0.28.0 (R2): the kernel's earcut.js and csg.js are generated from the Flatbed's copies by tools/kernel-libs.js
 { const { kernelText } = require(path.join(ROOT, "tools", "kernel-libs.js")); for (const f of ["earcut.js", "csg.js"]) ok(html.includes(kernelText(f)), `the kernel's ${f} is in the page (generated from src/flatbed/${f})`); }

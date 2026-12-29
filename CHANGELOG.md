@@ -4,6 +4,19 @@ Every release keeps the parts the same unless it says so: the same settings give
 link and design file still opens. Each release is a git tag (`v0.15.0`, …). The regression suites compare against the
 page at an earlier tag (`tests/run-all.js` fetches it with `git show`).
 
+## v0.66.0: Gearing and Weight & tip tabs
+
+Two calculator tabs that print nothing. Every part, file name and tag from before is the same, and neither tab changes the set tag.
+
+- **Gearing** (`src/gearing/`, tag R + 6): final drive, no-load wheel speed and rollout from the motor, battery, pinion, spur and ratios; a new
+  tire's effect on speed and push; the whole-tooth pinions around the ideal one, with the change in gear centres. Ratios take `43/13` as well as
+  3.31. **Open this pair in the Gear tab** sets a mesh pair there, with Undo.
+- **Weight & tip** (`src/weight/`, tag W + 6): balance, cross weight and the weight to add for a front share; CG height from a tilt test or typed;
+  side, backward and forward tip angles; loop-out by slope; the same for a new tire, and the tallest tire for a climb; overdrive, compounded.
+- **Link geometry**: *Use the Weight & tip tab's CG height* (Advanced, Truck). Weight & tip: *Use Link geometry's wheelbase and track*. Both with Undo.
+- Both tabs open on example numbers with a badge that says so, take tire sizes in mm or inches, and export a text sheet (alone or in the set's ZIP).
+- **Tests**: `calc` checks the math against worked tables and kit gear charts; `browser:calc-tabs` checks the pages.
+
 ## v0.65.0: roof racks
 
 A new item on the Accessories tab. Every other part, file, name and tag stays the same.

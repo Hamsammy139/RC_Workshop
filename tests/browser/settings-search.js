@@ -7,7 +7,7 @@
 "use strict";
 const path = require("path"), ROOT = path.join(__dirname, "..", ".."), C = require("../check.js")(), ok = C.ok;
 const DIST = "file://" + path.join(ROOT, "dist", "rock_slider_skid_designer.html");
-const TABS = ["skid", "slider", "bumper", "rearBumper", "flatbed", "bodyMount", "railSaddle", "batteryTray", "standoff", "links", "geometry", "gear", "accessories", "plate", "assembly"];
+const TABS = ["skid", "slider", "bumper", "rearBumper", "flatbed", "bodyMount", "railSaddle", "batteryTray", "standoff", "links", "geometry", "weight", "gear", "gearing", "accessories", "plate", "assembly"];
 // settings no single change shows: they need a skid in the set, a frame with numbered holes, an imported file or an open box
 const NO_GATE = /^(sl-(railSpacing|switchSkid|matchHoles)|rb-rkKeep|ge-(codeBox|importBox)|as-partAdaptor|ac-f-mount_thickenScope|fb-f-shk-hole)$/;
 (async () => {

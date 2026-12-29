@@ -641,10 +641,19 @@ $("animBtn").addEventListener("click", () => { animOn = !animOn; if (!animOn) { 
 function autoX(zId, xId) {
   const P = readP(); const sys = GearCore.toothSystem({ m: P.m, alpha: P.alpha, beta: P.beta, ha: P.ha, hf: P.hf, rho: P.rho });
   const xm = GearCore.xMin(sys, Math.round(+$(zId).value));
-  $(xId).value = Math.max(0, Math.ceil(xm * 100) / 100).toFixed(2); markCustom(); update(); K.persist();
+  $(xId).value = Math.max(0, Math.ceil(xm * 100) / 100).toFixed(2);
 }
-$("autoX1").addEventListener("click", () => autoX("z1", "x1"));
-$("autoX2").addEventListener("click", () => autoX("z2", "x2"));
+["1", "2"].forEach(n => $("autoX" + n).addEventListener("click", () => { autoX("z" + n, "x" + n); markCustom(); update(); K.persist(); }));
+/* v0.66.0 (Gearing_Weight_Tip_Spec.md): a pinion and spur from the Gearing tab, as an external mesh pair. The tooth size, bores and faces stay;
+   the profile shifts belong to the old tooth counts, so they go to what Auto gives the new ones */
+function receive(o) {
+  K.undoable(`Pinion ${o.z1}T and spur ${o.z2}T from Gearing. Profile shift is on Auto for these counts. Tooth size and bores stay as they are here, so match them to your gears.`, () => {
+    $("mode").value = "mesh"; $("aType").value = "external"; $("bType").value = "external";
+    $("z1").value = $("z1N").value = o.z1; $("z2").value = $("z2N").value = o.z2;
+    autoX("z1", "x1"); autoX("z2", "x2"); $("cdAdj").value = 0; markCustom(); fitKey = ""; update();
+  });
+  K.persist();
+}
 function doReset() { K.undoable(`Reset the gear to the fresh page's (${PRESETS[0].name}).`, () => { // v0.11.0: Reset with Undo
   tagLegacy = { material: PRESET_MAT[0], infill: "40" }; // v0.24.0
   applyValues(Object.assign({}, DEFAULTS, PRESETS[0].set)); settleFlats(PRESETS[0].set); $("preset").value = "0"; $("presetDesc").textContent = PRESETS[0].desc; focus = "A"; animOn = false; fitKey = ""; }); update(); K.persist(); }

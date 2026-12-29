@@ -53,7 +53,7 @@ const DIG = `b => { let h1 = 0x811c9dc5, h2 = 0x01234567; for (let i = 80; i < b
     return page.evaluate(new Function("return (" + `() => { const f = BodyMountApp.files(false); const d = ${DIG}; return { mtag: BodyMountApp.mtag(), files: f.map(x => x.name + "=" + d(x.data)) }; }` + ")()")); };
   const bm0 = await bmOf(OLD), bm1 = await bmOf(DIST);
   ok(bm0.mtag === bm1.mtag && JSON.stringify(bm0.files) === JSON.stringify(bm1.files), `Post + block: the same tag (${bm1.mtag}), names and STL bytes as v0.18.0`);
-  ok(await page.evaluate(() => [...document.querySelectorAll("#tabBar button")].map(b => b.dataset.tab).join()) === "skid,slider,bumper,rearBumper,flatbed,bodyMount,batteryTray,standoff,links,geometry,gear,accessories,plate,assembly", "the tab bar is unchanged: no new tab button");
+  ok(await page.evaluate(() => [...document.querySelectorAll("#tabBar button")].map(b => b.dataset.tab).join()) === "skid,slider,bumper,rearBumper,flatbed,bodyMount,batteryTray,standoff,links,geometry,weight,gear,gearing,accessories,plate,assembly", "the rail saddle has no tab button of its own");
 
   console.log("2. The same parts as the Body Mount Generator v0.5.0 (every golden case it builds here)");
   const G = JSON.parse(fs.readFileSync(path.join(RS, "golden", "v0.4-meshes.json"), "utf8")).filter(g => g.config.mountType === "railsaddle" || g.config.mountType === "brace");

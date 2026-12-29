@@ -1,9 +1,9 @@
 <h2 id="g-top">Ham Sammy's RC Workshop: guide</h2>
-<nav class="gNav"><a href="#g-start">Start here</a><a href="#g-skid">Skid</a><a href="#g-slider">Sliders</a><a href="#g-bumper">Front bumper</a><a href="#g-rearBumper">Rear bumper</a><a href="#g-flatbed">Flatbed</a><a href="#g-bodyMount">Body mounts</a><a href="#g-batteryTray">Battery tray</a><a href="#g-standoff">Standoffs</a><a href="#g-links">Suspension links</a><a href="#g-geometry">Link geometry</a><a href="#g-gear">Gears</a><a href="#g-accessories">Accessories</a><a href="#g-plate">License plate</a><a href="#g-assembly">Assembly</a><a href="#g-photos">Printed parts</a><a href="#g-controls">Controls</a><a href="#g-dims">Dimensions</a><a href="#g-view">Reading the view</a><a href="#g-themes">Themes</a><a href="#g-files">Files</a><a href="#g-new">What's new</a></nav>
+<nav class="gNav"><a href="#g-start">Start here</a><a href="#g-skid">Skid</a><a href="#g-slider">Sliders</a><a href="#g-bumper">Front bumper</a><a href="#g-rearBumper">Rear bumper</a><a href="#g-flatbed">Flatbed</a><a href="#g-bodyMount">Body mounts</a><a href="#g-batteryTray">Battery tray</a><a href="#g-standoff">Standoffs</a><a href="#g-links">Suspension links</a><a href="#g-geometry">Link geometry</a><a href="#g-weight">Weight &amp; tip</a><a href="#g-gear">Gears</a><a href="#g-gearing">Gearing</a><a href="#g-accessories">Accessories</a><a href="#g-plate">License plate</a><a href="#g-assembly">Assembly</a><a href="#g-photos">Printed parts</a><a href="#g-controls">Controls</a><a href="#g-dims">Dimensions</a><a href="#g-view">Reading the view</a><a href="#g-themes">Themes</a><a href="#g-files">Files</a><a href="#g-new">What's new</a></nav>
 
 <h3 id="g-start">Start here</h3>
 <p>Each tab designs one kind of printed part for a crawler. Five of them bolt to the frame together and form the <b>set</b>: the <b>Skid</b>, the <b>Sliders</b>, the <b>Front</b> and <b>Rear bumper</b>, and the <b>Flatbed</b>. Work in that order, starting on <b>Skid → Rail</b>, because the other set tabs read the rail spacing and thickness from there. <b>Assembly</b> shows the set in place with its screws and checks, and <b>Export set</b> writes it as one ZIP.</p>
-<p>The other tabs stand alone: <b>Body mounts</b>, <b>Battery tray</b>, <b>Standoffs</b>, <b>Suspension links</b>, <b>Link geometry</b>, <b>Gears</b>, <b>Accessories</b> and the <b>License plate</b>. Each has its own tag and never changes the set's.</p>
+<p>The other tabs stand alone: <b>Body mounts</b>, <b>Battery tray</b>, <b>Standoffs</b>, <b>Suspension links</b>, <b>Link geometry</b>, <b>Weight &amp; tip</b>, <b>Gears</b>, <b>Gearing</b>, <b>Accessories</b> and the <b>License plate</b>. Each has its own tag and never changes the set's.</p>
 <p>The <b>set tag</b> (S + 6 characters) is a fingerprint of the whole design and leads every file name, so files from one set always belong together.</p>
 
 <h3 id="g-skid">Skid</h3>
@@ -185,6 +185,17 @@
 <p>The geometry of the links that hold each axle: a <b>4-link</b> or a front <b>3-link with a panhard bar</b>. Put the truck on a flat surface at ride height, measure each rod end (how far inboard of the axle, how far out from the middle, how high) and type them under <b>Links</b>; click into a field and the figure shows what it measures. The view shows the truck from the top, the side and both ends, with the <b>roll axis</b> and the <b>roll centre</b>. Drag a rod end on the drawing to move it. Drag <b>Articulation</b> to flex both axles: the links go where they really go, and the strip under the slider shows when a rod end binds, a shock runs out of travel or a link touches a tire.</p>
 <p><b>Basic</b> is a report card: roll steer, rod ends, shocks and tires checked against the flex you need, with the biggest fix for each. <b>Advanced</b> adds the 3-link and uneven links, the shocks, <b>bump / droop</b>, the tables, <b>What moves each result</b>, the charts through the whole range, <b>A vs B</b> against a saved setup and the <b>build sheet</b> (each link's length centre to centre, in mm or inches). The dock downloads the build sheet, its CSV and the drawing (SVG). Nothing here is printed, so the tab has its own tag (K…) and never changes the set tag. <b>Use the Front bumper tab's wheelbase</b> copies that number here (with Undo); the tabs don't share it on their own. A <b>Wheelbase preset</b> moves the rear axle, so only the rear links change length.</p>
 <p><b>Build the links</b> says whether the lower links reach the Skid tab's link bolts, and <b>Send to Suspension links</b> opens that tab with one link's length set. The <b>rod-end allowance</b> is the distance from the ball's centre to the end of the printed link. It starts at 19.6 mm, measured on one M4 rod end: caliper one of yours before you print a set.</p>
+<p><b>Use the Weight &amp; tip tab's CG height</b> (Advanced, under <b>Truck</b>) copies the height from your tilt test here, to the nearest millimeter, with Undo.</p>
+
+<h3 id="g-weight">Weight &amp; tip</h3>
+<p>Where the truck's weight sits and the angles where it tips over. It opens with <b>example numbers</b>, and says so until you type your own.</p>
+<ul>
+<li><b>Corner weights</b>: put a scale under each tire, with the other three on blocks of the same height. The tab gives the front, left and cross shares, and how much weight to add at which axle for the front share you want.</li>
+<li><b>Truck and CG height</b>: a tilt test gives the height of the centre of gravity. The steps are listed there. Track is tire centre to tire centre, not the outside width; Advanced works it out from the outside width.</li>
+<li><b>Tires and climb</b>: taller tires lift the centre of gravity by half the change in size. The tab shows both tires side by side, and the tallest tire that still makes your steepest climb.</li>
+<li><b>Overdrive</b>: how much faster the front tires turn than the rear. Two gear sets multiply, so 13.7% and 13.2% make 28.7%, not 26.9%.</li>
+</ul>
+<p>The angles are for a truck standing still. They leave out tire flex, suspension movement and grip, so treat them as estimates. Nothing here is printed: the tab exports a text sheet, has its own tag (W + 6) and never changes the set tag.</p>
 
 <h3 id="g-plate">License plate</h3>
 <p>A scale license plate. A <b>Preset</b> sets the scale (1/8 to 1/24) and a style; then the <b>Plate size &amp; shape</b>, <b>Mounting holes</b>, the three lines of <b>Plate text</b> and its relief, a <b>Border / frame</b> and an <b>Ornament</b>. <b>Colours</b> are shown as picked in the 3D view (any theme). Download the one-colour <b>STL</b> or the <b>3MF</b>, which keeps plate, border, ornament and text as separate objects for a multi-colour print. The lettering uses web fonts, so the first build needs a connection. The tab has its own tag (<code>P</code> + 6 hex) and never changes the set tag.</p>
@@ -197,6 +208,15 @@
 <li>Print gears flat, chamfered face down. Export STL or STEP, for one gear or both gears of a pair. The tab has its own tag (G + 6).</li>
 </ul>
 <p><b>Gate domes</b> (Accessories): the crawling course's gate markers, smooth, geodesic or swirl, 2.5 in across. They are course gear, so they print at the size you type, whatever the scale. Options: the swirl's ridges, the geodesic's frequency, a flag-pole hole, a weighted hollow underneath and the colour.</p>
+
+<h3 id="g-gearing">Gearing</h3>
+<p>What the gears between the motor and the tire do, and which pinion suits a new tire. It opens with <b>example numbers</b>, and says so until you type your own.</p>
+<ul>
+<li><b>Drivetrain</b>: the motor's KV, the battery, the pinion and spur, and the transmission, axle and portal ratios. Type a ratio as a number or as two tooth counts, such as 43/13. Speeds are with no load, so a truck on the ground is slower.</li>
+<li><b>New tire</b>: a taller tire makes the truck faster and weaker. The table lists the whole pinions around the ideal one, with each one's speed, push and rollout against what you have now. Advanced adds the <b>module</b>, which sets how far the motor must move.</li>
+<li><b>Open this pair in the Gear tab</b> sets that tab to a mesh pair with your pinion and spur, with Undo. It keeps its own tooth size and bores.</li>
+</ul>
+<p>Nothing here is printed: the tab exports a text sheet, has its own tag (R + 6) and never changes the set tag.</p>
 <h3 id="g-assembly">Assembly</h3>
 <p>Every part of the set in place. Sections: <b>Parts in this set</b>, <b>View</b>, <b>Screws</b>, <b>Export</b>, <b>Identify a file</b> and <b>Import link</b>. <b>Screws</b> lists one screw per hole per side, with its length worked out. Paste or drop a file name into <b>Identify a file</b> to read back which set and sizes it came from. The rail elevation draws the skid's rail face in the skid colour and the slider tab in the slider colour: if they ever disagreed you would see one beside the other.</p>
 
@@ -235,7 +255,7 @@
 
 <h3 id="g-view">Reading the view</h3>
 <ul>
-<li><b>Drag</b> to orbit, <b>Shift-drag</b> to pan, the <b>wheel</b> to zoom. <b>Iso / Top / Side / End</b> in the view's corner set the angle (the Flatbed and Link geometry have their own).</li>
+<li><b>Drag</b> to orbit, <b>Shift-drag</b> to pan, the <b>wheel</b> to zoom. <b>Iso / Top / Side / End</b> in the view's corner set the angle (the Flatbed has its own, and Link geometry, Gearing and Weight &amp; tip show drawings instead).</li>
 <li>Each part has its own colour (the skid, the sliders, the rails, the screws, the adaptor plate); the other parts show see-through.</li>
 <li>The amber arrow points to the truck's front.</li>
 <li>Status colours: <span class="gOk">● ok</span>, <span class="gWarn">▲ warning</span>, <span class="gBad">✕ problem</span>. The first problem is in the tab's message line; the rest are listed under it.</li>
@@ -252,8 +272,11 @@
 </ul>
 
 <h3 id="g-new">What's new</h3>
-<h4>What's new in v0.65.0</h4>
+<h4>What's new in v0.66.0</h4>
 <ul>
+<li><b>Gearing</b>, a new tab: final drive, top speed and rollout, and the pinion that suits a new tire size. It can open the pinion and spur in the Gears tab.</li>
+<li><b>Weight &amp; tip</b>, a new tab: type four corner weights and one tilt test to get the balance, the centre of gravity's height, the side and backward tip angles, the tallest tire for your climbs, and the overdrive.</li>
+<li><b>Link geometry</b> can take the CG height from Weight &amp; tip, and Weight &amp; tip can take Link geometry's wheelbase and track.</li>
 <li><b>Accessories, roof rack</b>: a flat platform, a basket or crossbars for the roof of a 1/10 body, in six starting sizes. Type your own length, width and foot heights. It prints without supports, and the <b>Drawing</b> view has a 1:1 drill template for the roof. It hasn't been test-printed yet.</li>
 <li><b>Shared designs</b>: text in a file or link from someone else could run code in the page. It is shown as plain text now.</li>
 <li><b>License plate</b>: its 3MF in the set's ZIP was an empty file. It now has the plate in it.</li>

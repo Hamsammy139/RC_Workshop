@@ -1,0 +1,35 @@
+<div id="gx-panel">
+  <div id="gx-phead">
+    <h1>Gearing <span id="gx-tag" class="atag" hidden title="This tab's tag: it leads its file's name. It is not part of the truck set, so the set tag is never changed here."></span></h1>
+    <div class="sub">Final drive · speed · pinion for a new tire · <span id="gx-ver"></span></div>
+    <div id="gx-modeSw">
+      <button type="button" id="gx-modeBasicBtn">Basic</button>
+      <button type="button" id="gx-modeAdvBtn" class="active">Advanced</button>
+    </div>
+  </div>
+  <div id="gx-pbody">
+
+    <fieldset>
+      <legend>Drivetrain<button type="button" class="qtip" data-tip="The gears between the motor and the tire. The numbers are in your kit's manual or gear chart.">?</button></legend>
+      <div class="row"><label class="sw"><input type="checkbox" id="gx-inZip"> Add the gearing sheet to the set's ZIP</label></div>
+      <div class="row"><label for="gx-kv">Motor KV</label><div class="ctl"><input type="number" id="gx-kv" inputmode="decimal" min="0" step="10" data-smin="500" data-smax="5000"></div></div>
+      <div class="row"><label for="gx-batt">Battery</label><div class="ctl"><select id="gx-batt"><option value="7.4">2S, 7.4 V</option><option value="11.1">3S, 11.1 V</option><option value="14.8">4S, 14.8 V</option><option value="">Typed</option></select></div></div>
+      <div class="row"><label for="gx-volts">Battery voltage (V)</label><div class="ctl"><input type="number" id="gx-volts" inputmode="decimal" min="0" step="0.1" data-smin="3" data-smax="18"></div></div>
+      <div class="row"><label for="gx-pinion">Pinion (teeth)</label><div class="ctl"><input type="number" id="gx-pinion" inputmode="numeric" min="1" step="1" data-smin="8" data-smax="40"></div></div>
+      <div class="row"><label for="gx-spur">Spur (teeth)</label><div class="ctl"><input type="number" id="gx-spur" inputmode="numeric" min="1" step="1" data-smin="30" data-smax="100"></div></div>
+      <div class="row"><label for="gx-trans">Transmission ratio</label><div class="ctl"><input type="text" class="cRatio" id="gx-trans" inputmode="text" maxlength="24" autocomplete="off" spellcheck="false"></div></div>
+      <div class="row"><label for="gx-axle">Axle ratio</label><div class="ctl"><input type="text" class="cRatio" id="gx-axle" inputmode="text" maxlength="24" autocomplete="off" spellcheck="false"></div></div>
+      <div class="row"><label for="gx-portal">Portal ratio</label><div class="ctl"><input type="text" class="cRatio" id="gx-portal" inputmode="text" maxlength="24" autocomplete="off" spellcheck="false"></div></div>
+      <div class="cBtns"><button type="button" id="gx-openPair" title="Opens the Gears tab as a mesh pair with these two tooth counts (with Undo there). That tab keeps its own tooth size and bores.">Open this pair in the Gear tab</button></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>New tire<button type="button" class="qtip" data-tip="A taller tire makes the truck faster and weaker. See which pinion brings the speed back.">?</button></legend>
+      <div class="row"><label for="gx-units">Tire size in</label><div class="ctl"><select id="gx-units"><option value="mm">Millimeters</option><option value="in">Inches</option></select></div></div>
+      <div class="row"><label for="gx-tire">Tire Ø now (<span class="cUnit">mm</span>)</label><div class="ctl"><input type="number" id="gx-tire" inputmode="decimal" min="0" step="1" data-smin="60" data-smax="200"></div></div>
+      <div class="row"><label for="gx-newTire">New tire Ø (<span class="cUnit">mm</span>)</label><div class="ctl"><input type="number" id="gx-newTire" inputmode="decimal" min="0" step="1" data-smin="60" data-smax="200"></div></div>
+      <div class="row adv"><label for="gx-module">Module (mm)</label><div class="ctl"><input type="number" id="gx-module" inputmode="decimal" min="0" step="0.05" data-smin="0.3" data-smax="1.5"></div></div>
+    </fieldset>
+
+  </div>
+</div>

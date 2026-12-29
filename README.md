@@ -28,7 +28,9 @@ More in the app's Guide, under **Printed parts**.
 | | **Standoffs** | standoffs, spacers, shims and washers |
 | | **Suspension links** | straight or bent links with heads bored for rod ends |
 | | **Link geometry** | the 4-link (or 3-link + panhard) geometry: roll centre, roll steer, anti-squat and flex limits, with a build sheet of link lengths (nothing to print) |
+| | **Weight & tip** | corner weights, CG height from a tilt test, tip angles, the tallest tire for a climb, overdrive (nothing to print) |
 | | **Gears** | spur, helical, herringbone and ring gears, single or a meshing pair (STL and STEP) |
+| | **Gearing** | final drive, no-load speed, rollout, and the pinion for a new tire size (nothing to print) |
 | Scale details | **Accessories** | pallets, an extinguisher, a gas can, cinder blocks, toolboxes, tools and a course gate dome |
 | | **License plate** | a scale plate with raised lettering (one STL, or a 3MF with a colour per part) |
 | The set | **Assembly** | every part together: the screw table, the fit checks, and one ZIP with every file and a parts list |

@@ -1,0 +1,60 @@
+<div id="wt-panel">
+  <div id="wt-phead">
+    <h1>Weight &amp; tip <span id="wt-tag" class="atag" hidden title="This tab's tag: it leads its file's name. It is not part of the truck set, so the set tag is never changed here."></span></h1>
+    <div class="sub">Corner weights · CG height · tip angles · overdrive · <span id="wt-ver"></span></div>
+    <div id="wt-modeSw">
+      <button type="button" id="wt-modeBasicBtn">Basic</button>
+      <button type="button" id="wt-modeAdvBtn" class="active">Advanced</button>
+    </div>
+  </div>
+  <div id="wt-pbody">
+
+    <fieldset>
+      <legend>Corner weights<button type="button" class="qtip" data-tip="Put a scale under each tire, ready to drive, with the other three on blocks of the same height.">?</button></legend>
+      <div class="row"><label class="sw"><input type="checkbox" id="wt-inZip"> Add the weight sheet to the set's ZIP</label></div>
+      <div class="row"><label for="wt-fl">Front left (g)</label><div class="ctl"><input type="number" id="wt-fl" inputmode="decimal" min="0" step="5" data-smin="200" data-smax="2500"></div></div>
+      <div class="row"><label for="wt-fr">Front right (g)</label><div class="ctl"><input type="number" id="wt-fr" inputmode="decimal" min="0" step="5" data-smin="200" data-smax="2500"></div></div>
+      <div class="row"><label for="wt-rl">Rear left (g)</label><div class="ctl"><input type="number" id="wt-rl" inputmode="decimal" min="0" step="5" data-smin="200" data-smax="2500"></div></div>
+      <div class="row"><label for="wt-rr">Rear right (g)</label><div class="ctl"><input type="number" id="wt-rr" inputmode="decimal" min="0" step="5" data-smin="200" data-smax="2500"></div></div>
+      <div class="row"><label for="wt-target">Target front share (%)</label><div class="ctl"><input type="number" id="wt-target" inputmode="decimal" min="1" max="99" step="1" data-smin="40" data-smax="70"></div></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Truck and CG height<button type="button" class="qtip" data-tip="The wheelbase, the track and one tilt test give the centre of gravity and the angles where the truck tips.">?</button></legend>
+      <div class="row"><label for="wt-wb">Wheelbase (mm)</label><div class="ctl"><input type="number" id="wt-wb" inputmode="decimal" min="0" step="1" data-smin="200" data-smax="450"></div></div>
+      <div class="row"><label for="wt-track">Track, tire centres (mm)</label><div class="ctl"><input type="number" id="wt-track" inputmode="decimal" min="0" step="1" data-smin="120" data-smax="320"></div></div>
+      <div class="cBtns"><button type="button" id="wt-useGeo" title="Copies the wheelbase and the track from the Link geometry tab (with Undo). The tabs don't share them on their own.">Use Link geometry's wheelbase and track</button></div>
+      <div class="row adv"><label for="wt-outW">Outside width (mm)</label><div class="ctl"><input type="number" id="wt-outW" inputmode="decimal" min="0" step="1" data-smin="150" data-smax="360"></div></div>
+      <div class="row adv"><label for="wt-tireW">Tire width (mm)</label><div class="ctl"><input type="number" id="wt-tireW" inputmode="decimal" min="0" step="1" data-smin="20" data-smax="80"></div></div>
+      <div class="cBtns adv"><button type="button" id="wt-useWidth" title="Track = outside width less one tire width (with Undo)">Use outside width less one tire</button></div>
+      <div class="row"><label for="wt-cgBy">CG height from</label><div class="ctl"><select id="wt-cgBy"><option value="tilt">A tilt test</option><option value="typed">Typed</option></select></div></div>
+      <div class="row" id="wt-tiltRow"><label for="wt-tilt">Tilt angle (°)</label><div class="ctl"><input type="number" id="wt-tilt" inputmode="decimal" min="20" max="80" step="0.5" data-smin="30" data-smax="75"></div></div>
+      <div class="row" id="wt-cgHRow"><label for="wt-cgH">CG height (mm)</label><div class="ctl"><input type="number" id="wt-cgH" inputmode="decimal" min="0" step="1" data-smin="20" data-smax="160"></div></div>
+      <ol class="cSteps" id="wt-steps">
+        <li>Fit the battery and body, at ride height.</li>
+        <li>Block the suspension so it can't move.</li>
+        <li>Set the truck sideways on a board, with a stop at the low-side tires.</li>
+        <li>Raise the board slowly, with a hand ready to catch the truck.</li>
+        <li>Read the angle when the high-side tires lift. Do the other side too and use the average.</li>
+      </ol>
+    </fieldset>
+
+    <fieldset>
+      <legend>Tires and climb<button type="button" class="qtip" data-tip="Taller tires lift the centre of gravity by half the change in size. See what that does to the tip angles.">?</button></legend>
+      <div class="row"><label for="wt-units">Tire size in</label><div class="ctl"><select id="wt-units"><option value="mm">Millimeters</option><option value="in">Inches</option></select></div></div>
+      <div class="row"><label for="wt-tire">Tire Ø now (<span class="cUnit">mm</span>)</label><div class="ctl"><input type="number" id="wt-tire" inputmode="decimal" min="0" step="1" data-smin="60" data-smax="200"></div></div>
+      <div class="row"><label for="wt-newTire">New tire Ø (<span class="cUnit">mm</span>)</label><div class="ctl"><input type="number" id="wt-newTire" inputmode="decimal" min="0" step="1" data-smin="60" data-smax="200"></div></div>
+      <div class="row"><label for="wt-climb">Steepest climb (°)</label><div class="ctl"><input type="number" id="wt-climb" inputmode="decimal" min="1" max="89" step="1" data-smin="30" data-smax="80"></div></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Overdrive<button type="button" class="qtip" data-tip="How much faster the front tires turn than the rear. Two gear sets multiply; adding their percentages comes out too low.">?</button></legend>
+      <div class="row"><label for="wt-odBy">Work it out from</label><div class="ctl"><select id="wt-odBy"><option value="ratio">Front and rear gears</option><option value="pct">Two percentages</option></select></div></div>
+      <div class="row" id="wt-fdFRow"><label for="wt-fdF">Front gears or final drive</label><div class="ctl"><input type="text" class="cRatio" id="wt-fdF" maxlength="24" autocomplete="off" spellcheck="false"></div></div>
+      <div class="row" id="wt-fdRRow"><label for="wt-fdR">Rear gears or final drive</label><div class="ctl"><input type="text" class="cRatio" id="wt-fdR" maxlength="24" autocomplete="off" spellcheck="false"></div></div>
+      <div class="row" id="wt-odFRow"><label for="wt-odF">Front set, faster by (%)</label><div class="ctl"><input type="number" id="wt-odF" inputmode="decimal" step="0.1" data-smin="0" data-smax="50"></div></div>
+      <div class="row" id="wt-odRRow"><label for="wt-odR">Rear set, higher ratio by (%)</label><div class="ctl"><input type="number" id="wt-odR" inputmode="decimal" step="0.1" data-smin="0" data-smax="50"></div></div>
+    </fieldset>
+
+  </div>
+</div>

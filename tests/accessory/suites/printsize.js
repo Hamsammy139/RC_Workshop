@@ -71,7 +71,7 @@ module.exports = T => {
       const nat = R.naturalSize(mod, p), size = Object.fromEntries(AX.map(a => [a, nat[a] * f])); n++;
       let m = null; try { m = build(A, recipeOf(A, mod, p, { scale: 12 }, size)); good++; } catch (e) { T.ok(false, `${mod}/${p} at ${f}×: threw ${e.message}`); continue; }
       const r = R.normalizeRecipe(recipeOf(A, mod, p, { scale: 12 }, size));
-      if (!AX.filter(a => a !== "z" || !M.MODULES[mod].ownHeight).every(a => Math.abs(r[mod].size[a] - Math.max(0.01, Math.round(size[a] * 100) / 100)) < 1e-9)) T.ok(false, `${mod}/${p} at ${f}×: the size was clamped (${JSON.stringify(r[mod].size)})`);
+      if (!AX.filter(a => a !== "z" || !M[mod].ownHeight).every(a => Math.abs(r[mod].size[a] - Math.max(0.01, Math.round(size[a] * 100) / 100)) < 1e-9)) T.ok(false, `${mod}/${p} at ${f}×: the size was clamped (${JSON.stringify(r[mod].size)})`);
       if (mod === "block") { blocks++; if (m.metrics.watertight) closed++; else T.ok(false, `block/${p} at ${f}×: open edges`); }
       if (m.checks.some(c => /at its limit/.test(c.msg))) limitLine++;
     }

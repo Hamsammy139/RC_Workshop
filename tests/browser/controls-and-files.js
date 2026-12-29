@@ -24,9 +24,9 @@ const PAGE = "file://" + path.join(ROOT, "dist", "rock_slider_skid_designer.html
 const arg = (k, d) => { const a = process.argv.find(x => x.startsWith("--" + k + "=")); return a ? a.slice(k.length + 3) : d; };
 const QUICK = process.argv.includes("--quick");
 const KIND = { skid: "skid", slider: "slider", bumper: "bumper", rearBumper: "rearBumper", flatbed: "flatbed", accessories: "accessory", bodyMount: "bodyMount",
-  batteryTray: "batteryTray", standoff: "standoff", links: "links", geometry: "geometry", plate: "plate", gear: "gear", railSaddle: "railSaddle" };
+  batteryTray: "batteryTray", standoff: "standoff", links: "links", geometry: "geometry", plate: "plate", gear: "gear", gearing: "gearing", weight: "weight", railSaddle: "railSaddle" };
 const PRE = { skid: "sk", slider: "sl", bumper: "bp", rearBumper: "rb", flatbed: "fb", accessories: "ac", bodyMount: "bm", batteryTray: "bt", standoff: "so",
-  links: "lk", geometry: "ge", plate: "pl", gear: "gr", railSaddle: "rs" }; // v0.19.0: the Body mounts tab's Rail saddle pane (no button of its own)
+  links: "lk", geometry: "ge", plate: "pl", gear: "gr", gearing: "gx", weight: "wt", railSaddle: "rs" }; // v0.19.0: the Body mounts tab's Rail saddle pane (no button of its own)
 const TABS = arg("tabs", Object.keys(KIND).join(",")).split(",");
 
 let fails = 0, passes = 0; const findings = [];
@@ -99,7 +99,7 @@ async function openTab(page, tab) {
   await idle(page);
   await page.evaluate(() => { if (typeof TabKit !== "undefined") TabKit.setMode("advanced"); }); await idle(page);
   // every section open, so every control can be seen (Expand all where the tab has it; the folded-in tabs' sections otherwise)
-  await page.evaluate(tab => { const pre = { skid: "sk", slider: "sl", bumper: "bp", rearBumper: "rb", flatbed: "fb", accessories: "ac", bodyMount: "bm", batteryTray: "bt", standoff: "so", links: "lk", geometry: "ge", plate: "pl", gear: "gr", railSaddle: "rs" }[tab];
+  await page.evaluate(tab => { const pre = { skid: "sk", slider: "sl", bumper: "bp", rearBumper: "rb", flatbed: "fb", accessories: "ac", bodyMount: "bm", batteryTray: "bt", standoff: "so", links: "lk", geometry: "ge", plate: "pl", gear: "gr", gearing: "gx", weight: "wt", railSaddle: "rs" }[tab];
     const b = document.getElementById(pre + "-expandAll"); if (b) b.click();
     const pane = document.getElementById(pre + "-app"); if (pane) { pane.querySelectorAll("fieldset.collapsed,.collapsed").forEach(f => f.classList.remove("collapsed")); pane.querySelectorAll("details:not([open])").forEach(d => { d.open = true; }); } }, tab);
   await idle(page);

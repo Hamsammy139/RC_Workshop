@@ -151,6 +151,10 @@ const Search = (() => {
   // wait on it]; "seg:value" is a button of a two- or three-way switch. A setting that needs two changes is listed twice, in order.
   // tests/browser/settings-search.js makes each change and checks that the setting shows, and that no waiting setting is missing here.
   const GATES = [
+    ["wt-cgBy", "tilt", "wt-tilt"],
+    ["wt-cgBy", "typed", "wt-cgH"],
+    ["wt-odBy", "ratio", "wt-fdF wt-fdR"],
+    ["wt-odBy", "pct", "wt-odF wt-odR"],
     ["sk-adPlate", true, "sk-adThk sk-adSlotCC sk-adSlotOff sk-adTravel sk-adSlotW sk-adCskD sk-adCskAng sk-adHole sk-adPilotD sk-adLobeR sk-adNeckW sk-adMinWall"],
     ["sk-patId", "custom", "sk-patCustom"],
     ["sl-copySkidBottom", true, "sl-copyMode sl-copyRadius sl-copyHug sl-copyOutside sl-copyBlend"],

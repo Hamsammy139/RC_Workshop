@@ -41,7 +41,7 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
     await page.click(`#tabBar button[data-tab="${t}"]`); await idle(page, 900);
     const r = await page.evaluate(t => {
       const vis = el => el.offsetParent !== null && el.getClientRects().length;
-      const pre = { skid: "sk", slider: "sl", bumper: "bp", rearBumper: "rb", flatbed: "fb", accessories: "ac", bodyMount: "bm", railSaddle: "rs", batteryTray: "bt", standoff: "so", links: "lk", geometry: "ge", plate: "pl", gear: "gr", assembly: "as" }[t];
+      const pre = { skid: "sk", slider: "sl", bumper: "bp", rearBumper: "rb", flatbed: "fb", accessories: "ac", bodyMount: "bm", railSaddle: "rs", batteryTray: "bt", standoff: "so", links: "lk", geometry: "ge", plate: "pl", gear: "gr", gearing: "gx", weight: "wt", assembly: "as" }[t];
       const pane = document.getElementById(pre + "-app"), dock = document.getElementById(pre + "-dockwrap");
       const small = [], dash = [], offPal = [], noName = [];
       const rgb = s => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
@@ -78,7 +78,7 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
     ok(r.noName.length === 0, `${t}: every input and drop-down has a name (${r.noName.slice(0, 5).join(", ")})`);
     ok(r.plain === 0, `${t}: every visible section legend is a fold button (${r.plain} plain)`);
     if (t !== "geometry") ok(r.viewH >= 600, `${t}: the 3D view is at least 600 px tall (${r.viewH.toFixed(0)})`);
-    ok(r.viewBar === !["flatbed", "geometry"].includes(t), `${t}: view buttons ${r.viewBar ? "shown" : "hidden"}`);
+    ok(r.viewBar === !["flatbed", "geometry", "gearing", "weight"].includes(t), `${t}: view buttons ${r.viewBar ? "shown" : "hidden"}`);
     if (r.hasBox) ok(r.setTop !== null && r.setTop < 80, `${t}: the add-to-set row is at the top of the panel (${r.setTop})`);
     docks[t] = r.dockTop;
   }

@@ -13,7 +13,7 @@ const Unify = (() => {
   const U = {};
   const $s = id => document.getElementById(id);
   const PRE = { skid: "sk", slider: "sl", bumper: "bp", rearBumper: "rb", flatbed: "fb", accessories: "ac", bodyMount: "bm", railSaddle: "rs",
-    batteryTray: "bt", standoff: "so", links: "lk", geometry: "ge", plate: "pl", gear: "gr", assembly: "as" };
+    batteryTray: "bt", standoff: "so", links: "lk", geometry: "ge", plate: "pl", gear: "gr", gearing: "gx", weight: "wt", assembly: "as" };
   const isAdv = () => (typeof TabKit !== "undefined" && TabKit.isAdv) ? TabKit.isAdv() : document.body.classList.contains("tkAdvanced");
   const visible = el => !!(el && el.getClientRects().length);
 
@@ -188,7 +188,7 @@ const Unify = (() => {
   }
 
   /* ---------------- D9: view buttons ---------------- */
-  const OWN_VIEW = new Set(["flatbed", "geometry"]);
+  const OWN_VIEW = new Set(["flatbed", "geometry", "gearing", "weight"]);
   function viewBar() {
     const v = $s("view"); if (!v || $s("uViewBar")) return;
     const bar = document.createElement("div"); bar.id = "uViewBar"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Turn the 3D view");
