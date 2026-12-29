@@ -1,8 +1,8 @@
 // modules/rear.js — step/tube bumper, receiver hitch, light pockets, plate bracket, mud flaps.
 import { Solid } from '../csg.js';
 import { UP, DOWN, PX, NX, PY, polyNormals } from '../seams.js';
-import { stockScrew, clamp } from '../kernel.js';
-import { ballOnNeck, stadium2 } from '../shapes.js';
+import { stockScrew, clamp, plateSpan } from '../kernel.js';
+import { ballOnNeck, stadium2, railsRunOut } from '../shapes.js';
 
 export const rearModule = {
   id: 'rear', label: 'Rear end',
@@ -25,15 +25,33 @@ export const rearModule = {
         const box = (x0, x1, a, b, z1) => deck.add(2, Solid.box(x0, x1, Math.min(s * a, s * b), Math.max(s * a, s * b), d.under, z1));
         box(d.xR - dep / 2, d.xR + 0.5, 20, Math.min(bw / 2, yMax), d.topZ); box(d.xR, d.xR + 5, 5, Math.min(yTub, yMax), d.topZ - 0.5);
       }
-      if (top < d.topZ - 1) api.seam({ id: 'rear.bumper', part: 'deck', kind: 'fillet', cls: 'rear', path: [[d.xR, -bw / 2 + 0.5, top], [d.xR, bw / 2 - 0.5, top]], n: [UP, NX] });
-      api.seam({ id: 'rear.bumper.top', part: 'deck', kind: 'outside', cls: 'rear', path: [[d.xR - dep, -bw / 2 + 0.5, top], [d.xR - dep, bw / 2 - 0.5, top]], n: [UP, NX] });
+      // v0.56.0: the beads stop either side of the slots the rails run through
+      const ye = bw / 2 - 0.5, sy0 = ctx.rail.inside / 2 - ctx.fit - 1, sy1 = ctx.rail.outside / 2 + ctx.fit + 1, slots = railsRunOut(ctx);
+      const runs = slots ? [['', -Math.min(sy0, ye), Math.min(sy0, ye)], ...(ye > sy1 + 2 ? [['.R', -ye, -sy1], ['.L', sy1, ye]] : [])] : [['', -ye, ye]];
+      for (const [k, ya, yb] of runs) {
+        if (top < d.topZ - 1) api.seam({ id: `rear.bumper${k}`, part: 'deck', kind: 'fillet', cls: 'rear', path: [[d.xR, ya, top], [d.xR, yb, top]], n: [UP, NX] });
+        api.seam({ id: `rear.bumper.top${k}`, part: 'deck', kind: 'outside', cls: 'rear', path: [[d.xR - dep, ya, top], [d.xR - dep, yb, top]], n: [UP, NX] });
+      }
       if (ctx.r.deck.surface === 'diamond') deck.texture({ z: top, pitch: +ctx.r.deck.diaPitch || 3, height: +ctx.r.deck.diaH || 0.4, clip: { x0: d.xR - dep - 1, x1: d.xR + 0.2, y0: -bw / 2 - 1, y1: bw / 2 + 1 } });
       api.feature({ name: 'step bumper', group: 'deck', bb: [d.xR - dep, d.xR, -bw / 2, bw / 2, d.under, top] });
     } else if (rr.bumper === 'tube') {
-      const r = 4 * ds, xc = d.xR - 5 * ds;
-      deck.add(2, Solid.cylinder('y', [xc, 0, d.under + r], r, bw, 20));
-      for (const s of [1, -1]) deck.add(2, Solid.box(xc, d.xR + 0.5, s * (bw / 2 - 10), s * (bw / 2 - 4), d.under, d.under + 2 * r));
-      for (const s of [1, -1]) api.seam({ id: `rear.tube.${s > 0 ? 'L' : 'R'}`, part: 'deck', kind: 'fillet', cls: 'rear', path: [[d.xR, Math.min(s * (bw / 2 - 10), s * (bw / 2 - 4)), d.under + 2 * r], [d.xR, Math.max(s * (bw / 2 - 10), s * (bw / 2 - 4)), d.under + 2 * r]], n: [UP, NX] });
+      const r = 4 * ds, xc = d.xR - 5 * ds, hw = bw / 2, slots = railsRunOut(ctx);
+      // [id, tube from, to, strut from, to]: a strut near each end. v0.56.0: where the rails run past the bed the tube is three pieces,
+      // the middle one on two struts of its own beside the rails; an end too short for a strut is left off
+      const yi = ctx.rail.inside / 2 - ctx.fit, yo = ctx.rail.outside / 2 + ctx.fit, tubes = [], struts = [];
+      if (!slots || hw < yi) { tubes.push([-hw, hw]); for (const s of [1, -1]) struts.push([s, 'L R', hw - 10, hw - 4]); }
+      else {
+        tubes.push([-yi, yi]); for (const s of [1, -1]) struts.push([s, 'ML MR', yi - 7, yi - 1]);
+        // a tire cut-out that reaches the deck's rear edge leaves nothing for a strut to stand on there
+        const zEnd = ctx.zones.filter((z) => z.needed && z.x0 < d.xR + 2), end = Math.min(hw, ...zEnd.map((z) => z.yIn));
+        if (end - yo >= 6) for (const s of [1, -1]) { const y0 = Math.max(Math.min(hw - 10, end - 6), yo); tubes.push(s > 0 ? [yo, hw] : [-hw, -yo]); struts.push([s, 'L R', y0, Math.min(y0 + 6, end)]); }
+        else if (hw > yo + 1) api.check({ id: 'tubeEnds', step: 'extras', level: 'info', msg: 'The tube bumper stops between the rails: outside them there is no room at the rear edge to hold its ends. Switch off "Rails run past the bed" for a full-width tube when your rails end under the bed.' });
+      }
+      for (const [a, b] of tubes) deck.add(2, Solid.cylinder('y', [xc, (a + b) / 2, d.under + r], r, b - a, 20));
+      for (const [s, id, a, b] of struts) {
+        deck.add(2, Solid.box(xc, d.xR + 0.5, s * a, s * b, d.under, d.under + 2 * r));
+        api.seam({ id: `rear.tube.${id.split(' ')[s > 0 ? 0 : 1]}`, part: 'deck', kind: 'fillet', cls: 'rear', path: [[d.xR, Math.min(s * a, s * b), d.under + 2 * r], [d.xR, Math.max(s * a, s * b), d.under + 2 * r]], n: [UP, NX] });
+      }
       rearFace = xc - r;
       api.feature({ name: 'tube bumper', group: 'deck', bb: [xc - r, d.xR, -bw / 2, bw / 2, d.under, d.under + 2 * r], round: { axis: 'y', cx: xc, cz: d.under + r, r } });
     }
@@ -104,7 +122,8 @@ export const rearModule = {
     }
     // plate bracket — separate part, glues under the rear edge (a rear skirt carries a plate recess instead)
     if (rr.plate && !skirtR) {
-      const pwid = (+rr.plateW || 30) + 4, ph = (+rr.plateH || 15) + 4, t = 1.6, yc = -(pwid / 2 + 10 * ds); // right of the receiver, inboard of the tires
+      const ph = (+rr.plateH || 15) + 4, t = 1.6, { w: pwid, yc, crosses, maxW } = plateSpan(ctx); // right of the receiver, inboard of the tires; between the rails when they run past the bed
+      if (crosses) api.check({ id: 'plateRail', step: 'extras', level: 'warn', msg: `The plate is too wide to hang between the rails, so its bracket is in the way of the right rail. Make it ${maxW} mm wide or less, or switch off "Rails run past the bed" when your rails end under it.`, fix: { label: `Plate ${maxW} mm wide`, set: { 'rear.plateW': maxW } } });
       const panel = Solid.box(d.xR, d.xR + t, yc - pwid / 2, yc + pwid / 2, d.under - ph, d.under + 0.02);
       const flange = Solid.box(d.xR, d.xR + 10, yc - pwid / 2, yc + pwid / 2, d.under - t, d.under);
       let br = Solid.unionAll([panel, flange]);

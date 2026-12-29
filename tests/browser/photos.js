@@ -53,7 +53,7 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   ok(g.imgs.length === META.photos.length, `${g.imgs.length} images drawn`);
   ok(g.imgs.every(i => i.nw > 0), "every image decodes");
   ok(g.imgs.every(i => i.alt.length > 10), "every image has alt text");
-  ok(g.imgs.every(i => i.src === "data:image/webp;base64,"), "every image comes from the page itself (WebP)");
+  ok(g.imgs.every(i => /^data:image\/(avif|webp);base64/.test(i.src)), "every image comes from the page itself");
   ok(g.nav, "the Guide's contents link to Printed parts");
   ok(g.plainH4.length === 1 && /What's new/.test(g.plainH4[0]), "What's new is still the only plain h4");
 

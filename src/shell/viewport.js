@@ -270,13 +270,17 @@ function makeViewport(viewEl) {
   }
   function showDims() { invalidate(); Object.keys(DM).forEach(k => { const m = DM[k], vis = m.on && k === tab; m.objs.forEach(o => { if (o.line) o.line.visible = vis && !o.d.hidden; if (!vis && o.el) o.el.style.display = "none"; }); }); }
   function setDimsState(key, on, names) { if (!DM[key]) DM[key] = { list: [], objs: [], on: false }; DM[key].on = !!on; DM[key].names = !!names;
-    DM[key].objs.forEach(o => { o.el.textContent = names ? `${o.d.name} ${o.d.text}` : o.d.text; }); showDims(); }
+    DM[key].objs.forEach(o => { o.el.textContent = names ? `${o.d.name} ${o.d.text}` : o.d.tag ? `${o.d.text} ${o.d.tag}` : o.d.text; }); showDims(); }
   function setDimHot(id) { dimHot = id; invalidate(); Object.values(DM).forEach(m => m.objs.forEach(o => { o.line.material.color.set(dimColor(o.d)); o.el.classList.toggle("hot", o.d.id === id); })); }
   // v0.7.0: a theme change re-colours every part (new materials; the meshes are not rebuilt) and the dims
   function retheme3d() { ["skid", "adaptor", "sliders", "rails", "screws"].forEach(rebuild); Object.keys(X).forEach(k => setExtra(k, X[k].list, X[k].opts)); retheme(); }
   function retheme() { dimColors(); invalidate(); Object.values(DM).forEach(m => m.objs.forEach(o => o.line.material.color.set(dimColor(o.d)))); }
   let _v = null;
   function proj(p, w, h) { if (!_v) _v = new THREE.Vector3(); _v.set(p[0], p[1], p[2]); const grp = X[tab] && G["x_" + tab]; if (grp) _v.applyMatrix4(grp.matrixWorld); _v.project(camera); if (_v.z > 1) return null; return [(_v.x + 1) / 2 * w, (1 - _v.y) / 2 * h]; }
+  // v0.62.0: a label is measured once, not in every frame. Its size holds until its words or class change, a font arrives, or the window or theme does
+  let labGen = 0; const relabel = () => { labGen++; invalidate(); };
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", relabel);
+  window.addEventListener("resize", relabel); window.addEventListener("themechange", relabel);
   function layoutDims() {
     const m = DM[tab]; if (!m || !m.on || !dimEl) return;
     const w = viewEl.clientWidth, h = viewEl.clientHeight, placed = [];
@@ -289,7 +293,8 @@ function makeViewport(viewEl) {
       const len = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
       if (!d.arc && len < 16) { o.el.style.display = "none"; o.line.visible = false; continue; } // seen end-on
       o.line.visible = true;
-      o.el.style.display = ""; const bw = o.el.offsetWidth || 40, bh = o.el.offsetHeight || 16;
+      o.el.style.display = ""; const sk = labGen + "|" + o.el.textContent + "|" + o.el.className; if (o.sk !== sk || !o.bw) { o.sk = sk; o.bw = o.el.offsetWidth; o.bh = o.el.offsetHeight; }
+      const bw = o.bw || 40, bh = o.bh || 16;
       let cx = (A[0] + B[0]) / 2, cy = (A[1] + B[1]) / 2;
       const box = (x, y) => ({ x: x - bw / 2 - 2, y: y - bh / 2 - 2, w: bw + 4, h: bh + 4 });
       let r = box(cx, cy), ok = !hit(r);

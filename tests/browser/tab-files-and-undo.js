@@ -77,7 +77,7 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   await pick("sk-presetBody", "default"); await settle(1500); m = await msg("sk-ioMsg"); a = await st();
   ok(/Applied the .* preset/.test(m.text) && m.undo && a.skid !== sk2.skid, `skid preset: "${m.text}"`);
   await undo("sk-ioMsg"); a = await st(); ok(a.skid === sk2.skid, "skid preset Undo: the 58 mm skid is back");
-  await tab("slider"); const sl2 = await st(); const qv = await page.evaluate(() => document.getElementById("sl-quickBuild").options[1].value);
+  await tab("slider"); const sl2 = await st(); const qv = await page.evaluate(() => [...document.getElementById("sl-quickBuild").options].find(o => /Tapered Rail/.test(o.text)).value);
   await pick("sl-quickBuild", qv); await settle(1800); m = await msg("sl-ioMsg");
   ok(/Applied the .* quick build/.test(m.text) && m.undo, `slider quick build: "${m.text}"`);
   await undo("sl-ioMsg"); await settle(1800); a = await st(); ok(a.slider === sl2.slider && a.tag === sl2.tag, "slider quick build Undo: the slider and tag are back");

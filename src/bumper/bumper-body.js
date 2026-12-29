@@ -48,6 +48,8 @@ const BF_GUARD_LABEL = { hoop: "Hoop", prerunner: "Prerunner frame", bull: "Bull
 const BF_STYLES = {
   stubby:     { label: "Stubby winch (124)", set: { bfW: 124, bfWc: 92, bfH: 26, bfTop: 21, bfD: 20, bfSweep: 40, bfKick: 5, bfCtX: 3, bfCtZ: 3, bfCbX: 6, bfCbZ: 6, bfTipD: 0.75, bkOn: true } },
   plate:      { label: "Full-width plate", set: { bfWc: 108, bfSweep: 22, bkOn: true } },
+  mid:        { label: "Mid-width plate (160)", set: { bfW: 160, bfWc: 96, bfSweep: 28, bkOn: true } },
+  frame:      { label: "Frame-width (104)", set: { bfW: 104, bfWc: 94, bfH: 22, bfTop: 21.5, bfD: 14, bfSweep: 20, bfKick: 4 } },
   stepped:    { label: "Stepped-wing plate", set: { bfWc: 112, bfSweep: 18, bfDrop: 6, bfCbX: 7, bfCbZ: 7, bkOn: true } },
   baja:       { label: "High-clearance (baja)", set: { bfWc: 96, bfH: 30, bfTop: 23, bfSweep: 18, bfKick: 17, bfKickFrom: 0.1, bfCbX: 10, bfCbZ: 7, bfTipD: 0.7, bkOn: true,
                 bgKind: "hoop", bgOD: 4.8, bgH: 20, bgSpan: 64, bgLean: 8, bgR: 6 } },
@@ -57,6 +59,8 @@ const BF_STYLES = {
                 bgKind: "bull", bgOD: 5, bgH: 34, bgSpan: 62, bgSide1: 54, bgSide2: 88, bgSideH: 18, bgLean: 6, bgR: 6, bgPin: 12 } },
   ranch:      { label: "Grille guard (ranch)", set: { bfWc: 120, bfSweep: 10, bfKick: 3, bfCtX: 3, bfCtZ: 3, bfCbX: 6, bfCbZ: 6, bkOn: true,
                 bgKind: "ranch", bgOD: 4.5, bgH: 48, bgSpan: 150, bgInner: 60, bgMid: 0.5, bgLean: 4, bgR: 5 } },
+  lowguard:   { label: "Low two-rail guard", set: { bfWc: 120, bfSweep: 10, bfKick: 3, bfCtX: 3, bfCtZ: 3, bfCbX: 6, bfCbZ: 6,
+                bgKind: "ranch", bgOD: 6, bgH: 24, bgSpan: 150, bgInner: 60, bgMid: 0.5, bgLean: 4, bgR: 5 } },
   lowered:    { label: "Lowered plate", set: { bfWc: 108, bfH: 26, bfTop: 2, bfSweep: 18, bfKick: 8, bfCbX: 6, bfCbZ: 6, bkOn: true } }
 };
 

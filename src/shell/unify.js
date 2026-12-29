@@ -154,7 +154,8 @@ const Unify = (() => {
   }
 
   /* ---------------- D13: names for every control ---------------- */
-  const named = el => el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || (el.labels && el.labels.length) || el.closest("label");
+  // el.labels walks the whole document for each control it is asked about; one pass over the labels answers for all of them
+  const named = (el, forIds) => el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || (el.id && forIds.has(el.id) && document.getElementById(el.id) === el) || el.closest("label");
   const words = el => (el ? [...el.childNodes].filter(n => n.nodeType === 3 || (n.nodeType === 1 && !n.matches(".qtip, input, select, button, textarea"))).map(n => n.textContent).join(" ") : "").replace(/\s+/g, " ").replace(/\?$/, "").trim();
   function nameFor(el) {
     let p = el.parentElement;
@@ -178,8 +179,9 @@ const Unify = (() => {
       const n = lg ? legendName(lg) : row ? words(row.matches("label") ? row : row.querySelector("label") || row) : "";
       if (n) q.setAttribute("aria-label", "About " + n.replace(/:$/, ""));
     });
+    const forIds = new Set(); document.querySelectorAll("label[for]").forEach(l => forIds.add(l.htmlFor));
     root.querySelectorAll("input:not([type=hidden]):not([type=file]), select, textarea").forEach(el => {
-      if (named(el)) return;
+      if (named(el, forIds)) return;
       const n = nameFor(el); if (!n) return;
       el.setAttribute("aria-label", el.type === "range" ? n + ", slider" : n);
     });

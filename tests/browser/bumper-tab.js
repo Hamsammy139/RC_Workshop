@@ -65,7 +65,7 @@ const b64e = s => Buffer.from(s, "utf8").toString("base64");
 
   console.log("4. Quick builds (v0.5.1: Measured bar stack + the body styles) and the v0.4 styles as key settings");
   const qk = await page.evaluate(() => [...document.querySelectorAll("#bp-quick option")].map(o => o.value));
-  ok(qk[0] === "measured" && qk.length === 9 && !qk.includes("comp") && !qk.includes("wide"), `quick builds: ${qk.join(", ")}`);
+  ok(qk[0] === "measured" && qk.length === 12 && !qk.includes("comp") && !qk.includes("wide"), `quick builds: ${qk.join(", ")}`);
   await page.selectOption("#bp-quick", "measured"); await page.click("#bp-quickGo"); await settle();
   { const r = await page.evaluate(() => { const c = BumperApp.current(); return { bars: c.bars.length, parts: c.S.parts.length, L: c.L }; });
     ok(r.bars === 3 && r.parts === 0 && r.L === 75, `measured: ${r.bars} bars + ${r.parts} parts, ${r.L} wide`); }

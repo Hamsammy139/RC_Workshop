@@ -2,19 +2,21 @@
 // the owner's saved designs; Flatbed and Open deck are as before; a typed rear overhang stays. Run: node tests/flatbed/styledefaults.mjs
 import fs from 'fs';
 import { buildModel } from '../../src/flatbed/assemble.js';
-import { defaultRecipe, normalizeRecipe, applyStyle, applyChassis, STYLES, STYLE_PRESETS, STYLE_OVERHANGS, PRESETS, derive, BED_SIZES, bedSizes, bedSizeOf, applyBedSize } from '../../src/flatbed/kernel.js';
+import { defaultRecipe, normalizeRecipe, applyStyle, applyChassis, STYLES, STYLE_CARDS, STYLE_LABELS, styleCard, STYLE_PRESETS, STYLE_OVERHANGS, PRESETS, derive, BED_SIZES, bedSizes, bedSizeOf, applyBedSize } from '../../src/flatbed/kernel.js';
+import { meshPieces } from '../../src/flatbed/csg.js';
 import { setId } from '../../src/flatbed/export.js';
+import { defaultRecipe as saddles } from './oldmount.mjs'; // v0.56.0: the saved files and older tags are on rail saddles
 let pass = 0, fail = 0;
 const ok = (c, msg) => { if (c) pass++; else { fail++; console.log('FAIL ' + msg); } };
 const flat = (o, p = '', out = {}) => { for (const [k, v] of Object.entries(o)) if (v && typeof v === 'object' && !Array.isArray(v)) flat(v, p + k + '.', out); else out[p + k] = JSON.stringify(v); return out; };
 const diff = (a, b) => { const x = flat(a), y = flat(b); return [...new Set([...Object.keys(x), ...Object.keys(y)])].filter((k) => x[k] !== y[k]).map((k) => `${k} ${x[k]} vs ${y[k]}`); };
-const card = (s, r = defaultRecipe()) => applyStyle(r, s).recipe;
+const card = (s, r = saddles()) => { const q = applyStyle(r, s).recipe; q.dump.hinge = q.stakeBody.hinge = 'pin'; return q; }; // v0.61.0: the saved files hang their doors on filament (the screws: dumpdoor.mjs)
 
 // 1. A card on a fresh design = its saved file
 const saved = JSON.parse(fs.readFileSync(new URL('./fixtures/style-defaults.json', import.meta.url), 'utf8'));
 ok(Object.keys(saved).sort().join() === 'dump,service,skirted,stake', 'four saved designs');
 for (const [s, f] of Object.entries(saved)) {
-  const r = card(s);
+  const r = card(s === 'dump' ? 'dumpFull' : s); // v0.57.0: the saved dump design is the Dump + toolboxes card
   if (s === 'stake') { ok(r.stakeBody.sides === 'one' && setId(r) === 'FBa90kkk', `stake: one-piece sides (${setId(r)})`); r.stakeBody.sides = 'sections'; } // v0.37.0: the one setting that differs from the saved file
   const d = diff(r, normalizeRecipe(f.design)), m = buildModel(r, { clearance: true });
   ok(d.length === 0, `${s}: the card gives the saved design (${d.join('; ')})`);
@@ -24,7 +26,7 @@ for (const [s, f] of Object.entries(saved)) {
 }
 
 // 2. Flatbed: as in v0.36.0. Open deck: low since v0.47.0; set back to 'clear' it is v0.36.0's design again
-ok(diff(card('flatbed'), defaultRecipe()).length === 0, 'flatbed: the fresh design');
+ok(diff(card('flatbed'), saddles()).length === 0 && diff(applyStyle(defaultRecipe(), 'flatbed').recipe, defaultRecipe()).length === 0, 'flatbed: the fresh design');
 { const r = card('open'); ok(r.deck.rearOH === 40 && r.clr.flatHeight === 'notch' && r.ladder.on === false, 'open: 40 mm, low with notched edges');
   r.clr.flatHeight = 'clear'; ok(setId(r) === 'FB055bz9', `open, set to clear the tires: the v0.36.0 tag (${setId(r)})`); }
 
@@ -39,9 +41,43 @@ for (const [ch, P] of Object.entries(PRESETS.chassis)) for (const s of [...STYLE
     ok(m.checks.every((k) => k.level !== 'bad' && (k.level !== 'warn' || k.id === 'skirtLights')), `${ch} open: no other warnings (${m.checks.filter((k) => k.level === 'warn' || k.level === 'bad').map((k) => k.id).join()})`); }
 }
 
+// 2c. v0.57.0: Landscape dump starts without the cab shield and toolboxes; Dump + toolboxes has both; the strip knows which card a design is
+ok(diff(card('dump'), card('dumpFull')).map((d) => d.split(' ')[0]).sort().join() === 'boxes,dump.shield' && card('dump').dump.shield === false && !card('dump').boxes.length, `the two dump cards differ only in the shield and boxes (${diff(card('dump'), card('dumpFull'))})`);
+ok(STYLE_CARDS.every((s) => STYLE_LABELS[s] && styleCard(card(s)) === s) && STYLES.every((s) => STYLE_CARDS.includes(s)), 'each card is marked for its own design');
+{ const r = card('dumpFull'); r.boxes = []; ok(styleCard(r) === 'dumpFull', 'with the shield left it is not the plain card, so picking that one takes it off'); r.dump.shield = false; ok(styleCard(r) === 'dump' && styleCard({}) === 'flatbed', 'without both it is Landscape dump'); }
+for (const ch of Object.keys(PRESETS.chassis)) {
+  const r0 = defaultRecipe(); applyChassis(r0, ch, {}); const m = buildModel(card('dump', r0), { clearance: true }), d = buildModel(card('dumpFull', r0), { clearance: true });
+  const names = m.parts.map((p) => p.name), warn = (q) => q.checks.filter((k) => k.level === 'warn' || k.level === 'bad').map((k) => k.id).sort();
+  ok(names.includes('door_L') && names.includes('door_R') && !names.some((n) => /shield|^box/.test(n)) && m.parts.every((p) => p.watertight), `${ch} Landscape dump: doors on, no shield or boxes, every part closed (${names})`);
+  ok(warn(m).every((k) => warn(d).includes(k)), `${ch} Landscape dump: no warning that Dump + toolboxes doesn't have (${warn(m)})`);
+}
+
+// 2d. v0.63.0: the plain decks on every chassis preset: one closed piece, clear of the tires, nothing hung under them
+for (const ch of Object.keys(PRESETS.chassis)) for (const s of ['plain', 'plainRack']) {
+  const r0 = defaultRecipe(); applyChassis(r0, ch, {}); const m = buildModel(card(s, r0), { clearance: true });
+  ok(m.parts.map((p) => p.name).join() === (s === 'plain' ? 'deck' : 'deck,rack') && m.parts.every((p) => p.watertight && meshPieces(p.plain) === 1), `${ch} ${s}: only the deck${s === 'plain' ? '' : ' and the rack'}, each in one closed piece`);
+  ok(m.checks.some((k) => k.id === 'tireOk') && m.checks.some((k) => k.id === 'shkOk') && !m.checks.some((k) => k.level === 'warn' || k.level === 'bad'), `${ch} ${s}: clears the tires and the shocks, no warnings (${m.checks.filter((k) => k.level === 'warn' || k.level === 'bad').map((k) => k.id)})`);
+}
+// what only the plain decks set goes back when another card is picked, unless it was changed by hand
+{ const r = card('plain', defaultRecipe()); r.deck.w = 160; r.shk.on = false; const q = card('flatbed', r); ok(q.deck.w === 160 && q.shk.on === false && q.rear.plate === true, 'a typed width stays, the plate comes back');
+  const t = defaultRecipe(); t.shk.on = true; t.deck.w = 180; ok(card('open', t).shk.on === true && card('open', t).deck.w === 180, 'another card leaves a width and Shock clearance alone');
+  const b = applyBedSize(defaultRecipe(), 'ft7'); ok(card('plain', b).deck.w === b.deck.w, 'a picked bed size stays'); }
+{ const t = defaultRecipe(); t.shk.on = true; t.deck.w = 180; t.deck.plateT = 5; const q = card('flatbed', card('plainRack', card('plain', t)));
+  ok(q.deck.w === 180 && q.shk.on === true && q.deck.plateT === 5 && q.rack.h === t.rack.h && !q.body.card, 'trying a plain deck and going back brings typed values back');
+  const e = card('plain'); e.rear.bumper = 'step'; e.stakes.pockets = true; const v = card('service', e); ok(v.deck.w === 196 && v.shk.on === false && v.frm.perimT === 2 && v.rear.plate === true, 'also after an edit that puts the card out');
+  const c = card('plain'); applyChassis(c, 'fp73', {}); ok(c.deck.w === 140 && card('flatbed', c).deck.w === 196, 'the width follows a narrower frame, and still goes back');
+  const z = applyBedSize(applyBedSize(card('plain'), 'c130'), 'auto'); ok(z.deck.w === 150 && card('flatbed', z).deck.w === 196, 'Bed size back on Auto gives the plain width');
+  ok(normalizeRecipe(card('plain')).body.card.gave['deck.w'] === 150 && !('card' in normalizeRecipe({ body: { card: { gave: 1 } } }).body), 'a saved design keeps what the card replaced; a broken one is dropped');
+  const i = card('plain'), j = card('plain'); delete j.body.card; ok(setId(i) === setId(j), 'it is no part of the set ID');
+  const d = card('plain'); d.deck.surface = 'diamond'; ok(styleCard(d) === 'flatbed', 'a diamond plate deck is not lit as Plain deck'); }
+// 2e. v0.63.0: a deck in two pieces is an error (it was "Ready to print")
+{ const r = defaultRecipe(); Object.assign(r.deck, { w: 196 }); r.clr.mode = 'flat'; r.frm.edge.lip = 'on'; r.shk.on = true; const two = buildModel(r, { clearance: true }).checks.find((k) => k.id === 'deckPieces');
+  ok(two && two.level === 'bad' && /2 separate pieces/.test(two.msg), 'a full-width shock opening through a notched flat deck: two pieces, an error');
+  r.shk.on = false; ok(!buildModel(r, { clearance: true }).checks.some((k) => k.id === 'deckPieces'), 'one piece without the opening'); }
+
 // 3. The overhang: moved between the cards' own values, never when it was typed or came with a build
 ok(STYLES.every((s) => STYLE_OVERHANGS.includes(STYLE_PRESETS[s]['deck.rearOH'] ?? defaultRecipe().deck.rearOH)), 'every card\'s overhang is in STYLE_OVERHANGS');
-for (const a of STYLES) for (const b of STYLES) {
+for (const a of STYLE_CARDS) for (const b of STYLE_CARDS) {
   ok(diff(card(b, card(a)), card(b)).length === 0, `${a} then ${b} = ${b} (${diff(card(b, card(a)), card(b)).join('; ')})`);
   const r = card(a); r.deck.rearOH = 60; ok(card(b, r).deck.rearOH === 60, `${a} then ${b}: a typed 60 mm stays`);
 }
@@ -68,8 +104,8 @@ for (const st of ['open', 'skirted']) for (const [rds, attach] of [[1, 'bolts'],
   const want = g.x0 - 0.5 - (attach === 'pegs' ? 0 : 10 * rds); ok(Math.abs(end - want) < 0.05, `${st}, ${attach}: the side rail ends at ${end.toFixed(1)}, wanted ${want.toFixed(1)}`);
 }
 // v0.47.0: on between-rail tabs the step bumper's ends rise to deck height; on saddles the step stays low
-for (const [ch, want] of [['fp73', 0], ['313', -6]]) {
-  const r = defaultRecipe(); applyChassis(r, ch, {}); const m = buildModel(r, { clearance: false }), d = m.ctx.deck, P = m.parts.find((p) => p.name === 'deck').plain.pos;
+for (const [ch, want, mk] of [['fp73', 0, defaultRecipe], ['313', 0, defaultRecipe], ['313', -6, saddles]]) {
+  const r = mk(); applyChassis(r, ch, {}); const m = buildModel(r, { clearance: false }), d = m.ctx.deck, P = m.parts.find((p) => p.name === 'deck').plain.pos;
   let z = -Infinity; for (let i = 0; i < P.length; i += 3) if (P[i] < d.xR - 5 && Math.abs(P[i + 1]) > 25) z = Math.max(z, P[i + 2]);
   ok(Math.abs(z - d.topZ - want) < 0.05, `${ch}: the bumper's ends are ${(z - d.topZ).toFixed(1)} from the deck top, wanted ${want}`);
 }

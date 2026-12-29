@@ -2,6 +2,7 @@
 import { Solid } from '../csg.js';
 import { UP, PX, NX, PY, polyNormals } from '../seams.js';
 import { clamp } from '../kernel.js';
+import { tabLocators } from '../shapes.js';
 import { CAGE_FOOT } from '../cage.js';
 
 function boxDetail(o) {
@@ -112,12 +113,14 @@ export const toolboxModule = {
           y0 = s > 0 ? d.half - eIn - D : -d.half + eIn; y1 = s > 0 ? d.half - eIn : -d.half + eIn + D;
           z0 = d.topZ - (sepType(b) ? 0 : 0.05); z1 = d.topZ + h; face = s > 0 ? '+y' : '-y'; // sunk 0.05 into the deck when integral (no coplanar faces)
         } else { // underbody
-          const yInner = ctx.rail.outside / 2 + ctx.fit + ctx.mnt.wall + 2;
+          let yInner = ctx.rail.outside / 2 + ctx.fit + ctx.mnt.wall + 2;
           // v0.6: an auto-placed box stays out of the rock slider's space when it would hang down into it
           const sl = ctx.slider, inSl = sl && d.under - h < sl.zBody - 1e-6 && yInner < sl.yOut && d.half - 1 > sl.yIn;
           const xc = b.x == null ? autoX(inSl ? [...occU[s], [sl.x0 - 1, sl.x1 + 1]] : occU[s], len, i, 'underbody box') : -ctx.wb + +b.x;
           if (xc == null) continue;
           x0 = xc - len / 2; x1 = xc + len / 2;
+          // v0.56.0: on a raised deck the between-rail tabs' locators hang beside the rails; the box starts outside them
+          for (const q of tabLocators(ctx) || []) if (q.s === s && q.x0 < x1 + ctx.fit && q.x1 > x0 - ctx.fit && q.zb < d.under - 0.05) yInner = Math.max(yInner, Math.max(Math.abs(q.ya), Math.abs(q.yb)) + ctx.fit);
           y0 = s > 0 ? yInner : -(d.half - 1); y1 = s > 0 ? d.half - 1 : -yInner;
           z1 = d.under + 0.02; z0 = z1 - h; face = s > 0 ? '+y' : '-y';
         }

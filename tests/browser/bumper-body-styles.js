@@ -37,7 +37,7 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   await page.click('#tabBar button[data-tab="bumper"]'); await settle();
   const m0 = await cur();
   const list = await page.evaluate(() => [...document.querySelectorAll("#bp-quick option")].map(o => [o.value, o.textContent]));
-  ok(list.length === 9 && list[0][0] === "measured" && list[0][1] === "Measured bar stack", `Measured bar stack + 8 body styles: ${list.map(l => l[1]).join(" · ")}`);
+  ok(list.length === 12 && list[0][0] === "measured" && list[0][1] === "Measured bar stack", `Measured bar stack + 11 body styles: ${list.map(l => l[1]).join(" · ")}`);
   let m1 = null;
   for (const [k, label] of list.slice(1)) {
     await quick(k); const r = await cur();

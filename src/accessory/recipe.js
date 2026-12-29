@@ -28,7 +28,7 @@ const axesOf = (mod, preset) => MODULES[mod].axes(MODULES[mod].presets[preset].d
 
 function blockDefault(mod, preset) {
   const M = MODULES[mod]; preset = M.presets[preset] ? preset : M.defaultPreset;
-  const b = { preset, size: naturalSize(mod, preset), lock: true };
+  const b = { preset, size: naturalSize(mod, preset), lock: !M.ownHeight }; // v0.65.0: no Keep proportions on an item whose height comes from its options
   if (M.mountDefault) b.mount = M.mountDefault(M.presets[preset].data);
   return b;
 }
@@ -80,6 +80,7 @@ function normalizeRecipe(r) {
     const b = { preset, size: null, lock: typeof src.lock === 'boolean' ? src.lock : true };
     if (M.mountDefault) b.mount = walk(base.mount, src.mount); // v0.24.0: walk keeps only the defaults' keys, so old c_* / color keys drop here
     b.size = src.size ? clampSize(k, preset, src.size, b.mount) : M.naturalFromOptions ? naturalSize(k, preset, b.mount) : base.size; // v0.23.0: a stack's size follows its options
+    if (M.ownHeight) { b.lock = false; b.size.z = naturalSize(k, preset, b.mount).z; } // v0.65.0: the roof rack's height is its options', whatever a file says
     if (M.mountDefault) { const mt = b.mount; delete b.mount; b.mount = mt; } // the block's keys keep their order (preset, size, lock, mount)
     // v0.11.0 of the combined designer: an optional item (the gate dome) is kept only while it is the item shown or it differs
     // from its default, so a recipe saved before it existed keeps its exact JSON (and its accessory tag and 3MF)

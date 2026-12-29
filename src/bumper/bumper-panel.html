@@ -11,7 +11,8 @@
   <legend>Bumper<button type="button" class="qtip" data-tip="Quick builds set only the keys they list. Include in the set: the bumper's parts go in the set's ZIP, BOM and design link, it shows on the Assembly tab, and it counts in the set tag. Off: the bumper is designed here but left out of the set (and the set tag stays as it was).">?</button></legend>
   <div class="row"><label class="sw"><input type="checkbox" id="bp-inSet"> Include the bumper in the set</label></div>
   <div class="row"><label for="bp-quick">Quick build</label><div class="ctl"><select id="bp-quick" style="width:auto"></select></div></div>
-  <div class="quick"><button type="button" id="bp-quickGo">Apply</button><button type="button" id="bp-bpBack">Back to measured layout</button></div>
+  <div id="bp-quickCards"></div>
+  <div class="quick scAgain"><button type="button" id="bp-quickGo" title="Puts every setting of this style back">Start over</button><button type="button" id="bp-bpBack">Back to measured layout</button></div>
   <div class="hint" id="bp-quickInfo"></div>
   <div class="quick" data-end="rear"><button type="button" id="bp-copyFront" title="Copy every mount, bar, style, body, shackle and guard setting from the Front bumper tab (placement, rear details and the hitch stay). Undo brings this bumper back.">Copy from the front bumper</button></div>
   <div class="hint" id="bp-sameInfo" data-end="rear"></div>
@@ -259,7 +260,7 @@
 </fieldset>
 
 <fieldset data-fs="place">
-  <legend>Placement<button type="button" class="qtip" data-tip="Where the bumper sits on the Assembly tab. Auto places it from the wheelbase and the skid. It moves the 3D view only, never a part." data-guide="bumper-place">?</button></legend>
+  <legend>Placement<button type="button" class="qtip" data-tip="Where the bumper sits on the Assembly tab. Auto places it from the wheelbase and the skid. Picking Rails also puts their bolt holes on both bumpers." data-guide="bumper-place">?</button></legend>
   <div class="row"><label for="bp-bpPlace">Position</label><div class="ctl"><select id="bp-bpPlace" style="width:auto"><option value="auto">Auto (from the skid)</option><option value="typed">Typed</option></select></div></div>
   <div class="row" data-end="front"><label for="bp-bpRails">Rails</label><div class="ctl"><select id="bp-bpRails" style="width:auto"><option value="std73">Standard (tab frame 73)</option><option value="fwd">Forward skid rails</option><option value="">Typed</option></select></div></div>
   <div class="row" data-end="front"><label for="bp-wbPreset">Wheelbase preset</label><div class="ctl"><select id="bp-wbPreset" style="width:auto"><option value="313">313 mm</option><option value="324">324 mm</option><option value="330">330 mm</option><option value="">Typed</option></select></div></div>
@@ -344,11 +345,12 @@
 <fieldset data-fs="hook">
   <legend>Rail fixing &amp; hook<button type="button" class="qtip" data-tip="How the rail arm bolts to the frame rail (the measured slot or round holes), and the ear for a recovery hook." data-guide="bumper-rail">?</button></legend>
   <div class="row"><label for="bp-bpRailFix">Rail fixing</label><div class="ctl"><select id="bp-bpRailFix" style="width:auto"><option value="slot">Slot</option><option value="holes">Round holes</option></select></div></div>
+  <div class="quick"><button type="button" id="bp-frameHoles">Use these rails' bolt holes</button></div>
   <div class="row"><label for="bp-railBolt">Bolt size</label><div class="ctl"><select id="bp-railBolt" style="width:auto"><option value="2.4">M2 (2.4)</option><option value="2.9">M2.5 (2.9)</option><option value="3.4">M3 (3.4)</option><option value="4.5">M4 (4.5)</option><option value="custom">Custom</option></select></div></div>
   <div class="row" data-rail="slot"><label for="bp-bpSlotL">Slot length (end to end)</label><div class="ctl"><input type="number" id="bp-bpSlotL" step="0.05" min="4" max="80"></div></div>
   <div class="row" data-rail="slot"><label for="bp-bpSlotW">Slot width</label><div class="ctl"><input type="number" id="bp-bpSlotW" step="0.05" min="2" max="8"></div></div>
   <div class="row" data-rail="slot"><label for="bp-railKeep">Keep this end when resizing</label><div class="ctl"><select id="bp-railKeep" style="width:auto"><option value="front">Front end</option><option value="centre">Centre</option><option value="rear">Rear end</option></select></div></div>
-  <div class="row" data-rail="holes"><label for="bp-railHoles">Hole pattern</label><div class="ctl"><select id="bp-railHoles" style="width:auto"><option value="2x8">2 holes, 8 apart</option><option value="4x8.4">4 holes, 8.4 apart</option><option value="4step">4 stepped front holes</option><option value="">Typed</option></select></div></div>
+  <div class="row" data-rail="holes"><label for="bp-railHoles">Hole pattern</label><div class="ctl"><select id="bp-railHoles" style="width:auto"><option value="">Typed</option></select></div></div>
   <div class="row" data-rail="holes"><label for="bp-bpRailN">Holes: count</label><div class="ctl"><input type="number" id="bp-bpRailN" step="1" min="1" max="6"></div></div>
   <div class="row" data-rail="holes"><label for="bp-bpRailD">Hole Ø</label><div class="ctl"><input type="number" id="bp-bpRailD" step="0.05" min="1.5" max="8"></div></div>
   <div class="row" data-rail="holes"><label for="bp-bpRailP">Pitch (centre to centre)</label><div class="ctl"><input type="number" id="bp-bpRailP" step="0.05" min="0" max="80"></div></div>

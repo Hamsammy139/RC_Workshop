@@ -40,8 +40,22 @@ function renderView(parts, colors, V, pxmm) {
   return { url: cv.toDataURL('image/png'), w, h };
 }
 
+const STYLE = '<style>.vl{font:600 3.2px "IBM Plex Mono",monospace;fill:#35A7E0;letter-spacing:.3px}.dt{font:2.6px "IBM Plex Mono",monospace;fill:#555;text-anchor:middle}.dr{font:2.6px "IBM Plex Mono",monospace;fill:#555;text-anchor:start;dominant-baseline:middle}.dl{stroke:#777;stroke-width:.25;fill:none}.tt{font:2.6px "IBM Plex Mono",monospace;fill:#888}</style>';
+// v0.65.0: the roof rack's drill template, 1:1, seen from above: the frame's outline, the holes in the roof, and a line to check the printer's scale
+function drillMarks(D, x, y) {
+  const [w, h] = D.outline, cx = x + w / 2, cy = y + h / 2, n = (v) => v.toFixed(2), sp = (k) => Math.max(...D.holes.map((p) => p[k])) - Math.min(...D.holes.map((p) => p[k]));
+  return `<text x="${x}" y="${y - 4}" class="vl">DRILL TEMPLATE, FROM ABOVE</text><rect x="${x}" y="${y}" width="${n(w)}" height="${n(h)}" fill="none" stroke="#777" stroke-width=".25" stroke-dasharray="2 1.5"/>`
+    + D.holes.map(([hx, hy]) => { const a = cx + hx, b = cy - hy; return `<circle cx="${n(a)}" cy="${n(b)}" r="${D.d / 2}" fill="none" stroke="#000" stroke-width=".25"/><path d="M${n(a - 4)} ${n(b)}H${n(a + 4)}M${n(a)} ${n(b - 4)}V${n(b + 4)}" stroke="#000" stroke-width=".2" fill="none"/>`; }).join('')
+    + `<text x="${n(cx)}" y="${n(cy)}" class="dt">front →</text><path d="M${n(cx - 25)} ${n(y + h + 6)}h50m-50 -1.5v3m50 -3v3" class="dl"/><text x="${n(cx)}" y="${n(y + h + 11)}" class="dt">this line is 50 mm on paper</text><text x="${n(cx)}" y="${n(y + h + 15)}" class="dt">${D.holes.length} holes, ${D.d} mm</text><text x="${n(cx)}" y="${n(y + 6)}" class="dt">${sp(0).toFixed(1)} × ${sp(1).toFixed(1)} mm apart</text>`;
+}
+// the template alone, for Print 1:1: the three views in a row are far wider than a sheet, and a page shrunk to fit puts the holes wrong
+function drillSVG(model) {
+  const D = model.mod.drill; if (!D) return null; const W = D.outline[0] + 2, H = D.outline[1] + 28;
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W.toFixed(1)}mm" height="${H.toFixed(1)}mm" viewBox="0 0 ${W.toFixed(2)} ${H.toFixed(2)}">${STYLE}${drillMarks(D, 1, 9)}</svg>`, page: W > 190 ? 'landscape' : 'portrait' };
+}
+
 function drawingSVG(model, opt = {}) {
-  const parts = model.parts.filter((p) => opt.mount !== false || p.group !== 'mount');
+  const parts = model.parts.filter((p) => !p.loose && (opt.mount !== false || p.group !== 'mount'));
   const colors = Object.fromEntries(Object.entries(model.paints).map(([k, v]) => [k, v.color]));
   const maxDim = Math.max(...model.metrics.size, 10), pxmm = Math.min(24, 2400 / maxDim);
   const u = model.units, U = UNITS[u].label, s = model.s, gap = 16, pad = 14, dimOff = 7;
@@ -61,16 +75,17 @@ function drawingSVG(model, opt = {}) {
     out.push(`<text x="${xr + 2.5}" y="${y + r.h / 2}" class="dr">${real(r.h)} · ${r.h.toFixed(1)} mm</text>`);
     x = xr + 34 + gap; H = Math.max(H, r.h + dimOff + 10);
   }
+  if (model.mod.drill) { const [w, h] = model.mod.drill.outline; out.push(drillMarks(model.mod.drill, x, top)); x += w + 20 + gap; H = Math.max(H, h + 18); }
   const W = x - gap - 20 + pad, Ht = top + H + 16;
-  const title = `${APP_NAME} · ${opt.title || model.module} · ${scaleLabel(model.recipe.print)} · print at 100 % to check with calipers`;
+  const title = `${APP_NAME} · ${opt.title || model.module} · ${model.mod.title ? 'no scale' : scaleLabel(model.recipe.print)} · print at 100 % to check with calipers`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W.toFixed(1)}mm" height="${Ht.toFixed(1)}mm" viewBox="0 0 ${W.toFixed(2)} ${Ht.toFixed(2)}">
-<style>.vl{font:600 3.2px "IBM Plex Mono",monospace;fill:#35A7E0;letter-spacing:.3px}.dt{font:2.6px "IBM Plex Mono",monospace;fill:#555;text-anchor:middle}.dr{font:2.6px "IBM Plex Mono",monospace;fill:#555;text-anchor:start;dominant-baseline:middle}.dl{stroke:#777;stroke-width:.25;fill:none}.tt{font:2.6px "IBM Plex Mono",monospace;fill:#888}</style>
+${STYLE}
 <rect width="100%" height="100%" fill="#fff"/>
 ${out.join('\n')}
 <text x="${pad}" y="${Ht - 5}" class="tt">${title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>
 </svg>`;
 }
 
-return { drawingSVG };
+return { drawingSVG, drillSVG };
 })();
 

@@ -129,6 +129,7 @@ export const deckModule = {
   },
 };
 
+const CLEAR_PLATE_T = 7; // v0.58.0: the deck plate that makes up for a cleared front
 // v0.6.6: what the under-deck clear zone (and the removed members) took out, and what that means for printing
 function frameClearReport(api, ctx, fcl, xs, xmOff) {
   const d = ctx.deck, f = ctx.frm, half = d.fHalf, z = fcl.zone, drop = d.plateBot - d.under;
@@ -179,7 +180,12 @@ function frameClearReport(api, ctx, fcl, xs, xmOff) {
   if (big.length) api.check({ id: 'frmClearSpan', step: 'mounts', level: 'warn', msg: `The ${d.plateT} mm plate is left without frame over ${big.map((q) => `${(q.x1 - q.x0).toFixed(0)} × ${(q.y1 - q.y0).toFixed(0)} mm (${q.what})`).join(', ')}; it may flex. Keep the cleared area under 40 mm in one direction.`, fix: z && z.len > 40 ? { label: 'Shorten the zone to 40 mm', set: { 'frm.clear.len': 40 } } : undefined });
   // separate skirts glue to the deck perimeter
   if (fcl.skirtKeeps() && (z || fcl.offM.some((m) => m.of === 'perim'))) api.check({ id: 'frmClearSkirtWalls', step: 'mounts', level: 'info', msg: 'The skirt is printed with the deck and hangs from the perimeter, so the side and rear walls stay; only the members inboard of them were cleared.' });
-  if (ctx.skirt && !ctx.skirt.integral && (took.some((q) => q.startsWith('the side wall')) || took.includes('the front wall') || fcl.offM.some((m) => m.of === 'perim'))) api.check({ id: 'frmClearSkirt', step: 'mounts', level: 'warn', msg: 'The separate skirts glue to the deck perimeter, and part of it was cleared: those skirt glue tabs have nothing to bond to there. Narrow the zone or glue the skirt to the side rail instead.' });
+  // v0.58.0: side skirts end where the zone starts (skirt.js), so only walls removed by click can leave a glue tab with nothing behind it
+  if (ctx.skirt && !ctx.skirt.integral && fcl.offM.some((m) => m.of === 'perim')) api.check({ id: 'frmClearSkirt', step: 'mounts', level: 'warn', msg: 'The separate skirts glue to the deck perimeter, and part of it was removed: those skirt glue tabs have nothing to bond to there. Put that wall back, or glue the skirt to the side rail instead.' });
+  const typedTop = ctx.r.deck.heightMode === 'manual' && ctx.r.deck.topZ != null; // a typed deck top goes up with the plate, or the plate would grow down into the rails
+  // v0.58.0: the frame carried the front corners. 3D Builds estimate on a 150 mm deck, PLA, 3 kg on a front corner (target 2): 1.9 with the
+  // frame, 0.8 to 1.1 without it at 3 mm, 1.6 to 2.0 at 6 mm, 2.3 at 7 mm
+  if (z && z.len >= 20 && !fcl.skirtKeeps() && d.plateT < CLEAR_PLATE_T - 0.01) api.check({ id: 'frmClearPlate', step: 'mounts', level: 'warn', msg: `With the frame gone, the ${d.plateT} mm deck plate alone carries the front corners, and it can break there in a hard hit. A ${CLEAR_PLATE_T} mm plate makes up for it (estimated). The deck top ends up ${(CLEAR_PLATE_T - d.plateT).toFixed(1)} mm higher.`, fix: { label: `Use a ${CLEAR_PLATE_T} mm plate`, set: { 'deck.plateT': CLEAR_PLATE_T, ...(typedTop ? { 'deck.topZ': Math.round((d.topZ + CLEAR_PLATE_T - d.plateT) * 100) / 100 } : {}) } } });
   if (fcl.unknown.length) api.check({ id: 'frmClearGone', step: 'mounts', level: 'info', msg: `${fcl.unknown.length} removed support${fcl.unknown.length > 1 ? 's no longer exist' : ' no longer exists'} on this deck (${fcl.unknown.join(', ')}): the deck length or cross-member pitch changed.`, fix: { label: 'Forget them', set: { 'frm.off': fcl.off.filter((id) => !fcl.unknown.includes(id)) } } });
   if (z) for (const b of z.boxes) api.feature({ name: 'frame clear zone', group: 'deck', kind: 'cut', bb: [b[0], Math.min(b[1], d.xF), Math.max(b[2], -half), Math.min(b[3], half), d.under, d.plateBot] });
   void xmOff;

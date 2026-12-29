@@ -1,11 +1,11 @@
 // modules/dump.js — landscape dump body (v0.3 §5D, fixed body; the working tilt comes later):
 // ribbed side walls with a tube top rail and an expanded-metal upper band, a full-height bulkhead with a
-// mesh window, a cab shield (separate, reaches over the cab), and rear barn doors on filament-pin hinges.
+// mesh window, a cab shield (separate, reaches over the cab), and rear barn doors on short screws or a filament pin.
 // The walls are arch-cut around the wheel tubs and peg into the deck through an inward foot flange.
 import { Solid } from '../csg.js';
 import { PX, NX, PY } from '../seams.js';
 import { clamp } from '../kernel.js';
-import { hingeKnuckles } from '../shapes.js';
+import { HINGE_SCREWS, hingeBom, hingeKnuckles, hingeR, screwHinge } from '../shapes.js';
 
 function meshHoles(u0, u1, v0, v1, hole, bar) { // square holes in (u, v), kept inside the rectangle
   const out = [], pitch = hole + bar;
@@ -45,7 +45,7 @@ export const dumpModule = {
       if (t.round) { const cx = (t.x0 + t.x1) / 2; tubCut.push(Solid.unionAll([Solid.cylinder('y', [cx, s * 80, t.cz], t.rO + fit, 200, 48), Solid.box(cx - t.rO - fit, cx + t.rO + fit, s * -20, s * 180, z0 - 30, t.cz + 0.01)])); }
       else tubCut.push(Solid.box(t.x0 - fit, t.x1 + fit, s * -20, s * 180, z0 - 30, t.topZ + fit));
     }
-    const parts = [], cuts = [];
+    const parts = [], cuts = [], holes = [];
     const freeX = (s, x) => !tubs.some((t) => t.side === s && !t.flat && x > t.x0 - 6 && x < t.x1 + 6);
     for (const s of [1, -1]) {
       const yw0 = s * (fh - wT), yw1 = s * fh, lo = Math.min(yw0, yw1), hi = Math.max(yw0, yw1);
@@ -91,21 +91,26 @@ export const dumpModule = {
     for (const yy of [-0.5, 0.5]) { const y = yy * fh; parts.push(Solid.cylinder('z', [xF - wT - 3, y, z0 - 1.25 + 0.01], 1.5, 2.52, 16)); deck.sub(3, Solid.cylinder('z', [xF - wT - 3, y, z0 - 1.25], (3 + 2 * fit + hc) / 2, 3.5, 16).tag({ name: 'bulkhead peg socket', type: 'socket', fastener: 'printed Ø3 peg, glue' })); }
     for (const s of [1, -1]) parts.push(Solid.box(xF - wT - 3 * ds, xF - wT + 0.02, ...[s * (fh - wT - 3 * ds), s * (fh - wT + 0.02)].sort((a, b) => a - b), z0, zB)); // corner posts
     // rear barn doors: knuckles on the wall ends above the wheel arch
-    const doorParts = []; let short = 0;
+    const doorParts = []; let short = 0; const hinges = []; // the screws of each door, null = on filament
     if (dp.rearDoor !== 'none') {
-      const rK = 2.2 * ds, pin = 1.75 + fit + hc, xA = xR - rK - 0.35;
+      const rK0 = hingeR(dp.hinge, ds), pin = 1.75 + fit + hc;
       for (const s of [1, -1]) {
         const yA = fh - wT / 2;
-        let zLo = z0 + 1;
-        for (const t of tubs) if (t.side === s && !t.flat) { // knuckles and webs (x from xA − rK to xR + 0.5) must sit above the arch cut
-          const a0 = xA - rK, a1 = xR + 0.5;
+        const rK = rK0, xA = xR - rK - 0.35;
+        const above = (reach) => { let zLo = z0 + 1; for (const t of tubs) if (t.side === s && !t.flat) { // knuckles and webs (x from xA − rK to xR + reach) must sit above the arch cut
+          const a0 = xA - rK, a1 = xR + reach;
           if (t.round) { const cx = (t.x0 + t.x1) / 2, R2 = t.rO + fit, dxn = cx >= a0 && cx <= a1 ? 0 : Math.min(Math.abs(a0 - cx), Math.abs(a1 - cx)); if (dxn < R2) zLo = Math.max(zLo, t.cz + Math.sqrt(R2 * R2 - dxn * dxn) + 1); }
           else if (a1 > t.x0 - fit && a0 < t.x1 + fit) zLo = Math.max(zLo, t.topZ + fit + 1);
-        }
-        if (zS - railT - zLo < 25) { api.check({ id: 'dumpDoor', step: 'extras', level: 'info', msg: 'Rear doors left off: the wheel arch leaves too little wall at the back to hang them.' }); break; }
-        const hk = hingeKnuckles('z', [xA, s * yA, 0], zLo, zS - railT - 1, rK, 5, 0.4, pin);
-        const webs = hk.A.map((k) => { const b = k.bbox; return Solid.box(xA, xR + 0.5, ...[s * (yA - wT / 2), s * (yA + wT / 2)].sort((a, b) => a - b), b.mn[2], b.mx[2]); });
-        parts.push(...hk.A, ...webs); cuts.push(hk.pin);
+        } return zLo; };
+        const zPin = above(0.5), zLo = HINGE_SCREWS[dp.hinge] ? above(4) : zPin; // v0.61.0: the screws' post reaches further in
+        if (zS - railT - zPin < 25) { api.check({ id: 'dumpDoor', step: 'extras', level: 'info', msg: 'Rear doors left off: the wheel arch leaves too little wall at the back to hang them.' }); break; }
+        const sh = screwHinge(dp.hinge, [xA, s * yA], zLo, zS - 0.5, rK, hc); // v0.61.0
+        hinges.push(sh);
+        const hk = sh || hingeKnuckles('z', [xA, s * yA, 0], zPin, zS - railT - 1, rK, 5, 0.4, pin);
+        const webs = hk.A.map((k) => { const b = k.bbox; return Solid.box(xA, xR + (sh ? 2 : 0.5), ...[s * (yA - (sh ? rK * 0.8 : wT / 2)), s * (yA + wT / 2)].sort((a, b) => a - b), b.mn[2], b.mx[2]); });
+        parts.push(...hk.A, ...webs);
+        if (sh) { holes.push(...sh.postCuts); parts.push(Solid.box(xR + 0.3, xR + 4, ...[s * (yA - rK * 0.8), s * yA].sort((a, b) => a - b), z0, zS - railT + 0.02)); } // a post inside the wall's end carries the knuckles
+        else cuts.push(hk.pin);
         // v0.49.0: the door's cab side is flat, level with the knuckles, and prints on the plate (it used to hang on the round knuckles).
         // The body stands right in front of it, so more thickness goes to the rear.
         const T = dumpDoor(ctx).T, xf = xA + rK, xr = xf - T, zt = zS - 0.5, sorted = (p, q) => p - q;
@@ -119,21 +124,26 @@ export const dumpModule = {
         const zm = zb > z0 + 0.4 ? (zb + zt) / 2 : z0 + (zS - z0) * 0.5;
         door = Solid.unionAll([door, Solid.box(xr - 0.8 * ds, xr + 0.02, ...[s * 3, s * (yA - 3)].sort(sorted), zm - 1.5, zm + 1.5)]); // cross brace
         // room for the body's knuckles; a strip under 2 mm left above or below them goes too
-        const notch = hk.clearA.map((k) => { const b = k.bbox; return Solid.box(xr - 0.8 * ds - 1, xf + 1, ...[s * (yA - rK - 0.35), s * (yA + 1)].sort(sorted), b.mn[2] - zb < 2 ? z0 - 1 : b.mn[2], zt - b.mx[2] < 2 ? zS + 1 : b.mx[2]); });
+        const notch = hk.clearA.map((k, i) => { // (on screws nothing may hang under the lower one: the door has to lift off)
+          const b = k.bbox; return Solid.box(xr - 0.8 * ds - 1, xf + 1, ...[s * (yA - rK - 0.35), s * (yA + 1)].sort(sorted), b.mn[2] - zb < 2 || (sh && i === 0) ? z0 - 1 : b.mn[2], zt - b.mx[2] < 2 ? zS + 1 : b.mx[2]); });
         // square feet under the door's knuckles, only as far out as clears the wall when the door swings
         const out = Math.sqrt((rK + 0.2) ** 2 - rK ** 2), feet = hk.B.map((k) => { const b = k.bbox; return Solid.box(xA, xf, ...[s * (yA - 0.5), s * (yA + out)].sort(sorted), b.mn[2], b.mx[2]); });
         door = Solid.subtractAll(door, [...notch, ...tubCut]);
-        door = Solid.unionAll([door, ...hk.B, ...feet]).subtract(hk.pin);
-        doorParts.push({ s, door });
+        if (sh) door = door.subtract(Solid.box(xr - 1, xf + 1, ...[s * (yA - rK - 0.35), s * (yA + 1)].sort(sorted), ...sh.headRoom)); // open above the head
+        door = Solid.unionAll([door, ...hk.B, ...feet]);
+        if (!sh) door = door.subtract(hk.pin);
+        doorParts.push({ s, door, holes: sh ? sh.leafCuts : [] });
       }
       if (doorParts.length && short) api.check({ id: 'dumpDoorTub', step: 'extras', level: 'info', msg: `The rear doors start ${short.toFixed(0)} mm above the deck, over the wheel tubs. More rear overhang gives full-height doors.` });
-      if (doorParts.length) api.bom({ kind: 'part', qty: doorParts.length, size: `1.75 mm filament × ${Math.round(zS - z0)} mm`, what: 'rear door hinge pins' });
+      hingeBom(api, dp, hinges.slice(0, doorParts.length), 'rear doors', 'body goes');
+      const nPin = hinges.slice(0, doorParts.length).filter((h) => !h).length;
+      if (nPin) api.bom({ kind: 'part', qty: nPin, size: `1.75 mm filament × ${Math.round(zS - z0)} mm`, what: 'rear door hinge pins' });
     }
     let body = Solid.subtractAll(Solid.unionAll(parts.filter((q) => !q._heavy)), [...cuts, ...tubCut]);
     for (const hv of parts.filter((q) => q._heavy)) body = body.union(Solid.subtractAll(hv, [...cuts, ...tubCut]));
     const bp = api.part('dump_body', { group: 'body', ori: 'up', split: 'x', label: 'Dump body' });
-    bp.add(0, body);
-    for (const { s, door } of doorParts) { const p = api.part(`door_${s > 0 ? 'L' : 'R'}`, { group: 'body', ori: 'faceDown', split: 'none', label: `Rear door ${s > 0 ? 'L' : 'R'}` }); p.add(0, door); }
+    bp.add(0, body); for (const h of holes) bp.sub(1, h);
+    for (const { s, door, holes: hs } of doorParts) { const p = api.part(`door_${s > 0 ? 'L' : 'R'}`, { group: 'body', ori: 'faceDown', split: 'none', label: `Rear door ${s > 0 ? 'L' : 'R'}` }); p.add(0, door); for (const h of hs) p.sub(1, h); }
     api.feature({ name: 'dump body', group: 'body', bb: [xR, xF, -fh - ribO, fh + ribO, z0, zB] });
     // cab shield: a separate canopy that keys behind the bulkhead top and reaches over the cab
     if (dp.shield !== false) {

@@ -1129,8 +1129,8 @@ function parseDesign(text){
   if(t.length>5*1024*1024) return {err:"That doesn't look like a design file."};
   t=t.replace(/^﻿/,"").trim();
   const m=t.match(/#cfg=([A-Za-z0-9+/=%_-]+)/);
-  if(m){ try{ const o=JSON.parse(b64decodeUtf8(decodeURIComponent(m[1]))); if(looksLikeBodyMount(o)) return {raw:o,env:null,legacy:true}; }catch(e){} return {err:"That link isn't a body mount design."}; }
-  let o; try{ o=JSON.parse(t); }catch(e){ return {err:"That doesn't look like a design file."}; }
+  if(m){ try{ const o=(typeof readDesign==="function"?readDesign:JSON.parse)(b64decodeUtf8(decodeURIComponent(m[1]))); if(looksLikeBodyMount(o)) return {raw:o,env:null,legacy:true}; }catch(e){} return {err:"That link isn't a body mount design."}; }
+  let o; try{ o=(typeof readDesign==="function"?readDesign:JSON.parse)(t); }catch(e){ return {err:"That doesn't look like a design file."}; }
   if(!o||typeof o!=="object"||Array.isArray(o)) return {err:"That doesn't look like a design file."};
   if(o.format==="rssd-mounts") return {err:"That's a mounts file, not a design."};
   if(o.format!==undefined&&o.format!=="rssd-design") return {err:"That doesn't look like a design file."};

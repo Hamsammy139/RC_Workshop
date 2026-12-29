@@ -566,6 +566,15 @@ function tjunctionPass(loops, verts) {
 }
 // v0.6 (O2): counts the same thing as before (distinct directed edges whose use count differs from the reverse
 // edge's) with a typed-array sort instead of a Map of heap-number keys: several times faster on big meshes.
+// v0.63.0: how many pieces a mesh is in (triangles joined through shared vertices; slivers under 20 mm³ don't count)
+export function meshPieces({ pos, idx }) {
+  const p = new Int32Array(pos.length / 3).map((_, i) => i), top = (a) => { while (p[a] !== a) { p[a] = p[p[a]]; a = p[a]; } return a; };
+  for (let i = 0; i < idx.length; i += 3) { const a = top(idx[i]); p[top(idx[i + 1])] = a; p[top(idx[i + 2])] = a; }
+  const vol = new Map();
+  for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [idx[i] * 3, idx[i + 1] * 3, idx[i + 2] * 3], k = top(idx[i]);
+    vol.set(k, (vol.get(k) || 0) + (pos[a] * (pos[b + 1] * pos[c + 2] - pos[b + 2] * pos[c + 1]) - pos[a + 1] * (pos[b] * pos[c + 2] - pos[b + 2] * pos[c]) + pos[a + 2] * (pos[b] * pos[c + 1] - pos[b + 1] * pos[c])) / 6); }
+  return [...vol.values()].filter((v) => v > 20).length; // an inner void is negative
+}
 export function checkWatertight(idx, nv) {
   const K = 4194304, n = idx.length, key = new Float64Array(n);
   for (let t = 0, j = 0; t < n; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; key[j++] = a * K + b; key[j++] = b * K + c; key[j++] = c * K + a; }

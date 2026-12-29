@@ -105,6 +105,7 @@ function denied(low, raw) {
   return DENY.has(a) || DENY.has(b) || (DENY2.has(a) && DENY2.get(a) === sha(low)) || (DENY2.has(b) && DENY2.get(b) === sha(raw));
 }
 const WORD = /[A-Za-z0-9]+(?:['\-][A-Za-z0-9]+)*/g;
+const RACK_NAME = /^roof-(?:platform|basket|crossbars)-\d+x\d+(?:-x\d+)?\.(?:stl|3mf)$/i; // v0.65.0: a roof rack's: no scale, its size
 const FILE = /(?:^|[\s"'`(\[>=:,])([A-Za-z0-9][\w+-]*\.(?:stl|3mf|step|stp|obj))\b/gi;
 
 // every hit in a text: { what, word, line, at }
@@ -125,7 +126,7 @@ function scanText(text) {
   FILE.lastIndex = 0;
   while ((m = FILE.exec(text))) {
     const name = m[1].trim();
-    if (OWN_FILES.has(name) || OWN_NAME.test(name) || /^(?:[a-z]\w{0,3}|[A-Z])\.(?:stl|step|obj)$/i.test(name) || /\$\{/.test(name)) continue; // code (K.stl, el.step), not a file
+    if (OWN_FILES.has(name) || OWN_NAME.test(name) || RACK_NAME.test(name) || /^(?:[a-z]\w{0,3}|[A-Z])\.(?:stl|step|obj)$/i.test(name) || /\$\{/.test(name)) continue; // code (K.stl, el.step), not a file
     if (!/[\d_]/.test(name)) continue; // a bare word is code; a reference file's name has a size, a number or an underscore
     hits.push({ what: "file", word: name, at: m.index + m[0].indexOf(name) });
   }

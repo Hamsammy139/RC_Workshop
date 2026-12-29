@@ -4,7 +4,8 @@
 // v0.36.0: the nine separate headache racks re-recorded (Headache_Rack_Prints_Flat_Spec.md H1); every other part is as before.
 import fs from 'fs';
 import { buildModel } from '../../src/flatbed/assemble.js';
-import { defaultRecipe, normalizeRecipe, decodeRecipe } from '../../src/flatbed/kernel.js';
+import { normalizeRecipe, decodeRecipe } from '../../src/flatbed/kernel.js';
+import { defaultRecipe } from './oldmount.mjs'; // v0.56.0: recorded on rail saddles
 const FIX = new URL('./fixtures/baseline.json', import.meta.url);
 function hashMesh(m) {
   let h = 2166136261 >>> 0;

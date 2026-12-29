@@ -1,5 +1,6 @@
 // Golden values from the spec (§15). Run: node test/golden.mjs
-import { derive, departureAngle, defaultRecipe } from '../../src/flatbed/kernel.js';
+import { derive, departureAngle } from '../../src/flatbed/kernel.js';
+import { defaultRecipe } from './oldmount.mjs'; // v0.56.0: recorded on rail saddles
 let fail = 0;
 const eq = (name, got, want, tol = 0.05) => { const ok = Math.abs(got - want) <= tol; if (!ok) fail++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${typeof got === 'number' ? got.toFixed(2) : got} (want ${want})`); };
 const R = 60.35;
@@ -41,7 +42,7 @@ eq('flaps: both sides from the left settings', fl.length, 2, 0);
 eq('flap auto width (tire + 6)', fl[0].w, 51, 0.01);
 // ---- v0.3 (body-styles spec §8, with the as-built numbers from its status block) ----
 const { applyStyle } = await import('../../src/flatbed/kernel.js');
-const styled = (s, f) => { const r = applyStyle(defaultRecipe(), s).recipe; if (f) f(r); return r; };
+const styled = (s, f) => { const r = applyStyle(defaultRecipe(), s).recipe; r.dump.hinge = r.stakeBody.hinge = 'pin'; if (f) f(r); return r; };
 const quick = (r) => buildModel(r, { clearance: false, texture: false });
 eq('inch(24) at 1/10', ctx.inch(24), 60.96, 0.001);
 eq('inch(24) at 1/8', derive({ ...defaultRecipe(), veh: { ...defaultRecipe().veh, scale: 8 } }).inch(24), 76.2, 0.001);
@@ -167,7 +168,7 @@ eq('over-wheel: linked right follows left', (s2[1].kind !== 'box' ? 1 : 0) + (s2
 }
 // ---- v0.5: flat-plate presets, between-rail tabs, bed cage (v0.6.4: cross brace removed) ----
 {
-  const K = await import('../../src/flatbed/kernel.js'), { buildModel } = await import('../../src/flatbed/assemble.js'), { setId } = await import('../../src/flatbed/export.js');
+  const { K } = await import('./oldmount.mjs'), { buildModel } = await import('../../src/flatbed/assemble.js'), { setId } = await import('../../src/flatbed/export.js');
   const { CAGE_STYLES } = await import('../../src/flatbed/cage.js');
   const a = K.defaultRecipe(); K.applyChassis(a, 'fp73', { bed: true });
   const ca = K.derive(a);
@@ -240,7 +241,7 @@ eq('over-wheel: linked right follows left', (s2[1].kind !== 'box' ? 1 : 0) + (s2
 // ---- v0.5.1: cage feet land where a screw can go (notched decks, side rail, rails, reliefs) ----
 {
   const fs = await import('fs');
-  const K = await import('../../src/flatbed/kernel.js');
+  const { K } = await import('./oldmount.mjs');
   const { cageGraph, cageFeet, CAGE_STYLES, rng, CAGE_FOOT } = await import('../../src/flatbed/cage.js');
   const { buildModel } = await import('../../src/flatbed/assemble.js');
   const link = () => K.normalizeRecipe(K.decodeRecipe(fs.readFileSync(new URL('./fixtures/cage-notch-tower.link.txt', import.meta.url), 'utf8').trim()));
@@ -289,7 +290,7 @@ eq('over-wheel: linked right follows left', (s2[1].kind !== 'box' ? 1 : 0) + (s2
 // ---- v0.6: frame labels and measured values, rocker line, sliders, breakover, competition, open-frame printer ----
 {
   const fs = await import('fs');
-  const K = await import('../../src/flatbed/kernel.js');
+  const { K } = await import('./oldmount.mjs');
   const { buildModel } = await import('../../src/flatbed/assemble.js');
   const { setId, bomText } = await import('../../src/flatbed/export.js');
   const has = (m, id, lvl) => m.checks.some((c) => c.id === id && (!lvl || c.level === lvl)) ? 1 : 0;

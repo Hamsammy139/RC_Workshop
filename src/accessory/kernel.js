@@ -47,7 +47,7 @@ function decodeRecipe(b64) {
   let s = b64.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
   const bin = atob(s); const bytes = new Uint8Array(bin.length);
   for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
-  return JSON.parse(new TextDecoder().decode(bytes));
+  return (typeof readDesign === 'function' ? readDesign : JSON.parse)(new TextDecoder().decode(bytes)); // v0.65.0: readDesign (shell/zip.js) in the page
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Lists (custom gaps, stringer positions) are stored as arrays of real mm and edited as text in the current unit.

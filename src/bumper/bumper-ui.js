@@ -12,12 +12,14 @@ const BP_PLACE = { bpPlace: "auto", bpWheelbase: typeof window !== "undefined" &
 // 1 mm end to end): the bumper's two rail bolts above / out from the middle of the skid's bolts, and the rail's top edge above them.
 // One set of rails and one skid position for the truck: the Front bumper tab's, like the wheelbase
 const BP_RAIL_SETS = {
-  std73: { label: "Standard (tab frame 73)", front: { up: 38, out: 185 }, rear: { up: 43, out: 197 }, top: 49 },
-  fwd: { label: "Forward skid rails", front: { up: 31, out: 170 }, rear: { up: 31, out: 228 }, top: 37, step: { up: 32.6, out: 162.3 } } // step: the middle of its four front holes
+  std73: { label: "Standard (tab frame 73)", front: { up: 38, out: 185 }, rear: { up: 43, out: 197 }, top: 49, holes: { front: { key: "2x8" }, rear: { key: "2x8" } } },
+  fwd: { label: "Forward skid rails", front: { up: 31, out: 170 }, rear: { up: 31, out: 228 }, top: 37, holes: { front: { key: "4step", up: 32.6, out: 162.3 }, rear: { key: "4x8.4", up: 30.6, out: 219.8 } } }
 };
+// v0.64.0: holes: each set's own bolt pattern at each end; up / out = the pattern's middle where it isn't the bolts' above
 // v0.42.0: those four holes, rear to front, round their own middle (photo, about 0.3 mm). They aren't on one line, so each has its own height
 const BP_STEP = { key: "4step", xs: [-12, -3.8, 3.6, 12.2], ys: [2.5, 0.9, -1.7, -1.8], dip: 10.9 };
 const stepXs = () => BP_STEP.xs.map(x => +(BP_DEFAULTS.bpSlotX + x).toFixed(2)).join(", ");
+const RAIL_HOLES_WORDS = { "2x8": "2 holes, 8 apart", "4x8.4": "4 holes, 8.4 apart", [BP_STEP.key]: "4 stepped holes" };
 const isStep = P => P.bpRailFix === "holes" && P.bpTiltBy === "hand" && baYs(P).join() === BP_STEP.ys.join() && bsRailXs(P).map((x, i, a) => (x - baMean(a)).toFixed(2)).join() === BP_STEP.xs.map(x => x.toFixed(2)).join();
 // a fresh page starts on the standard rails and stores them; the older browser checks start as before (tests/browser/helpers.js)
 const FRESH_RAILS = typeof window !== "undefined" && window.__rssdOldRailsFresh ? "" : "std73";
@@ -43,7 +45,8 @@ let CUR = null, SPAN = null, SPANKEY = "", timer = 0, booted = false, sel = null
 /* ---------- controls ---------- */
 const setVal = (k, v) => { const el = $(k); if (!el || v === undefined || v === null) return;
   if (el.type === "checkbox") el.checked = v === true || v === "true"; else el.value = String(v); };
-function setValues(o) { Object.keys(o).forEach(k => { if (BP_UI_DEFAULTS.hasOwnProperty(k)) setVal(k, o[k]); }); syncTools(); }
+function setValues(o) { Object.keys(o).forEach(k => { if (BP_UI_DEFAULTS.hasOwnProperty(k)) setVal(k, o[k]); }); syncTools();
+  if ("bpRails" in o && typeof Shell !== "undefined" && Shell.syncUndoSelects) Shell.syncUndoSelects(); } // v0.64.0: Undo after the next pick starts from this one
 // v0.5.4: the tool controls that show keys: Recovery hook (bpHookOn + bpEarOn), Follow the Skid tab's rails (bbLenMode "rail"),
 // and the older links' typed bar length (shown only while bbLenMode is "typed")
 function syncTools() {
@@ -63,7 +66,27 @@ function wbTools() {
 }
 // v0.41.0 (R2): round-hole patterns measured on the rails: [key, count, pitch]; Typed when the boxes hold anything else
 const BP_RAIL_HOLES = [["2x8", 2, 8], ["4x8.4", 4, 8.4]];
-function railHoleKey() { const n = parseFloat($("bpRailN").value), p = parseFloat($("bpRailP").value), hit = isStep(readP()) ? [BP_STEP.key] : !$("bpRailXs").value.trim() && BP_RAIL_HOLES.find(h => h[1] === n && Math.abs(h[2] - p) < 1e-6); return hit ? hit[0] : ""; }
+// v0.64.0: the measured pattern a design's round holes are ("" = typed)
+function holeKeyOf(P) { if (P.bpRailFix !== "holes") return ""; if (isStep(P)) return BP_STEP.key;
+  const hit = !String(P.bpRailXs || "").trim() && !baYs(P).length && BP_RAIL_HOLES.find(h => h[1] === +P.bpRailN && Math.abs(h[2] - P.bpRailP) < 1e-6); return hit ? hit[0] : ""; }
+// v0.64.0: a pattern belongs to one set of rails and one end. The list offers this end's for the rails picked (every set's when they are typed)
+const endHoles = S => S ? S.holes[RB ? "rear" : "front"] : null;
+function holeOptions(key) {
+  const S = setOf(readP()), sets = S ? [S] : Object.values(BP_RAIL_SETS), L = sets.map(s => [endHoles(s).key, `${s.label}: ${RAIL_HOLES_WORDS[endHoles(s).key]}`]);
+  if (key && !L.some(o => o[0] === key)) L.push([key, `${holeOwner(key)}: ${RAIL_HOLES_WORDS[key]}`]); // an older design's
+  return L.concat([["", "Typed"]]);
+}
+const holeOwner = key => { const S = Object.values(BP_RAIL_SETS), a = S.find(s => endHoles(s).key === key), b = a || S.find(s => s.holes.front.key === key || s.holes.rear.key === key); return b ? b.label + (a ? "" : RB ? ", front" : ", rear") : ""; };
+// the settings that put a measured pattern on this bumper's plates
+function holeValues(key, P) {
+  const bolt = P.bpRailFix === "holes" ? {} : { bpRailD: P.bpSlotW }; // the slot's bolt size carries over
+  if (key === BP_STEP.key) return { ...bolt, bpRailFix: "holes", bpRailN: 4, bpRailXs: stepXs(), bpRailYs: BP_STEP.ys.join(", "), bpTiltBy: "hand", bpRailHBy: "auto", bpBoreAng: 0, bpRailDip: BP_STEP.dip };
+  const h = BP_RAIL_HOLES.find(q => q[0] === key); if (!h) return {};
+  return Object.assign(P.bpTiltBy === "hand" ? Object.assign(leaveHand(P), { bpTiltBy: "tab" }, isStep(P) ? { bpRailDip: 0 } : {}) : {}, bolt, { bpRailFix: "holes", bpRailN: h[1], bpRailP: h[2], bpRailXs: "" });
+}
+// this end's plates on the picked rails' own holes: { label, words }, or null when the rails are typed
+function useFrameHoles() { const P = readP(), E = endHoles(setOf(P)); if (!E) return null; if (holeKeyOf(P) !== E.key) { setValues(holeValues(E.key, P)); update(false); } return { label: setOf(P).label, words: RAIL_HOLES_WORDS[E.key] }; }
+function railHoleKey() { return holeKeyOf(readP()); }
 function railTools() {
   const fx = $("bpRailFix"); if (!fx) return; const holes = fx.value === "holes";
   document.querySelectorAll("#" + BP_PRE + "-app [data-rail]").forEach(r => { r.hidden = r.dataset.rail !== (holes ? "holes" : "slot"); });
@@ -71,7 +94,10 @@ function railTools() {
   if (b && document.activeElement !== b) b.value = hit ? String(hit[1]) : "custom";
   $("slotXLbl").textContent = holes ? "Hole pattern centre X" : "Slot centre X"; $("slotYLbl").textContent = holes ? "Hole pattern centre Y" : "Slot centre Y";
   $("slotFit").hidden = holes;
-  { const h = $("railHoles"); if (h && document.activeElement !== h) h.value = railHoleKey(); } // v0.41.0
+  { const h = $("railHoles"), key = railHoleKey(), L = holeOptions(key), sig = JSON.stringify(L); // v0.41.0; v0.64.0: only the picked rails' pattern
+    if (h && h.dataset.sig !== sig) { h.dataset.sig = sig; h.replaceChildren(...L.map(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; return o; })); h.value = key; }
+    if (h && document.activeElement !== h) h.value = key;
+    const b = $("frameHoles"), S = setOf(readP()); if (b) { b.closest(".quick").hidden = !S || key === endHoles(S).key; if (S) b.textContent = `Use the ${S.label.replace(/^(Standard|Forward skid rails).*/, (m, a) => a === "Standard" ? "standard rails" : "forward skid rails")}' bolt holes`; } }
   const L = $("bpSlotL"); if (L && document.activeElement !== L) L.dataset.prev = L.value;
 }
 function readP() {
@@ -131,7 +157,7 @@ function placement(P) {
   // v0.41.0: from the rails' measured bolts (the reach is then worked out), or from the wheelbase and the typed reach
   // v0.42.0: a corrected plate holds the rail's bolts elsewhere in the bumper's frame: they stay put on the truck, the bumper moves
   const A = baPlan(P), F = A.set ? bsFix(bsModel(P)) : null, mid = F ? F[0] : fixMid(P), fy = F ? F[1] : P.bpSlotY, dx = F ? fixMid(P) - F[0] : 0;
-  const S = railSet(P), E = S && (!RB && S.step && isStep(P) ? S.step : S[RB ? "rear" : "front"]), rise = E ? E.up : riseOf(P), bolts = skidBolts(s);
+  const S = railSet(P), H = endHoles(S), E = S && (H.out && holeKeyOf(P) === H.key ? H : S[RB ? "rear" : "front"]), rise = E ? E.up : riseOf(P), bolts = skidBolts(s);
   const zAuto = rise !== null ? bolts[1] + rise : rh.length ? rh.reduce((a, h) => a + h.z, 0) / rh.length : s ? s.P.thkZ + 6 : 12;
   const axle = wb / 2 + (RB ? 1 : -1) * (+truckP(P).bpSkidFwd || 0); // the axle, out from the skid's centre
   const xAuto = E ? E.out - mid + (RB ? -f : f) * (bolts[0] - xc) : axle + P.bpReach + dx, reach = E ? xAuto - axle : +P.bpReach + dx;
@@ -159,7 +185,7 @@ function compute(P, draft) {
   let list = bumperChecks(bsHookOff(Q) ? Object.assign({}, Q, { bpEarOn: false }) : Q, core.BM, bars.length ? bars : null).filter(c => {
     if (/^(Only [\d.]+ mm between )?R\d+ /.test(c.msg)) return false; // v0.5.5: the rail holes get their own wording (bsRailChecks)
     const m = /^Bars (\d+) and (\d+) touch/.exec(c.msg); return !m || (uses[m[1] - 1] === "bar" && uses[m[2] - 1] === "bar"); }) // spare and anchor holes carry no bar
-    .concat(bsRailChecks(Q, core.BM));
+    .concat(bsRailChecks(Q, core.BM), frameHoleChecks(P));
   const pr = l => l === "bad" ? 2 : l === "warn" ? 5 : 8;
   list = list.concat(bsMountChecks(Q, BM, core.BM).map(c => Object.assign({ pr: pr(c.lvl), id: "bpArmDir" }, c)), S.checks.map(c => Object.assign({ pr: pr(c.lvl), id: "bsStyle" }, c)));
   if (!bars.length && !S.parts.length) list.push({ lvl: "bad", msg: "Nothing spans the mounts: every hole is spare. Set a hole's Use to Bar, or pick a span style.", id: "bsStyle", pr: 1 });
@@ -169,6 +195,9 @@ function compute(P, draft) {
   if (RB) { C.rear = rearReadouts(C); C.list = list.concat(C.rear.keep.list.map(c => Object.assign({ pr: pr(c.lvl) }, c))).sort((a, b) => a.pr - b.pr); }
   return C;
 }
+// v0.64.0: a measured pattern on rails it wasn't measured on
+function frameHoleChecks(P) { const k = holeKeyOf(P), S = setOf(P); return !k || !S || endHoles(S).key === k ? [] :
+  [{ lvl: "warn", msg: `These rail holes were measured on other rails (${holeOwner(k)}). The Rails picked are ${S.label}.`, id: "railHoles", pr: 4 }]; }
 // v0.36.0 (Next_Level_Roadmap_Spec.md R1.5): what needs supports as exported, for the status chip and the note (v0.7.0 to v0.35.1 hid these)
 function supportsOf(C) {
   const named = (C.S.info.body && C.S.info.body.supports) || [], msgs = C.list.filter(c => /\bneeds? supports?\b|\bprint with supports\b/i.test(c.msg)).map(c => c.msg.replace(/\.$/, ""));
@@ -178,7 +207,7 @@ function supportsOf(C) {
 function rearReadouts(C) {
   const P = C.P, ms = frameMeshes(C).filter(m => !m.ghost && m.part !== "winch"), zSlot = C.fix[1];
   const reach = C.pl.reach, dep = brDeparture(ms, reach, zSlot, groundZ(P), +P.rbTireD);
-  let prof = []; try { prof = String(P.rkKeep || "").trim() ? JSON.parse(P.rkKeep) : []; } catch (e) { prof = []; }
+  let prof = []; try { prof = String(P.rkKeep || "").trim() ? readDesign(P.rkKeep) : []; } catch (e) { prof = []; }
   const boxes = brKeepBoxes(prof, C.pl.wb, reach, zSlot, groundZ(P)), keep = brKeepChecks(ms, P, boxes);
   // v0.41.0: with a rail set the reach comes from where the skid sits between the axles, an estimate until that is typed
   const placeholder = { reach: P.bpPlace !== "typed" && (C.pl.set ? !+truckP(P).bpSkidFwd : +P.bpReach === BP_PLACE.bpReach), ground: groundUnset(P) };
@@ -247,7 +276,7 @@ function update(draft, quiet) {
   clearTimeout(timer); timer = 0;
   const P = readP(), C = compute(P, draft); CUR = C;
   if (typeof Shell !== "undefined" && Shell.setExtra) Shell.setExtra(BP_TAB, frameMeshes(C), { place: C.pl.place });
-  renderPanel(C);
+  renderPanel(C); StyleCards.sync($("quickCards"));
   if (booted && typeof Dims !== "undefined") Dims.refresh(BP_TAB); // v0.7.0: the dims follow drafts too
   if (booted && !draft && typeof Shell !== "undefined") { if (quiet) Shell.persistQuiet(); else Shell.persistSoon(); if (Shell.onBumperUpdate) Shell.onBumperUpdate(BP_TAB); }
 }
@@ -416,11 +445,15 @@ let beforeHand = null; // what By hand overwrote (hole positions, slot centre), 
 function pickWay(to, from) { // the Correct it with menu: By hand starts from the way in use
   const P = readP();
   if (to === "hand" && from !== "hand") { const o = baByHand(Object.assign({}, P, { bpTiltBy: from })); beforeHand = { to: { bpRailXs: o.bpRailXs, bpSlotX: o.bpSlotX }, was: { bpRailXs: P.bpRailXs, bpSlotX: P.bpSlotX } }; setValues(o); }
-  else if (to !== "hand" && from === "hand") { const o = { bpTiltBy: to, bpRailYs: "", bpBoreAng: 0, bpRailHBy: "auto" }, b = beforeHand, from0 = Object.assign({}, P, { bpTiltBy: "hand" }); beforeHand = null;
-    if (isStep(from0)) Object.assign(o, stepOff()); // the stepped holes only exist by hand
-    else { Object.assign(o, baFromHand(from0)); // a reloaded design: worked back from the points
-      if (b) Object.keys(b.to).forEach(k => { if (b.to[k] !== undefined && String(P[k]) === String(b.to[k])) o[k] = b.was[k]; }); }
-    setValues(o); }
+  else if (to !== "hand" && from === "hand") setValues(Object.assign({ bpTiltBy: to }, leaveHand(P)));
+}
+// the keys that take By hand off again, and put back the positions it wrote (v0.64.0: also for a frame's own holes)
+function leaveHand(P) {
+  const o = { bpRailYs: "", bpBoreAng: 0, bpRailHBy: "auto" }, b = beforeHand, from0 = Object.assign({}, P, { bpTiltBy: "hand" }); beforeHand = null;
+  if (isStep(from0)) return Object.assign(o, stepOff()); // the stepped holes only exist by hand
+  Object.assign(o, baFromHand(from0)); // a reloaded design: worked back from the points
+  if (b) Object.keys(b.to).forEach(k => { if (b.to[k] !== undefined && String(P[k]) === String(b.to[k])) o[k] = b.was[k]; });
+  return o;
 }
 const stepOff = () => ({ bpRailXs: "", bpRailN: 4, bpRailP: 8.4, bpRailYs: "" });
 
@@ -809,7 +842,7 @@ function doReset() {
 function applyQuick(key) { const q = BS_QUICK[key]; if (!q) return;
   const reset = { bpT: BP_DEFAULTS.bpT }; BS_KEYS.forEach(k => { reset[k] = BS_DEFAULTS[k]; });
   // v0.42.0: the angle is the truck's, so it stays; so do the rail holes that points set by hand belong to
-  BA_KEYS.concat($("bpTiltBy").value === "hand" ? RAIL_KEYS : []).forEach(k => { delete reset[k]; });
+  BA_KEYS.concat($("bpTiltBy").value === "hand" || railHoleKey() ? RAIL_KEYS : []) /* v0.64.0: a frame's own holes stay */.forEach(k => { delete reset[k]; });
   if (RB) BR_PART_KEYS.forEach(k => { reset[k] = BR_DEFAULTS[k]; }); // v0.6.0: the rear details too (the ground and the keep-out are the truck's)
   // v0.5.4: a quick build leaves the recovery hook as it is (decision 2); v0.8.2: every rear quick build has no hook (Recovery hook: None);
   // v0.8.3: so does every front quick build but the Measured bar stack
@@ -881,7 +914,15 @@ function wire() {
   $("quickGo").addEventListener("click", () => { const q = BS_QUICK[$("quick").value]; if (!q) return;
     undoable(`Applied the ${q.label} quick build${$("quick").value === "measured" ? (RB ? " (no recovery hook)" : "") : " (2 bar holes, no recovery hook)"}.`, () => { applyQuick($("quick").value); sel = null; update(false, true); });
     if (typeof Shell !== "undefined" && Shell.refitExtra) Shell.refitExtra(BP_TAB); }); // a new size: frame it
-  $("bpBack").addEventListener("click", () => undoable("Back to the measured mount layout.", () => { setValues(Object.fromEntries(Object.keys(BP_DEFAULTS).filter(k => /^bp[A-Z]/.test(k)).map(k => [k, BP_DEFAULTS[k]]).concat([["bpArmDir", "up"], ["bpLadderN", 0], ["bpUse", ""]], Object.entries(BA_DEFAULTS)))); $("bbCount").value = BP_DEFAULTS.bbCount; sel = null; update(false, true); }));
+  // v0.63.0: the quick builds as picture cards. The lit one is the build the body, guard and shackle settings still match
+  { const base = Object.assign({}, BS_DEFAULTS, RB ? BR_DEFAULTS : {}), keys = Object.keys(base).filter(k => (/^(bs[A-Z]|bf|bg|bk)/.test(k) && k !== "bsA") || (RB && BR_PART_KEYS.includes(k)));
+    const now = (k, v) => { const el = $(k); if (!el) return true; if (el.type === "checkbox") return el.checked === !!v; const n = parseFloat(el.value); return typeof v === "number" ? Math.abs(n - v) < 1e-6 : el.value === String(v); };
+    StyleCards.mount($("quickCards"), Object.entries(BS_QUICK).map(([key, q]) => { const want = Object.assign({}, base, q.set);
+      return { key, name: q.label, desc: `Applies the ${q.label} quick build.`, pic: want.bsStyle === "body" ? StyleCards.bumperPic(want, RB) : StyleCards.barsPic(),
+        // a wide frame widens the middle when the build is applied (applyQuick), so those two may be larger
+        on: () => keys.every(k => now(k, want[k]) || ((k === "bfWc" || k === "bfW") && parseFloat($(k).value) > want[k] && parseFloat($("bfWc").value) > want.bfWc)),
+        apply: () => { $("quick").value = key; $("quickGo").click(); } }; }), { label: "Quick build", select: $("quick"), again: $("quickGo") }); }
+  $("bpBack").addEventListener("click", () => undoable("Back to the measured mount layout.", () => { setValues(Object.fromEntries(Object.keys(BP_DEFAULTS).filter(k => /^bp[A-Z]/.test(k)).map(k => [k, BP_DEFAULTS[k]]).concat([["bpArmDir", "up"], ["bpLadderN", 0], ["bpUse", ""]], Object.entries(BA_DEFAULTS), railHoleKey() ? RAIL_KEYS.map(k => [k, BP_UI_DEFAULTS[k]]) : [] /* v0.64.0: a frame's holes go with its slope */))); $("bbCount").value = BP_DEFAULTS.bbCount; sel = null; update(false, true); }));
   $("resetBtn").addEventListener("click", doReset);
   ["bodyUp", "bodyDn"].forEach(id => $(id).addEventListener("click", () => { const v = $(id).dataset.top; if (v === undefined) return; undoable(`Fixed: the top is at ${v} above B1, so the body prints without supports.`, () => { setVal("bfTop", v); update(false, true); }); }));
   $("photoEar").addEventListener("click", () => { setValues({ bpEarMode: "typed", bpEarD: 5.8 }); update(false); });
@@ -891,16 +932,16 @@ function wire() {
   $("bpRailFix").addEventListener("change", railTools);
   $("railBolt").addEventListener("change", () => { const v = $("railBolt").value; if (v === "custom") return; setVal($("bpRailFix").value === "holes" ? "bpRailD" : "bpSlotW", v); railTools(); update(false); });
   // v0.42.0: the bumper's angle
-  if (RB) { const o = $("railHoles").querySelector(`option[value="${BP_STEP.key}"]`); if (o) o.remove(); } // the stepped holes are the front's
   $("bpTiltBy").addEventListener("change", () => { const to = $("bpTiltBy").value, from = CUR ? CUR.A.way : "tab"; if (to !== from) { pickWay(to, from); update(false); } });
   $("dipShow").addEventListener("click", () => { const b = $("dipHelp"); b.hidden = !b.hidden; $("dipShow").setAttribute("aria-expanded", String(!b.hidden)); if (!b.hidden) $("dipL").focus(); });
   ["dipL", "dipD"].forEach(id => $(id).addEventListener("input", slopeTools));
   $("dipUse").addEventListener("click", () => { const v = slopeOf(); if (v === null) return; undoable(`Rail slope ${fT(v)}°, from the two bolts.`, () => { setValues({ bpRailDip: v }); update(false, true); }); });
   $("handYs").addEventListener("input", e => { const i = e.target.dataset.y; if (i === undefined || !isFinite(parseFloat(e.target.value))) return; const y = handYs(readP()); y[i] = parseFloat(e.target.value); $("bpRailYs").value = y.join(", "); scheduleUpdate(false); });
-  $("railHoles").addEventListener("change", () => { const key = $("railHoles").value, step = key === BP_STEP.key, was = isStep(readP());
-    if (step && !was) { undoable("Rail holes: the four stepped front holes, set by hand.", () => { setValues({ bpRailN: 4, bpRailXs: stepXs(), bpRailYs: BP_STEP.ys.join(", "), bpTiltBy: "hand", bpRailHBy: "auto", bpBoreAng: 0, bpRailDip: BP_STEP.dip }); update(false); }); return; }
-    const h = BP_RAIL_HOLES.find(q => q[0] === key); if (!h) { railTools(); return; } // v0.41.0
-    undoable(`Rail holes: ${h[1]} holes, ${h[2]} apart.`, () => { setValues(Object.assign(was ? Object.assign(stepOff(), { bpTiltBy: "tab", bpRailDip: 0 }) : {}, { bpRailN: h[1], bpRailP: h[2], bpRailXs: "" })); update(false); }); });
+  $("railHoles").addEventListener("change", () => { const key = $("railHoles").value; if (!key) { railTools(); return; } // v0.41.0
+    if (key !== railHoleKey()) undoable(`Rail holes: ${holeOwner(key)}, ${RAIL_HOLES_WORDS[key]}.`, () => { setValues(holeValues(key, readP())); update(false); }); });
+  $("frameHoles").addEventListener("click", () => { let r = null; undoable(() => r ? `Rail holes: ${r.label}, ${r.words}.` : "", () => { r = useFrameHoles(); }); }); // v0.64.0
+  // v0.64.0: picking the rails puts their own bolt holes on both bumpers' plates (Shell offers the Undo)
+  if (!RB) $("bpRails").addEventListener("change", () => { if (useFrameHoles() && typeof Shell !== "undefined" && Shell.rearFrameHoles) Shell.rearFrameHoles(); });
   $("bpSlotL").addEventListener("input", () => { const el = $("bpSlotL"), L1 = parseFloat(el.value), L0 = parseFloat(el.dataset.prev); if (!isFinite(L1) || L1 <= 0) return;
     if (isFinite(L0)) { const x = bsSlotX(+$("bpSlotX").value, L0, L1, $("railKeep").value); $("bpSlotX").value = String(+x.toFixed(4)); } el.dataset.prev = String(L1); });
   if ($("wbPreset")) $("wbPreset").addEventListener("change", () => { const v = +$("wbPreset").value; if (!v) { wbTools(); return; } // v0.34.0 (front only)
@@ -1002,7 +1043,7 @@ function wireRear() {
 }
 // rc-vehicle-profile v1, read only: the slot height above the ground, the tyre and the keep-outs (spec §7.1.3)
 function applyProfileText(text, label) {
-  let o = null; try { o = JSON.parse(String(text).replace(/^\uFEFF/, "")); } catch (e) { o = null; }
+  let o = null; try { o = readDesign(String(text).replace(/^\uFEFF/, "")); } catch (e) { o = null; }
   const r = brProfile(o);
   if (r.err) { profileMsg = `Couldn't use ${label || "the profile"}: ${r.err}`; if (CUR) rearPanel(CUR); return r; }
   undoable(`Vehicle profile ${label || ""} read: ${[r.groundZ !== undefined && "slot height", r.tireD !== null && "tyre", r.keepouts.length && r.keepouts.length + " keep-outs"].filter(Boolean).join(", ") || "nothing used"}.`, () => {

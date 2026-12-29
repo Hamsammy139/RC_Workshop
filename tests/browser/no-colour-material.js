@@ -28,7 +28,7 @@ const TABS = ["skid", "slider", "bumper", "rearBumper", "flatbed", "accessories"
 (async () => {
   const { launch, idle, offline } = require("./helpers.js");
   const browser = await launch();
-  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true }); await offline(ctx);
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true }); await offline(ctx, { oldMount: true });
   const errors = [], page = await ctx.newPage();
   page.on("pageerror", e => errors.push("pageerror: " + e.message));
   page.on("console", m => { const t = m.text(); if (m.type() !== "error") return; if (/fonts\.g|ERR_TUNNEL|net::ERR|Failed to load resource/.test(t)) return; errors.push("console.error: " + t); });
@@ -86,7 +86,8 @@ const TABS = ["skid", "slider", "bumper", "rearBumper", "flatbed", "accessories"
     const af = own(t === "flatbed" ? a.files.map(s => s.replace(MAT_TOK, "")) : a.files); b.files = own(b.files);
     ok(af.length === b.files.length && JSON.stringify(af) === JSON.stringify(b.files), `${t}: ${b.files.length} exports byte for byte as v0.23.0${t === "flatbed" ? " (less the material in the names)" : ""}${JSON.stringify(af) === JSON.stringify(b.files) ? "" : ": " + b.files.filter(x => !af.includes(x)).slice(0, 2).join(" | ")}`);
   }
-  const items = Object.keys(B.acc);
+  const ADDED = ["toolbox", "roofrack"]; // items newer than v0.23.0 (toolbox: v0.60.0) have nothing to compare with
+  const items = Object.keys(B.acc).filter(m => !ADDED.includes(m));
   ok(items.length >= 20 && items.every(m => A.acc[m]), `the accessory items are v0.23.0's (${items.length})`);
   let accSame = 0; for (const m of items) { const a = A.acc[m], b = B.acc[m]; if (a && a.tag === b.tag && JSON.stringify(a.files) === JSON.stringify(b.files)) accSame++; else ok(false, `accessory ${m}: tag ${b.tag} (v0.23.0 ${a && a.tag}) or its files differ`); }
   ok(accSame === items.length, `${accSame} / ${items.length} accessory items: the same tag, STL, 3MF models and split STLs as v0.23.0`);

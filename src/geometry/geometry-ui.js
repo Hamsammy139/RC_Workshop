@@ -999,7 +999,7 @@ function copyText(text,box,okMsg,failMsg){
   try{navigator.clipboard.writeText(text).then(done,fail);}catch(e){fail();}
 }
 const encodeSetup=o=>'LG1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
-const decodeSetup=s=>{s=String(s).trim().replace(/\s+/g,'');if(!s.startsWith('LG1:'))throw new Error('prefix');return JSON.parse(decodeURIComponent(escape(atob(s.slice(4)))));};
+const decodeSetup=s=>{s=String(s).trim().replace(/\s+/g,'');if(!s.startsWith('LG1:'))throw new Error('prefix');return readDesign(decodeURIComponent(escape(atob(s.slice(4)))));};
 function applyGeometry(data){
   const keep={};NONGEOM.forEach(k=>keep[k]=state[k]);
   state=merge(DEFAULT,data);Object.assign(state,keep);

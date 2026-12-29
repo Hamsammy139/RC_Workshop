@@ -66,6 +66,24 @@ const BODY_KEYS = ["lenX","widY","thkZ","aStyle","aRampH","aRampAng","aNoseR","a
   "rhOn","rhTable","rhDepth","rhOffX","rhOffZ","rhMirror","railRef","rhNutAF","rhNutDepth","bellyMode","bellyDA","bellyDB","bellyAng","bellyPivot","bellyPivotX","seatMode","seatDA","seatDB","seatAng","seatPivot","seatPivotX","seatHoleAxis",
   "matchOn","matchTable","matchGapB","matchGapT","matchFit","matchEnd"];
 const pickBase = o => { const r = {}; BODY_KEYS.forEach(k => { r[k] = DEFAULTS[k]; }); return Object.assign(r, o || {}); };
+/* v0.63.0: end shapes to start from. Each sets the ramps, nose and tongue of both ends and nothing else: the length, width,
+   thickness, link pockets and hole pattern stay as they are */
+const SHAPE_KEYS = BODY_KEYS.filter(k => /^[ab](Style|RampH|RampAng|Nose[RXZ]|Tongue[DL]?|BendR|TipR|TopKick(H|Ang|R)|Side(In|Run|R|Asym))$|^bSame$/.test(k));
+const pickShape = o => { const r = {}; SHAPE_KEYS.forEach(k => { r[k] = DEFAULTS[k]; }); return Object.assign(r, o || {}); };
+/* What a card changes on the skid P. "Same as End A" also ties End B's bolt and pockets to End A's, so when a card switches it
+   off, End B keeps the bolt and pockets in effect, and it stays off while the two ends' bolts or pockets differ */
+const endHold = () => END_KEYS.filter(k => !SHAPE_KEYS.includes("a" + k));
+const shapeValues = (set, P) => { const r = Object.assign({}, set), hold = endHold();
+  if (P.bSame && !r.bSame) hold.forEach(k => { r["b" + k] = P["a" + k]; });
+  if (!P.bSame && r.bSame && hold.some(k => P["a" + k] !== P["b" + k])) r.bSame = false;
+  return r; };
+const END_SHAPES = {
+  standard: { name: "Standard 40\u00b0", desc: "40\u00b0 ramps at both ends with a plain corner into the belly.", set: pickShape() },
+  smooth: { name: "Smooth 30\u00b0", desc: "30\u00b0 ramps at both ends, rounded into the belly so there is no sharp line across it.",
+    set: pickShape({ aRampAng: 30, aRampH: 5, aBendR: 12, aTipR: 2, bRampAng: 30, bRampH: 5, bBendR: 12, bTipR: 2 }) },
+  longFront: { name: "Long front 22\u00b0", desc: "A long 22\u00b0 ramp at End A, rounded into the belly, and the standard 40\u00b0 ramp at End B.",
+    set: pickShape({ bSame: false, aRampAng: 22, aRampH: 5, aBendR: 12 }) }
+};
 const BODY_PRESETS = {
   default: { name: "Standard (52.5 × 78 × 9.65)", desc: "52.5 × 78 × 9.65, 40\u00b0 ramps at both ends, 4 link pockets, standard 4-hole pattern with belly countersinks.", set: pickBase() }
 };

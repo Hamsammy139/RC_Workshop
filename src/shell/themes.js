@@ -48,17 +48,12 @@ const Theme = (() => {
   const ORDER = ["dark", "light", "contrast"];
   const DEFAULT = "dark";
   const RETIRED = { nightdraft: "dark", sidewall: "dark", trailhead: "dark", heattint: "dark", brass: "dark" }; // older saved themes
-  // v0.29.0 (design system D14): the one font pair. The older pairs, the Font setting, motifs and hex "?" marks are gone.
-  const PLEX = { name: "IBM Plex Sans + IBM Plex Mono", disp: '"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif', mono: '"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace', families: "family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600" };
+  // v0.29.0 (design system D14): the one font pair. (v0.62.0: both are in the page, build.js FONTS.) The older pairs, the Font setting, motifs and hex "?" marks are gone.
+  const PLEX = { name: "IBM Plex Sans + IBM Plex Mono", disp: '"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif', mono: '"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace' };
   /* ---- state ---- */
   const get = (k, d) => { try { return localStorage.getItem(k) || d; } catch (_) { return d; } };
   let cur = get("rssd.theme", DEFAULT); if (RETIRED[cur]) cur = RETIRED[cur]; if (!THEMES[cur]) cur = DEFAULT;
   let map = {}; // Classic hex (upper, no #) → this theme's hex
-  function loadFont(f) {
-    if (!f || !f.families) return; const id = "font-" + f.families.length + "-" + f.families.slice(7, 30).replace(/\W/g, "");
-    if (document.getElementById(id)) return;
-    const l = document.createElement("link"); l.id = id; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?" + f.families + "&display=swap"; document.head.appendChild(l);
-  }
   function apply(id, preview) {
     id = RETIRED[id] || (THEMES[id] ? id : DEFAULT); // an older theme's name opens as Dark
     const th = THEMES[id], R = document.documentElement, st = R.style, v = th.vals;
@@ -68,7 +63,6 @@ const Theme = (() => {
       "--signal": v.accent, "--accent": v.accent, "--on-accent": v.onAccent, "--amber": v.warn, "--warn": v.warn, "--bad": v.bad, "--ok": v.ok, "--slider": v.slider,
       "--dim-line": v.dimLine, "--dim-text": id === "classic" ? null : v.text, "--accent-2": th.accent2, "--info": th.info };
     Object.entries(tok).forEach(([k, x]) => { if (id === "classic" || x == null) st.removeProperty(k); else st.setProperty(k, x); });
-    loadFont(PLEX);
     if (id === "classic") { st.removeProperty("--disp"); st.removeProperty("--mono"); }
     else { st.setProperty("--disp", PLEX.disp); st.setProperty("--mono", PLEX.mono); }
     R.dataset.theme = id;

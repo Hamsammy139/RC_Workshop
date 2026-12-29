@@ -41,6 +41,8 @@ async function offline(ctx, o) {
   // v0.34.0: the fresh Front bumper / Link geometry wheelbase went from 322 / 318 to 313; the older checks keep the old ones
   // ({ oldWbFresh: false } opens with the real defaults)
   if (!(o && o.oldWbFresh === false)) await ctx.addInitScript(() => { window.__rssdOldWbFresh = true; });
+  // v0.56.0: the fresh flatbed went from rail saddles to between-rail tabs; { oldMount: true } opens on the saddles
+  if (o && o.oldMount) await ctx.addInitScript(() => { window.__rssdOldMountFresh = true; });
   // v0.38.0: the fresh slider went from 12 deep, level at the outboard edge, to 14 deep with an 8 degree edge slope and a 1.5
   // edge chamfer; the older checks keep the earlier one ({ oldUnderside: false } opens with the real defaults)
   if (!(o && o.oldUnderside === false)) await ctx.addInitScript(() => { window.__rssdOldUnderside = true; });

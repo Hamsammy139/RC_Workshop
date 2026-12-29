@@ -101,10 +101,11 @@ console.log("5. The Flatbed: every file but its app layer is the frozen v0.6.9 s
     EDITED["modules/headache.js"] = EDITED["modules/rear.js"] = 0;
     EDITED["shapes.js"] = 0; // v0.54.0, checked below
     EDITED["modules/stakebody.js"] = 0; // v0.37.0, checked below
+    EDITED["csg.js"] = 0; // v0.63.0: meshPieces, checked below
     EDITED["modules/dump.js"] = 0; // v0.49.0, checked below
     // v0.45.0: no part is cut to fit the printer's bed; each edit marked v0.45.0
     const EDITED_4 = { "assemble.js": 3, "export.js": 1, "kernel.js": 1, "pdf.js": 1, "modules/skirt.js": 1 };
-    EDITED["pdf.js"] = EDITED["modules/skirt.js"] = 0;
+    EDITED["pdf.js"] = EDITED["modules/skirt.js"] = 0; EDITED["modules/mounts.js"] = EDITED["modules/toolbox.js"] = 0; // v0.56.0: the between-rail tabs
     for (const f of Object.keys(EDITED_2)) EDITED[f] = 0;
     let same = 0; const off = [];
     const blockOf = f => { const h = `// ---- ${f} ----\n`, i = page.indexOf(h); return i < 0 ? "" : page.slice(i, page.indexOf("\n})();\n", i) + 7); };
@@ -133,10 +134,18 @@ console.log("5. The Flatbed: every file but its app layer is the frozen v0.6.9 s
     for (const [f, n] of Object.entries({ "kernel.js": 1, "export.js": 1, "modules/stakebody.js": 2 })) { const marks = (R("src/flatbed/" + f).match(/v0\.48\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.48.0 where marked (${marks} marks)`); }
     // v0.49.0: thicker rear doors on the dump body
     for (const [f, n] of Object.entries({ "kernel.js": 1, "export.js": 1, "modules/dump.js": 2 })) { const marks = (R("src/flatbed/" + f).match(/v0\.49\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.49.0 where marked (${marks} marks)`); }
+    // v0.58.0: side skirts end at the under-deck clear zone, the plate that makes up for it, and closed rail slots at the rear
+    for (const [f, n] of Object.entries({ "shapes.js": 2, "modules/deck.js": 3, "modules/mounts.js": 1, "modules/skirt.js": 1, "modules/rear.js": 0 })) { const marks = (R("src/flatbed/" + f).match(/v0\.58\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.58.0 where marked (${marks} marks)`); }
+    // v0.61.0: screw hinges on the dump doors and stake gates
+    for (const f of ["kernel.js", "export.js", "shapes.js", "modules/dump.js", "modules/stakebody.js"]) ok(/v0\.61\.0/.test(R("src/flatbed/" + f)), `flatbed: ${f} is edited for v0.61.0 where marked`);
+    // v0.57.0: Landscape dump starts plain, and the Dump + toolboxes card
+    { const marks = (R("src/flatbed/kernel.js").match(/v0\.57\.0/g) || []).length; ok(marks >= 1, `flatbed: kernel.js is edited for v0.57.0 where marked (${marks} marks)`); }
+    for (const [f, n] of Object.entries({ "csg.js": 1, "assemble.js": 1, "kernel.js": 2 })) { const marks = (R("src/flatbed/" + f).match(/v0\.63\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.63.0 where marked (${marks} marks)`); }
     // v0.47.0 (Flatbed_On_Rails_and_Bed_Sizes_Spec.md): the open deck on the rails, bed sizes, tire room, side rail and bumper ends
     for (const [f, n] of Object.entries({ "kernel.js": 5, "modules/deck.js": 1, "modules/rear.js": 1 })) { const marks = (R("src/flatbed/" + f).match(/v0\.47\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.47.0 where marked (${marks} marks)`); }
     // v0.54.0: the deck's corner taper stays off above a skirt
     for (const [f, n] of Object.entries({ "shapes.js": 1, "modules/deck.js": 1, "modules/skirt.js": 1 })) { const marks = (R("src/flatbed/" + f).match(/v0\.54\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.54.0 where marked (${marks} marks)`); }
+    for (const [f, n] of Object.entries({ "kernel.js": 3, "export.js": 1, "shapes.js": 1, "modules/mounts.js": 1, "modules/rear.js": 2, "modules/skirt.js": 2, "modules/toolbox.js": 1 })) { const marks = (R("src/flatbed/" + f).match(/v0\.56\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.56.0 where marked (${marks} marks)`); }
     // v0.37.0 (Stake_Body_One_Piece_Sides_Spec.md): one-piece stake sides
     for (const [f, n] of Object.entries({ "kernel.js": 2, "export.js": 1, "modules/stakebody.js": 2 })) { const marks = (R("src/flatbed/" + f).match(/v0\.37\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.37.0 where marked (${marks} marks)`); }
     ok(/export const APP_VERSION = '0\.6\.9';/.test(R("src/flatbed/kernel.js")), "flatbed: the kernel is v0.6.9's");
@@ -167,8 +176,8 @@ console.log("6. v0.19.0: the Body mounts tab's Rail saddle / Tie-brace panes (th
 { const html = R("oracles/body_mount_generator_v0.5.0_frozen-2026-12-04.html"), core = R("src/railsaddle/railsaddle-core.js"), ui = R("src/railsaddle/railsaddle-ui.js");
   // v0.24.0: the core is the generator's but for the material lines (marked v0.24.0, or an original line less its material key)
   const at = html.indexOf(core.slice(0, 400)), uiAt = at > 0 ? html.search(/\n\/\* =+\n   src\/bodymount\/bodymount-ui\.js/) : -1, gcore = uiAt > at ? html.slice(at, uiAt) : "";
-  const coreOff = gcore ? v024Off(core, gcore) : ["(not found)"];
-  ok(core.length > 50000 && at > 0 && coreOff.length === 0, `railsaddle-core.js is the generator's bodymount-core.js, character for character but for the v0.24.0 material lines (${core.length} chars)${coreOff.length ? ": " + coreOff.slice(0, 2).join(" | ") : ""}`);
+  const coreOff = gcore ? v024Off(core.split('(typeof readDesign==="function"?readDesign:JSON.parse)').join("JSON.parse"), gcore) : ["(not found)"]; // v0.65.0: designs are read with shell/zip.js's readDesign
+  ok(core.length > 50000 && at > 0 && coreOff.length === 0, `railsaddle-core.js is the generator's bodymount-core.js, character for character but for the v0.24.0 material lines and the v0.65.0 design reader (${core.length} chars)${coreOff.length ? ": " + coreOff.slice(0, 2).join(" | ") : ""}`);
   // the generator's UI: what its page's BodyMountApp wrapper holds after the core, up to its exports
   const gui = uiAt > 0 ? html.slice(uiAt + 1, html.indexOf("\nreturn {\n  core: { buildAssembly", uiAt)) : "";
   ok(gui.length > 60000 && /^\/\* =+\n   src\/bodymount\/bodymount-ui\.js/.test(gui), `the generator's UI found in its page (${gui.length} chars)`);

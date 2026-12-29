@@ -4,7 +4,8 @@
 // (fixtures/rack-v0.35.1.json, written by that version's code). Run: node tests/flatbed/rackflat.mjs
 import fs from 'fs';
 import { buildModel, toPrintFrame } from '../../src/flatbed/assemble.js';
-import { defaultRecipe, normalizeRecipe, decodeRecipe } from '../../src/flatbed/kernel.js';
+import { normalizeRecipe, decodeRecipe } from '../../src/flatbed/kernel.js';
+import { defaultRecipe } from './oldmount.mjs'; // v0.56.0: recorded on rail saddles
 import { bomText } from '../../src/flatbed/export.js';
 let pass = 0, fail = 0;
 const ok = (c, msg) => { if (c) pass++; else { fail++; console.log('FAIL ' + msg); } };

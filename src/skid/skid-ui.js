@@ -473,7 +473,7 @@ function initCollapse() {
     btn.innerHTML = '<span class="chev"></span><span class="fsName"></span><span class="fsSum"></span>'; btn.querySelector(".fsName").textContent = name;
     lg.textContent = ""; lg.appendChild(btn); if (tip) lg.appendChild(tip);
     btn.addEventListener("click", () => { setCollapsed(fs, !fs.classList.contains("collapsed")); saveCollapse(); });
-    setCollapsed(fs, Array.isArray(saved) ? saved.includes(key) : true);
+    setCollapsed(fs, Array.isArray(saved) ? saved.includes(key) : name !== "Presets"); // v0.63.0: the end shape cards show on a first visit
   });
   $("expandAll").addEventListener("click", () => { document.querySelectorAll("#sk-pbody fieldset").forEach(f => setCollapsed(f, false)); saveCollapse(); });
   $("collapseAll").addEventListener("click", () => { document.querySelectorAll("#sk-pbody fieldset").forEach(f => setCollapsed(f, true)); saveCollapse(); });
@@ -508,6 +508,11 @@ function initPresets() {
   Object.entries(BODY_PRESETS).forEach(([k, p]) => { const o = document.createElement("option"); o.value = k; o.textContent = p.name; o.title = p.desc; s.appendChild(o); });
   const c = document.createElement("option"); c.value = "custom"; c.textContent = "Custom (keep my values)"; c.title = "Leaves every value as it is."; s.appendChild(c);
   s.addEventListener("change", () => { const p = BODY_PRESETS[s.value]; if (p) setValues(p.set); scheduleUpdate(false); });
+  // v0.63.0: the end shapes, as picture cards
+  const same = (id, v) => { const el = $(id); return el.type === "checkbox" ? el.checked === v : typeof v === "number" ? Math.abs(parseFloat(el.value) - v) < 1e-6 : el.value === String(v); };
+  StyleCards.mount($("endShapes"), Object.entries(END_SHAPES).map(([key, p]) => ({ key, name: p.name, desc: p.desc, pic: StyleCards.skidPic(p.set),
+    on: () => Object.entries(p.set).every(([k, v]) => (k === "bSame" ? v || same(k, v) : (p.set.bSame && $("bSame").checked && k[0] === "b") || same(k, v))),
+    apply: () => Shell.withUndo("skid", `End shape: ${p.name}. Length, width, link pockets and hole pattern are untouched.`, () => { setValues(shapeValues(p.set, readP())); update(false); }) })), { label: "End shape" });
   // v0.30.0 (D2): picking Counterbore fills the LCG preset's Ø6.2 × 3.5 while both boxes are still at the untouched defaults
   $("patCsk").addEventListener("change", () => {
     const at = d => Math.abs(parseFloat($("cbDia").value) - d.cbDia) < 1e-9 && Math.abs(parseFloat($("cbDepth").value) - d.cbDepth) < 1e-9;
@@ -1061,7 +1066,7 @@ function update(draft) {
   lastPatId = P.patId;
   updSummaries(P);
   if (tipOpen) $("qtipPop").innerHTML = tipHTML(tipOpen);
-  scheduleSaveHash();
+  scheduleSaveHash(); StyleCards.sync($("endShapes"));
   Shell.onSkidUpdate(CUR, R, draft);
 }
 

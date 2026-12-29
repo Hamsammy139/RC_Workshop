@@ -13,6 +13,7 @@
  */
 const fs = require("fs"), path = require("path");
 const { soScopeText } = require("./tools/standoff-so.js"); // v0.28.0 (R1): SO.* is generated from the Standoff tab's core
+const { slim } = require("./tools/page-slim.js"); // v0.62.0: the page goes out without its comments
 const { kernelText } = require("./tools/kernel-libs.js"); // v0.28.0 (R2): earcut.js / csg.js are made from the Flatbed's copies
 const R = p => fs.readFileSync(path.join(__dirname, "src", p), "utf8");
 /* v0.17.0: the app's name, from src/shell/main.js (one place): the page title, the header, and the accessory kernel's files */
@@ -22,7 +23,7 @@ const APP_NAME_PAGE = /const APP_NAME = "([^"]*)";/.exec(R("shell/main.js"))[1];
 const ICON_B64 = fs.readFileSync(path.join(__dirname, "media", "header-icon.png")).toString("base64");
 /* v0.32.0 (Printed_Part_Photos_Spec.md §5-6): the printed-part photos (media/photos/, listed in photos.json), embedded as
    one JSON block that the Guide parses the first time it opens (src/shell/photos.js), so the page stays one file that works
-   offline. The build stops if a photo holds any metadata (tools/image-meta.js: GPS, EXIF, XMP, ICC …), if a .webp there
+   offline. The build stops if a photo holds any metadata (tools/image-meta.js: GPS, EXIF, XMP, ICC …), if a photo there
    isn't listed, or if the photos pass photos.json's budget. Returns the block and its words (the publish check reads those). */
 function webpSize(b) {
   const tag = b.toString("latin1", 12, 16);
@@ -33,18 +34,18 @@ function webpSize(b) {
 }
 function photoBlock() {
   const dir = path.join(__dirname, "media", "photos"), meta = JSON.parse(fs.readFileSync(path.join(dir, "photos.json"), "utf8"));
-  const { problems, pixelsOnly } = require("./tools/image-meta.js"), tabs = new Set(meta.groups.map(g => g.tab)), listed = new Set(meta.photos.map(p => p.file));
-  for (const f of fs.readdirSync(dir)) if (/\.(webp|png|jpe?g)$/i.test(f) && !listed.has(f)) throw new Error(`media/photos/${f} is not listed in media/photos/photos.json`);
+  const { problems, pixelsOnly, avifSize } = require("./tools/image-meta.js"), tabs = new Set(meta.groups.map(g => g.tab)), listed = new Set(meta.photos.map(p => p.file));
+  for (const f of fs.readdirSync(dir)) if (/\.(webp|avif|png|jpe?g)$/i.test(f) && !listed.has(f)) throw new Error(`media/photos/${f} is not listed in media/photos/photos.json`);
   let total = 0;
   const photos = meta.photos.map(p => {
     if (!tabs.has(p.tab)) throw new Error(`media/photos/photos.json: ${p.file} has tab "${p.tab}", which isn't one of its groups`);
     if (!p.caption || !p.alt) throw new Error(`media/photos/photos.json: ${p.file} needs a caption and alt text`);
-    if (!/\.webp$/.test(p.file)) throw new Error(`media/photos/${p.file}: photos are WebP (tools/photo-clean.py)`);
+    const type = (/\.(avif|webp)$/.exec(p.file) || [])[1]; if (!type) throw new Error(`media/photos/${p.file}: photos are AVIF (or WebP), made with tools/photo-clean.py`);
     const b = fs.readFileSync(path.join(dir, p.file)), bad = problems(b, p.file);
     if (bad.length) throw new Error(`media/photos/${p.file} holds metadata (${bad.join(", ")}): make it with tools/photo-clean.py`);
-    const px = pixelsOnly(b); // the page gets the image chunks alone (a provided-by-Claude credential stays in the repo file)
+    const px = type === "avif" ? b : pixelsOnly(b); // the page gets the image chunks alone (a provided-by-Claude credential stays in the repo file)
     total += px.length;
-    return Object.assign({ file: p.file, tab: p.tab, caption: p.caption, alt: p.alt }, webpSize(px), { src: "data:image/webp;base64," + px.toString("base64") });
+    return Object.assign({ file: p.file, tab: p.tab, caption: p.caption, alt: p.alt }, type === "avif" ? avifSize(px) : webpSize(px), { src: `data:image/${type};base64,` + px.toString("base64") });
   });
   if (total > meta.budgetKB * 1024) throw new Error(`the photos are ${(total / 1024).toFixed(0)} KB, over photos.json's budget of ${meta.budgetKB} KB`);
   const used = meta.groups.map(g => g.tab).filter(t => photos.some(p => p.tab === t));
@@ -52,6 +53,10 @@ function photoBlock() {
   return { html: `<script type="application/json" id="photoData" data-tabs="${used.join(",")}">${json}</script>`,
     words: meta.groups.map(g => g.name).concat(meta.photos.flatMap(p => [p.caption, p.alt])).join("\n"), bytes: total };
 }
+/* v0.62.0 (App_Size_and_Smoothness_Spec.md Z3): the app's two fonts, in the page, so it looks the same offline and nothing waits
+   for a font server. The files are the font maker's own (media/fonts/, OFL.txt), not cut down. */
+const FONTS = [["IBM Plex Sans", "400 700", "plex-sans-400-700"], ["IBM Plex Mono", "400", "plex-mono-400"], ["IBM Plex Mono", "500", "plex-mono-500"], ["IBM Plex Mono", "600", "plex-mono-600"]];
+const fontCss = () => FONTS.map(([name, weight, file]) => `@font-face{font-family:"${name}";font-style:normal;font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${fs.readFileSync(path.join(__dirname, "media", "fonts", file + ".woff2")).toString("base64")}) format("woff2")}`).join("\n");
 const PHOTO_SLOT = "<!--v0.32.0 photo data-->";
 
 /* ---- CSS scoping ---- */
@@ -146,14 +151,14 @@ const BUMPER_EXPORTS = `{
   planAt: i => { if (!PL || !CUR || !CUR.BM.holes[i]) return null; const h = CUR.BM.holes[i]; return [PL.X(h.x), PL.Y(h.y)]; }, // test hook: a hole's pixel on the plan
   planRail: () => { if (!PL || !CUR) return null; const h = (CUR.BM.railHoles || [CUR.BM.slot])[0]; return [PL.X(h.x), PL.Y(h.y)]; }, // v0.5.5 test hook: the first rail hole's (or the slot's) pixel
   busy: () => !!timer, supports: () => CUR ? supportsOf(CUR) : [], // v0.36.0
-  railTop, bellyZ, railSets: BP_RAIL_SETS, // v0.41.0
+  railTop, bellyZ, railSets: BP_RAIL_SETS, useFrameHoles, // v0.41.0; v0.64.0
   current: () => CUR
 }`;
 /* v0.5.0: the Accessories tab. The accessory generator's modules (src/accessory: kernel, fields, the five items, recipe,
    assemble, export, drawing) are its own files, verbatim apart from block.js (§8.4); they register in self.__ACC like the
    shared CSG kernel. Its app.js became accessory-ui.js inside AccessoryApp; viewer.js is replaced by the shared viewport.
    Build-time only: the accessory kernel's APP_NAME / APP_VERSION become this app's (STL headers, 3MF metadata, drawings). */
-const ACC_FILES = ["kernel.js", "fields.js", "modules/pallet.js", "modules/extinguisher.js", "modules/gascan.js", "modules/block.js", "modules/tools.js", "modules/gate.js", "modules/gearkit.js", "modules/cooler.js", "modules/ammocan.js", "modules/drum.js", "modules/propane.js", "modules/traction.js", "modules/sparetire.js", "modules/tote.js", "modules/crate.js", "modules/bucket.js", "modules/waterjug.js", "modules/lumber.js", "modules/ladder.js", "modules/haybale.js", "modules/firewood.js", "modules/cone.js", "modules/index.js", "recipe.js", "assemble.js", "export.js", "viewer-shim.js", "drawing.js"];
+const ACC_FILES = ["kernel.js", "fields.js", "modules/pallet.js", "modules/extinguisher.js", "modules/gascan.js", "modules/block.js", "modules/tools.js", "modules/gate.js", "modules/gearkit.js", "modules/cooler.js", "modules/ammocan.js", "modules/drum.js", "modules/propane.js", "modules/traction.js", "modules/sparetire.js", "modules/tote.js", "modules/crate.js", "modules/bucket.js", "modules/waterjug.js", "modules/lumber.js", "modules/ladder.js", "modules/haybale.js", "modules/firewood.js", "modules/cone.js", "modules/toolbox.js", "modules/roofrack.js", "modules/index.js", "recipe.js", "assemble.js", "export.js", "viewer-shim.js", "drawing.js"];
 const accSource = ver => ACC_FILES.map(f => { let t = R("accessory/" + f);
   if (f === "kernel.js") t = t.replace(`const APP_NAME = "HamSammy's Accessory Generator";`, `const APP_NAME = "${APP_NAME_PAGE}";`).replace(`const APP_VERSION = '0.7.0';`, `const APP_VERSION = '${ver}';`);
   return t; }).join("\n");
@@ -250,7 +255,8 @@ const cloneRear = (fromId, toId) => `<script>document.getElementById("${toId}").
 const wrap = (name, pre, core, ui, exp) =>
   `const ${name} = (() => {\n"use strict";\nconst $ = id => document.getElementById("${pre}-" + id);\n${core}\n${ui}\nreturn ${exp};\n})();`;
 
-function build() {
+// the full page, comments and all: what the checks read. build() writes it without them
+function fullPage() {
     // v0.12.0: the skid's styles once, for every tab that uses them (sk, bp, rb, ac, bm, bt, so, lk, pl, gr; v0.19.0: rs); each tab's own CSS after it, as before
   const css = [R("shell/shell.css"), "/* ---- the skid's styles (scoped once to every tab that uses them) ---- */", scopeCssMulti(R("skid/skid.css"), ["sk", "bp", "rb", "ac", "bm", "rs", "bt", "so", "lk", "pl", "gr", "ge"]),
     "/* ---- slider (scoped) ---- */", scopeCss(R("slider/slider.css"), "sl"),
@@ -262,7 +268,7 @@ function build() {
     ...[["so", "standoff"], ["lk", "links"], ["pl", "plate"], ["gr", "gear"]].map(([p, d]) => scopeCss(R(`${d}/${d}.css`), p)),
     "/* ---- v0.16.0 link geometry (its own, scoped; its colours per theme, not scoped) ---- */", scopeCss(R("geometry/geometry.css"), "ge"), R("geometry/geometry-theme.css"),
     "/* ---- v0.18.0 flatbed (its own, scoped) ---- */", scopeCss(R("flatbed/flatbed.css"), "fb"),
-    "/* ---- v0.7.0 shared UI layer ---- */", R("shell/ui.css"), R("shell/themes.css"), "/* ---- v0.14.0 look and words (last, so it wins) ---- */", R("shell/look.css"), "/* ---- v0.27.0 UI audit: one visual system (last of all) ---- */", R("shell/unify.css"), "/* ---- v0.55.0 find a setting ---- */", R("shell/search.css"), "/* ---- v0.32.0 printed-part photos ---- */", R("shell/photos.css")].join("\n");
+    "/* ---- v0.7.0 shared UI layer ---- */", R("shell/ui.css"), R("shell/themes.css"), "/* ---- v0.14.0 look and words (last, so it wins) ---- */", R("shell/look.css"), "/* ---- v0.27.0 UI audit: one visual system (last of all) ---- */", R("shell/unify.css"), "/* ---- v0.55.0 find a setting ---- */", R("shell/search.css"), "/* ---- v0.63.0 style cards ---- */", R("shell/stylecards.css"), "/* ---- v0.32.0 printed-part photos ---- */", R("shell/photos.css")].join("\n");
   const cssT = themeCss(css);
   const ver = R("shell/version.js").match(/APP_VERSION = "([^"]+)"/)[1];
   // v0.7.0 (UI pass §7.2): the Guide must have this version's What's new
@@ -279,10 +285,8 @@ function build() {
 <meta property="og:description" content="Printable armor and chassis parts for RC rock crawlers, designed in one web page.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23232a31'/%3E%3Cpath d='M5 21h22l-3 5H8z' fill='%23e8a33d'/%3E%3Ccircle cx='10' cy='12' r='4' fill='none' stroke='%23e8e4da' stroke-width='2.4'/%3E%3Ccircle cx='22' cy='12' r='4' fill='none' stroke='%23e8e4da' stroke-width='2.4'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+${fontCss()}
 ${cssT}
 </style>
 <script>
@@ -432,6 +436,7 @@ ${R("vendor/three.r128.min.js")}
 ${R("shell/version.js")}
 const PLATE_FONTS = "${PLATE_FONTS}"; // v0.12.0: the Plate tab's lettering fonts, loaded when that tab first opens (src/shell/main.js)
 ${R("shell/names.js")}
+${R("shell/stylecards.js")}
 ${R("shell/zip.js")}
 ${R("skid/adaptor-plate.js")}
 ${R("shell/viewport.js")}
@@ -527,6 +532,10 @@ Shell.init();
     html = html.replace(PHOTO_SLOT, () => ph.html);
     if (hits.length) throw new Error(`publish check: ${hits.length} name(s) that must not ship (a person, a brand or a reference file):\n  ` + hits.slice(0, 20).join("\n  ") + "\nReword them (see tools/publish-check.js).");
   }
+  return { full: html, ver };
+}
+function build() {
+  const { full, ver } = fullPage(), html = slim(full);
   const out = path.join(__dirname, "dist", "rock_slider_skid_designer.html");
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, html);
@@ -537,4 +546,4 @@ Shell.init();
   return { out, bytes: html.length, ver };
 }
 if (require.main === module) { const r = build(); console.log(`built ${path.relative(__dirname, r.out)} v${r.ver} (${(r.bytes / 1024).toFixed(0)} KB)`); }
-module.exports = { build, photoBlock, webpSize, scopeCss, fbWrap, fbText, FB_CORE, FB_WORKER, FB_UI };
+module.exports = { build, fullPage, photoBlock, webpSize, scopeCss, fbWrap, fbText, FB_CORE, FB_WORKER, FB_UI };

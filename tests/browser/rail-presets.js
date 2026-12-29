@@ -53,9 +53,32 @@ const near = (a, b, t) => Math.abs(a - b) <= (t || 1e-6);
   ok(await slotZ() === "~92" && /Departure · estimate/.test(await text("rb-tDep")) && /Estimate:/.test(await text("rb-groundInfo")), "the rear slot starts at 43 + 6 + 43, marked an estimate");
   const p0 = [await parts(false), await parts(true)];
   await setCtl("bp-bpRails", "fwd");
-  await at("forward skid rails", [31, 170], [31, 228]);
+  { const a = await bolts(false), b = await bolts(true); ok(near(a.up, 32.6, 0.05) && near(a.out, 162.3) && near(b.up, 30.6) && near(b.out, 219.8), "forward skid rails, on their own holes"); }
   ok(await slotZ() === "~80", "the estimate follows the rails (" + await slotZ() + ")");
-  ok((await parts(false)) === p0[0] && (await parts(true)) === p0[1], "no part changes with the rails");
+  // v0.64.0: the frame's own bolt holes, on both bumpers. Compared with the holes measured on the photo (mm ahead of / above the skid's bolts)
+  const placed = rear => ev(rear => { const A = rear ? RearBumperApp : BumperApp, C = A.current(), s = SkidApp.current().M.bolts, p = C.pl.place, bx = s.reduce((a, h) => a + h.x, 0) / s.length, bz = s.reduce((a, h) => a + h.z, 0) / s.length;
+    return (C.BM.railHoles || []).map(h => [Math.abs(p.x + p.ex * h.x - bx), p.z + h.y - bz]).sort((a, b) => a[0] - b[0]); }, rear);
+  const fits = async (rear, want, tol, what) => { const got = await placed(rear); ok(got.length === want.length && got.every((g, i) => Math.hypot(g[0] - want[i][0], g[1] - want[i][1]) < tol), `${what}: ${got.map(g => g.map(v => v.toFixed(1)).join("/")).join(" ")}`); };
+  await fits(false, [[150.3, 35.1], [158.5, 33.5], [165.9, 30.9], [174.5, 30.8]], 0.25, "forward skid, front: the four measured holes");
+  await fits(true, [[207.3, 30.6], [215.5, 30.6], [223.8, 30.5], [232.4, 30.5]], 0.25, "forward skid, rear: the four measured holes");
+  const opts = id => ev(id => [...document.getElementById(id).options].map(o => o.value).join(), id);
+  ok(await opts("bp-railHoles") === "4step," && await opts("rb-railHoles") === "4x8.4,", "each end lists its own holes only: " + await opts("bp-railHoles") + " / " + await opts("rb-railHoles"));
+  ok(await ev(() => document.getElementById("bp-frameHoles").closest(".quick").hidden), "nothing left to apply");
+  await ev(() => Shell.undo()); await settle();
+  ok(await val("bp-bpRails") === "std73" && (await parts(false)) === p0[0] && (await parts(true)) === p0[1], "one Undo puts the rails and both bumpers back");
+  await setCtl("bp-bpRails", "fwd"); await setCtl("bp-bpRails", "std73");
+  await fits(false, [[180.7, 38.1], [188.7, 38.1]], 0.6, "standard, front"); await fits(true, [[193.2, 43.1], [201.4, 43.2]], 0.6, "standard, rear");
+  ok(await ev(() => { const P = BumperApp.readP(); return P.bpTiltBy === "tab" && P.bpRailDip === 0 && !P.bpRailYs; }), "leaving the stepped holes takes their slope along");
+  // the review's cases: the bolt size, By hand's slot centre, Back to the measured mount, Undo after a Reset
+  await setCtl("bp-bpRailFix", "slot"); await setCtl("rb-bpRailFix", "slot"); await setCtl("bp-railBolt", "4.5"); await setCtl("bp-bpRails", "fwd");
+  ok(await ev(() => BumperApp.current().BM.railHoles.every(h => Math.abs(h.r - 2.25) < 1e-9)), "the slot's M4 bolt carries over to the holes"); await setCtl("bp-railBolt", "3.4");
+  await ev(() => document.getElementById("bp-bpBack").click()); await settle(); ok(await val("bp-bpRailFix") === "slot" && await val("bp-bpRailXs") === "" && +await val("bp-bpRailDip") === 0, "Back to the measured mount takes the stepped holes off");
+  { const x0 = await val("bp-bpSlotX"); await setCtl("bp-bpRailDip", "10"); await setCtl("bp-bpTiltBy", "arm"); await setCtl("bp-bpTiltBy", "hand"); const x1 = await val("bp-bpSlotX"); await setCtl("bp-bpRails", "std73"); ok(x1 !== x0 && await val("bp-bpSlotX") === x0 && await val("bp-bpTiltBy") === "tab", `By hand's slot centre goes back (${x0}, ${x1}, ${await val("bp-bpSlotX")})`); await setCtl("bp-bpRailDip", "0"); }
+  await ev(() => { const s = document.getElementById("bp-bpRails"); s.value = "fwd"; s.dispatchEvent(new Event("change", { bubbles: true })); document.getElementById("bp-resetBtn").click(); s.value = "fwd"; s.dispatchEvent(new Event("change", { bubbles: true })); }); await settle(); await ev(() => Shell.undo()); await settle();
+  ok(await val("bp-bpRails") === "std73" && await val("bp-bpRailFix") === "slot", "Undo after a Reset and a new pick: " + await val("bp-bpRails"));
+  await setCtl("rb-bpRailFix", "slot");
+  await setCtl("bp-bpRails", "fwd"); await setCtl("bp-bpRailFix", "slot"); await ev(() => document.getElementById("rb-frameHoles").click()); await settle(); await setCtl("rb-bpRailFix", "slot");
+  { const b = await bolts(true); ok(near(b.up, 31) && near(b.out, 228), "forward skid rear on the slot: the last two holes"); }
   await setCtl("bp-bpRails", "std73"); await setCtl("bp-bpSkidFwd", "20");
   const [f1, r1] = await at("skid 20 ahead", [38, 185], [43, 197]);
   ok(near(f1.reach, f0.reach + 20) && near(r1.reach, r0.reach - 20), "the skid offset lengthens the front reach and shortens the rear");
@@ -93,7 +116,11 @@ const near = (a, b, t) => Math.abs(a - b) <= (t || 1e-6);
   let h = await holes(); const slot = await ev(() => [BumperApp.readP().bpSlotX, BumperApp.readP().bpSlotY]);
   ok(h.length === 2 && near(h[1][0] - h[0][0], 8) && near((h[0][0] + h[1][0]) / 2, slot[0]) && h.every(q => near(q[1], slot[1])), "2 holes 8.0 apart on the slot's centre line");
   ok(/less well against turning/.test(await text("bp-railInfo")), "and the note about turning");
-  await setCtl("bp-railHoles", "4x8.4"); h = await holes();
+  ok(await ev(() => [...document.getElementById("bp-railHoles").options].map(o => o.value).join()) === "2x8,4step,", "Typed rails: each set's holes for this end");
+  await setCtl("bp-bpRailN", "4"); await setCtl("bp-bpRailP", "8.4"); h = await holes();
+  await setCtl("bp-bpRails", "std73"); ok(await val("bp-railHoles") === "2x8", "picking the rails puts their holes on");
+  await setCtl("bp-bpRailN", "4"); await setCtl("bp-bpRailP", "8.4"); ok(await val("bp-railHoles") === "4x8.4" && await ev(() => BumperApp.current().list.some(c => /measured on other rails \(Forward skid rails, rear\)/.test(c.msg))), "another frame's holes get a warning");
+  h = await holes();
   ok(h.length === 4 && [1, 2, 3].every(i => near(h[i][0] - h[i - 1][0], 8.4)) && !/turning/.test(await text("bp-railInfo")), "4 holes 8.4 apart");
   await setCtl("bp-bpRailP", "9"); ok(await val("bp-railHoles") === "", "typing a pitch reads Typed");
 
@@ -121,7 +148,15 @@ const near = (a, b, t) => Math.abs(a - b) <= (t || 1e-6);
   await setCtl("fb-f-shk-hole", "9"); await ev(() => FlatbedApp._test.set("tab.at", 110)); await settle(); const x9 = (await st()).x;
   await setCtl("fb-f-veh-wb", "320"); s = await ev(() => { const q = FlatbedApp._test.state; return { p: q.recipe.veh.preset, hole: q.recipe.shk.hole, x: q.ctx.shk.x }; });
   ok(s.p === "custom" && s.hole === "" && near(s.x, x9) && near(x9, 112.2), `a typed wheelbase makes the frame Custom; the shock stays (${s.x}, ${x9})`);
-  await setCtl("fb-f-veh-preset", "313"); s = await ev(() => FlatbedApp._test.state.recipe); ok(s.rail.h === 26 && s.shk.hole === "", "the 313 keeps its 26 mm rail");
+  // v0.64.0: the forward skid rails, picked from the bumper tab's rails
+  await tab("bumper"); await setCtl("bp-bpRails", "fwd"); await tab("flatbed");
+  ok(/Forward skid rails/.test(await text("fb-useFrame")), "the button names the bumpers' rails"); await ev(() => document.getElementById("fb-useFrame").click()); await settle();
+  const F = await ev(() => { const q = FlatbedApp._test.state, t = q.ctx.tab; return { p: q.recipe.veh.preset, holes: t.holes, drop: t.drop, rel: t.reliefs, h: q.ctx.rail.h, need: [...document.querySelectorAll("#fb-pbody .chip.warn")].map(e => e.closest(".row").textContent).join("|"), off: document.getElementById("fb-useFrame").disabled }; });
+  ok(F.p === "fskid" && near(F.holes[0] - F.holes[1], 46.5) && F.drop === 6.2 && F.h === 12 && F.rel.length === 1 && F.off, "the forward skid preset: " + JSON.stringify(F).slice(0, 160));
+  ok(/Wheelbase/.test(F.need) && /Rail spacing/.test(F.need) && !/Rail height/.test(F.need), "it asks for the wheelbase and the rail spacing, not the rail height");
+  { const T2 = [29.1, 22.8, 16.4, 10.1, 3.8]; for (const i of [1, 5, 6, 10]) { await setCtl("fb-f-shk-hole", String(i)); s = await st(); ok(near(s.at - s.x, T2[(i - 1) % 5], 0.06) && near(s.z, i < 6 ? 25.5 : 20.5) && near(s.top, 30), `forward skid shock hole ${i}`); } }
+  await setCtl("fb-f-veh-preset", "313"); s = await ev(() => FlatbedApp._test.state.recipe); ok(s.rail.h === 26 && s.shk.hole === "", "the 313 keeps its 26 mm rail"); ok(s.tab.pitch === 45 && s.tab.drop === 6.4 && !s.tab.reliefs.length, "and none of the forward skid's tab holes");
+  await setCtl("fb-f-veh-preset", "fskid"); await setCtl("fb-f-mnt-style", "saddle"); await setCtl("fb-f-mnt-style", "inboard"); s = await ev(() => FlatbedApp._test.state.recipe); ok(s.veh.preset === "fskid" && s.tab.pitch === 46.5 && s.tab.drop === 6.2, "the forward skid's tab holes survive a look at saddles"); await setCtl("fb-f-veh-preset", "313");
 
   console.log("5. Assembly");
   await tab("bumper"); await setCtl("bp-bpRails", "std73");
@@ -130,6 +165,8 @@ const near = (a, b, t) => Math.abs(a - b) <= (t || 1e-6);
   ok(/Flatbed has the rail tops 62 .* about 98/.test(await note()), "the two heights: " + await note());
   await ev(() => FlatbedApp._test.set("rail.top", 95)); await settle(); await tab("flatbed"); await tab("assembly");
   ok(await note() === "", "within 10 mm: no note");
+  await ev(() => { FlatbedApp._test.set("veh.preset", "fskid"); }); await settle(); await tab("bumper"); await setCtl("bp-bpRails", "std73"); await tab("assembly");
+  ok(/^Different rails: the Flatbed is on Forward skid rails, the bumpers on Standard/.test(await note()), "two frames: " + await note());
   ok(!errors.length, "no page errors " + errors.join(" | ").slice(0, 300));
   await browser.close();
   console.log(`${passes} passed, ${fails} failed`);

@@ -78,7 +78,13 @@ const Dims = (() => {
     const [x0, y0, z0, x1, y1, z1] = b, o = 7, out = [], yOut = y1 + o, fr = plc ? (plc.f > 0 ? 1 : -1) : -1, xF = fr > 0 ? x1 : x0;
     out.push(lin({ id: "sl-L", name: "Length", a: [x0, yOut, z0], b: [x1, yOut, z0], from: [[x0, y1, z0], [x1, y1, z0]], n: [0, 1, 0], value: P.sliderLength, key: "sl-sliderLength", cat: "S", prio: 1 }));
     out.push(lin({ id: "sl-W", name: "Width", a: [xF + fr * o, y0, z0], b: [xF + fr * o, y1, z0], from: [[xF, y0, z0], [xF, y1, z0]], n: [1, 0, 0], value: P.sliderWidth, key: "sl-sliderWidth", cat: "S", prio: 1 }));
-    out.push(lin({ id: "sl-H", name: "Height", a: [xF + fr * o, yOut, z0], b: [xF + fr * o, yOut, z1], n: [1, 0, 0], value: z1 - z0, key: "sl-thicknessPeak", cat: "S", prio: 2 }));
+    // heights: of the left slider, or of the right one when only that has the lip (lines beside it, on its outer side)
+    const R = !!(S.R && (!S.L || lb.lipSideOnly === "R")), hm = R ? S.R : S.L, bl = R ? lb.built : lb.builtL, hb = bbox([hm]), out1 = R && S.L ? -1 : 1, yH = (out1 < 0 ? hb[1] : hb[4]) + out1 * o;
+    out.push(lin({ id: "sl-H", name: "Height", a: [xF + fr * o, yH, hb[2]], b: [xF + fr * o, yH, hb[5]], n: [1, 0, 0], value: hb[5] - hb[2], key: "sl-thicknessPeak", cat: "S", prio: 2 }));
+    // v0.59.0: the same height with the lip, end wall and end tab left out (they are the mesh's last triangles, from rimAt on)
+    const nb = bl.rimAt < hm.length ? bbox([hm.subarray(0, bl.rimAt)]) : null;
+    if (nb && hb[5] - hb[2] - (nb[5] - nb[2]) > 0.05) { const x = xF + fr * (o + 16), y = yH + out1 * 9, rim = ["lip", bl.rimInfo && P.endWallOn && "end wall", bl.rimInfo && P.endTabOn && "end tab"].filter(Boolean);
+      out.push(lin({ id: "sl-Hn", name: "Height without " + rim.join(", "), tag: "no lip", a: [x, y, nb[2]], b: [x, y, nb[5]], lab: [x, y, nb[2] - 8], n: [1, 0, 0], value: nb[5] - nb[2], key: "sl-thicknessPeak", cat: "S", prio: 2 })); }
     if (plc) {
       // mounting points along the slider (the left side's screws), chained from the front end
       try { const rows = (Shell._test.assemblyData().rows || []).filter(r => r.side === "L").sort((a, c) => fr * (c.x - a.x));
@@ -147,7 +153,7 @@ const Dims = (() => {
     const items = v.extras.accessories.list.filter(it => it && it.pos), main = bbox(items.filter(it => !mount.has(it.part)).map(it => it.pos)), mt = bbox(items.filter(it => mount.has(it.part)).map(it => it.pos));
     if (!main) return [];
     const [x0, y0, z0, x1, y1, z1] = main, o = 5, out = [];
-    const mk = (id, nm, a, b, from, n, val, ax) => lin({ id, name: `${nm} (printed)`, a, b, from, n, value: val, key: "ac-f-size-" + ax, cat: "S", prio: 1, cls: ax === "x" ? "key" : "" }); // v0.11.1: printed sizes only (Accessory_Printed_Size_Spec.md D4)
+    const mk = (id, nm, a, b, from, n, val, ax) => lin({ id, name: `${nm} (printed)`, a, b, from, n, value: val, key: ax === "z" && m.mod.sizeGroups ? undefined : "ac-f-size-" + ax, cat: "S", prio: 1, cls: ax === "x" ? "key" : "" }); // v0.11.1: printed sizes only (Accessory_Printed_Size_Spec.md D4)
     out.push(mk("ac-X", "X", [x0, y0 - o, z0], [x1, y0 - o, z0], [[x0, y0, z0], [x1, y0, z0]], [0, 1, 0], x1 - x0, "x"));
     out.push(mk("ac-Y", "Y", [x1 + o, y0, z0], [x1 + o, y1, z0], [[x1, y0, z0], [x1, y1, z0]], [1, 0, 0], y1 - y0, "y"));
     out.push(mk("ac-Z", "Z", [x1 + o, y0 - o, z0], [x1 + o, y0 - o, z1], null, [1, 0, 0], z1 - z0, "z"));
@@ -244,6 +250,8 @@ const Dims = (() => {
     const get = id => list.find(d => d.id === id), v = d => d ? fmt(d.value) : "—", set = (el, html) => { if (el) el.querySelector(".v").innerHTML = html; };
     if (t === "slider") {
       set(tileEl($s("sl-grid"), "sl-mSize", "Size", "Length × width × height of one slider, as built"), `${v(get("sl-L"))}×${v(get("sl-W"))}×${v(get("sl-H"))}<span class="u">mm</span>`);
+      const hn = get("sl-Hn"), tn = tileEl($s("sl-grid"), "sl-mNoLip", "Height without lip", "Height of one slider with the lip, end wall and end tab left out"); set(tn, `${v(hn)}<span class="u">mm</span>`);
+      if (tn) { tn.hidden = !hn; if (hn) tn.querySelector(".k").textContent = hn.name; }
       const b = $s("as-tBottom"); set(tileEl($s("sl-grid"), "sl-mBottom", "Bottom vs skid", "The slider's bottom against the skid's where they meet"), b ? b.querySelector(".v").innerHTML : "—");
     }
     if (t === "bumper" || t === "rearBumper") { const p = t === "bumper" ? "bp" : "rb", ws = list.filter(d => /W$/.test(d.id) && d.cat === "S" && !/-mW$/.test(d.id));

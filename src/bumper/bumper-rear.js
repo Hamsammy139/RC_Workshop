@@ -54,6 +54,8 @@ const BR_STYLES = {
                bfPlateOn: true, rpLights: "1.6", rlKind: "cube", rlX: 47, rsSensors: 4, rsCorner: true, bkOn: true, rhPos: "low" } },
   highclear: { label: "High-clearance", set: { bfW: 190, bfWc: 96, bfH: 30, bfTop: 25.5, bfD: 20, bfSweep: 25, bfKick: 18, bfKickFrom: 0.05, bfCbX: 10, bfCbZ: 7, bfTipD: 0.7,
                bfPlateOn: true, rhPos: "plate", bkOn: true, bgKind: "corners", bgOD: 6.35, bgH: 18, bgSide1: 62, bgSide2: 82, bgLean: 10, bgR: 6 } },
+  midclear:  { label: "Mid-width, lifted ends (160)", set: { bfW: 160, bfWc: 96, bfH: 30, bfTop: 25.5, bfD: 20, bfSweep: 25, bfKick: 18, bfKickFrom: 0.05, bfCbX: 10, bfCbZ: 7, bfTipD: 0.7,
+               bfPlateOn: true, rhPos: "plate", bkOn: true } },
   stubby:    { label: "Stubby (124)", set: { bfW: 124, bfWc: 92, bfH: 28, bfTop: 23.5, bfD: 20, bfSweep: 40, bfKick: 0, bfCtX: 3, bfCtZ: 3, bfCbX: 3, bfCbZ: 3, bfTipD: 0.75,
                bfPlateOn: true, bkOn: true, rhPos: "low" } },
   workbody:  { label: "Work-body step (arm down)", set: { bpT: 3.2, bpArmDir: "down", bfW: 200, bfWc: 120, bfH: 26, bfTop: 5, bfD: 18, bfSweep: 0, bfKick: 0, bfTipD: 1, bfCbX: 3, bfCbZ: 3,
@@ -68,7 +70,8 @@ function departureAngle(a,h,R){const f=al=>(h-R)*Math.cos(al)-a*Math.sin(al)+R; 
 function brDeparture(meshes, reach, zSlot, groundZ, tireD) {
   const R = Math.max(1, tireD / 2), zg = zSlot - groundZ; let best = { deg: Infinity, part: null, x: 0, z: 0, a: 0, h: 0 };
   meshes.forEach(m => { const p = m.pos; for (let i = 0; i < p.length; i += 3) { const a = reach + p[i], h = p[i + 2] - zg; if (a <= 0) continue;
-    const d = departureAngle(a, h, R); if (d < best.deg - 1e-9) best = { deg: d, part: m.part, x: p[i], z: p[i + 2], a, h }; } });
+    if (h > 0 && best.deg < 90 && (h - R) * Math.cos(best.al) - a * Math.sin(best.al) + R > 1e-9) continue; // still clear at the best angle so far: can't be lower
+    const d = departureAngle(a, h, R); if (d < best.deg - 1e-9) best = { deg: d, al: d * Math.PI / 180, part: m.part, x: p[i], z: p[i + 2], a, h }; } });
   if (!best.part) best.deg = 90;
   best.axle = { x: -reach, z: zg + R }; best.R = R; best.zg = zg;
   return best;

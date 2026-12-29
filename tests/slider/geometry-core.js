@@ -3390,6 +3390,7 @@ function buildSliderMesh(P){
   // call) defaults to "on", i.e. today's only caller-visible behavior.
   const lipActiveThisSide = (P._lipActiveThisSide!=null) ? P._lipActiveThisSide : true;
   const rimOn=!!(P.lipEnabled||P.endWallOn||P.endTabOn);
+  const rimAt=out.length; // everything from here on in pos is the lip, end wall and end tab (dims.js: the height without them)
   if(rimOn && lipActiveThisSide){
     const bodyBottomAt = (x)=>{
       const localSpan = cs.kind==='tapered' ? taperedRailThicknessAt(P,x,0,cs.uMax)
@@ -3434,7 +3435,7 @@ function buildSliderMesh(P){
     if(P.endWallOn||P.endTabOn) rimInfo=buildEndFeatures(P,cs.uMax,length,lipBaseAt,materialAt,out,lipInfo&&lipInfo.gaps);
   }
 
-  return {pos:new Float32Array(out), bodyEnd, cs, mounts, bossR, holeR, tabInfo, rimInfo, lipInfo:lipInfo||null, reinf:(tabInfo&&tabInfo.reinf)||null, endReinf:(rimInfo&&rimInfo.reinf)||null};
+  return {pos:new Float32Array(out), bodyEnd, rimAt, cs, mounts, bossR, holeR, tabInfo, rimInfo, lipInfo:lipInfo||null, reinf:(tabInfo&&tabInfo.reinf)||null, endReinf:(rimInfo&&rimInfo.reinf)||null};
 }
 
 
@@ -4115,16 +4116,21 @@ function repairAndTriangulate(polys,out){
 /* Directed-edge manifold report for a triangle soup (vertices welded at
    1e-4mm): every directed edge must have exactly one reverse partner. */
 function manifoldReport(pos){
-  const q=1e-4, key=(i)=>Math.round(pos[i]/q)+','+Math.round(pos[i+1]/q)+','+Math.round(pos[i+2]/q);
-  const edges=new Map(); let tris=0, degenerate=0;
-  for(let i=0;i<pos.length;i+=9){
-    const k=[key(i),key(i+3),key(i+6)];
-    if(k[0]===k[1]||k[1]===k[2]||k[0]===k[2]){ degenerate++; continue; }
+  const q=1e-4, nv=pos.length/3, id=new Int32Array(nv);
+  { let cap=1; while(cap<nv*2) cap<<=1; const slot=new Int32Array(cap).fill(-1), K=new Float64Array(nv*3); let n=0;
+    for(let v=0;v<nv;v++){ const x=Math.round(pos[v*3]/q), y=Math.round(pos[v*3+1]/q), z=Math.round(pos[v*3+2]/q);
+      let h=(Math.imul(x|0,73856093)^Math.imul(y|0,19349663)^Math.imul(z|0,83492791))&(cap-1);
+      for(;;){ const s=slot[h]; if(s<0){ slot[h]=n; K[n*3]=x; K[n*3+1]=y; K[n*3+2]=z; id[v]=n++; break; }
+        if(K[s*3]===x&&K[s*3+1]===y&&K[s*3+2]===z){ id[v]=s; break; } h=(h+1)&(cap-1); } } }
+  const edges=new Map(); let tris=0, degenerate=0; const M=67108864;
+  for(let v=0;v<nv;v+=3){
+    const a=id[v], b=id[v+1], c=id[v+2];
+    if(a===b||b===c||a===c){ degenerate++; continue; }
     tris++;
-    for(let e=0;e<3;e++){ const d=k[e]+'|'+k[(e+1)%3]; edges.set(d,(edges.get(d)||0)+1); }
+    for(const d of [a*M+b,b*M+c,c*M+a]) edges.set(d,(edges.get(d)||0)+1);
   }
   let unpaired=0, dup=0;
-  for(const [d,c] of edges){ if(c>1) dup++; const [a,b]=d.split('|'); if((edges.get(b+'|'+a)||0)!==c) unpaired++; }
+  for(const [d,c] of edges){ if(c>1) dup++; const b=d%M, a=(d-b)/M; if((edges.get(b*M+a)||0)!==c) unpaired++; }
   return {tris,degenerate,unpaired,dup,ok:unpaired===0&&dup===0};
 }
 
@@ -4945,7 +4951,22 @@ function rimAutoNormalizeP(P){
   return P;
 }
 
+/* v0.63.0: the slider a fresh page opens with, as a quick build, and the same slider with flat sloped sides */
+const FRESH_SHAPE={
+  sliderLength:230, sliderWidth:38, flatBody:false, taperPeakPosition:0.5, taperSharpness:0.5, taperSide:"under", taperOrientation:"away",
+  thicknessFront:4, thicknessRear:4, thicknessPeak:11, thicknessOutboard:4, thicknessInboard:14, rockFaceExtra:0, shoulderWidth:0, contourFullness:0,
+  undersideShape:"curved", edgeSlope:8, sideAngle:17, ridgeRound:6, edgeChamfer:1.5,
+  frameMountStyle:"tab", holeOffset:12, bodyMountHolesEnabled:false, bracketEnabled:false, counterboreEnabled:false, insertMode:false,
+  mountTabEnabled:true, mountTabLengthMode:"full", mountTabLength:150, mountTabOffsetX:0, mountTabWidth:16, mountTabThickness:5, mountTabAngle:90, mountTabHoleInset:6,
+  mountTabDropZ:0, mountTabBridgeGap:false, mountTabFlattenTop:false, mountTabFlattenBottom:false, mountTabTopTilt:0, mountTabBottomTilt:0,
+  wallPosition:"inboard", tabMountStyle:"through", tabCounterboreEnabled:false, tabCounterboreScrewPreset:"custom",
+  roundCornersEnabled:true, cornerRadiusBody:3, cornerRadiusTab:3,
+  planCornerFrontInboard:0, planCornerFrontOutboard:0, planCornerRearInboard:0, planCornerRearOutboard:0,
+  lipEnabled:false, endShapeEnabled:false, strapSlotsEnabled:false };
+const FRESH_MOUNTS={style:"tapered-rail",frameMount:"auto",mountPositions:[48,99,150],tabMountPositions:[],fitCuts:[]};
 const QUICK_BUILDS=[
+  Object.assign({name:"Curved underside",desc:"The slider a fresh page opens with: flat on top, deepest next to the frame, and curved up to a thin outboard edge.",set:FRESH_SHAPE},FRESH_MOUNTS),
+  Object.assign({name:"Flat-sided underside",desc:"The same slider with flat sloped faces underneath instead of the curve. It slides off a rock soonest.",set:Object.assign({},FRESH_SHAPE,{undersideShape:"flat"})},FRESH_MOUNTS),
   {name:"Tapered Rail w/ Frame Tab",desc:"Thin tips and outer edge, thick near the frame, plus a full-length parametric frame-mount tab instead of small per-mount brackets.",style:"tapered-rail",mounts:4,set:{
     taperPeakPosition:0.5, taperSharpness:0.5, taperSide:"top",
     thicknessFront:4, thicknessRear:4, thicknessPeak:11, thicknessOutboard:4, thicknessInboard:12,

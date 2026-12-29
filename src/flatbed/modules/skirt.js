@@ -3,7 +3,7 @@
 // Skirts print as separate parts standing on their bottom edge; a tab behind the deck perimeter takes the glue.
 import { Solid } from '../csg.js';
 import { archProfile, archHalfAt, clamp } from '../kernel.js';
-import { archCutter, archLip, stadium2, skirtHangs } from '../shapes.js';
+import { archCutter, archLip, stadium2, skirtHangs, tabLocators } from '../shapes.js';
 
 const STEP_MIN = 12; // v0.6.1: tread 2 + roof 1.6 + an 8 mm opening
 
@@ -35,6 +35,8 @@ export const skirtModule = {
       keepClear.push(Solid.box(fl.x0 - fit, Math.max(fl.padX0 + fl.armW, fl.bX1) + fit, ...sy(s, fl.runY0 - fit, fl.runY1 + fit), fl.zH0 - fit, d.under + 1));
       keepClear.push(Solid.box(fl.bX0 - fit, fl.bX1 + fit, ...sy(s, fl.barY0 - fit, fl.barY1 + fit), fl.zH0 - fit, d.under + 1));
     }
+    // v0.56.0: the locators of the between-rail tabs hang beside the rails; on a high deck they reached into the skirt toolboxes
+    for (const q of tabLocators(ctx) || []) keepClear.push(Solid.box(q.x0 - fit, q.x1 + fit, q.ya - fit, q.yb + fit, q.zb - fit, d.under + 1));
     const tabNotches = (lo, hi, along) => { // cut the glue tab around cross-members (side tabs) or sills (rear tab)
       const out = [];
       if (along === 'x') for (const x of xm) out.push(Solid.box(x - f.xmemW / 2 - fit, x + f.xmemW / 2 + fit, lo, hi, d.under - 0.1, d.under + 40));
@@ -58,6 +60,8 @@ export const skirtModule = {
     const lapL = Math.max(8, 3 * pT), MIN_PIECE = 30, MIN_TAB = 20;
     const corner = { 1: null, '-1': null }; // per side: { kind: 'wrap'|'lap', xEnd (return end x), zB (return bottom) }
     const archOf = {};
+    // v0.58.0: a separate side skirt ends where the under-deck clear zone starts: ahead of it there is no deck frame to glue to
+    const zone = ctx.frmClear && ctx.frmClear.zone, frontOf = (s) => (zone && !integral && zone.sides.includes(s) ? zone.x0 : Infinity), ended = [], lost = [];
     for (const s of [1, -1]) {
       const a = archProfile(ctx, s, fh - boxD, fh); archOf[s] = a;
       if (!rearOn || mode === 'separate') continue;
@@ -75,6 +79,7 @@ export const skirtModule = {
     // x-z taper on a return (grown to hide a deeper side skirt), cutting only the return wall's y band
     const taperOf = (zB, xEnd) => { // its length along the return and its height
       const tp = Math.min(12 * ds, zTop - zR0 - 2), hide = zR0 - zB + 4, max = zTop - zB - 2;
+      if (hide > 4.01 && hide > max + 0.01) return { tp, tx: 0, tz: 0, none: true }; // v0.56.0: a skirt this shallow has no height to taper past a deeper return (it left a nick with a strip under it)
       const tx = Math.min(Math.max(tp, hide), max, xEnd - d.xR - 1);
       return { tp, tx, tz: Math.max(tx, Math.min(hide, max)), short: Math.min(hide, max) > tx + 0.01 }; // v0.54.0: steeper where the return is too short for 45 degrees (it left a strip hanging under a hole)
     };
@@ -92,10 +97,11 @@ export const skirtModule = {
       const a = archOf[s];
       const wTop = archHalfAt(a, zTop), wB = archHalfAt(a, sk.zB);
       const cn = corner[s];
-      const xa = cn ? (cn.kind === 'wrap' ? d.xR : cn.xEnd + fit) : d.xR + pT + 0.3, xb = d.xF - 0.3;
+      const xa = cn ? (cn.kind === 'wrap' ? d.xR : cn.xEnd + fit) : d.xR + pT + 0.3, xb = Math.min(d.xF - 0.3, frontOf(s));
       let iv = [[xa, xb]];
       if (a && wTop > 0) iv = [[xa, Math.min(xb, a.cx - wTop)], [Math.max(xa, a.cx + wTop), xb]];
       iv = iv.filter(([p, q]) => q - p >= 6);
+      if (frontOf(s) < Infinity && !iv.some(([, q]) => q === frontOf(s)) && d.xF - 0.3 - (a && wTop > 0 ? Math.max(xa, a.cx + wTop) : xa) >= 6) lost.push(s);
       iv.forEach(([x0, x1], k) => {
         const front = a ? x0 >= a.cx : true;
         const wrapped = cn && cn.kind === 'wrap' && !front && x0 <= d.xR + 0.01; // this piece becomes the rear skirt's return
@@ -104,6 +110,7 @@ export const skirtModule = {
           api.check({ id: 'skirtSliver', step: 'deck', level: 'info', msg: `Skirt ${s > 0 ? 'L' : 'R'} ${front ? 'ahead of' : 'behind'} the arch would be ${(x1 - x0).toFixed(0)} mm long; left off.` });
           return;
         }
+        if (x1 === frontOf(s)) ended.push(s);
         const clearLen = a ? (front ? x1 - Math.max(x0, a.cx + wB) : Math.min(x1, a.cx - wB) - x0) : x1 - x0; // full-depth length clear of the arch
         const isBox = sk.boxes && sk.depth >= 20 && clearLen >= 30;
         // a wrapped return's wall is part of the rear skirt's one-piece U outline; this piece only adds its extras
@@ -167,6 +174,9 @@ export const skirtModule = {
       });
       if (a) api.feature({ name: 'wheel arch', group: 'clear', bb: [a.cx - a.r, a.cx + a.r, ...sy(s, fh - boxD, fh), sk.zB, a.cz + a.r], kind: 'cut', round: { cx: a.cx, cz: a.cz, r: a.r } });
     }
+    const which = (l) => (l.length > 1 ? 'both sides' : l[0] > 0 ? 'the left' : 'the right');
+    if (ended.length) api.check({ id: 'frmClearSkirtEnd', step: 'mounts', level: 'info', msg: `The side skirt on ${which(ended)} ends where the cleared area starts, ${zone.len.toFixed(0)} mm back from the deck front, because there is no frame ahead of it to glue to.` });
+    if (lost.length) api.check({ id: 'frmClearSkirtGone', step: 'mounts', level: 'warn', msg: `The cleared area takes the whole side skirt ahead of the wheel on ${which(lost)}: no frame is left there to glue it to. Shorten the zone to keep the skirt.` });
     // ---------------- rear skirt ----------------
     if (rearOn) {
       // one-piece U outline (rear panel + returns) so the corners have no internal faces; where the panel and the
@@ -195,8 +205,8 @@ export const skirtModule = {
       // tapered bottom corners
       const tp = Math.min(12 * ds, zTop - zR0 - 2);
       for (const s of [1, -1]) {
-        const cn = corner[s], short = cn && taperOf(cn.zB, cn.xEnd).short;
-        cuts.push(Solid.prism([[s * (fh + 1), zR0 - 1], [s * (fh - tp), zR0 - 1], [s * (fh + 1), zR0 + tp + 1]], [], d.xR - 2, d.xR + pT + (short ? 0 : fit + tabT + 2), 'x'));
+        const cn = corner[s], tq = cn ? taperOf(cn.zB, cn.xEnd) : {}, short = tq.short;
+        if (!tq.none) cuts.push(Solid.prism([[s * (fh + 1), zR0 - 1], [s * (fh - tp), zR0 - 1], [s * (fh + 1), zR0 + tp + 1]], [], d.xR - 2, d.xR + pT + (short ? 0 : fit + tabT + 2), 'x'));
         // v0.54.0: the rear glue tab ends beside a side skirt that butts against the rear panel (it ran into its tab or box)
         if (butt[s] != null && !integral) cuts.push(Solid.box(d.xR + pT, d.xR + pT + 2 * fit + tabT, ...sy(s, butt[s] - fit, fh - pT + 1), d.under - 4, d.under + f.perimH));
         if (!cn) continue;

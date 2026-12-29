@@ -2,6 +2,7 @@
 import { Solid } from '../csg.js';
 import { UP, PY } from '../seams.js';
 import { stockScrew } from '../kernel.js';
+import { tabLocators, railStopX, railsRunOut } from '../shapes.js';
 
 export const mountsModule = {
   id: 'mounts', label: 'Frame & mounts',
@@ -75,8 +76,15 @@ function seatedMounts(api) {
   const name = 'Between-rail tabs';
   // rail channels: nothing of the deck's frame may sit where the rails run (full length, below the rail top)
   if (d.plateBot > zt - 0.01 || d.under < zt) {
-    for (const s of [1, -1]) deck.sub(5, Solid.box(d.xR - 1, d.xF + 1, s * (face + O), s * (outF - O), Math.min(d.under, zt - 60) - 1, Math.min(zt, d.plateBot)));
-    for (const s of [1, -1]) api.feature({ name: 'rail channel', group: 'mounts', bb: [d.xR, d.xF, Math.min(s * face, s * outF), Math.max(s * face, s * outF), d.under, Math.min(zt, d.plateBot)], kind: 'cut' });
+    // v0.56.0: a step bumper or a rub rail hangs behind the deck at rail height, so the channels run on through it (rails often reach past the bed; rear.js builds the tube bumper around them)
+    // v0.58.0: with a rear skirt or a whole tube bumper behind it the rear wall is closed: no rail could pass there, so the slot was only a hole
+    const stop = railStopX(ctx), xr = d.xR - (railsRunOut(ctx) ? 12 * d.ds : 0), x0 = stop == null ? xr - 1 : d.xR + ctx.frm.perimT;
+    for (const s of [1, -1]) deck.sub(5, Solid.box(x0, d.xF + 1, s * (face + O), s * (outF - O), Math.min(d.under, zt - 60) - 1, Math.min(zt, d.plateBot)));
+    for (const s of [1, -1]) api.feature({ name: 'rail channel', group: 'mounts', bb: [Math.max(x0, xr), d.xF, Math.min(s * face, s * outF), Math.max(s * face, s * outF), d.under, Math.min(zt, d.plateBot)], kind: 'cut' });
+    if (stop != null) {
+      const fwd = ctx.adj && ctx.adj.on ? Math.max(0, ...ctx.adj.bs) : 0, xe = stop + fwd; // fwd: how far forward the bracket's holes let the bed sit
+      api.check({ id: 'railEnd', step: 'mounts', level: 'info', msg: `The frame rails end inside the bed: they need to stop at least ${(xe - d.xR).toFixed(1)} mm ahead of its rear face, which is ${Math.abs(xe + ctx.wb).toFixed(1)} mm ${xe + ctx.wb < 0 ? 'behind' : 'ahead of'} the rear axle.${fwd ? ' That covers every bed position.' : ''} If yours are longer, trim them or make the rear overhang longer by the difference.` });
+    }
   }
   const top = d.plateBot + O;
   const pilotHole = (x, s, z, dep) => Solid.cylinder('y', [x, s * (face + 0.5 - (dep + 0.5) / 2), z], t.pilot / 2, dep + 0.5, 20).tag({ name: 'frame tab pilot (screw from outside the rail)', type: 'pilot', fastener: 'M3 self-tapping' }); // pilot bites: no hole comp
@@ -98,15 +106,13 @@ function seatedMounts(api) {
     }
     // outboard locators ahead of the first tab (no screw): fingers either side of the rails
     if (t.locators) {
-      let xc = t.x1 + t.locAhead; xc = Math.min(xc, d.xF - 0.2 - t.locLen / 2); // the reference's locators start at the deck front
-      const x0 = xc - t.locLen / 2, x1 = xc + t.locLen / 2;
-      if (outF + t.locT > d.fHalf - 0.2 || x0 < d.xR + 0.2) api.check({ id: 'tabLocators', step: 'mounts', level: 'info', msg: 'The outboard locators don\'t fit inside the deck footprint, so they were left off.' });
-      else for (const s of [1, -1]) {
-        // v0.6.6: a locator removed by click, or inside the under-deck clear zone, is left off (or trimmed to the zone)
-        const fcl = ctx.frmClear, ya = Math.min(s * outF, s * (outF + t.locT)), yb = Math.max(s * outF, s * (outF + t.locT));
-        let loc = Solid.box(x0, x1, s * outF, s * (outF + t.locT), zb, top);
+      const locs = tabLocators(ctx);
+      if (!locs) api.check({ id: 'tabLocators', step: 'mounts', level: 'info', msg: 'The outboard locators don\'t fit inside the deck footprint, so they were left off.' });
+      else for (const { x0, x1, ya, yb } of locs) {
+        // v0.6.6: a locator inside the under-deck clear zone is left off (or trimmed to the zone)
+        const fcl = ctx.frmClear;
+        let loc = Solid.box(x0, x1, ya, yb, zb, top);
         if (fcl && fcl.on) {
-          if (fcl.isOff(`loc.${s > 0 ? 'L' : 'R'}`)) continue;
           const zs = fcl.zone ? fcl.zone.boxes.filter((b) => b[0] < x1 && b[1] > x0 && b[2] < yb && b[3] > ya) : [];
           if (zs.some((b) => b[0] <= x0 && b[1] >= x1 && b[2] <= ya && b[3] >= yb)) continue;
           if (zs.length) { loc = loc.subtract(Solid.unionAll(zs.map((b) => Solid.box(b[0], b[1], b[2], b[3], fcl.zA, fcl.zB)))); if (loc.empty) continue; }

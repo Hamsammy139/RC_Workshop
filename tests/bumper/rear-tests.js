@@ -50,7 +50,7 @@ function randBody(r) {
 
 head("The front is untouched (the Front tab's quick builds, and the same bytes with or without the rear file)");
 { ok(!F.BP_REAR, "BP_REAR is false on the front"); ok(R.BP_REAR, "BP_REAR is true on the rear");
-  ok(JSON.stringify(Object.keys(F.BS_QUICK)) === JSON.stringify(["measured", "stubby", "plate", "stepped", "baja", "prerunner", "expedition", "ranch", "lowered"]), "front quick builds unchanged");
+  ok(JSON.stringify(Object.keys(F.BS_QUICK)) === JSON.stringify(["measured", "stubby", "plate", "mid", "frame", "stepped", "baja", "prerunner", "expedition", "ranch", "lowguard", "lowered"]), "front quick builds unchanged");
   ok(JSON.stringify(Object.keys(R.BS_QUICK)) === JSON.stringify(["measured"].concat(Object.keys(R.BR_STYLES))), "rear quick builds are the rear styles");
   ok(!Object.keys(F.BR_DEFAULTS).some(k => k in F.BS_DEFAULTS), "no rear key in the style defaults (tags never move)");
   const OLD = loadCurrent(["deps.js", "plate2d.js", "standoff.js", "bumper-core.js", "bumper-body.js", "bumper-angle.js", "bumper-styles.js"]); // without bumper-rear.js

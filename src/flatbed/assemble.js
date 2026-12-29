@@ -1,6 +1,6 @@
 // assemble.js — runs the part modules, resolves booleans per part (in stages),
 // applies surface textures, and computes checks and metrics.
-import { Solid, meshProps, transformMesh, checkWatertight } from './csg.js';
+import { Solid, meshProps, transformMesh, checkWatertight, meshPieces } from './csg.js';
 import { derive, departureAngle, tireSD, PRESETS, wheelPosition, r1, breakoverAngle, shockSD } from './kernel.js';
 import { diamondPlate } from './texture.js';
 import { weldConfig, planPiece, keepOffLines, buildPiece } from './weld.js';
@@ -251,6 +251,9 @@ export function buildModel(recipe, opt = {}) {
     const wt = checkWatertight(o.mesh.idx, o.mesh.pos.length / 3);
     o.watertight = wt.open === 0;
     if (!o.watertight) checks.push({ id: 'wt_' + o.name, step: 'print', level: 'bad', msg: `${o.label} is not watertight (${wt.open} open edges).` });
+    // v0.63.0: a cut-out that runs from side to side leaves a closed mesh in two halves
+    const nPc = o.name === 'deck' ? meshPieces(o.plain) : 1;
+    if (nPc > 1) checks.push({ id: 'deckPieces', step: 'deck', level: 'bad', msg: `The deck comes out in ${nPc} separate pieces: ${ctx.shk && ctx.shk.need ? 'the shock opening cuts it from side to side. Make the deck wider, take the notches or tubs away, or turn Shock clearance off' : 'a cut-out goes from side to side. Make the deck wider or the cut-out smaller'}.` });
     const md = DENSITY; // v0.24.0
     // shell (3 perimeters) + infill estimate
     const shellT = 3 * ctx.lineW, shellV = Math.min(pr.volume, pr.area * shellT);

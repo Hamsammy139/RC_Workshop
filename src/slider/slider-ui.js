@@ -494,6 +494,12 @@ function initSelects(){
     update();
   });
 
+  // v0.63.0: the same list as picture cards. The lit one is the build the shape still matches (sizes that follow the truck aside)
+  const SIZES=new Set(["sliderLength","sliderWidth","frameMountStyle"]), PICS=["curved","flat","tapered","through","flatPlate","wagon","twoAngle"];
+  StyleCards.mount($("quickCards"),QUICK_BUILDS.map((b,i)=>({key:PICS[i],name:b.name,desc:b.desc,pic:StyleCards.sliderPics[PICS[i]],
+    on:()=>Object.entries(b.set).every(([k,v])=>{ const el=$(k); return SIZES.has(k)||!el||(el.type==="checkbox"?el.checked===v:typeof v==="number"?Math.abs(parseFloat(el.value)-v)<1e-6:el.value===String(v)); }),
+    apply:()=>{ qb.value=String(i); qb.dispatchEvent(new Event("change",{bubbles:true})); }})),{label:"Quick build",select:qb});
+
   /* v0.53.0: a Slider height; when the body would cover a skid screw's head there, the nearer of just above the heads and Auto */
   function setHeightClear(z){
     const put=v=>{ Link.st.bottomZ=v; applyLinkState(Link.st); const P=readP(), SK=P._sk;
@@ -980,6 +986,7 @@ function undersideReadout(P){
 }
 let lastSingle=null, lastBuilt=null; // v0.28.0 (X3): lastPair was set on every build and never read
 function update(){
+  StyleCards.sync($("quickCards"));
   const P=readP();
   $("thicknessFrontV").textContent=P.thicknessFront.toFixed(1);
   $("thicknessRearV").textContent=P.thicknessRear.toFixed(1);
@@ -2277,7 +2284,7 @@ function linkPanel(P,built){
       `${SK.same?"":" · <span class=\"warnTxt\">left and right faces differ, each side is built from its own</span>"} · ${lay.gap>0?`<span class="badTxt">doesn't reach the body (${lay.gap.toFixed(1)} mm gap)</span>`:lay.riser>0?`reaches ${lay.riser.toFixed(1)} mm up to the body on its web`:`sits on the body over ${lay.bonded.toFixed(0)} mm${lay.bonded<15?" <span class=\"warnTxt\">(short)</span>":""}`}`+
       (lay.monotone?"":` · <span class="warnTxt">outline not x-monotone: no bond web</span>`);
     const rows=lay.holes.map(h=>`<tr><td>${h.id}</td><td>${h.src.kind}${h.onFace?"":" (off face)"}</td><td>${f2(h.src.d)} ${h.nominal}${h.tap?" tap":""}</td>`+
-      `<td class="c"><input class="cell" type="number" step="0.1" min="1" max="12" data-hole="${h.id}" value="${Link.st.overrides[h.id]!=null?Link.st.overrides[h.id]:""}" placeholder="${f2(h.d)}" aria-label="${h.id} slider hole diameter"></td>`+
+      `<td class="c"><input class="cell" type="number" step="0.1" min="1" max="12" data-hole="${h.id}" value="${+Link.st.overrides[h.id]||""}" placeholder="${f2(h.d)}" aria-label="${h.id} slider hole diameter"></td>`+
       `<td>${h.cbOn?`${f2(h.cbD)}×${f2(h.cbDepth)}`:"—"}</td><td>${f2(SK.plc.toI(h.x,h.v)[0])}, ${f2(SK.plc.toI(h.x,h.v)[1])}</td></tr>`).join("");
     $("skidHoleTbl").innerHTML=`<table><tr><th>Hole</th><th>Kind</th><th>Skid Ø</th><th>Slider Ø</th><th>C/bore</th><th>x, z</th></tr>${rows}</table><div class="hint" style="margin:4px 0 0">Blank slider Ø = automatic (clearance for the skid hole's screw size). x, z on the rail face, from the skid centre / belly.</div>`;
   }

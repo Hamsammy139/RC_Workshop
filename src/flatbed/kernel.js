@@ -24,6 +24,11 @@ export const PRESETS = {
     // est = values still estimated until calipered on the truck (keys of MEAS_FIELDS); the Measured panel fills them in.
     fp73: { label: 'Tab frame 73 · 317.5', was: 'Flat-plate 73 · 317', wb: 317.5, track: 190, tireDia: 120.7, tireW: 45, bump: 15, artic: 25, steer: 35, inside: 73, t: 3, h: 12, hKnown: true, top: 62, est: ['tabAt', 'track', 'railH', 'frameTop', 'railT'], // v0.41.0 (Rail_Measurements_and_Presets_Spec.md R3): the rail is 12 tall at the bed (was a guess of 26); hKnown: an estimate only while a design holds another height
       mount: 'inboard', tab: { reliefs: [[-13.5, 4.5], [47.5, 64.5]] }, bed: { len: 145, w: 125, plateT: 3.5 }, cage: { L: 122, Wf: 121, Wr: 61, H: 80, od: 7 } },
+    // v0.64.0: the forward skid rails, measured from the same photos as the Tab frame 73 (about 0.3 mm). The tabs go on two of the level
+    // holes under the rear tower, 46.5 apart; the tower is one solid plate, so its relief is one long stretch. A side photo can't show the
+    // rail spacing or the wheelbase: the spacing is the Tab frame 73's (both take the same skid), the wheelbase the common 313
+    fskid: { label: 'Forward skid rails', wb: 313, track: 190, tireDia: 120.7, tireW: 45, bump: 15, artic: 25, steer: 35, inside: 73, t: 3, h: 12, hKnown: true, top: 62, est: ['tabAt', 'wb', 'inside', 'railT', 'railH', 'frameTop', 'track'], estLead: 'Holes, rail height and tower measured from photos of these rails.',
+      mount: 'inboard', tab: { pitch: 46.5, drop: 6.2, reliefs: [[-11.5, 51.5]] }, bed: { len: 145, w: 125, plateT: 3.5 }, cage: { L: 122, Wf: 121, Wr: 61, H: 80, od: 7 } },
     fp71l: { label: 'Tab frame 71 · 322', was: 'Flat-plate 71 · 322', wb: 322, track: 220, tireDia: 120.7, tireW: 45, bump: 15, artic: 25, steer: 35, inside: 71, t: 3, h: 26, top: 62, est: ['tabAt', 'track', 'railH', 'frameTop'],
       mount: 'inboard', build: 'vr', bed: { len: 130, w: 160, plateT: 3.5 }, cage: { L: 118, Wf: 150, Wr: 96, Habove: 39, od: 8 } },
     fp71s: { label: 'Tab frame 71 · 322 (stamped)', was: 'Flat-plate 71 · 322 (stamped)', wb: 322, track: 220, tireDia: 120.7, tireW: 45, bump: 15, artic: 25, steer: 35, inside: 71, t: 3, h: 26, top: 62, est: ['tabAt', 'track', 'railH', 'frameTop', 'railT'],
@@ -40,6 +45,7 @@ export const PRESETS = {
     '330': { kind: 'hoop', x: 45, y: 50, z: 68, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 16, towerAbove: 10 }, // v0.34.0: the 324's
     '290': { kind: 'hoop', x: 42, y: 50, z: 64, od: 16, loDx: -4, loY: 50, loDz: -4, towerLen: 16, towerAbove: 10 },
     fp73: { kind: 'tower', x: 73.5, y: 48, z: 20, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 17, towerAbove: 11 }, // v0.41.0: the tower ends 31 above the rail top (was 25)
+    fskid: { kind: 'tower', x: 76.4, y: 48, z: 20.5, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 17, towerAbove: 9.5 }, // v0.64.0: 30 tall; the middle hole of the lower row
     fp71l: { kind: 'tower', x: 60, y: 47, z: 22, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 18, towerAbove: 5 },
     fp71s: { kind: 'tower', x: 60, y: 47, z: 22, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 18, towerAbove: 5 },
     fp71: { kind: 'tower', x: 60, y: 47, z: 22, od: 16, loDx: -4, loY: 52, loDz: -4, towerLen: 18, towerAbove: 5 },
@@ -48,6 +54,7 @@ export const PRESETS = {
   // top]; top = the tower's top edge above the rail top
   shockHoles: {
     fp73: { top: 31, holes: [[44.1, 25.8], [37.6, 25.8], [31.4, 24.3], [25.2, 22.4], [19.3, 20.1], [13.4, 17.2], [7.7, 13.8], [2.6, 9.9], [-2.2, 5.8]] },
+    fskid: { top: 30, holes: [[29.1, 25.5], [22.8, 25.5], [16.4, 25.5], [10.1, 25.5], [3.8, 25.5], [29.1, 20.5], [22.8, 20.5], [16.4, 20.5], [10.1, 20.5], [3.8, 20.5]] }, // v0.64.0: the upper row, then the lower
   },
   // frame-tab pattern (v0.5): between-rail tabs screwed through the rail from outside. (v0.6.4: the cross-brace
   // mount style was removed; recipes that used it load with between-rail tabs, see normalizeRecipe.)
@@ -94,6 +101,8 @@ export const MEAS_FIELDS = {
   railT: { label: 'Rail thickness', short: 'rail thickness', path: 'rail.t', min: 1.5, max: 6, tip: 'Calipers on the rail at the tab holes.' },
   railH: { label: 'Rail height', short: 'rail height', path: 'rail.h', min: 10, max: 40, tip: 'Top edge to bottom edge of the rail at the tab station.' },
   frameTop: { label: 'Ground → rail top', short: 'frame top', path: 'rail.top', min: 30, max: 120, tip: 'At ride height, battery and body on, at the tab station.' },
+  wb: { label: 'Wheelbase', short: 'wheelbase', path: 'veh.wb', min: 200, max: 500, tip: 'Front axle centre to rear axle centre.' }, // v0.64.0, with inside: only the forward skid rails ask for them
+  inside: { label: 'Rail spacing, inside', short: 'rail spacing', path: 'rail.inside', min: 40, max: 120, tip: 'Between the inside faces of the two rails, at the tab holes. The tabs hang in this gap, so measure it before printing a bed.' },
   track: { label: 'Track', short: 'track', path: 'veh.track', min: 120, max: 400, tip: 'Rear tire centre to tire centre.' },
 };
 // Apply one measured value to the recipe (and remember it under the current preset).
@@ -129,10 +138,18 @@ export function estimatedItems(r) {
 // (75 mm rear overhang; no ladder rack on the service body; the skirted deck low, with notched edges).
 // v0.47.0: the open deck is low too, so every style's deck sits on the frame rails (its tag changes; saved designs don't).
 export const STYLES = ['flatbed', 'service', 'skirted', 'open', 'dump', 'stake'];
-export const STYLE_LABELS = { flatbed: 'Flatbed', service: 'Service body', skirted: 'Skirted hauler', open: 'Open deck', dump: 'Landscape dump', stake: 'Stake body' };
+export const STYLE_LABELS = { flatbed: 'Flatbed', service: 'Service body', skirted: 'Skirted hauler', open: 'Open deck', dump: 'Landscape dump', dumpFull: 'Dump + toolboxes', stake: 'Stake body',
+  plain: 'Plain deck', plainRack: 'Plain deck + rack' };
+// v0.57.0: the cards on the strip. Landscape dump starts plain; Dump + toolboxes is the same body with a cab shield and underbody boxes (the dump card until v0.56.0), not a body style of its own.
+// v0.63.0: Plain deck and Plain deck + rack are the Flatbed style too: a planked deck with nothing on or under it but the frame.
+export const STYLE_CARDS = ['flatbed', 'plain', 'plainRack', 'service', 'skirted', 'open', 'dump', 'dumpFull', 'stake'];
+export const styleCard = (r) => { const s = (r.body && r.body.style) || 'flatbed';
+  if (s === 'dump') return r.dump.shield !== false || r.boxes.length ? 'dumpFull' : s;
+  if (s !== 'flatbed' || !r.clr || r.clr.mode !== 'none' || r.boxes.length || r.stakes.pockets || r.rear.bumper !== 'none' || r.deck.surface !== 'planks') return s;
+  return !r.rack.on ? 'plain' : r.rack.style === 'ladder' ? 'plainRack' : s; };
 export const STYLE_PATHS = ['body.style', 'deck.rearOH', 'deck.heightMode', 'deck.surface', 'clr.mode', 'clr.flatHeight', 'clr.tubShape', 'clr.tubAsBox', 'clr.boxFwd', 'clr.boxAft', 'clr.overWheelL', 'clr.overWheelR', 'clr.overWheelLink',
   'frm.edge.lip', 'frm.edge.lipH', 'frm.edge.skirtTaper', 'rack.on', 'rack.style', 'rack.bands', 'rack.lights', 'rack.corner', 'stakes.pockets', 'stakes.pitch', 'stakes.sides', 'stakes.rubRail', 'stakes.tiedowns',
-  'rear.bumper', 'rear.receiver', 'rear.lights', 'rear.gooseneck', 'stakeBody.sides', 'skirt.on', 'skirt.depth', 'skirt.rearDepth', 'ladder.on', 'svc.tailgate', 'boxes'];
+  'rear.bumper', 'rear.receiver', 'rear.lights', 'rear.gooseneck', 'stakeBody.sides', 'skirt.on', 'skirt.depth', 'skirt.rearDepth', 'ladder.on', 'svc.tailgate', 'dump.shield', 'boxes', 'dump.hinge', 'stakeBody.hinge']; // v0.61.0: the hinges
 const ub = () => ({ type: 'underbody', x: null, len: 50, h: 22, w: null, side: 'both', door: 'panel', diamond: false, hollow: false, attach: 'separate' });
 // v0.37.0 (Stake_Body_One_Piece_Sides_Spec.md D1): the stake card starts with one-piece sides
 export const STYLE_PRESETS = {
@@ -140,9 +157,18 @@ export const STYLE_PRESETS = {
   service: { 'body.style': 'service', 'deck.rearOH': 75, 'deck.heightMode': 'low', 'deck.surface': 'diamond', 'clr.mode': 'tubs', 'clr.tubShape': 'box', 'clr.tubAsBox': true, 'clr.boxFwd': 'toRack', 'clr.boxAft': 'toRear', 'rack.on': false, 'stakes.pockets': false, 'stakes.rubRail': false, 'stakes.tiedowns': 'none', 'rear.bumper': 'step', 'rear.receiver': true, 'rear.lights': 'vertical', 'ladder.on': false, 'svc.tailgate': true, boxes: [] },
   skirted: { 'body.style': 'skirted', 'deck.rearOH': 75, 'deck.surface': 'diamond', 'clr.mode': 'flat', 'clr.flatHeight': 'notch', 'frm.edge.lip': 'on', 'stakes.pockets': true, 'stakes.pitch': 61, 'stakes.rubRail': true, 'stakes.tiedowns': 'none', 'rack.style': 'bands', 'rack.bands': [{ h: 1, fill: 'mesh' }], 'rack.lights': 'round2', 'rack.corner': 'square', 'rear.bumper': 'none', 'rear.lights': 'oval', 'rear.gooseneck': 'ball', 'skirt.on': true, boxes: [] },
   open: { 'body.style': 'open', 'deck.surface': 'planks', 'clr.mode': 'flat', 'clr.flatHeight': 'notch', 'frm.edge.lip': 'on', 'frm.edge.lipH': 3, 'frm.edge.skirtTaper': true, 'stakes.pockets': true, 'stakes.pitch': 61, 'stakes.tiedowns': 'none', 'rack.style': 'bands', 'rack.bands': [{ h: 0.45, fill: 'perforated' }, { h: 0.55, fill: 'open' }], 'rack.lights': 'oval2', 'rear.bumper': 'none', 'rear.lights': 'oval', 'skirt.on': true, boxes: [] },
-  dump: { 'body.style': 'dump', 'deck.rearOH': 75, 'deck.heightMode': 'low', 'deck.surface': 'smooth', 'clr.mode': 'tubs', 'clr.tubShape': 'round', 'rack.on': false, 'stakes.pockets': false, 'stakes.tiedowns': 'none', 'rear.bumper': 'step', 'rear.lights': 'oval', boxes: [ub()] },
+  dump: { 'body.style': 'dump', 'deck.rearOH': 75, 'deck.heightMode': 'low', 'deck.surface': 'smooth', 'clr.mode': 'tubs', 'clr.tubShape': 'round', 'rack.on': false, 'stakes.pockets': false, 'stakes.tiedowns': 'none', 'rear.bumper': 'step', 'rear.lights': 'oval', 'dump.shield': false, boxes: [] },
   stake: { 'body.style': 'stake', 'stakeBody.sides': 'one', 'deck.rearOH': 75, 'deck.heightMode': 'low', 'deck.surface': 'planks', 'clr.mode': 'tubs', 'clr.tubShape': 'round', 'rack.on': true, 'rack.style': 'bands', 'rack.bands': [{ h: 0.25, fill: 'slots' }, { h: 0.75, fill: 'slats' }], 'rack.corner': 'square', 'stakes.pockets': false, 'stakes.tiedowns': 'none', 'rear.bumper': 'step', 'rear.lights': 'oval', boxes: [] },
 };
+const PLAIN = { 'deck.surface': 'planks', 'clr.mode': 'none', 'rack.on': false, 'stakes.pockets': false, 'stakes.rubRail': false, 'stakes.tiedowns': 'none', 'rear.bumper': 'none', 'rear.receiver': false, 'rear.lights': 'none', boxes: [], 'deck.w': 150, 'shk.on': true, 'rear.plate': false, 'deck.plateT': 4, 'frm.perimT': 4 };
+STYLE_PRESETS.plain = PLAIN;
+STYLE_PRESETS.plainRack = { ...PLAIN, 'rack.on': true, 'rack.style': 'ladder', 'rack.slats': 2, 'rack.h': 45 };
+// v0.63.0: settings only the plain decks set. The design remembers what the card gave and what was there before
+// (body.card = { gave, had }), so the next card can put the old value back, unless it was changed by hand since
+export const CARD_PATHS = ['deck.w', 'shk.on', 'rack.slats', 'rack.h', 'rear.plate', 'deck.plateT', 'frm.perimT'];
+// a plain deck is only as wide as the tires let it be (track - 50: 4 mm of room or more on every frame preset)
+const cardValue = (p, r, pre = PLAIN) => (p === 'deck.w' ? Math.min(pre[p], Math.floor(+r.veh.track - 50)) : pre[p]);
+STYLE_PRESETS.dumpFull = { ...STYLE_PRESETS.dump, 'dump.shield': true, boxes: [ub()] };
 const getPath = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
 const setPath = (o, p, v) => { const ks = p.split('.'); let a = o; for (let i = 0; i < ks.length - 1; i++) a = a[ks[i]]; a[ks[ks.length - 1]] = v; };
 // v0.36.1: the rear overhangs the styles set themselves. Any other value was typed (or came with a build), and stays.
@@ -150,8 +176,16 @@ export const STYLE_OVERHANGS = [40, 75];
 // Apply a style preset. Returns { recipe, changed } (changed = settings that actually moved).
 export function applyStyle(recipeIn, style) {
   const r = normalizeRecipe(JSON.parse(JSON.stringify(recipeIn)));
-  const base = defaultRecipe(), pre = STYLE_PRESETS[style] || {};
+  const base = defaultRecipe(), pre = STYLE_PRESETS[style] || {}, card = r.body.card, next = { gave: {}, had: {} };
   let changed = 0;
+  for (const p of CARD_PATHS) {
+    const cur = getPath(r, p), ours = !!card && p in card.gave && card.gave[p] === cur, old = ours ? card.had[p] : cur;
+    if (p === 'deck.w' && r.deck.len != null) continue; // a bed size was picked or typed: it stays
+    const v = p in pre ? cardValue(p, r, pre) : old;
+    if (p in pre) { next.gave[p] = v; next.had[p] = old; }
+    if (cur !== v) { setPath(r, p, v); changed++; }
+  }
+  if (Object.keys(next.gave).length) r.body.card = next; else delete r.body.card;
   for (const p of STYLE_PATHS) {
     const v = p in pre ? pre[p] : getPath(base, p);
     if (p === 'deck.rearOH' && !STYLE_OVERHANGS.includes(+r.deck.rearOH)) continue; // v0.36.1
@@ -177,7 +211,7 @@ export function defaultRecipe() {
     clr: { mode: 'tubs', gap: 4, tubWall: 1.6, tubShape: 'box', tubAsBox: true, boxFwd: 'length', boxLenFwd: 24, boxAft: 'length', boxLenAft: 24, boxH: null, boxDoors: null, flatHeight: 'notch', articLimit: null, overWheelL: 'auto', overWheelR: 'auto', overWheelLink: true, offClear: 'notch', archStyle: 'radius' },
     frm: { sillW: 6, sillH: 8, xmemPitch: 40, xmemW: 6, xmemH: 8, perimH: 8, perimT: 2, edge: { lip: 'auto', lipH: 5, lipW: 2.4, lipFront: 'auto', skirtTaper: false, notchFrame: true },
       clear: { on: false, len: null, band: 'outboard', side: 'both', frontWall: false }, off: [] }, // v0.6.6 under-deck clear zone + removed members (v0.6.7 frontWall)
-    mnt: { style: 'saddle', x: [140, 70], fit: null, wall: 3, len: 14, cheek: 18, bolt: 3, postD: 6.5, magD: 10, magT: 3, adj: defaultAdj() },
+    mnt: { style: 'inboard', x: [140, 70], fit: null, wall: 3, len: 14, cheek: 18, bolt: 3, postD: 6.5, magD: 10, magT: 3, adj: defaultAdj() },
     rack: { on: true, print: 'separate', attach: 'bolts', pegD: 4, pegL: 6, w: null, h: null, d: 10, post: 6, style: 'slats', slats: 4, slatT: 3, mesh: 4, lean: 0, topBar: 'none', detailScale: 1, corner: 'square', cornerAngle: 45, cornerSize: 20, cornerR: 20, hiddenFix: 'selfTap', hiddenHead: 'button', hiddenPad: true, hiddenDowel: false, bands: [{ h: 0.45, fill: 'perforated' }, { h: 0.55, fill: 'open' }], lights: 'none' },
     boxes: [{ type: 'crossbox', x: null, len: 40, h: 34, w: null, side: 'both', door: 'panel', diamond: true, hollow: false, attach: 'integral' }],
     stakes: { pockets: true, pitch: 40, sides: 'none', sideH: 30, rubRail: true, tiedowns: 'hooks' },
@@ -185,8 +219,8 @@ export function defaultRecipe() {
     skirt: { on: false, depth: null, rearDepth: null, boxes: 'auto', boxDepth: null, steps: true, wMode: 'cab', print: 'separate', rearCorners: 'wrap', wrapMax: 80 },
     svc: { topZ: null, depth: null, frontBottomZ: null, rearBottomZ: null, tailgate: true, gateH: null, gateT: null }, // v0.20.0: gateH / gateT (null = Auto)
     ladder: { on: false, h: null, tube: null, overCab: false, overCabLen: 60, rearBar: 'fixed' }, // v0.20.0: rearBar fixed / removable / none
-    stakeBody: { h: null, slats: 4, rear: 'gates', sides: 'sections', front: 'panel', gateT: null, gateW: null }, // v0.48.0: the rear gates' thickness and upright width (null = Auto); v0.37.0: sides one / sections (older designs have none = sections); v0.44.0: front panel / none, with no headache rack
-    dump: { sideH: null, upper: 'mesh', ribs: true, bulkheadH: null, shield: true, shieldLen: null, rearDoor: 'barn', doorT: null }, // v0.49.0: the rear doors' thickness (null = Auto)
+    stakeBody: { h: null, slats: 4, rear: 'gates', sides: 'sections', front: 'panel', gateT: null, gateW: null, hinge: 'screw' }, // v0.61.0: hinge 'screw' (M2) / 'screw25' (M2.5) / 'pin' (filament); // v0.48.0: the rear gates' thickness and upright width (null = Auto); v0.37.0: sides one / sections (older designs have none = sections); v0.44.0: front panel / none, with no headache rack
+    dump: { sideH: null, upper: 'mesh', ribs: true, bulkheadH: null, shield: true, shieldLen: null, rearDoor: 'barn', doorT: null, hinge: 'screw' }, // v0.61.0: hinge as on the stake body; // v0.49.0: the rear doors' thickness (null = Auto)
     print: { printer: 'P2S', bedX: 256, bedY: 256, bedZ: 256, nozzle: 0.4, layer: 0.2, holeComp: 0.2, shrink: null, split: 'auto', joint: 'pins', infill: 15 }, // split, joint: unused since v0.45.0 (kept so older designs keep their set ID)
     weld: defaultWeld(),
     tab: defaultTab('inboard'),
@@ -238,10 +272,18 @@ export const COMP_CLASSES = { class1: { label: 'Class 1', maxTireOD: 106.4, noRe
 // null = derived from the deck front.
 export function defaultTab(style = 'inboard') {
   const t = PRESETS.tabs[style] || PRESETS.tabs.inboard;
-  const base = { at: null, pitch: 45, count: 2, drop: 6.4, pilot: 2.6, depth: 16.5, blockLen: 8, reach: 20.5, hang: 10.4, bridgeDrop: 3, locators: true, locLen: 19.3, locT: 8.4, locAhead: 25.2, reliefs: [], reliefOut: null };
+  const base = { at: null, pitch: 45, count: 2, drop: 6.4, pilot: 2.6, depth: 16.5, blockLen: 8, reach: 20.5, hang: 10.4, bridgeDrop: 3, locators: true, locLen: 19.3, locT: 8.4, locAhead: 25.2, reliefs: [], reliefOut: null, through: true }; // v0.56.0 through: the rails run on past the bed, through slots in the step bumper
   const out = { ...base };
   for (const k of Object.keys(t)) if (k in base) out[k] = Array.isArray(t[k]) ? t[k].map((v) => (Array.isArray(v) ? v.slice() : v)) : t[k];
   return out;
+}
+// v0.56.0: the width the licence plate bracket takes under the rear edge, right of the receiver. With the rails running on past
+// the bed it hangs between them (as far right as fits); crosses = it is too wide for that and stays where it was.
+export function plateSpan(ctx) {
+  const w = (+ctx.r.rear.plateW || 30) + 4, t = ctx.tab && ctx.tab.through ? ctx.tab : null, room = t ? 2 * (t.face - 0.5) : Infinity;
+  let yc = -(w / 2 + 10 * ctx.deck.ds);
+  if (w <= room && t) yc = Math.max(yc, w / 2 + 0.5 - t.face);
+  return { w, yc, y0: yc - w / 2, y1: yc + w / 2, crosses: w > room, maxW: Math.floor(room - 4) };
 }
 // v0.5 bed cage (null = derived from the chassis preset envelope or the deck)
 export function defaultCage() {
@@ -267,6 +309,13 @@ export function normalizeRecipe(r) {
   };
   const raw = r || {};
   const out = merge(d, raw);
+  // v0.56.0: between-rail tabs became the default, with rail channels that run through the step bumper. A design saved
+  // without either keeps what it had: rail saddles, and channels that stop at the deck's rear edge
+  if (!(raw.mnt && raw.mnt.style)) out.mnt.style = 'saddle';
+  out.tab.through = !!(raw.tab && raw.tab.through);
+  for (const k of ['dump', 'stakeBody']) if (!['screw', 'screw25'].includes(raw[k] && raw[k].hinge)) out[k].hinge = 'pin'; // v0.61.0: a design saved before keeps its filament hinges
+  const cd = raw.body && raw.body.card, isObj = (o) => !!o && typeof o === 'object'; // v0.63.0: only a design made from a plain deck has it
+  if (cd && isObj(cd.gave) && isObj(cd.had)) { const pick = (o) => Object.fromEntries(CARD_PATHS.filter((p) => p in cd.gave && p in cd.had).map((p) => [p, o[p]])); out.body.card = { gave: pick(cd.gave), had: pick(cd.had) }; }
   out.app = APP_ID; out.version = RECIPE_VERSION;
   // v0.1 keys → v0.2
   if (raw.clr && raw.clr.boxLen != null) {
@@ -299,7 +348,7 @@ export function normalizeRecipe(r) {
   lastMigrations.length = 0;
   if (out.mnt.style === 'brace') {
     out.mnt.style = 'inboard';
-    out.tab = defaultTab('inboard');
+    out.tab = { ...defaultTab('inboard'), through: false }; // v0.56.0: its bumper stays whole
     lastMigrations.push({ id: 'braceRemoved', msg: 'This design used the cross-brace mount, which was removed in v0.6.4. It now uses between-rail tabs: check the tab position and hole pitch under Frame & mounts.' });
   }
   // v0.6: frame.meas is keyed by preset (the merge above only keeps keys the defaults have)
@@ -593,7 +642,7 @@ export function sliderGeom(ctx, sl) {
 // vr: the owner's long tab-frame work-flatbed design link (2026-10-15): skirted hauler, late-60s cab block, 160 × 130 planks deck,
 // between-rail tabs, slatted hidden-bolt rack, tube bumper with oval lights and gooseneck ball, rear shock cut-outs.
 export const BUILDS = {
-  vr: { label: 'Default long tab-frame build', recipe: {"body":{"style":"skirted","rockerZ":null},"keepouts":[],"ko":{"mode":"cut","gap":2},"cab":{"source":"block","preset":"late60s","backX":-223,"w":null,"len":null,"h":null,"rockerZ":45,"winBot":null,"winTop":null,"gap":5,"show":true,"file":null,"fileRot":[]},"deck":{"len":160,"rearOH":90,"w":130,"heightMode":"low","topZ":null,"plateT":3.5,"surface":"planks","diaPitch":3,"diaH":0.4,"plankW":10,"grooveW":0.6,"grooveD":0.4,"cornerR":2,"detailScale":1.25},"clr":{"mode":"none","gap":4,"tubWall":1.6,"tubShape":"box","tubAsBox":true,"boxFwd":"length","boxLenFwd":24,"boxAft":"length","boxLenAft":24,"boxH":null,"boxDoors":null,"flatHeight":"notch","articLimit":null,"overWheelL":"none","overWheelR":"auto","overWheelLink":true,"offClear":"notch","archStyle":"radius"},"frm":{"sillW":6,"sillH":8,"xmemPitch":40,"xmemW":6,"xmemH":8,"perimH":8,"perimT":2,"edge":{"lip":"on","lipH":5,"lipW":2.7,"lipFront":"auto","skirtTaper":false,"notchFrame":true}},"mnt":{"style":"inboard","x":[140,70],"fit":null,"wall":3,"len":14,"cheek":11,"bolt":3,"postD":6.5,"magD":10,"magT":3,"adj":{"mode":"off","fwd":1,"aft":1,"pitchX":5,"rows":2,"pitchZ":5,"shims":true}},"rack":{"on":true,"print":"separate","attach":"hidden","pegD":4,"pegL":6,"w":null,"h":70,"d":10,"post":6,"style":"slats","slats":4,"slatT":3,"mesh":4,"lean":0,"topBar":"none","detailScale":1,"corner":"rounded","cornerAngle":58,"cornerSize":39,"cornerR":12.5,"hiddenFix":"selfTap","hiddenHead":"socket","hiddenPad":true,"hiddenDowel":true,"bands":[{"h":1,"fill":"mesh"}],"lights":"none"},"boxes":[],"stakes":{"pockets":false,"pitch":61,"sides":"none","sideH":30,"rubRail":true,"tiedowns":"none"},"rear":{"bumper":"tube","bumperW":130,"receiver":false,"lights":"oval","plate":true,"plateW":30,"plateH":15,"flapLink":true,"flapL":{"on":false,"w":null,"h":null,"ground":15,"t":1.2,"gap":6,"yOff":0,"cornerR":2},"flapR":{"on":false,"w":null,"h":null,"ground":15,"t":1.2,"gap":6,"yOff":0,"cornerR":2},"gooseneck":"ball","gnFwd":-30,"markers":true},"skirt":{"on":false,"depth":null,"rearDepth":null,"boxes":"off","boxDepth":null,"steps":false,"wMode":"cab","print":"separate","rearCorners":"wrap","wrapMax":80},"svc":{"topZ":null,"depth":null,"frontBottomZ":null,"rearBottomZ":null,"tailgate":true},"ladder":{"on":false,"h":null,"tube":null,"overCab":false,"overCabLen":60},"stakeBody":{"h":null,"slats":4,"rear":"gates"},"dump":{"sideH":15,"upper":"mesh","ribs":true,"bulkheadH":null,"shield":true,"shieldLen":null,"rearDoor":"barn"},"weld":{"on":false,"look":"custom","skill":0.2,"seed":1,"process":"tig","pattern":"continuous","stitchLen":null,"stitchPitch":null,"leg":1.2,"ripplePitch":null,"rippleDepth":0.2,"classes":{"edge":true,"box":true,"rack":true,"rear":true,"frame":true,"hidden":false},"decorative":true,"plug":true,"spatter":"auto","pores":"auto","skips":"auto","groups":{"deck":{"skill":null,"process":null,"pattern":null},"rack":{"skill":null,"process":"stick","pattern":"stitch"},"boxes":{"skill":null,"process":null,"pattern":null},"rear":{"skill":null,"process":null,"pattern":null},"mounts":{"skill":null,"process":null,"pattern":null},"body":{"skill":null,"process":null,"pattern":null},"stakes":{"skill":null,"process":null,"pattern":null}},"export":"merged","preview":"smooth","tint":false,"draw":false,"off":["clr.frame.L","clr.frame.R"]},"tab":{"at":null,"pitch":45,"count":2,"drop":6.4,"pilot":2.6,"depth":16.5,"blockLen":8,"reach":20.5,"hang":10.4,"bridgeDrop":3,"locators":true,"locLen":19.3,"locT":8.4,"locAhead":25.2,"reliefs":[],"reliefOut":null},"cage":{"on":false,"style":"chase","seed":90824,"locks":["H","width"],"L":null,"Wf":null,"Wt":127,"Wr":105,"H":75,"lean":0,"od":null,"od2":null,"bendR":13.5,"hoopTop":"flat","notch":15,"hoopBrace":"X","planX":true,"rearBar":true,"rearBarH":12,"H2":52,"towerSet":14,"spareD":72,"bays":4,"rearFrac":0.52,"roof":"spine","Wout":null,"barH":13,"midU":0.58,"Wmid":91,"tailH":34,"kickU":0.37,"asRack":"replace","lightTab":false,"print":"auto","footSnap":true},"slider":{"on":false,"len":230,"w":38,"ref":"chassis","chassisW":83,"bodyW":150,"gap":8,"thk":12,"at":null},"comp":{"on":false,"cls":"class2","maxTireOD":120.65,"noRearSteer":true,"tireInsideBed":false,"minBreakover":null,"notes":""},"shk":{"on":true,"kind":"tower","x":60,"y":47,"z":22,"od":16,"loDx":-4,"loY":52,"loDz":-4,"towerLen":18,"towerAbove":5,"gap":2,"span":"side","cover":"open","frame":true}} },
+  vr: { label: 'Default long tab-frame build', recipe: {"body":{"style":"skirted","rockerZ":null},"keepouts":[],"ko":{"mode":"cut","gap":2},"cab":{"source":"block","preset":"late60s","backX":-223,"w":null,"len":null,"h":null,"rockerZ":45,"winBot":null,"winTop":null,"gap":5,"show":true,"file":null,"fileRot":[]},"deck":{"len":160,"rearOH":90,"w":130,"heightMode":"low","topZ":null,"plateT":3.5,"surface":"planks","diaPitch":3,"diaH":0.4,"plankW":10,"grooveW":0.6,"grooveD":0.4,"cornerR":2,"detailScale":1.25},"clr":{"mode":"none","gap":4,"tubWall":1.6,"tubShape":"box","tubAsBox":true,"boxFwd":"length","boxLenFwd":24,"boxAft":"length","boxLenAft":24,"boxH":null,"boxDoors":null,"flatHeight":"notch","articLimit":null,"overWheelL":"none","overWheelR":"auto","overWheelLink":true,"offClear":"notch","archStyle":"radius"},"frm":{"sillW":6,"sillH":8,"xmemPitch":40,"xmemW":6,"xmemH":8,"perimH":8,"perimT":2,"edge":{"lip":"on","lipH":5,"lipW":2.7,"lipFront":"auto","skirtTaper":false,"notchFrame":true}},"mnt":{"style":"inboard","x":[140,70],"fit":null,"wall":3,"len":14,"cheek":11,"bolt":3,"postD":6.5,"magD":10,"magT":3,"adj":{"mode":"off","fwd":1,"aft":1,"pitchX":5,"rows":2,"pitchZ":5,"shims":true}},"rack":{"on":true,"print":"separate","attach":"hidden","pegD":4,"pegL":6,"w":null,"h":70,"d":10,"post":6,"style":"slats","slats":4,"slatT":3,"mesh":4,"lean":0,"topBar":"none","detailScale":1,"corner":"rounded","cornerAngle":58,"cornerSize":39,"cornerR":12.5,"hiddenFix":"selfTap","hiddenHead":"socket","hiddenPad":true,"hiddenDowel":true,"bands":[{"h":1,"fill":"mesh"}],"lights":"none"},"boxes":[],"stakes":{"pockets":false,"pitch":61,"sides":"none","sideH":30,"rubRail":true,"tiedowns":"none"},"rear":{"bumper":"tube","bumperW":130,"receiver":false,"lights":"oval","plate":true,"plateW":30,"plateH":15,"flapLink":true,"flapL":{"on":false,"w":null,"h":null,"ground":15,"t":1.2,"gap":6,"yOff":0,"cornerR":2},"flapR":{"on":false,"w":null,"h":null,"ground":15,"t":1.2,"gap":6,"yOff":0,"cornerR":2},"gooseneck":"ball","gnFwd":-30,"markers":true},"skirt":{"on":false,"depth":null,"rearDepth":null,"boxes":"off","boxDepth":null,"steps":false,"wMode":"cab","print":"separate","rearCorners":"wrap","wrapMax":80},"svc":{"topZ":null,"depth":null,"frontBottomZ":null,"rearBottomZ":null,"tailgate":true},"ladder":{"on":false,"h":null,"tube":null,"overCab":false,"overCabLen":60},"stakeBody":{"h":null,"slats":4,"rear":"gates"},"dump":{"sideH":15,"upper":"mesh","ribs":true,"bulkheadH":null,"shield":true,"shieldLen":null,"rearDoor":"barn"},"weld":{"on":false,"look":"custom","skill":0.2,"seed":1,"process":"tig","pattern":"continuous","stitchLen":null,"stitchPitch":null,"leg":1.2,"ripplePitch":null,"rippleDepth":0.2,"classes":{"edge":true,"box":true,"rack":true,"rear":true,"frame":true,"hidden":false},"decorative":true,"plug":true,"spatter":"auto","pores":"auto","skips":"auto","groups":{"deck":{"skill":null,"process":null,"pattern":null},"rack":{"skill":null,"process":"stick","pattern":"stitch"},"boxes":{"skill":null,"process":null,"pattern":null},"rear":{"skill":null,"process":null,"pattern":null},"mounts":{"skill":null,"process":null,"pattern":null},"body":{"skill":null,"process":null,"pattern":null},"stakes":{"skill":null,"process":null,"pattern":null}},"export":"merged","preview":"smooth","tint":false,"draw":false,"off":["clr.frame.L","clr.frame.R"]},"tab":{"at":null,"pitch":45,"count":2,"drop":6.4,"pilot":2.6,"depth":16.5,"blockLen":8,"reach":20.5,"hang":10.4,"bridgeDrop":3,"locators":true,"locLen":19.3,"locT":8.4,"locAhead":25.2,"reliefs":[],"reliefOut":null,"through":true},"cage":{"on":false,"style":"chase","seed":90824,"locks":["H","width"],"L":null,"Wf":null,"Wt":127,"Wr":105,"H":75,"lean":0,"od":null,"od2":null,"bendR":13.5,"hoopTop":"flat","notch":15,"hoopBrace":"X","planX":true,"rearBar":true,"rearBarH":12,"H2":52,"towerSet":14,"spareD":72,"bays":4,"rearFrac":0.52,"roof":"spine","Wout":null,"barH":13,"midU":0.58,"Wmid":91,"tailH":34,"kickU":0.37,"asRack":"replace","lightTab":false,"print":"auto","footSnap":true},"slider":{"on":false,"len":230,"w":38,"ref":"chassis","chassisW":83,"bodyW":150,"gap":8,"thk":12,"at":null},"comp":{"on":false,"cls":"class2","maxTireOD":120.65,"noRearSteer":true,"tireInsideBed":false,"minBreakover":null,"notes":""},"shk":{"on":true,"kind":"tower","x":60,"y":47,"z":22,"od":16,"loDx":-4,"loY":52,"loDz":-4,"towerLen":18,"towerAbove":5,"gap":2,"span":"side","cover":"open","frame":true}} },
 };
 export function applyBuild(r, key) {
   const b = BUILDS[key]; if (!b) return r;
@@ -617,10 +666,15 @@ export function applyChassis(r, key, opt = {}) {
     const at = r.mnt.style === p.mount && r.tab ? r.tab.at : null;
     r.mnt.style = p.mount; r.tab = { ...defaultTab(p.mount), ...(p.tab ? JSON.parse(JSON.stringify(p.tab)) : {}), at };
   }
+  else if (r.tab && r.tab.reliefs) { const own = JSON.stringify(r.tab.reliefs); if (Object.values(PRESETS.chassis).some((q) => q.tab && JSON.stringify(q.tab.reliefs) === own)) r.tab.reliefs = []; // v0.56.0: another frame's reliefs stay with that frame
+    for (const k of ['pitch', 'drop']) if (Object.values(PRESETS.chassis).some((q) => q.tab && k in q.tab && +r.tab[k] === q.tab[k])) r.tab[k] = defaultTab()[k]; } // v0.64.0: nor its hole spacing
   if (opt.build && p.build && BUILDS[p.build]) applyBuild(r, p.build); // v0.6.4: the frame family's default bed design
   else if (opt.bed && p.bed) applyRefBed(r, key);
   applyShockPreset(r, key); // v0.6.3: geometry only (on / span / cover / gap stay the user's)
   applyMeasured(r, key); // v0.6: calipered values for this frame win over the preset's estimates
+  // v0.63.0: a width that came from a plain deck's card follows the new frame's tires
+  const g = r.body && r.body.card && r.body.card.gave;
+  if (g && 'deck.w' in g && r.deck.len == null && r.deck.w === g['deck.w']) r.deck.w = g['deck.w'] = cardValue('deck.w', r);
   return r;
 }
 export function applyShockPreset(r, key) {
@@ -660,7 +714,7 @@ export function bedSizeOf(r) {
 export function applyBedSize(r, id) {
   const base = defaultRecipe(), pre = STYLE_PRESETS[r.body.style] || {}, q = bedSizes(r).find((b) => b.id === id);
   if (q) { if (tireWide(r)) r.skirt.wMode = 'cab'; r.deck.len = q.len; r.deck.w = q.w; if (r.stakes.pockets) r.stakes.pitch = 61; }
-  else if (id === 'auto') { const on = bedSizeOf(r); r.deck.len = null; if (on === 'auto' || on === 'custom') return r; r.deck.w = base.deck.w; r.stakes.pitch = pre['stakes.pitch'] ?? base.stakes.pitch; }
+  else if (id === 'auto') { const on = bedSizeOf(r); r.deck.len = null; if (on === 'auto' || on === 'custom') return r; r.deck.w = r.body.card ? cardValue('deck.w', r) : base.deck.w; if (r.body.card) { r.body.card.gave['deck.w'] = r.deck.w; r.body.card.had['deck.w'] ??= base.deck.w; } r.stakes.pitch = pre['stakes.pitch'] ?? base.stakes.pitch; }
   return r;
 }
 
@@ -698,7 +752,7 @@ function tabGeom(ctx, r, kind) {
     kind, pitch: clamp(num(t.pitch, P.pitch), 4, 200), count: clamp(Math.round(num(t.count, P.count)), 1, 4), drop: clamp(num(t.drop, P.drop), 1.5, 30),
     pilot: clamp(num(t.pilot, P.pilot), 1.6, 5), depth: clamp(num(t.depth, P.depth), 3, 40),
     blockLen: clamp(num(t.blockLen, 8), 4, 40), reach: clamp(num(t.reach, 20.5), 6, 60), hang: clamp(num(t.hang, 10.4), 4, 40), bridgeDrop: clamp(num(t.bridgeDrop, 3), 0, 30),
-    locators: t.locators !== false, locLen: clamp(num(t.locLen, 19.3), 4, 60), locT: clamp(num(t.locT, 8.4), 1.2, 20), locAhead: clamp(num(t.locAhead, 25.2), -200, 200),
+    through: !!t.through, locators: t.locators !== false, locLen: clamp(num(t.locLen, 19.3), 4, 60), locT: clamp(num(t.locT, 8.4), 1.2, 20), locAhead: clamp(num(t.locAhead, 25.2), -200, 200),
     reliefs: (t.reliefs || []).map((q) => [Math.min(q[0], q[1]), Math.max(q[0], q[1])]), reliefOut: t.reliefOut == null ? null : clamp(+t.reliefOut, 0, 200),
   };
   const autoX = d.xF - P.autoBack;
@@ -843,7 +897,7 @@ export function footSiteMap(ctx) {
     }
     for (const [a, b] of t.reliefs) for (const s of [1, -1]) boss.push([t.x1 - b, t.x1 - a, ...(s > 0 ? [rl.inside / 2 - 0.5, big] : [-big, -(rl.inside / 2 - 0.5)]), 'relief', 'a rail-top relief (no deck there)']);
   }
-  if (r.rear.plate && !ctx.skirt) { const pwid = (+r.rear.plateW || 30) + 4, yc = -(pwid / 2 + 10 * ds); head.push([d.xR, d.xR + 10, yc - pwid / 2, yc + pwid / 2, 'plate', 'the plate bracket']); }
+  if (r.rear.plate && !ctx.skirt) { const p = plateSpan(ctx); head.push([d.xR, d.xR + 10, p.y0, p.y1, 'plate', 'the plate bracket']); }
   if (ctx.shk && ctx.shk.need) for (const o of ctx.shk.openings) { const w = ctx.shk.wall; boss.push([o.cut[0] - w, o.cut[1] + w, o.cut[2] - w, o.cut[3] + w, ctx.shk.mode === 'hood' ? 'box' : 'keepout', ctx.shk.mode === 'hood' ? 'the shock hood' : ctx.shk.mode === 'pocket' ? 'the shock pocket (thin skin)' : 'the shock cut-out']); }
   if (ctx.koMode === 'cut') for (const k of ctx.keepouts || []) if (k.c[2] - k.s[2] / 2 < d.topZ + CAGE_FOOT.bossH && k.c[2] + k.s[2] / 2 > d.under) boss.push([k.c[0] - k.s[0] / 2, k.c[0] + k.s[0] / 2, k.c[1] - k.s[1] / 2, k.c[1] + k.s[1] / 2, 'keepout', `keep-out "${k.name}"`]);
   const near = (x, y, q, R) => { const dx = Math.max(q[0] - x, 0, x - q[1]), dy = Math.max(q[2] - y, 0, y - q[3]); return Math.hypot(dx, dy) < R; };

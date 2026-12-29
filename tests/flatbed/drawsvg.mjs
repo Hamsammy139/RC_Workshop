@@ -4,8 +4,9 @@
 // v0.36.0: weldDraw re-recorded (the headache rack's bars, and their weld lines, sit flush with its front face; Headache_Rack_Prints_Flat_Spec.md H1).
 // v0.41.0: fp73 re-recorded (its rail is 12 tall and its shock tower ends 31 above it; Rail_Measurements_and_Presets_Spec.md R3).
 // v0.47.0: fp73 re-recorded (its wheel tub roof is 2.8 taller, so the tire clears it by the full gap, and its bumper's ends are raised; Flatbed_On_Rails_and_Bed_Sizes_Spec.md).
+// v0.58.0: link re-recorded (its rail channels start 2 mm further forward, behind the closed rear wall; compared line by line with v0.57.0).
 import fs from 'fs'; import crypto from 'crypto';
-import * as K from '../../src/flatbed/kernel.js';
+import { K } from './oldmount.mjs'; // v0.56.0: recorded on rail saddles
 import { buildModel } from '../../src/flatbed/assemble.js';
 import { drawingSVG } from '../../src/flatbed/drawing.js';
 const recs = {};

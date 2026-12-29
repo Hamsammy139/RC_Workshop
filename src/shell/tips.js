@@ -16,7 +16,7 @@ const TIPS_UI = {
 
   /* ---- Front / Rear bumper: the bumper ---- */
   "bp-inSet": "Adds this bumper to the set: its parts go in the set's ZIP, BOM, design link and on the Assembly tab, and the set tag includes it.",
-  "bp-quick": "A complete bumper to start from. It sets only the keys it lists; the mounts and frame width stay. Every one but the Measured bar stack has 2 bar holes (B1, B2) and no recovery hook. Undo brings your build back.",
+  "bp-quick": "A complete bumper to start from. It sets only the keys it lists; the mounts and frame width stay. The lit card is the one your bumper still matches. Every one but the Measured bar stack has 2 bar holes (B1, B2) and no recovery hook. Undo brings your build back.",
   /* frame rails */
   "bp-bbFrameW": "The truck's frame width across the outside of the two rails. The mount plates bolt to the outside faces, so this is the gap between them.",
   "bp-railPreset": "Fills in the frame width from a measured frame, or from the Skid tab's rails. It is a tool: only the width is saved.",
@@ -191,10 +191,10 @@ const TIPS_UI = {
   "bp-bpPlace": "Where the bumper sits on the Assembly tab. Auto: from the skid and the wheelbase. Typed: the two values below.",
   "bp-wbPreset": "Common 1/10 wheelbases: 313 is the most common, then 324 and 330. Typed: any other number below. Measure yours.",
   "bp-bpWheelbase": "The truck's wheelbase, axle to axle. Auto placement puts B1 half of it plus the reach ahead of the skid's centre.",
-  "bp-bpRails": "The chassis rails, for where they hold both bumpers. Measured from photos, to about 1 mm. Typed: the height and reach below.",
+  "bp-bpRails": "The chassis rails. Picking a set puts its own bolt holes on both bumpers' mount plates and places the bumpers where it holds them. Typed: the numbers below.",
   "bp-bpSkidFwd": "How far the skid's centre sits ahead of the middle of the wheelbase. Behind it: negative.",
   "bp-bpRise": "From the middle of the skid's two rail bolts up to the bumper's rail bolts. Blank: as before, near the skid's top.",
-  "bp-railHoles": "Hole patterns measured on two sets of rails: 8 apart on the standard ones, 8.4 at the rear of the forward skid ones.",
+  "bp-railHoles": "The bolt holes measured on the rails picked under Placement, for this end. They fit those rails only. Typed: the boxes below.",
   "bp-bpReach": "How far B1 sits ahead of the axle.",
   "bp-bpFrontX": "Typed: B1's distance ahead of the skid's centre.",
   "bp-bpZ": "Typed: the rail slot's height above the skid's belly.",

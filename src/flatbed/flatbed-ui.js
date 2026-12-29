@@ -13,7 +13,7 @@ import { Viewer, featureEdges, hexToRgb } from './viewer.js';
 import { drawingSVG } from './drawing.js';
 import { buildReport } from './report.js';
 import { measurementPDF } from './pdf.js';
-import { APP_NAME, APP_VERSION, APP_ID, PRESETS, defaultRecipe, normalizeRecipe, derive, decodeRecipe, encodeRecipe, fromBodyFitter, fromSliderLink, fullScale, clamp, STYLES, STYLE_LABELS, applyStyle, applyChassis, applyRefBed, applyBuild, bedSizes, bedSizeOf, applyBedSize, BUILDS, lastMigrations, defaultTab, randomizeCage, MEAS_FIELDS, setMeasured, estimatedItems, COMP_CLASSES, fromVehicleProfile, toVehicleProfile, PROFILE_SCHEMA, shockEstimated, applyShockPreset, SHK_LABEL, shockGeom, shockHole } from './kernel.js';
+import { APP_NAME, APP_VERSION, APP_ID, PRESETS, defaultRecipe, normalizeRecipe, derive, decodeRecipe, encodeRecipe, fromBodyFitter, fromSliderLink, fullScale, clamp, STYLES, STYLE_CARDS, STYLE_LABELS, styleCard, applyStyle, applyChassis, applyRefBed, applyBuild, bedSizes, bedSizeOf, applyBedSize, BUILDS, lastMigrations, defaultTab, randomizeCage, MEAS_FIELDS, setMeasured, estimatedItems, COMP_CLASSES, fromVehicleProfile, toVehicleProfile, PROFILE_SCHEMA, shockEstimated, applyShockPreset, SHK_LABEL, shockGeom, shockHole } from './kernel.js';
 import { CAGE_STYLES, CAGE_LABELS, CAGE_USES, CAGE_LOCKABLE } from './cage.js';
 import { Solid } from './csg.js';
 import { GROUPS, oriLabel, toPrintFrame, STEP_IDS, stepState, buildModel, buildCoupon } from './assemble.js';
@@ -29,6 +29,7 @@ const TC = (c) => (typeof Theme !== 'undefined' && Theme.tc ? Theme.tc(c) : c); 
 // v0.27.0 (D7): the deck's Classic blue is the accent role, so it drew in the accent orange; on screen it takes the steel
 // role instead (the 3MF keeps GROUPS' own colours)
 const PC = (c) => TC(String(c).toUpperCase() === '#35A7E0' ? '#8FA3AE' : c);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); // v0.65.0
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(c)); return e; };
 const getP = (o, path) => path.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
 const setP = (o, path, v) => { const ks = path.split('.'); let a = o; for (let i = 0; i < ks.length - 1; i++) a = a[ks[i]]; a[ks[ks.length - 1]] = v; };
@@ -40,9 +41,11 @@ const state = { recipe: null, ctx: null, model: null, building: false, pending: 
 
 // v0.18.0: the shell hands the design in (boot / applyState); a fresh tab opens at the standalone's default recipe. The
 // standalone's own browser copy (LS) is read only by "Open your last flatbed from the standalone" (Vehicle, D10).
+// v0.56.0: a browser check that compares the fresh flatbed with an older page asks for the mount it had then (tests/browser/helpers.js)
+const freshRecipe = () => { const r = defaultRecipe(); if (window.__rssdOldMountFresh) { r.mnt.style = 'saddle'; r.tab.through = false; r.dump.hinge = r.stakeBody.hinge = 'pin'; } return r; };
 function loadInitial(st) {
   if (st && typeof st === 'object') { try { return migrated(normalizeRecipe(st)); } catch (e) { console.warn('bad flatbed design', e); } }
-  return defaultRecipe();
+  return freshRecipe();
 }
 // v0.6.4: tell the user once when a loaded design used something that was removed (e.g. the cross-brace mount)
 function migrated(r) { const notes = lastMigrations.map((q) => q.msg); if (notes.length) setTimeout(() => toast(notes.join(' '), 'warn'), 600); return r; }
@@ -60,6 +63,7 @@ const custom = (render, o = {}) => ({ type: 'custom', render, ...o });
 
 const lipOn = (r) => r.frm.edge.lip === 'on' || (r.frm.edge.lip === 'auto' && sty(r) !== 'stake' && (r.clr.mode === 'flat' || r.clr.overWheelL === 'none' || (!r.clr.overWheelLink && r.clr.overWheelR === 'none')));
 const sty = (r) => (r.body && r.body.style) || 'flatbed';
+const HINGES = [['screw', 'M2 screws'], ['screw25', 'M2.5 screws'], ['pin', '1.75 mm filament']], HINGE_TIP = 'Two screws per door, 10 mm long (8 on a low body). The lower one goes in from below before the body or post goes on the deck; the door turns on its tip. The upper one goes in from above, and the door lifts off without it. Changing this changes the doors and what they hang on, so print both.'; // v0.61.0
 const stakeGates = (r) => sty(r) === 'stake' && r.stakeBody.rear !== 'none' && r.stakeBody.rear !== 'fixed';
 const skirtOn = (r) => !!r.skirt.on && !['service', 'dump', 'stake'].includes(sty(r));
 const owNone = (r) => r.clr.overWheelL === 'none' || (!r.clr.overWheelLink && r.clr.overWheelR === 'none');
@@ -224,6 +228,7 @@ const FIELDSETS = [
     sel('stakeBody.sides', 'Sides', [['one', 'One piece'], ['sections', 'Sections']], { show: (r) => sty(r) === 'stake' }), // v0.37.0
     sel('stakeBody.front', 'Front', [['panel', 'Panel'], ['none', 'Open']], { show: (r) => sty(r) === 'stake' && !r.rack.on }), // v0.44.0
     sel('stakeBody.rear', 'Rear', [['gates', 'Swing gates'], ['none', 'Open']], { show: (r) => sty(r) === 'stake' }),
+    sel('stakeBody.hinge', 'Gate hinges', HINGES, { show: stakeGates, tip: HINGE_TIP }), // v0.61.0
     num('stakeBody.gateT', 'Gate thickness', 'mm', 2, 8, 0.1, { nullable: true, derived: (c) => clamp(4 * c.deck.ds, 3, 6), show: stakeGates }), // v0.48.0
     num('stakeBody.gateW', 'Gate upright width', 'mm', 3, 15, 0.5, { nullable: true, derived: (c) => clamp(5 * c.deck.ds, 4, 10), show: stakeGates }),
     hdr('Dump body', { show: (r) => sty(r) === 'dump' }),
@@ -234,6 +239,7 @@ const FIELDSETS = [
     bool('dump.shield', 'Cab shield', { show: (r) => sty(r) === 'dump' }),
     num('dump.shieldLen', 'Shield reach', 'mm', 5, 120, 0.5, { nullable: true, derived: (c) => 12 * 25.4 / c.scaleDen * c.deck.ds, show: (r) => sty(r) === 'dump' && r.dump.shield }),
     sel('dump.rearDoor', 'Rear', [['barn', 'Barn doors'], ['none', 'Open']], { show: (r) => sty(r) === 'dump' }),
+    sel('dump.hinge', 'Door hinges', HINGES, { show: (r) => sty(r) === 'dump' && r.dump.rearDoor !== 'none', tip: HINGE_TIP }), // v0.61.0
     num('dump.doorT', 'Door thickness', 'mm', 2, 8, 0.1, { nullable: true, derived: (c) => clamp(4 * c.deck.ds, 3, 6), show: (r) => sty(r) === 'dump' && r.dump.rearDoor !== 'none' }), // v0.49.0
   ] },
   { id: 'clearance', legend: 'Tire clearance', rows: [
@@ -267,7 +273,7 @@ const FIELDSETS = [
     num('shk.cutW', 'Cut-out width', 'mm', 5, 160, 0.5, { nullable: true, derived: (c) => c.shk && c.shk.cutW, show: shkMan, tip: 'Across the truck. With one opening across the frame this is the full width, centred on the centreline.' }),
     num('shk.cutX', 'Centre ahead of rear axle', 'mm', -150, 400, 0.5, { nullable: true, derived: (c) => c.shk && c.shk.cutX, show: shkMan, tip: 'Measure from the rear axle centre to the middle of the hole you want, along the truck.' }),
     num('shk.cutY', 'Centre from centreline', 'mm', 0, 150, 0.5, { nullable: true, derived: (c) => c.shk && c.shk.cutY, show: (r) => shkMan(r) && !(r.shk.span === 'across' || (r.shk.span === 'auto' && r.shk.kind === 'hoop')), tip: 'Truck centreline to the middle of each hole. Both sides get the same hole, mirrored.' }),
-    sel('shk.hole', 'Top bolt hole', () => [['', 'Typed'], ...(shkHoles(state.recipe) || []).map((h, i) => [String(i + 1), `Hole ${i + 1} (${f1(h[1])} above the rail)`])], { show: (r) => shkAuto(r) && !!shkHoles(r), onSet: setShockHole, tip: 'The holes along the rear shock tower, counted from the back. Placed from the front bed tab hole, so typing where that hole is places the tabs and the shocks.' }), // v0.41.0
+    sel('shk.hole', 'Top bolt hole', () => [['', 'Typed'], ...(shkHoles(state.recipe) || []).map((h, i) => [String(i + 1), `Hole ${i + 1} (${f1(h[1])} above the rail)`])], { show: (r) => shkAuto(r) && !!shkHoles(r), onSet: setShockHole, tip: 'The holes along the rear shock tower, counted from the back (two rows on the forward skid rails: the upper one first). Placed from the front bed tab hole, so typing where that hole is places the tabs and the shocks.' }), // v0.41.0
     num('shk.x', 'Top eye ahead of rear axle', 'mm', -150, 400, 0.5, { show: shkTyped, tip: 'Along the rail, rear axle centre to the shock top bolt.' }),
     num('shk.y', 'Top eye from centreline', 'mm', 0, 150, 0.5, { show: shkAuto, tip: 'Truck centreline to the middle of the shock top eye.' }),
     num('shk.z', 'Top eye above rail top', 'mm', -60, 250, 0.5, { show: shkTyped, tip: 'Rail top edge to the shock top bolt, at ride height. Negative when the shock top is below the rail top.' }),
@@ -286,7 +292,7 @@ const FIELDSETS = [
     bool('shk.frame', 'Frame the shock cut-outs', { show: (r) => shkCutOn(r) && r.shk.cover === 'open', tip: 'C-channel walls around each opening, like the wheel cut-outs.' }),
   ] },
   { id: 'mounts', legend: 'Frame & mounts', rows: [
-    sel('mnt.style', 'Mount style', [['saddle', 'Rail saddles'], ['saddle+magnets', 'Saddles + magnets'], ['posts', 'Body posts'], ['magnets', 'Magnets'], ['inboard', 'Between-rail tabs']], { onSet: applyMountStyle, tip: 'Between-rail tabs hang from the deck between the rails and take M3 screws from outside through the rails; the deck sits right on the rail tops.' }),
+    sel('mnt.style', 'Mount style', [['inboard', 'Between-rail tabs'], ['saddle', 'Rail saddles'], ['saddle+magnets', 'Saddles + magnets'], ['posts', 'Body posts'], ['magnets', 'Magnets']], { onSet: applyMountStyle, tip: 'Between-rail tabs hang from the deck between the rails and take M3 screws from outside through the rails; the deck sits right on the rail tops. Rail saddles hold the deck 11 mm higher, with room for deeper skirts and mud flaps.' }),
     list('mnt.x', 'Mount stations (from rear axle)', { show: (r) => !seatedR(r), tip: 'mm forward of the rear axle, comma separated. One saddle per station.' }),
     num('tab.at', 'Pattern position', 'mm', -100, 700, 0.1, { nullable: true, derived: (c) => c.tab && c.tab.atAuto, show: seatedR, tip: 'mm forward of the rear axle: the front tab hole. Auto places it from the deck front like the reference bed; caliper your frame and type the real value. Snaps to the nearest rail hole when you list them.' }),
     num('tab.pitch', 'Hole pitch', 'mm', 4, 200, 0.1, { show: seatedR, tip: 'Between-rail tabs: 45 mm apart.' }),
@@ -299,6 +305,7 @@ const FIELDSETS = [
     num('tab.reach', 'Tab reach from the rail', 'mm', 6, 60, 0.5, { show: inbR }),
     num('tab.hang', 'Tab hang below rail top', 'mm', 4, 40, 0.1, { show: inbR, tip: 'On a low deck the sills, cross-members and perimeter grow to this depth so the underside stays flat.' }),
     num('tab.bridgeDrop', 'Centre bridge depth', 'mm', 0, 30, 0.1, { show: inbR, tip: 'The middle between the tabs rises to this depth below the rail top (45° chamfers): driveshaft room.' }),
+    bool('tab.through', 'Rails run past the bed', { show: seatedR, tip: 'The step bumper and the plate bracket hang at the height of the rails. On: gaps in the bumper let the rails run on through it, and the plate hangs between them. Off: a whole bumper, for rails that end under the bed.' }), // v0.56.0
     bool('tab.locators', 'Outboard locators', { show: inbR, tip: 'Fingers outside the rails at the front of the deck (no screw). They centre the deck on the frame.' }),
     num('tab.locAhead', 'Locators ahead of hole 1', 'mm', -200, 200, 0.5, { show: (r) => inbR(r) && r.tab.locators }),
     num('tab.locLen', 'Locator length', 'mm', 4, 60, 0.5, { show: (r) => inbR(r) && r.tab.locators }),
@@ -329,7 +336,8 @@ const FIELDSETS = [
     num('frm.perimH', 'Perimeter / skirt depth', 'mm', 2, 20, 0.5),
     num('frm.perimT', 'Perimeter wall', 'mm', 0.8, 5, 0.1),
     // v0.6.6 under-deck clear zone
-    bool('frm.clear.on', 'Clear under the deck front', { tip: 'Leaves the under-frame out of a zone at the front of the deck, where trucks often carry parts bolted to the frame rails (body mounts, brackets, tower tops). The mounts and the deck plate stay. You can also click any under-frame member in the 3D view to remove just that one.' }),
+    // v0.58.0: in Basic too. Switched on from its starting values it clears everything at the front, front wall included
+    bool('frm.clear.on', 'Clear under the deck front', { onSet: onClear, tip: 'Leaves out the lower frame and the rail supports at the front of the deck, where trucks often carry parts bolted to the frame rails (body mounts, brackets, tower tops). The screw tabs or saddles and the deck plate stay, and side skirts end where the cleared area starts. In Advanced you can clear only the outside, or click any under-frame member in the 3D view to remove just that one.' }),
     num('frm.clear.len', 'Zone length from the deck front', 'mm', 2, 400, 0.5, { nullable: true, derived: (c) => c.frmClear && c.frmClear.zone && c.frmClear.zone.len, show: (r) => r.frm.clear.on, tip: 'Auto runs back to the middle of the first cross-member, so the frame left behind ends inside it.' }),
     sel('frm.clear.band', 'Zone width', [['outboard', 'Outside the rails (and the sill ends)'], ['rails', 'Over the rails and outboard'], ['full', 'Full width']], { show: (r) => r.frm.clear.on, tip: 'The sill front ends always go with the zone. Outside the rails: for parts bolted to the outside of the frame. Over the rails: also clears the front wall and cross-member ends over and beside the rails. Full width also takes the members between the rails (the tab blocks or saddles always stay).' }),
     sel('frm.clear.side', 'Sides', [['both', 'Both'], ['L', 'Left only'], ['R', 'Right only']], { show: (r) => r.frm.clear.on }),
@@ -583,7 +591,7 @@ function applyChassisPreset(v) {
 }
 function applyMountStyle(v) {
   const r = state.recipe; if (v !== 'inboard') dropShockHole();
-  if (v === 'inboard' && v !== r.mnt.style) r.tab = { ...defaultTab(v), at: r.tab.at, reliefs: r.tab.reliefs };
+  if (v === 'inboard' && v !== r.mnt.style) { const { pitch, drop } = { ...defaultTab(v), ...((PRESETS.chassis[r.veh.preset] || {}).tab || {}) }; r.tab = { ...defaultTab(v), pitch, drop, at: r.tab.at, reliefs: r.tab.reliefs }; } // v0.64.0: the frame's own holes
 }
 function renderPresetNote(node) {
   const r = state.recipe, p = PRESETS.chassis[r.veh.preset]; node.innerHTML = '';
@@ -691,10 +699,18 @@ function renderCageTools(node) {
 function applyTirePreset(v) { const t = PRESETS.tires.find((x) => x.id === v); if (t) { state.recipe.veh.tireDia = t.dia; state.recipe.veh.tireW = t.w; } }
 
 // ---------------- panel rendering ----------------
+// v0.58.0: "Clear under the deck front" switched on from its starting values clears the full width, front wall included. Those values
+// can also be a choice made in Advanced, so a zone switched off keeps them when it is switched on again
+let clearLeft = null;
+function onClear(on) {
+  const c = state.recipe.frm.clear, now = JSON.stringify([c.band, c.side, c.len, c.frontWall]);
+  if (!on) { clearLeft = now; return; }
+  if (now !== clearLeft && c.band === 'outboard' && !c.frontWall && c.len == null && c.side === 'both') { c.band = 'full'; c.frontWall = true; }
+}
 const rowsRef = [];
 // v0.18.0 (D6): Basic shows what picks the truck and the kind of bed; everything else is Advanced (hidden rows keep their values)
 const BASIC = new Set(['veh.preset', 'veh.wb', 'veh.tire', 'rail.inside', 'rail.t', 'rail.top', 'cab.source', 'cab.preset', 'cab.backX', 'cab.gap',
-  'deck.len', 'deck.rearOH', 'deck.w', 'deck.heightMode', 'deck.surface', 'clr.mode', 'shk.on', 'shk.span', 'mnt.style', 'mnt.x', 'tab.at',
+  'deck.len', 'deck.rearOH', 'deck.w', 'deck.heightMode', 'deck.surface', 'clr.mode', 'shk.on', 'shk.span', 'mnt.style', 'mnt.x', 'tab.at', 'frm.clear.on', 'frm.clear.len',
   'rack.on', 'rack.style', 'rack.print', 'rack.attach', 'cage.on', 'cage.style', 'stakes.pockets', 'stakes.sides', 'stakes.rubRail', 'rear.bumper', 'rear.lights',
   'rear.gooseneck', 'rear.plate', 'ladder.on', 'rear.flapL.on', 'rear.flapLink', 'rear.flapR.on', 'weld.on', 'weld.look', 'exp.pdf', 'skirt.on', 'svc.tailgate',
   'svc.gateH']); // v0.20.0: the tailgate height is Basic
@@ -821,22 +837,25 @@ function firstChange(id) {
 // body-style strip: generic side-view pictograms (drawn here, no photos) with Apply + Undo
 const PICTO = {
   flatbed: '<rect x="4" y="15" width="34" height="3"/><rect x="34" y="7" width="2" height="8"/>',
+  plain: '<rect x="4" y="15" width="32" height="3"/><path d="M10 15v1M16 15v1M22 15v1M28 15v1" class="gap"/>', // v0.63.0
+  plainRack: '<rect x="4" y="15" width="32" height="3"/><path d="M10 15v1M16 15v1M22 15v1M28 15v1" class="gap"/><rect x="34" y="9" width="2" height="6"/>',
   service: '<rect x="4" y="9" width="32" height="10"/><path d="M14 19a6 6 0 0 1 12 0z" class="cut"/><path d="M6 6h28" class="ln"/><path d="M8 6v3M32 6v3" class="ln"/>',
   skirted: '<rect x="4" y="11" width="34" height="2"/><rect x="4" y="13" width="34" height="6"/><path d="M14 19a6 6 0 0 1 12 0z" class="cut"/><rect x="34" y="3" width="2" height="8"/>',
   open: '<rect x="4" y="12" width="34" height="2"/><rect x="4" y="14" width="34" height="2"/><path d="M14 16a5 5 0 0 1 10 0z" class="cut"/><rect x="34" y="4" width="2" height="8"/><path d="M34 6h2" class="ln"/>',
-  dump: '<rect x="4" y="5" width="32" height="13"/><path d="M14 18a6 6 0 0 1 12 0z" class="cut"/><path d="M36 3h6v2h-6z"/>',
+  dump: '<rect x="4" y="5" width="32" height="13"/><path d="M14 18a6 6 0 0 1 12 0z" class="cut"/>',
+  dumpFull: '<rect x="4" y="5" width="32" height="13"/><path d="M14 18a6 6 0 0 1 12 0z" class="cut"/><path d="M36 3h6v2h-6z"/>', // v0.57.0
   stake: '<rect x="4" y="15" width="32" height="3"/><path d="M6 5v10M14 5v10M22 5v10M30 5v10M4 7h32M4 11h32" class="ln"/><rect x="34" y="4" width="2" height="11"/>',
 };
 function renderStyleStrip(node) {
-  const r = state.recipe, cur = sty(r);
+  const r = state.recipe, cur = styleCard(r);
   const key = cur + '|' + (state.styleUndo ? 'u' : '');
   if (node.dataset.key === key) return; node.dataset.key = key;
   node.innerHTML = '';
   const grid = el('div', { class: 'styleStrip' });
-  for (const st of STYLES) {
+  for (const st of STYLE_CARDS) {
     const svg = `<svg viewBox="0 0 44 26" aria-hidden="true"><g class="pic">${PICTO[st]}</g><circle cx="12" cy="21" r="4" class="wh"/><circle cx="28" cy="21" r="4" class="wh"/><rect x="38" y="6" width="6" height="12" class="cab"/></svg>`;
     grid.append(el('button', { type: 'button', class: 'styleCard' + (st === cur ? ' on' : ''), title: `Apply the ${STYLE_LABELS[st]} preset`, html: svg + `<span>${STYLE_LABELS[st]}</span>`, onclick: () => {
-      if (st === cur) return;
+      if (st === cur && !(st.startsWith('plain') && applyStyle(state.recipe, st).changed)) return; // v0.63.0: the lit plain deck puts its own settings back
       let n = 0, oh = ''; // v0.18.0: the shell's Undo (the message line) in place of the strip's own
       K.undoable(() => `${STYLE_LABELS[st]}: ${n} setting${n === 1 ? '' : 's'} changed.${oh} Vehicle, rails, cab and print settings are untouched.`, () => { const was = state.recipe.deck.rearOH, res = applyStyle(state.recipe, st); state.recipe = res.recipe; n = res.changed; if (was !== res.recipe.deck.rearOH) oh = ` Rear overhang ${was} → ${res.recipe.deck.rearOH} mm.`; });
       changed();
@@ -1291,7 +1310,7 @@ function updateChecks() {
   const ic = { ok: '✓', info: 'i', warn: '!', bad: '✕' };
   const order = { bad: 0, warn: 1, info: 2, ok: 3 };
   const cs = state.model.checks.concat(supportList().map((q) => ({ level: 'info', msg: `${q.label} needs supports as exported: ${Math.round(q.area)} mm² of it starts ${f1(q.z)} mm or more off the bed.` }))).sort((a, b) => order[a.level] - order[b.level]);
-  $('#checks').innerHTML = cs.map((c, i) => `<div class="chk ${c.level}"><span class="ic">${ic[c.level] || '·'}</span><span>${c.msg}${c.fix ? ` <button type="button" class="mini fix" data-i="${i}">${c.fix.label}</button>` : ''}</span></div>`).join('');
+  $('#checks').innerHTML = cs.map((c, i) => `<div class="chk ${c.level}"><span class="ic">${ic[c.level] || '·'}</span><span>${esc(c.msg)}${c.fix ? ` <button type="button" class="mini fix" data-i="${i}">${c.fix.label}</button>` : ''}</span></div>`).join('');
   for (const b of $('#checks').querySelectorAll('button.fix')) b.addEventListener('click', () => { const c = cs[+b.dataset.i]; if (!c || !c.fix) return; K.undoable(`${c.fix.label}: done.`, () => { for (const [k, v] of Object.entries(c.fix.set)) setP(state.recipe, k, v); }); changed(); }); // v0.18.0: undoable
   const bad = cs.filter((c) => c.level === 'bad');
   const note = $('#note');
@@ -1409,8 +1428,8 @@ async function importFile(file) {
     const buf = new Uint8Array(await file.arrayBuffer()); let json;
     if (/\.3mf$/i.test(file.name)) {
       const f = await unzipFind(buf, (n) => /recipe\.json$/i.test(n)); if (!f) throw new Error('No recipe inside that 3MF.');
-      json = JSON.parse(new TextDecoder().decode(f.data));
-    } else json = JSON.parse(new TextDecoder().decode(buf));
+      json = readDesign(new TextDecoder().decode(f.data));
+    } else json = readDesign(new TextDecoder().decode(buf));
     const prevR = state.recipe; // v0.18.0
     if (json.app === APP_ID) { K.undoable(`Loaded recipe "${json.name || file.name}".`, () => {}); state.recipe = normalizeRecipe(json); const notes = lastMigrations.map((q) => q.msg); toast(`Loaded recipe "${json.name || file.name}".${notes.length ? ' ' + notes.join(' ') : ''}`, notes.length ? 'warn' : ''); }
     else if (json.schema === PROFILE_SCHEMA) { K.undoable('Vehicle profile loaded.', () => {}); state.lastProfile = json; state.recipe = fromVehicleProfile(json, prevR); toast(`Vehicle profile "${json.name || file.name}" loaded: chassis, rails, frame, tabs and keep-outs (deck, body, cage and print kept).`); }
@@ -1647,13 +1666,13 @@ function exportFile(kind) {
 async function recipeFrom3mf(buf) {
   const f = await unzipFind(buf instanceof Uint8Array ? buf : new Uint8Array(buf), (n) => /recipe\.json$/i.test(n));
   if (!f) throw new Error('No flatbed recipe inside that 3MF.');
-  return JSON.parse(new TextDecoder().decode(f.data));
+  return readDesign(new TextDecoder().decode(f.data));
 }
 function rearBumperOn(r) { r = r || state.recipe; return !!(r && r.rear && r.rear.bumper && r.rear.bumper !== 'none'); }
 
 /* the dock: Reset with Undo, the main export (the STL ZIP) */
 function doReset() {
-  K.undoable('Reset the flatbed to the default work flatbed (313).', () => { state.recipe = defaultRecipe(); });
+  K.undoable('Reset the flatbed to the default work flatbed (313).', () => { state.recipe = freshRecipe(); });
   changed();
 }
 
@@ -1661,11 +1680,16 @@ function doReset() {
 const num0 = (f) => { try { const v = +f(); return v > 0 ? v : null; } catch (_) { return null; } };
 const skidRails = () => { try { const s = SkidApp.getState(); return +s.widY > 0 && +s.railThk > 0 ? { inside: +s.widY, t: +s.railThk } : null; } catch (_) { return null; } };
 const frontWb = () => num0(() => BumperApp.getState().bpWheelbase);
+// v0.64.0: the chassis preset for the rails the bumpers sit on
+const FRAME_OF = { std73: 'fp73', fwd: 'fskid' };
+const frontFrameKey = () => { try { return FRAME_OF[BumperApp.getState().bpRails] || null; } catch (_) { return null; } };
+function useFrame() { const k = frontFrameKey(); if (!k) return; K.undoable(`Chassis from the Front bumper tab: ${PRESETS.chassis[k].label}.`, () => applyChassisPreset(k)); changed(); refreshBridges(); }
 const rearTire = () => num0(() => RearBumperApp.getState().rbTireD);
 function bridgeRow() {
   const b = (id, label, title, fn) => el('button', { type: 'button', class: 'mini', id: 'fb-' + id, title, onclick: fn }, label);
   return el('div', { class: 'row btnrow fbBridges' },
     b('useRails', 'Use the Skid tab\'s rails', 'Copies the Skid tab\'s rail spacing and thickness here (with Undo).', useRails),
+    b('useFrame', 'Use the Front bumper tab\'s rails', 'Picks the chassis preset for the rails on the Front bumper tab, with its tab holes, reliefs and shock tower holes (with Undo).', useFrame), // v0.64.0
     b('useWb', 'Use the Front bumper tab\'s wheelbase', 'Copies the Front bumper tab\'s wheelbase here (with Undo).', useWb),
     b('useTire', 'Use the Rear bumper tab\'s tire Ø', 'Copies the Rear bumper tab\'s tire diameter here (with Undo).', useTire),
     b('useSliders', 'Use the Sliders tab', 'Takes the rails, wheelbase, rear overhang, body rocker line and the slider envelope from the Skid and Sliders tabs (with Undo).', useSliders));
@@ -1674,6 +1698,7 @@ function refreshBridges() {
   const r = state.recipe; if (!r) return;
   const rl = skidRails(), w = frontWb(), set1 = (id, txt, off) => { const e = $('#' + id); if (e) { e.textContent = txt; e.disabled = !!off; } };
   set1('useRails', `Use the Skid tab's rails${rl ? ` (${+rl.inside.toFixed(2)} / ${+rl.t.toFixed(2)})` : ''}`, !rl || (Math.abs(rl.inside - r.rail.inside) < 1e-9 && Math.abs(rl.t - r.rail.t) < 1e-9));
+  { const fk = frontFrameKey(); set1('useFrame', `Use the Front bumper tab's rails${fk ? ` (${PRESETS.chassis[fk].label})` : ''}`, !fk || fk === r.veh.preset); } // v0.64.0
   set1('useWb', `Use the Front bumper tab's wheelbase${w ? ` (${+w.toFixed(1)})` : ''}`, !w || Math.abs(w - r.veh.wb) < 1e-9);
 }
 function useNumbers(msg, fn) { K.undoable(msg, () => { fn(state.recipe); customFrame(); }); changed(); refreshBridges(); }
@@ -1704,7 +1729,7 @@ function lastStandaloneRow() {
   let has = false; try { has = !!K.store.get(LS); } catch (_) {}
   if (!has) return null;
   return el('div', { class: 'row btnrow' }, el('button', { type: 'button', class: 'mini', id: 'fb-openLast', title: 'The flatbed the standalone Flatbed Generator last showed in this browser (with Undo).', onclick: () => {
-    let r = null; try { r = normalizeRecipe(JSON.parse(K.store.get(LS))); } catch (e) { toast('The standalone\'s last flatbed can\'t be read.', 'bad'); return; }
+    let r = null; try { r = normalizeRecipe(readDesign(K.store.get(LS))); } catch (e) { toast('The standalone\'s last flatbed can\'t be read.', 'bad'); return; }
     K.undoable(`Opened "${r.name || 'flatbed'}", the standalone's last flatbed in this browser.`, () => { state.recipe = r; }); changed();
   } }, 'Open your last flatbed from the standalone'));
 }

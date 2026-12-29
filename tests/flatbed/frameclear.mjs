@@ -2,7 +2,8 @@
 // node test/frameclear.mjs
 import fs from 'fs';
 import { buildModel } from '../../src/flatbed/assemble.js';
-import { defaultRecipe, normalizeRecipe, decodeRecipe, derive, applyChassis, randomizeCage, cageIssues, toVehicleProfile } from '../../src/flatbed/kernel.js';
+import { normalizeRecipe, decodeRecipe, derive, randomizeCage, cageIssues, toVehicleProfile } from '../../src/flatbed/kernel.js';
+import { defaultRecipe, applyChassis } from './oldmount.mjs'; // v0.56.0: written for a deck on rail saddles
 import { cageGraph, footBosses, CAGE_STYLES, CAGE_FOOT } from '../../src/flatbed/cage.js';
 import { setId, designLink } from '../../src/flatbed/export.js';
 
@@ -87,7 +88,15 @@ const build = (r) => buildModel(r, { clearance: false });
   { const q = link(); q.frm.off = ['xmem.0', 'gone.9']; const mq = build(q), c = mq.checks.find((x) => x.id === 'frmClearGone'); yes('unknown id: reported with a fix that forgets it', !!c && JSON.stringify(c.fix.set['frm.off']) === '["xmem.0"]'); }
   { const q = normalizeRecipe({ ...link(), frm: { ...link().frm, off: ['xmem.0', 'xmem.0', 3, null] } }); yes('normalize: removed list deduped, strings only', JSON.stringify(q.frm.off) === '["xmem.0"]'); }
   // skirt glue tabs
-  { const q = defaultRecipe(); q.body.style = 'skirted'; q.skirt.on = true; q.frm.clear.on = true; const mq = build(q); yes('skirted deck: glue-tab warning', ids(mq).includes('frmClearSkirt') && tight(mq)); }
+  // v0.58.0: separate side skirts end where the zone starts; a wall removed by click still warns
+  for (const [style, side, band] of [['skirted', 'both', 'outboard'], ['open', 'both', 'full'], ['open', 'L', 'full'], ['skirted', 'R', 'rails']]) {
+    const mk = (on) => { const q = defaultRecipe(); q.body.style = style; q.skirt.on = true; Object.assign(q.frm.clear, { on, band, side, frontWall: band === 'full' }); return build(q); };
+    const mq = mk(true), m9 = mk(false), z2 = mq.ctx.frmClear.zone, xMax = (m, s) => Math.max(...m.parts.filter((p) => p.part.startsWith(`skirt_${s}`)).flatMap((p) => { let v = -1e9; for (let i = 0; i < p.plain.pos.length; i += 3) v = Math.max(v, p.plain.pos[i]); return [v]; }));
+    const ok = ['L', 'R'].every((s) => (side === 'both' || side === s ? xMax(mq, s) <= z2.x0 + 0.01 : Math.abs(xMax(mq, s) - xMax(m9, s)) < 0.01));
+    yes(`skirts, ${style} ${band} / ${side}: side skirts end at the zone, said so`, ok && tight(mq) && ids(mq).includes('frmClearSkirtEnd') && !ids(mq).includes('frmClearSkirt'), ['L', 'R'].map((s) => xMax(mq, s).toFixed(1)).join(',') + ` zone ${z2.x0.toFixed(1)}`); }
+  { const q = defaultRecipe(); q.body.style = 'skirted'; q.skirt.on = true; q.frm.off = ['perim.L.0']; const mq = build(q); yes('skirted deck, side wall clicked away: glue-tab warning', ids(mq).includes('frmClearSkirt') && tight(mq)); }
+  { const q = link(); q.deck.plateT = 3; Object.assign(q.frm.clear, { on: true, band: 'full', frontWall: true }); const c = build(q).checks.find((x) => x.id === 'frmClearPlate'), q6 = JSON.parse(JSON.stringify(q)); q6.deck.plateT = 7;
+    yes('thin plate over a cleared front: warning with a 7 mm fix, gone at 7 mm', !!c && c.fix.set['deck.plateT'] === 7 && !ids(build(q6)).includes('frmClearPlate')); }
   // a skirt printed with the deck hangs from the side and rear walls: those stay, and nothing floats
   { const q = defaultRecipe(); q.body.style = 'skirted'; q.skirt.on = true; q.skirt.print = 'integral'; q.deck.surface = 'planks'; Object.assign(q.frm.clear, { on: true, band: 'full' }); q.frm.off = ['perim.L.1', 'perim.rear.R'];
     const mq = build(q), dq = mq.ctx.deck, zq = (dq.under + dq.plateBot) / 2, q0 = JSON.parse(JSON.stringify(q)); q0.frm.clear.on = false; q0.frm.off = [];
@@ -97,6 +106,23 @@ const build = (r) => buildModel(r, { clearance: false });
   { const q = defaultRecipe(); q.frm.clear.on = true; q.frm.clear.len = 60; const c0 = derive(q), xF0 = c0.deck.xF, wb = c0.wb;
     q.mnt.x = [+(xF0 + wb - 25).toFixed(1), ...(q.mnt.x || []).slice(1)]; const mq = build(q), dd = mq.ctx.deck, X = mq.ctx.mnt.stations[0], cl = mq.ctx.rail.sillY, zq = (dd.under + dd.plateBot) / 2;
     yes('saddle deck: the sill over a saddle in the zone stays, said so', !mq.ctx.mnt.seated && X > dd.xF - 60 && solidAt(mq, [X + 4, cl, zq]) && solidAt(mq, [X + 4, -cl, zq]) && !solidAt(mq, [dd.xF - 5, cl, zq]) && mq.checks.some((c) => c.id === 'frmClearMount' && /saddle station 1/.test(c.msg)) && tight(mq), `station at ${(X - dd.xF).toFixed(1)}`); }
+  // v0.58.0: the rail slots in the rear wall are closed where a rear skirt or a tube bumper stands behind them, else open
+  for (const [skirt, bumper, open] of [[false, 'none', true], [false, 'tube', false], [true, 'none', false]]) {
+    const q = defaultRecipe(); q.body.style = 'open'; q.mnt.style = 'inboard'; q.skirt.on = skirt; q.rear.bumper = bumper; const mq = build(q), dd = mq.ctx.deck, f = mq.features.find((x) => x.name === 'rail channel' && x.bb[2] > 0);
+    const solid = !!f && solidAt(mq, [dd.xR + 1, (f.bb[2] + f.bb[3]) / 2, (dd.under + dd.plateBot) / 2]);
+    yes(`rail slots, skirt ${skirt}, bumper ${bumper}: ${open ? 'open' : 'closed, rail end given'}`, !!f && solid === !open && ids(mq).includes('railEnd') === !open && tight(mq)); }
+  // found in review: nothing at rail height on a raised deck, a tube between the rails, forward bracket holes, a typed deck top, a skirt cleared away
+  { const mk = (f) => { const q = defaultRecipe(); q.mnt.style = 'inboard'; q.rear.bumper = 'tube'; f(q); return build(q); }, end = (m) => m.checks.find((c) => c.id === 'railEnd');
+    const m0 = mk(() => {}), hi = mk((q) => { q.deck.heightMode = 'clear'; }), narrow = mk((q) => { q.rear.bumperW = 40; }), fwd = mk((q) => { Object.assign(q.mnt.adj, { mode: 'inline', fwd: 2, pitchX: 5 }); });
+    yes('rail end: only for something at rail height, across the rails', !!end(m0) && !end(hi) && !end(narrow));
+    const at = (m) => +/at least ([\d.]+) mm/.exec(end(m).msg)[1], b = Math.max(0, ...fwd.ctx.adj.bs);
+    yes('rail end: covers the forward bed positions', b > 0 && Math.abs(at(fwd) - at(m0) - b) < 0.11 && /every bed position/.test(end(fwd).msg), `${at(m0)} ${at(fwd)} ${b}`); }
+  { const q = defaultRecipe(); q.mnt.style = 'inboard'; q.deck.heightMode = 'manual'; q.deck.topZ = build(q).ctx.rail.top + 3; q.deck.plateT = 3; Object.assign(q.frm.clear, { on: true, band: 'full', frontWall: true });
+    const c = build(q).checks.find((x) => x.id === 'frmClearPlate'); for (const [k, v] of Object.entries(c.fix.set)) q.deck[k.split('.')[1]] = v;
+    const mq = build(q); yes('7 mm plate on a typed deck top: the top goes up, the rails stay clear', q.deck.plateT === 7 && !ids(mq).includes('deckLow') && Math.abs(mq.ctx.deck.plateBot - mq.ctx.rail.top) < 0.01); }
+  { const q = defaultRecipe(); q.body.style = 'skirted'; q.skirt.on = true; Object.assign(q.frm.clear, { on: true, band: 'full', len: 100 }); const mq = build(q);
+    yes('zone back to the wheel: the skirts it takes are named, not said to end there', ids(mq).includes('frmClearSkirtGone') && !ids(mq).includes('frmClearSkirtEnd') && !mq.parts.some((p) => /^skirt_[LR]f?$/.test(p.part)), mq.parts.map((p) => p.part).join()); }
+  { const q = defaultRecipe(); q.body.style = 'skirted'; q.skirt.on = true; q.skirt.print = 'integral'; q.deck.surface = 'planks'; Object.assign(q.frm.clear, { on: true, band: 'full' }); yes('integral skirt: no plate warning, its walls stay', !ids(build(q)).includes('frmClearPlate')); }
   // underbody boxes glue to the frame: auto ones move behind the zone, typed ones in it get a warning with a fix
   { const q = defaultRecipe(); q.frm.clear.on = true; q.frm.clear.len = 50; q.deck.len = 280; q.boxes = [{ type: 'underbody', side: 'both', len: 20, h: 20 }]; const mq = build(q), z2 = mq.ctx.frmClear.zone;
     const bx = mq.features.filter((f) => f.name === 'underbody');

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
 Printed-part photos (v0.32.0, Printed_Part_Photos_Spec.md): raw phone photos in prints/ (private, gitignored) become the
-public WebP files in media/photos/, with nothing in them but pixels.
+public AVIF files in media/photos/, with nothing in them but pixels.
 
   python tools/photo-clean.py [prints/crops.json] [--only name,name]
 
 For each entry of the crop list: turn the photo upright (its rotation flag), convert its colours to plain sRGB, blur the
 listed boxes and whatever is inside the listed outlines ("hide", for lettering beside a part), take dust specks out of the listed background boxes ("dust"), crop, shrink to maxEdge on the long side (an entry can set its own), a
-light auto-levels, brighten the shadows if asked ("lift", 1 = as shot), and save as WebP from the pixels alone: no EXIF, GPS, XMP, ICC, maker notes, thumbnails or gain maps. Each file is checked before it is written, and one that
-holds any of that is not saved. Needs Python 3 and Pillow (pip install pillow). node build.js never runs this; it only checks the results
+light auto-levels, brighten the shadows if asked ("lift", 1 = as shot), and save as AVIF from the pixels alone: no EXIF, GPS, XMP, ICC, maker notes, thumbnails or gain maps. Each file is checked before it is written, and one that
+holds any of that is not saved. Needs Python 3 and Pillow 11.3 or newer (pip install pillow). node build.js never runs this; it only checks the results
 (tools/image-meta.js).
 """
 import io, json, os, sys
@@ -17,18 +17,12 @@ from PIL import Image, ImageCms, ImageDraw, ImageFilter, ImageOps
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "media", "photos")
 SRGB = ImageCms.createProfile("sRGB")
-ALLOWED_WEBP = {b"VP8 ", b"VP8L", b"VP8X", b"ALPH"}
+QUALITY = 55  # AVIF; an entry can set its own ("quality")
 
 
-def webp_chunks(b):
-    if b[:4] != b"RIFF" or b[8:12] != b"WEBP":
-        raise ValueError("not a WebP file")
-    i, out = 12, []
-    while i + 8 <= len(b):
-        tag, n = b[i:i + 4], int.from_bytes(b[i + 4:i + 8], "little")
-        out.append(tag)
-        i += 8 + n + (n & 1)
-    return out
+def leftovers(b):
+    """Marks of metadata in an AVIF. build.js walks the whole file (tools/image-meta.js); this stops one before it is saved."""
+    return [k.decode() for k in (b"Exif", b"mime", b"prof", b"rICC", b"uuid", b"xmpmeta") if k in b]
 
 
 def blur_radius(w, h, least):
@@ -62,11 +56,11 @@ def clean(entry, max_edge):
     if lift != 1:
         im = im.point([round(255 * (v / 255) ** (1 / lift)) for v in range(256)] * 3)
     clean_im = Image.frombytes("RGB", im.size, im.tobytes())  # a fresh image: only the pixels come across, never im.info
-    path = os.path.join(OUT, entry["out"] + ".webp")
+    path = os.path.join(OUT, entry["out"] + ".avif")
     buf = io.BytesIO()
-    clean_im.save(buf, "WEBP", quality=75, method=6, exif=b"", icc_profile=None)
+    clean_im.save(buf, "AVIF", quality=entry.get("quality", QUALITY), speed=4, exif=b"", icc_profile=None)
     data = buf.getvalue()
-    bad = [c for c in webp_chunks(data) if c not in ALLOWED_WEBP]
+    bad = leftovers(data)
     if bad:
         raise SystemExit(f"{path}: not saved, it would still hold {bad}")
     with open(path, "wb") as f:  # only once it has passed: media/photos/ is public

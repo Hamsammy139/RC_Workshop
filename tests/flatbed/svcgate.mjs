@@ -2,7 +2,8 @@
 // rack's rear crossbar. Run: node tests/flatbed/svcgate.mjs
 import fs from 'fs';
 import { buildModel } from '../../src/flatbed/assemble.js';
-import { defaultRecipe, applyStyle, normalizeRecipe } from '../../src/flatbed/kernel.js';
+import { applyStyle, normalizeRecipe } from '../../src/flatbed/kernel.js';
+import { defaultRecipe } from './oldmount.mjs'; // v0.56.0: recorded on rail saddles
 import { setId } from '../../src/flatbed/export.js';
 let pass = 0, fail = 0;
 const ok = (c, msg) => { if (c) pass++; else { fail++; console.log('FAIL ' + msg); } };

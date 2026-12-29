@@ -1,6 +1,6 @@
 // modules/stakebody.js — stake body (v0.3 §5E): stake pockets on 24-in centres, removable slatted side
 // sections (≤ 48 in each, more sections as the body grows, never stretched), bottom slats cut around the
-// wheel tubs, bolt-on rear posts with swing gates on filament-pin hinges.
+// wheel tubs, bolt-on rear posts with swing gates on short screws or a filament pin.
 // v0.37.0 (Stake_Body_One_Piece_Sides_Spec.md): stakeBody.sides 'one' = one part per side, its slats running on over the wheel
 // tubs; 'sections' = removable lengths.
 // v0.43.1: both kinds run their slats to the deck's rear and over the rear posts, where M2 screws tie side and post together (the
@@ -11,7 +11,7 @@
 import { Solid } from '../csg.js';
 import { PX, NX, PY } from '../seams.js';
 import { clamp } from '../kernel.js';
-import { hingeKnuckles } from '../shapes.js';
+import { hingeBom, hingeKnuckles, hingeR, screwHinge } from '../shapes.js';
 
 // v0.48.0: the rear gates' thickness, and the width of the upright at each end (yA = the leaf's width, hinge to centre)
 export function stakeGate(ctx, yA = Infinity) {
@@ -33,7 +33,7 @@ export const stakeBodyModule = {
     const pw = inch(3) * ds, pd = inch(1.5) * ds, pitch = inch(24) * ds, bt = inch(1) * ds;
     const slatH = Math.min(inch(5) * ds, H / (2 * Math.max(1, sb.slats))), nS = clamp(Math.round(+sb.slats || 4), 2, 8);
     const rk = api.anchors.rack, xmems = api.anchors.xmems || [], tubs = api.anchors.tubs || [];
-    const postT = 5 * ds, gates = sb.rear !== 'none' && sb.rear !== 'fixed', pin = 1.75 + fit + hc, rK = 2.2 * ds;
+    const postT = 5 * ds, gates = sb.rear !== 'none' && sb.rear !== 'fixed', pin = 1.75 + fit + hc, rK = hingeR(sb.hinge, ds);
     const yoS = d.half - f.perimT - 0.6, xP0 = d.xR + 0.3, xP1 = xP0 + postT, xA = (xP0 + xP1) / 2; // the slats' inner line, the rear posts
     const halfRear = (s) => { const t = tubs.find((q) => q.side === s && !q.flat && q.x0 <= d.xR + postT + 2); return t ? t.yIn - 0.3 : yoS; };
     const gateY = (s) => halfRear(s) - postT - rK - 0.35;
@@ -238,21 +238,22 @@ export const stakeBodyModule = {
     api.anchors.pockets = pockets; api.anchors.stakeTies = ties; api.anchors.stakeKeys = keys; api.anchors.stakeFront = front;
     // rear posts + swing gates
     if (gates) {
-      let held = null, blocked = null; // v0.48.0: what limits the gates' thickness
+      let held = null, blocked = null; const hinges = []; // v0.48.0: what limits the gates' thickness
       for (const s of [1, -1]) {
         const yh = halfRear(s), yA = gateY(s);
         if (!gatesFit) { api.check({ id: 'stakeGate', step: 'extras', level: 'info', msg: 'No room for rear gates between the wheel tubs.' }); break; }
-        const hk = hingeKnuckles('z', [xA, s * yA, 0], d.topZ + 1, d.topZ + H - 1, rK, 5, 0.4, pin);
+        const sh = screwHinge(sb.hinge, [xA, s * yA], d.topZ + 0.4, d.topZ + H, rK, hc); hinges.push(sh); // v0.61.0
+        const hk = sh || hingeKnuckles('z', [xA, s * yA, 0], d.topZ + 1, d.topZ + H - 1, rK, 5, 0.4, pin);
         let post = Solid.box(xP0, xP1, ...[s * (yh - postT), s * (yh - (lap(s) ? lapGap : 0))].sort((p, q) => p - q), d.topZ, d.topZ + H);
         const webs = hk.A.map((k) => { const b = k.bbox; return Solid.box(xA - rK * 0.8, xA + rK * 0.8, ...[s * yA, s * (yh - postT + 0.05)].sort((p, q) => p - q), b.mn[2], b.mx[2]); });
-        post = Solid.unionAll([post, ...hk.A, ...webs, Solid.cylinder('z', [xA, s * (yh - postT / 2), d.topZ - 1.5 + 0.01], 1.5, 3.02, 16)]).subtract(hk.pin);
+        post = Solid.unionAll([post, ...hk.A, ...webs, Solid.cylinder('z', [xA, s * (yh - postT / 2), d.topZ - 1.5 + 0.01], 1.5, 3.02, 16)]); if (!sh) post = post.subtract(hk.pin);
         deck.sub(3, Solid.cylinder('z', [xA, s * (yh - postT / 2), d.topZ - 1.75 + 0.5], (3 + 2 * fit + hc) / 2, 4.5, 16).tag({ name: 'rear post peg socket', type: 'socket', fastener: 'printed Ø3 peg, glue' }));
         if (keys[s].length) { // v0.44.0: open at the top, so the side drops in; it stops above the slat that takes the screw
           const g0 = KEY[1][0] + cJ - cJ * Math.SQRT2, yS = s * (yh - fit), prof = [[-1, KEY[0][1] + cJ], [g0, KEY[0][1] + cJ], [g0 + KEY[2][0] - KEY[1][0], KEY[2][1] + cJ], [KEY[3][0] + 0.25, KEY[2][1] + cJ]];
           post = post.subtract(Solid.prism(plan2([...prof.map(([t, w]) => [xA - w, t]), ...prof.slice().reverse().map(([t, w]) => [xA + w, t])], s, yS), [], Math.min(...keys[s].map((k) => k[0])) - 0.4, d.topZ + H + 1, 'z'));
         }
         const pp = api.part(`rear_post_${s > 0 ? 'L' : 'R'}`, { group: 'stakes', ori: 'up', split: 'none', label: `Rear post ${s > 0 ? 'L' : 'R'}` });
-        pp.add(0, post);
+        pp.add(0, post); if (sh) for (const h of sh.postCuts) pp.sub(1, h);
         for (const z of ties[s]) pp.sub(1, Solid.cylinder('y', [xA, s * (yh - lapGap - bite / 2 + 0.25), z], 0.85, bite + 0.5, 16).tag({ name: 'side screw pilot', type: 'pilot', fastener: 'M2 self-tapping' })); // pilot bites: no hole comp
         // gate: a stile at each end, slats, knuckles on the hinge edge. v0.48.0: its cab side is flat, level with the knuckles, and prints on the
         // plate (it used to hang on the round knuckles). It never comes more than 0.8 mm behind the pin, so it opens as far as before; more
@@ -269,15 +270,17 @@ export const stakeBodyModule = {
         const gp = [bar(yC, yC + s * g.W, zb0, zt0), bar(s * (yA - nIn - g.W), s * yA, zb0, zt0)];
         const gap = (H - 1 - nS * slatH) / (nS - 1);
         for (let k = 0; k < nS; k++) { const zt = d.topZ + H - k * (slatH + gap); gp.push(bar(yC, s * yA, Math.max(zt - slatH, zb0), zt)); }
-        const notch = hk.clearA.map((k, i) => { const b = k.bbox; return Solid.box(xr - 1, xf + 1, ...[s * (yA - nIn), s * (yA + 1)].sort(sorted), i ? b.mn[2] : d.topZ, i < hk.clearA.length - 1 ? b.mx[2] : zt0 + 1); });
+        const notch = hk.clearA.map((k, i) => { const b = k.bbox; return Solid.box(xr - 1, xf + 1, ...[s * (yA - nIn), s * (yA + 1)].sort(sorted), i ? b.mn[2] : d.topZ, sh || i < hk.clearA.length - 1 ? b.mx[2] : zt0 + 1); });
         const feet = hk.B.map((k) => { const b = k.bbox; return Solid.box(xA, xf, ...[s * (yA - 0.5), s * (yA + rK)].sort(sorted), b.mn[2], b.mx[2]); }); // square to the plate, not a round edge
         let gate = Solid.subtractAll(Solid.unionAll(gp), notch);
-        gate = Solid.unionAll([gate, ...hk.B, ...feet]).subtract(hk.pin);
+        if (sh) gate = gate.subtract(Solid.box(xr - 1, xf + 1, ...[s * (yA - nIn), s * (yA + 1)].sort(sorted), ...sh.headRoom)); // open above the head
+        gate = Solid.unionAll([gate, ...hk.B, ...feet]); if (!sh) gate = gate.subtract(hk.pin);
         const gpart = api.part(`gate_${s > 0 ? 'L' : 'R'}`, { group: 'stakes', ori: 'faceDown', split: 'none', label: `Rear gate ${s > 0 ? 'L' : 'R'}` });
-        gpart.add(0, gate);
+        gpart.add(0, gate); if (sh) for (const h of sh.leafCuts) gpart.sub(1, h);
         api.feature({ name: 'rear gate', group: 'stakes', bb: [xr, xf, ...[s * 0.3, s * yh].sort((p, q) => p - q), d.topZ, d.topZ + H], side: s });
       }
-      api.bom({ kind: 'part', qty: 2, size: `1.75 mm filament × ${Math.round(H)} mm`, what: 'rear gate hinge pins (pull them to lift the gates off)' });
+      hingeBom(api, sb, hinges, 'rear gates', 'rear posts go');
+      if (!hinges[0]) api.bom({ kind: 'part', qty: 2, size: `1.75 mm filament × ${Math.round(H)} mm`, what: 'rear gate hinge pins (pull them to lift the gates off)' });
       if (blocked) api.check({ id: 'stakeGateRoom', step: 'extras', level: 'warn', msg: `The ${blocked} stand against the closed rear gates. Move them forward, or set the rear to Open.` });
       else if (held) api.check({ id: 'stakeGateRoom', step: 'extras', level: 'info', msg: `Rear gates held to ${held.T.toFixed(1)} mm thick: the ${held.what} stand right in front of them.` });
       const nT = ties[1].length + ties[-1].length;

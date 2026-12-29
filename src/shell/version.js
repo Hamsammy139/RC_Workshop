@@ -1,2 +1,2 @@
 /* combined app version (spec §9.3) -- shown in the header, the STL header and BOM.txt */
-const APP_VERSION = "0.55.0";
+const APP_VERSION = "0.65.0";

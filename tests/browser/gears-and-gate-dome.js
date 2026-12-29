@@ -146,7 +146,7 @@ const ORA_BUILD = `(() => { const o = model(readP(), true), a = o.A ? o.A.M.posi
   await open(DIST); const atag0 = await page.evaluate(() => AccessoryApp.atag());
   await tab("accessories");
   const subs = await page.evaluate(() => [...document.querySelectorAll("#ac-modTabs .tab")].map(b => b.dataset.mod).join(","));
-  ok(subs === "cooler,ammocan,tote,crate,bucket,waterjug,drum,propane,gascan,extinguisher,tools,lumber,ladder,haybale,firewood,sparetire,traction,pallet,block,gate,cone", "21 sub-tabs in three rows (v0.23.0), the gate dome in Course: " + subs);
+  ok(subs === "cooler,ammocan,toolbox,tote,crate,bucket,waterjug,drum,propane,gascan,extinguisher,tools,roofrack,lumber,ladder,haybale,firewood,sparetire,traction,pallet,block,gate,cone", "23 sub-tabs in three rows (v0.60.0), the gate dome in Course: " + subs);
   await page.evaluate(() => [...document.querySelectorAll("#ac-modTabs .tab")].find(b => b.dataset.mod === "gate").click()); await settle(2000);
   const g = () => page.evaluate(() => { const m = AccessoryApp.current(), e = Shell._test.vp().extras.accessories; return { name: AccessoryApp.name("stl"), size: m.metrics.size.map(v => +v.toFixed(2)), tris: m.metrics.tris, wt: m.metrics.watertight, vp: e ? e.list.reduce((a, x) => a + x.pos.length / 9, 0) : 0, scaleRow: !document.getElementById("ac-f-print_scale").closest(".row").hidden, legend: (l => (l.querySelector(".uFoldName") || l).textContent)(document.querySelector("#ac-fs-mount legend")) }; });
   let G = await g();

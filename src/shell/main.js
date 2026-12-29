@@ -214,7 +214,7 @@ const Shell = (() => {
     if (!text) return null;
     let s = String(text).trim(); const m = s.match(/cfg=([^&\s]+)/); if (m) s = m[1];
     let o = null;
-    try { o = JSON.parse(b64d(decodeURIComponent(s))); } catch (e) { try { o = JSON.parse(s); } catch (_) { o = null; } }
+    try { o = readDesign(b64d(decodeURIComponent(s))); } catch (e) { try { o = readDesign(s); } catch (_) { o = null; } }
     // v0.5.0: the standalone accessory generator's link (URL-safe base64 of its recipe, v1–v3) or recipe file
     // v0.28.0 (B1): a stray "%" (e.g. "100%") made decodeURIComponent throw here, so the import failed with no message
     if (!o || typeof o !== "object") { let u = s; try { u = decodeURIComponent(s); } catch (_) { return null; } const r = AccessoryApp.decodeLegacy(u); return r ? { kind: "acc", o: r } : null; }
@@ -312,6 +312,14 @@ const Shell = (() => {
   // v0.18.0 (Flatbed_Foldin_Spec.md D8): the flatbed's own rear bumper and the Rear bumper tab's would sit in the same place
   function twoRear() { try { return !!(inc.flatbed && inc.rearBumper && FlatbedApp.rearBumperOn(lazyState("flatbed"))); } catch (_) { return false; } }
   /* v0.41.0 (Rail_Measurements_and_Presets_Spec.md R4): the Flatbed's rail top and the one the bumpers' rails give, both above the ground */
+  // v0.64.0: the flatbed and the bumpers on two different measured frames
+  function framesDiffer() {
+    try {
+      if (!inc.flatbed || !(inc.bumper || inc.rearBumper)) return "";
+      const F = lazyState("flatbed"), k = BumperApp.readP().bpRails, on = { fp73: "std73", fskid: "fwd" }[F && F.veh && F.veh.preset], S = BumperApp.railSets;
+      return on && S[k] && on !== k ? `Different rails: the Flatbed is on ${S[on].label}, the bumpers on ${S[k].label}. ` : "";
+    } catch (_) { return ""; }
+  }
   const BELLY_Z = 43; // the belly clearance the rear's slot height starts from
   function railTopNote() {
     const el = $s("as-railTop"); if (!el) return; let t = "";
@@ -322,7 +330,7 @@ const Shell = (() => {
         if (Math.abs(z - +F.rail.top) > 10) t = `Heights differ: the Flatbed has the rail tops ${Math.round(+F.rail.top)} above the ground. The bumpers' rails put them at about ${Math.round(z)}, with the skid's belly ${Math.round(belly)} up. Measure your ride height, then set Frame top height on the Flatbed tab.`;
       }
     } catch (_) { t = ""; }
-    el.textContent = t; el.hidden = !t;
+    t = framesDiffer() + t; el.textContent = t; el.hidden = !t;
   }
   function twoRearNote() { const w = $s("as-twoRear"); if (w) w.hidden = !twoRear(); }
   S.setInc = (k, v) => { inc[k] = !!v; if (inc[k]) ensure(k); syncInc(); refreshAssembly(); S.persistSoon(); };
@@ -564,7 +572,7 @@ const Shell = (() => {
     let t = String(text); if (t.charCodeAt(0) === 0xFEFF) t = t.slice(1);
     if (t.length > JSON_MAX) return { err: "That doesn't look like a design file (it's over 5 MB)." };
     if (!t.trim()) return { err: "The file is empty." };
-    let o = null; try { o = JSON.parse(t); } catch (e) { o = undefined; }
+    let o = null; try { o = readDesign(t); } catch (e) { o = undefined; }
     if (o !== undefined) {
       if (!o || typeof o !== "object" || Array.isArray(o)) return { err: "That isn't a design from this app." };
       { const r = bumperDims(o); if (r) return r; }
@@ -1177,6 +1185,9 @@ const Shell = (() => {
     S.undoableButton($s("sl-keepOnSkid"), "slider", () => `Kept the bottom on the skid: the top stays at ${(+Link.st.topZ).toFixed(1)} mm and the bottom is flush.`); // v0.5.3
     const optText = el => (el.selectedOptions && el.selectedOptions[0] ? el.selectedOptions[0].textContent : el.value).trim();
     S.undoableSelect($s("sk-presetBody"), "skid", el => el.value === "custom" ? null : `Applied the ${optText(el)} preset.`);
+    // v0.64.0: the rails' own bolt holes go on both bumpers (bumper-ui.js), one step for Undo
+    S.rearFrameHoles = () => { ensure("rearBumper"); RearBumperApp.useFrameHoles(); };
+    S.undoableSelect($s("bp-bpRails"), "bumper", el => el.value ? `Rails: ${optText(el)}. Their bolt holes are on both bumpers' mount plates.` : null);
     S.undoableSelect($s("sl-quickBuild"), "slider", el => el.value === "" ? null : `Applied the ${optText(el)} quick build.`);
     S.undoableSelect($s("sl-bottomSwap"), "slider", el => { const n = el.dataset.last; el.dataset.last = ""; return n ? `Changed the bottom: ${n}.${el.dataset.moved || ""}` : null; });
     S.undoableSelect($s("sl-vehiclePreset"), "slider", el => `Applied the ${optText(el)} vehicle scale.`);

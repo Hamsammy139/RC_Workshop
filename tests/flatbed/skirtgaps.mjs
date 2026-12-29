@@ -14,7 +14,7 @@ export function skirtGaps(r) {
   const parts = m.parts.filter((p) => p.name === 'deck' || /^skirt_/.test(p.name)), out = [];
   if (!ctx.skirt) return { out, parts, ctx };
   const cuts = m.features.filter((f) => f.kind === 'cut' && /^wheel (notch|arch)$/.test(f.name)).map((f) => f.bb);
-  const rails = m.features.filter((f) => f.name === 'rail channel').map((f) => f.bb); // open at the rear face only
+  const rails = m.features.filter((f) => f.name === 'rail channel').map((f) => f.bb).filter((b) => b[0] < d.xR + 0.5); // v0.58.0: only where the rails run on past the bed; a rear skirt closes them
   const rc = Math.max(d.cornerR, SKIN) + 0.5, z0 = Math.min(ctx.skirt.zB, ctx.skirt.zBR) - 1, z1 = d.topZ;
   for (const face of ['L', 'R', 'rear']) {
     const rear = face === 'rear', s = face === 'R' ? -1 : 1, u = rear ? 1 : 0, u0 = rear ? -d.fHalf : d.xR, u1 = rear ? d.fHalf : d.xF;

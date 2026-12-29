@@ -4,6 +4,161 @@ Every release keeps the parts the same unless it says so: the same settings give
 link and design file still opens. Each release is a git tag (`v0.15.0`, …). The regression suites compare against the
 page at an earlier tag (`tests/run-all.js` fetches it with `git show`).
 
+## v0.65.0: roof racks
+
+A new item on the Accessories tab. Every other part, file, name and tag stays the same.
+
+- **Accessories, Roof rack**: a **flat platform**, a **basket** or **crossbars**, on four feet (six on the long ones). Six starting sizes for 1/10
+  bodies: platform 110 × 115, 140 × 125 and 190 × 125, basket 140 × 125 and 190 × 125, crossbars 110 × 115. The sizes are real racks
+  divided by ten; which roof each one suits is a guess, so measure yours.
+- **Sizes are printed mm, with no scale.** Length and width are the outside of the whole rack. The height comes from the options, so this item
+  has no Z box and no *Keep proportions*.
+- **Front and rear foot height** are set apart, for a roof that slopes. M3 screws come up through the roof into the feet, through
+  **washer plates** that keep them from pulling through. The **Drawing** view has a 1:1 drill template.
+- **Prints without supports**: the rack upside down in one piece, the basket's sides flat beside it, held by M2 screws.
+- **Slat width** and **Slat gap** at 0 follow the style, so changing the style gives that style's slats.
+- **Strength, estimates only**, for a 2.4 kg truck resting on one spot of a 140 basket in PETG, with a target of 1.5: the side's top rail 5.9, a side pushed over
+  3.1, the floor about 3, the end of a front or rear panel 1.6. That last one was 1.15 until its corner posts were made wider. Hard hits and the
+  screws are not in it. Not test-printed. Not for PLA on a truck left in the sun.
+- **Plate layout**: a rack with loose pieces lays them in rows, so a basket fits a 256 mm bed. Other items' layouts don't change.
+- **Fixed: a design from someone else could run code in the page.** Text in a shared file or link (a flatbed keep-out's name, its height mode, a
+  slider hole's size, the body mount's hole count) was shown as HTML. It is plain text now.
+- **Fixed: the license plate's 3MF was an empty file in the set's ZIP** (since v0.10.0). The plate's own download was fine.
+- **Tests**: new `accessory:roofrack`, `browser:roof-rack` and `browser:design-text`.
+
+## v0.64.0: bolt holes that belong to a frame
+
+Saved designs, a fresh page and every existing preset give the same files, names and tags as before. Files change when you pick a set of rails.
+
+- **Front bumper, Rails**: picking a set puts that frame's own bolt holes on both bumpers' mount plates, one step for Undo. Standard rails: 2 holes
+  8 apart, front and rear. Forward skid rails: 4 stepped holes at the front, 4 holes 8.4 apart at the rear, whose middle is now placed where
+  those four holes are (219.8 behind the skid's bolts; the slot still goes to the last two).
+- **Hole pattern** lists only the picked rails' holes for that end. *Use these rails' bolt holes* applies them on either bumper tab. A plate with
+  another frame's holes gets a warning.
+- **Flatbed**: a **Forward skid rails** chassis preset: tab holes 46.5 apart and 6.2 below the rail top, one relief for the solid rear tower, and
+  its ten shock holes. The wheelbase, rail spacing and thickness are estimates until typed under *Measured on my truck*.
+- **Flatbed**: *Use the Front bumper tab's rails* picks the matching preset. **Assembly** says when the bed and the bumpers are on different frames.
+- Skid and sliders are unchanged: both frames take the same skid bolts.
+- **Tests**: `browser:rail-presets` and `flatbed:railtabs` cover both frames.
+
+## v0.63.0: more starting styles, with pictures
+
+New styles only add choices: every design keeps its parts, bytes and set tag.
+
+- **Pictures instead of a list**: the Skid, Sliders, Front bumper and Rear bumper tabs show their styles as cards under **Presets**. The lit
+  card is the one the part still matches. The bumper tabs' **Apply** button now reads **Start over**.
+- **Flatbed**: two new cards, **Plain deck** and **Plain deck + rack**. Planks, no boxes, tubs, pockets, rub rail or bumper, 150 mm wide
+  (140 on the narrowest frame, so the tires clear), with shock clearance on. Picking another card puts back what these set, unless you changed it.
+- **Skid**: an **End shape** row with **Standard 40°**, **Smooth 30°** and **Long front 22°**. It only changes the two ends.
+- **Sliders**: quick builds **Curved underside** and **Flat-sided underside**.
+- **Front bumper**: **Mid-width plate (160)**, **Frame-width (104)** and **Low two-rail guard**. **Rear bumper**: **Mid-width, lifted ends (160)**.
+- **A deck in several pieces is an error now**: on a flat deck a wide shock opening can cut the bed from side to side. The app used to say
+  "Ready to print".
+- **Strength, estimates in PLA** with 3 kg on one spot and a target of 2: plain deck, rear corner, 2.4 with the frame rails under the whole
+  deck and 1.2 when they stop at the shock opening. With the usual 3 mm plate and 2 mm walls it was 1.5 and 0.9, so these two cards use 4 and 4.
+  Bumper ends: frame-width 10, rear mid-width 10, low guard 7. The front mid-width plate could not be worked out, but has the same section as the rear one. The low guard's tubes are 6 mm because 4.5 came out near 1 by hand calculation.
+  Not test-printed.
+- **Tests**: new `browser:style-cards`; `flatbed:styledefaults` builds the plain decks on every frame preset.
+
+## v0.62.0: quicker on slower computers, and a smaller page
+
+No part changes: every part keeps its bytes and its set tag, and the page looks the same.
+
+- **Tabs open and edits land sooner.** Naming the controls for screen readers searched the whole page once for every control, on every tab
+  and every edit. It now looks the labels up once (`names()` in `src/shell/unify.js`). Don't read `el.labels` in a loop.
+- **Rear bumper**: the departure angle skips the points that can't change it. **Sliders** and the print check weld their meshes on whole
+  numbers instead of text. The results are identical (`tests/speed-same-answer.js` compares them with the old way).
+- **3D view**: a dimension label is measured when its text, the window, the fonts or the theme changes, not in every frame.
+- **The page is about a fifth smaller** (6.09 to 4.81 MB before v0.60.0 and v0.61.0). `tools/page-slim.js` takes the comments and spare
+  spaces out of the built page, and `build-integrity` checks that the code that is left is the same program. The full page is `fullPage()` in
+  `build.js`: read that in a test that looks for source comments. Names are not shortened, because the Flatbed uses function names.
+- **Photos** are AVIF files, 40% smaller at the same look. `tools/image-meta.js` checks them for metadata like the others.
+- **Fonts are inside the page**, so it no longer asks a font service for them. Only the lettering of the Plate tab still does.
+- **New tests**: `speed-same-answer` and `browser:speed-guard`, which counts the slow lookups instead of timing them. `build-integrity`
+  prints what the page's size is made of.
+
+## v0.61.0: screw hinges for the dump doors and stake gates
+
+New dump and stake bodies hang their rear doors on short screws. A design saved before keeps its filament pins, its STL bytes and its set tag.
+
+- **Door hinges / Gate hinges**: *M2 screws* (the start value of the Landscape dump, Dump + toolboxes and Stake body cards), *M2.5 screws* or
+  *1.75 mm filament* as before. Two screws per door, 10 mm long, or 8 where a low side leaves no room for 10. Lower still, the doors hang on
+  filament and a message says so.
+- **How it goes together**: the lower screw goes up into the body or rear post before that goes on the deck, and its tip is the pivot. The door
+  drops over the tip and the upper screw goes in from above, with its head below the door's top edge. Without that screw the door lifts off.
+- **Strength**: the door's hinge barrel runs almost its whole height, and the dump body has a post inside each rear corner that carries the hinges.
+  Estimates in PLA: 4.4 with 10 N on the free edge of a door at its stop, and 3.2 for the body with 10 N down on an open door.
+- The screws are on the parts list, and the door and the part it hangs on have to be printed with the same setting.
+- **Tests**: `flatbed:doorscrews` is new; `flatbed:dumpdoor` and `flatbed:stakeside` check the doors on screws and on filament.
+
+## v0.60.0: toolboxes on the Accessories tab
+
+A new accessory. Every other part keeps its bytes, and every design keeps its tags.
+
+- **Toolbox** (Bed gear): the Flatbed tab's crossbox, low-side box and underbody box as parts of their own. At 1/10 they are the size
+  *+ Add* gives them on a bed.
+- **Top surface**: diamond plate, wood planks or smooth, as on the flatbed's deck. The planks are their own color in the 3MF.
+- **Front**: latches, door panels or plain. **Hinge** along the back is optional; it stands out 1 mm so it shows.
+- **Hollow with lift-off lid**: an open box, and a lid on a plug lip. A crossbox and its lid lie side by side on a 256 mm plate.
+- The details are in printed mm at every scale, as on the flatbed. A box too small for one goes without it, and a note says so.
+- **Tests**: the `accessory` suite has a `toolbox` section.
+- **Not test-printed yet.**
+
+## v0.59.0: the slider's height without its lip
+
+Display only: every part keeps its bytes and its set tag.
+
+- **Sliders**: a slider with a lip shows a second height on the 3D view, labelled *no lip*, and a **Height without lip** tile beside
+  **Size**. An end wall and end tab are left out of it too, and the tile names what was left out. Like Size, it is measured on the built
+  slider as it sits on the truck, so it includes the frame tab and the pitch. It is hidden when it would match the full height.
+- **A lip on the right slider only**: the height is now measured on that slider. It used to come from the left one, so it missed the lip.
+- **Copy dimensions (CSV)** has the new row.
+- **Tests**: `browser:slider-nolip` compares the number with the same slider built without the rim.
+
+## v0.58.0: clear under the front of the flatbed's deck, and closed rail slots at the rear
+
+The deck changes on between-rail tabs with a rear skirt or a whole tube bumper (the slots), and side skirts change where **Clear under the deck
+front** was on. Every design keeps its set tag.
+
+- **Clear under the deck front** (Frame & mounts) and its length are in Basic now. Switched on from its starting values it clears the whole
+  width and the front wall, so nothing hangs under the front of the deck except the screw tabs or saddles. Advanced still has the narrower choices.
+- **Side skirts** end where the cleared area starts. They used to run on to the deck front with a gap above them and nothing to glue to. A message says when the area takes a whole skirt.
+- **Plate thickness**: a warning with a *Use a 7 mm plate* button when the front is cleared and the plate is thinner. Estimate on a 150 mm deck
+  in PLA with 3 kg on a front corner: safety factor 1.9 with the frame, 0.8 to 1.1 without it at 3 mm, 2.3 without it at 7 mm.
+- **Rail slots in the rear wall** are closed when a rear skirt or a whole tube bumper stands right behind them. No rail could pass there, so
+  they were only holes. A note says where the frame rails have to end. Behind a rear skirt the bumper gets no gaps for the rails either.
+  With neither, or with a tube bumper built around the rails (**Rails run past the bed**), the slots stay open.
+- **Tests**: `flatbed:frameclear` checks where the skirts end, the plate warning and the slots. `flatbed:skirtgaps` no longer skips the slots.
+- **Not test-printed yet.**
+
+## v0.57.0: a plain dump body
+
+Only what the dump card starts with changes. Saved designs and links give the same bytes and keep their set tag.
+
+- **Landscape dump** starts without the cab shield and the underbody toolboxes. Sides, wheel tubs, rear doors and bumper are the same.
+- **Dump + toolboxes** is a new card with what Landscape dump started with before: the cab shield and a pair of underbody toolboxes. The
+  strip marks it when a dump body has either, so picking Landscape dump takes them off.
+- Picking any body style now sets the cab shield to that style's own start value, as it does the toolboxes.
+- **Tests**: `flatbed:styledefaults` 2c, and both dump cards in `flatbed:railtabs`.
+
+## v0.56.0: flatbeds sit on between-rail tabs
+
+New flatbeds change. Saved designs and links open on the mount they were saved with and keep their set tag; their parts change only
+in the two toolbox and skirt cases below.
+
+- **Mount style** starts as **Between-rail tabs** on every body style and chassis preset (it was Rail saddles). The deck sits on the rail
+  tops, 11 mm lower than before. A design with no mount style in it still opens on saddles.
+- What the lower deck costs: the rear skirt of the **Skirted hauler** and **Open deck** is only 6 mm deep, so it has no lights or
+  plate and the side steps go; mud flaps still need saddles. The app says so for each.
+- **Rails run past the bed** (`tab.through`, on for new designs, off for older ones): the step bumper now hangs at rail height, so it gets
+  a slot for each rail, its weld beads stop beside them, and the plate bracket hangs between the rails.
+  The tube bumper is built in pieces around the rails. A plate wider than the gap says so and offers the width that fits.
+- Changing from a tab frame to another chassis clears that frame's rail-top reliefs.
+- **Skirt toolboxes** on a high deck with between-rail tabs ran 3.4 mm into the outboard rail locators. They now go round them.
+  Underbody toolboxes start outside the locators too.
+- **Shallow rear skirts** (about 4 mm) next to a deeper side skirt no longer get a corner angle that left a nick with a strip under it.
+- **Tests**: `flatbed:railtabs`; the suites that compare with older recordings start from `tests/flatbed/oldmount.mjs`.
+
 ## v0.55.0: find a setting
 
 No part changes: every design gives the same bytes and keeps its set tag.

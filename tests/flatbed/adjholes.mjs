@@ -1,7 +1,8 @@
 // v0.6.2 extra rail-hole positions on the mount brackets: node test/adjholes.mjs
 import fs from 'fs';
 import { buildModel } from '../../src/flatbed/assemble.js';
-import { defaultRecipe, normalizeRecipe, derive, applyChassis, toVehicleProfile, fromVehicleProfile } from '../../src/flatbed/kernel.js';
+import { normalizeRecipe, derive, toVehicleProfile, fromVehicleProfile } from '../../src/flatbed/kernel.js';
+import { defaultRecipe, applyChassis } from './oldmount.mjs'; // v0.56.0: recorded on rail saddles
 import { setId } from '../../src/flatbed/export.js';
 
 let bad = 0;

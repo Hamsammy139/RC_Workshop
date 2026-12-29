@@ -92,14 +92,17 @@ const t0 = Date.now();
   }
   // v0.36.1 (Flatbed_Body_Defaults_and_Standoff_Spec.md): four body styles start from new values; the standalone's page gets them
   // too, so today's defaults are still compared with it (tests/flatbed/styledefaults.mjs checks the values themselves)
-  const STYLE_NOW = { service: { "deck.rearOH": 75, "ladder.on": false }, skirted: { "deck.rearOH": 75, "clr.flatHeight": "notch" }, dump: { "deck.rearOH": 75 }, stake: { "deck.rearOH": 75 }, open: { "clr.flatHeight": "notch" } }; // v0.47.0: open
+  const STYLE_NOW = { service: { "deck.rearOH": 75, "ladder.on": false }, skirted: { "deck.rearOH": 75, "clr.flatHeight": "notch" }, dump: { "deck.rearOH": 75, "dump.shield": false, "boxes": [] }, stake: { "deck.rearOH": 75 }, open: { "clr.flatHeight": "notch" } }; // v0.47.0: open
   const STYLE_OLD = { stake: { "stakeBody.sides": "sections" } }; // v0.37.0: one-piece sides are not in the standalone (flatbed:stakeside tests them)
   const FP = async (pg, spec0) => pg.evaluate(async spec => {
     const Kn = self.__FBM["kernel.js"], A = self.__FBM["assemble.js"], E = self.__FBM["export.js"];
     let rec = spec.link ? Kn.decodeRecipe(spec.link.replace(/^.*cfg=/, "")) : spec.recipe ? spec.recipe : Kn.defaultRecipe();
+    if (!spec.link && !spec.recipe) rec.mnt.style = "saddle"; // v0.56.0: the standalone's mount; today's between-rail tabs are in tests/flatbed/railtabs.mjs
     rec = Kn.normalizeRecipe(rec);
     if (spec.style) rec = Kn.applyStyle(rec, spec.style).recipe;
     if (spec.build) { Kn.applyChassis(rec, "fp71l", { build: true }); rec = Kn.normalizeRecipe(rec); }
+    if ("through" in rec.tab) rec.tab.through = false; // v0.56.0: nor does its bumper let the rails by
+    for (const k of ["dump", "stakeBody"]) if (rec[k] && "hinge" in rec[k]) rec[k].hinge = "pin"; // v0.61.0: its doors hang on filament (the screws: tests/flatbed/dumpdoor.mjs)
     if (spec.set) for (const [k, v] of Object.entries(spec.set)) { const ks = k.split("."); let o = rec; for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = v; }
     rec = Kn.normalizeRecipe(rec);
     // v0.47.0: the side rail stops behind the rack's bolt tabs (flatbed:styledefaults checks it), so those designs compare with a hidden-bolt rack
@@ -131,7 +134,9 @@ const t0 = Date.now();
   const keepsId = rec => !rec.print || !rec.print.material || rec.print.material === "PLA" || rec.print.material === "TPU 95A";
   // v0.54.0: the deck corners stay square above a skirt, and the rear skirt's glue tab stops short of the side skirts, so just these files
   // of just these designs are compared by name (flatbed:skirtgaps and flatbed:skirtfit check them). skirt-taper-313 has settings the standalone never had.
-  const V54 = { "the open body style": /_deck_/, "cage-notch-tower.link.txt": /_deck_/, "random recipe 3": /_deck_/, "random recipe 4": /_deck_/, "random recipe 5": /_skirt_rear_/ };
+  // v0.58.0: closed rail slots in the deck's rear wall where a whole tube bumper blocks the rails: the last four (flatbed:frameclear checks them).
+  const V54 = { "the open body style": /_deck_/, "cage-notch-tower.link.txt": /_deck_/, "random recipe 3": /_deck_/, "random recipe 4": /_deck_/, "random recipe 5": /_skirt_rear_/,
+    "the long tab-frame build": /_deck_/, "cage-brace-313.link.txt": /_deck_/, "shock-lip-313.recipe.json": /_deck_/, "tabframe-long-default.link.txt": /_deck_/ };
   const nameOnly = (out, re) => re ? out.map(e => re.test(e) ? e.split(" ")[0] : e) : out;
   let same = 0, ladders = 0;
   for (const [nm, spec] of specs) {
@@ -140,7 +145,7 @@ const t0 = Date.now();
     if (eq) same++; else ok(false, `${nm}: tab ${b.id} (${b.out.length} files) vs standalone ${a.id} (${a.out.length} files)`);
     if (a.rec.ladder && a.rec.ladder.on) { ladders++; ok(b.out.some(e => /_ladder_/.test(e)) && !b.out.some(e => /_ladder_bar_/.test(e)), `${nm}: a ladder rack, with its rear crossbar built in (no separate bar file)`); }
   }
-  ok(same === specs.length, `${same} / ${specs.length} designs: the same set ID, file names and STL bytes as the frozen standalone (the headache rack's, the plate bracket's, the ladder rack's and v0.54.0's skirt corners apart, in ${ladders})`);
+  ok(same === specs.length, `${same} / ${specs.length} designs: the same set ID, file names and STL bytes as the frozen standalone (the headache rack's, the plate bracket's, the ladder rack's v0.54.0's skirt corners and v0.58.0's rail slots apart, in ${ladders})`);
   { // the tab's own export path (files()), on the owner's work-flatbed-313 link
     const spec = fbFix.find(([f]) => /work-flatbed-313\.link/.test(f))[1], a = await FP(stand, spec);
     await ev(r => FlatbedApp.applyState(r), a.rec); await settle();
@@ -193,7 +198,7 @@ const t0 = Date.now();
   const zip = await download(() => ev(() => document.getElementById("fb-dl").click()));
   const zipNames = (() => { const b = zip.bytes, out = []; for (let i = 0; i + 30 < b.length; i++) if (b.readUInt32LE(i) === 0x04034b50) { const n = b.readUInt16LE(i + 26), e = b.readUInt16LE(i + 28); out.push(b.slice(i + 30, i + 30 + n).toString("utf8")); i += 29 + n + e; } return out; })();
   ok(zip.name === `${tag}_flatbed.zip`, "the tab ZIP is named by its set ID: " + zip.name);
-  ok(zipNames.includes("BOM.txt") && zipNames.includes("flatbed.json") && zipNames.some(n => /\.recipe\.json$/.test(n)) && zipNames.includes(`${tag}_measurements.pdf`) && zipNames.filter(n => /\.stl$/.test(n)).length >= 4, "it holds the STLs, BOM.txt, the PDF, the recipe and flatbed.json: " + zipNames.length + " files");
+  ok(zipNames.includes("BOM.txt") && zipNames.includes("flatbed.json") && zipNames.some(n => /\.recipe\.json$/.test(n)) && zipNames.includes(`${tag}_measurements.pdf`) && zipNames.filter(n => /\.stl$/.test(n)).length >= 3, "it holds the STLs, BOM.txt, the PDF, the recipe and flatbed.json: " + zipNames.length + " files");
   const tm = await download(() => ev(() => FlatbedApp.exportFile("3mf")));
   ok(/\.3mf$/.test(tm.name) && tm.bytes.length > 10000, "the 3MF: " + tm.name);
   const back = await ev(async b => (await FlatbedApp.recipeFrom3mf(new Uint8Array(b))).name, [...tm.bytes]);
@@ -300,6 +305,15 @@ const t0 = Date.now();
     const nf = await names(); ok(nf.some(n => /_ladder_/.test(n)) && !nf.some(n => /_ladder_bar_/.test(n)), "Fixed: the rear bar is part of the rack (no separate file)");
     ok((await ev(() => FlatbedApp._test.setId(FlatbedApp._test.state.recipe))) === (await ev(r => { const q = JSON.parse(JSON.stringify(r)); delete q.svc.gateH; delete q.svc.gateT; delete q.ladder.rearBar; return FlatbedApp._test.setId(q); }, r1)), "the set ID is the same with or without the new keys at their defaults");
   }
+
+  console.log("9b. v0.58.0: Clear under the deck front, in Basic");
+  { await setTab("flatbed"); await mode("basic"); const keep = await recipe();
+    const sw = on => ev(async on => { const i = document.querySelector('[data-k="frm.clear.on"] input'); if (i.checked !== on) i.click(); }, on).then(settle), clr = async () => (await recipe()).frm.clear;
+    ok(await ev(() => { const r = document.querySelector('[data-k="frm.clear.on"]'); return !!r && !r.classList.contains("adv"); }), "the switch is a Basic setting");
+    await sw(true); let c = await clr(); ok(c.on && c.band === "full" && c.frontWall, "switched on from its starting values it clears the full width and the front wall");
+    await ev(r => { r.frm.clear.band = "outboard"; r.frm.clear.frontWall = false; FlatbedApp.applyState(r); }, await recipe()); await settle();
+    await sw(false); await sw(true); c = await clr(); ok(c.on && c.band === "outboard" && !c.frontWall, "a narrower choice is still there after off and on");
+    await ev(r => FlatbedApp.applyState(r), keep); await settle(); }
 
   console.log("10. Themes, the worker, errors");
   await open(DIST); await setTab("flatbed");

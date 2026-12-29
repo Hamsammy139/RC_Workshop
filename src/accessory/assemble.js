@@ -70,13 +70,26 @@ function unionVolume(meshes, cells = 140) {
 function gridFor(n, fp, gap) { const cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols); return { cols, rows, w: cols * fp[0] + (cols - 1) * gap, h: rows * fp[1] + (rows - 1) * gap }; }
 function fitsBed(n, fp, gap, bed) { const g = gridFor(n, fp, gap); return fp[2] <= bed[2] && ((g.w <= bed[0] && g.h <= bed[1]) || (g.h <= bed[0] && g.w <= bed[1])); }
 
+// v0.65.0: pieces in rows, 4 mm apart, tallest first: each goes in the first row with room. Of several row widths, the one that needs
+// the smallest square is kept, so a basket and its four sides fit a common bed (in one line they are over half a metre).
+function packRows(pieces, gap = 4) {
+  const order = pieces.map((p, i) => i).sort((a, b) => pieces[b].h - pieces[a].h || a - b), widest = Math.max(...pieces.map((p) => p.w)); let best = null;
+  for (const W of new Set([widest, ...pieces.map((p) => widest + gap + p.w)])) {
+    const rows = [], at = []; let h = 0, w = 0;
+    for (const i of order) { const p = pieces[i]; let r = rows.find((q) => q.x + p.w <= W + 1e-6 && p.h <= q.h + 1e-6); if (!r) { r = { x: 0, y: rows.length ? h + gap : 0, h: p.h }; rows.push(r); h = r.y + r.h; }
+      at[i] = [r.x, r.y]; w = Math.max(w, r.x + p.w); r.x += p.w + gap; }
+    if (!best || Math.max(w, h) < Math.max(best.w, best.h) - 1e-6) best = { at, w, h };
+  }
+  return best;
+}
+
 // ---------- model ----------
 function buildModel(R) {
   const t0 = Date.now();
   const mod = R.module, M = MODULES[mod], m = view(R), pr = R.print, s = M.modelSize ? 1 : scaleFactor(pr), u = R.units; // v0.11.0: a model-size item (the gate dome) is built as typed
   const B = M.build(m, { s });
   const paints = M.paints(m);
-  const parts = B.parts.map((p) => ({ id: p.id, paint: p.paint, group: p.group || 'main', merge: p.merge || 'shell', printed: p.printed, solid: p.solid, mesh: p.solid.toMesh(), body: p.body }));
+  const parts = B.parts.map((p) => ({ id: p.id, paint: p.paint, group: p.group || 'main', merge: p.merge || 'shell', printed: p.printed, solid: p.solid, mesh: p.solid.toMesh(), body: p.body, ...(p.loose ? { loose: true } : {}) })); // v0.65.0: loose: on the plate only (washer plates)
 
   // printable shells per group (assembled frame)
   const groups = {};
@@ -97,15 +110,19 @@ function buildModel(R) {
   // print layout: each group oriented, set on z = 0, packed along x; then copies on a grid, centred on the bed
   const order = ['main', ...Object.keys(groups).filter((g) => g !== 'main')];
   const placed = []; let x = 0, depth = 0, height = 0;
+  const pieces = []; // v0.65.0: with packRows (the roof rack), each piece's box, to lay them in rows below
   for (const g of order) {
     if (!groups[g]) continue;
     const fn = g === 'main' ? orients[orient].fn : (B.groupPrint && B.groupPrint[g]) || ((p) => p);
     const list = shells.filter((sh) => sh.group === g).map((sh) => ({ ...sh, mesh: xformMesh(sh.mesh, fn) }));
     const bb = meshBox(list.map((q) => q.mesh));
     const d = [x - bb.mn[0], -(bb.mn[1] + bb.mx[1]) / 2, -bb.mn[2]];
+    if (B.packRows) { pieces.push({ list, bb, w: bb.mx[0] - bb.mn[0], h: bb.mx[1] - bb.mn[1] }); height = Math.max(height, bb.mx[2] - bb.mn[2]); continue; }
     for (const q of list) placed.push({ ...q, mesh: moveMesh(q.mesh, d) });
     x += bb.mx[0] - bb.mn[0] + 4; depth = Math.max(depth, bb.mx[1] - bb.mn[1]); height = Math.max(height, bb.mx[2] - bb.mn[2]);
   }
+  if (B.packRows) { const P = packRows(pieces); x = P.w + 4; depth = P.h;
+    pieces.forEach((p, i) => { const [px, py] = P.at[i]; for (const q of p.list) placed.push({ ...q, mesh: moveMesh(q.mesh, [px - p.bb.mn[0], py - depth / 2 - p.bb.mn[1], -p.bb.mn[2]]) }); }); }
   const fp = [x - 4, depth, height];
   const bed = PRINTERS[pr.printer].bed, copies = Math.max(1, Math.min(64, pr.copies | 0)), grid = gridFor(copies, fp, pr.gapCopies);
   const printShells = [];
@@ -137,10 +154,14 @@ function buildModel(R) {
   // v0.11.1 (Accessory_Printed_Size_Spec.md D5): no size limits, so no "at its limit" line; each item's own checks still apply
 
   // ---------- metrics ----------
-  const volEach = Object.keys(groups).reduce((a, g) => a + unionVolume(shells.filter((q) => q.group === g).map((q) => q.mesh)), 0);
+  const volOf = {}; for (const g of Object.keys(groups)) volOf[g] = unionVolume(shells.filter((q) => q.group === g).map((q) => q.mesh));
+  const volEach = Object.keys(groups).reduce((a, g) => a + volOf[g], 0);
+  if (B.weigh) { const g = (B.weigh.groups.reduce((a, k) => a + (volOf[k] || 0), 0) * B.weigh.rho) / 1000; // v0.65.0: what the roof carries (solid PETG)
+    B.tiles.push({ k: B.weigh.tile, v: `≈${Math.round(g)}`, u: 'g', s: 'solid PETG' });
+    if (g > B.weigh.over) add('info', `About ${Math.round(g)} g on the roof. A heavy rack makes the truck tip sooner.`); }
   const exact = shells.length === Object.keys(groups).length;
   const vol = (volEach * copies) / 1000;
-  const bbA = meshBox(parts.filter((p) => p.group === 'main').map((p) => p.mesh));
+  const bbA = meshBox(parts.filter((p) => (B.sizeGroups || ['main']).includes(p.group)).map((p) => p.mesh)); // v0.65.0: a basket's sides count
   const size = [0, 1, 2].map((k) => bbA.mx[k] - bbA.mn[k]);
   const U = UNITS[u].label;
   const tiles = [

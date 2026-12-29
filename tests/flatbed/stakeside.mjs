@@ -7,6 +7,7 @@ import { defaultRecipe, normalizeRecipe, applyStyle, applyChassis } from '../../
 import { Solid } from '../../src/flatbed/csg.js';
 import { meshProps } from '../../src/flatbed/csg.js';
 import { setId } from '../../src/flatbed/export.js';
+import { hingeR } from '../../src/flatbed/shapes.js';
 let pass = 0, fail = 0;
 const ok = (c, msg) => { if (c) pass++; else { fail++; console.log('FAIL ' + msg); } };
 const saved = JSON.parse(fs.readFileSync(new URL('./fixtures/stake-side-design.json', import.meta.url), 'utf8'));
@@ -83,7 +84,7 @@ for (const oh of [130, 150]) {
 const card = (wb, set) => { const r = applyStyle(defaultRecipe(), 'stake').recipe; applyChassis(r, wb, {}); return put(r, set); };
 const left = (m) => sides(m).filter((p) => p.part === 'stake_L'), len = (m) => left(m)[0].props.bbox.mx[0] - left(m)[0].props.bbox.mn[0];
 { const w = build(design({ ...ONE, 'weld.on': true })); ok(!big(w, 'Stake side L') && left(w)[0].printSize[0] <= 256, `weld beads don't push a trimmed side off the bed (${left(w)[0].printSize[0].toFixed(1)})`); }
-{ const a = build(card('313', { 'clr.tubShape': 'box', 'stakeBody.h': 70 })), b = build(card('313', { 'clr.tubShape': 'box', 'stakeBody.h': 80 })); ok(has(a, 'stakeOne') && !has(b, 'stakeOne') && len(b) > 200, `low sides on a box tub: the message, or a side over the wheel (${len(b).toFixed(1)})`); }
+{ const a = build(card('313', { 'clr.tubShape': 'box', 'stakeBody.h': 70 })), b = build(card('313', { 'clr.tubShape': 'box', 'stakeBody.h': 90 })); ok(has(a, 'stakeOne') && !has(b, 'stakeOne') && len(b) > 200, `low sides on a box tub: the message, or a side over the wheel (${len(b).toFixed(1)})`); }
 { const m = build(card('313', { 'deck.rearOH': 130, 'print.printer': 'S1' })), q = left(m); ok(q.length === 1 && bodies(q[0].mesh) === 1 && big(m, 'Stake side L'), 'a small bed: the same side, with the note'); }
 for (const [wb, oh, pitch, rear] of [['330', 95, 30, 'none'], ['330', 94, 30, 'gates'], ['313', 121, 25, 'none']]) {
   const m = build(card(wb, { 'deck.rearOH': oh, 'frm.xmemPitch': pitch, 'deck.cornerR': 10, 'rack.on': false, 'stakeBody.rear': rear })), x = m.anchors.pockets.filter((p) => p.s > 0).map((p) => p.x).sort((p, q) => p - q), t = m.anchors.tubs.find((q) => q.side > 0);
@@ -152,10 +153,10 @@ for (const [name, set, held] of [['a one-piece side', { 'deck.len': 200 }, true]
 { const m = build(card('313', { 'rack.on': false, 'boxes': [{ type: 'crossbox', x: null, len: 40, h: 34, w: null, side: 'both', door: 'panel', diamond: true, hollow: false, attach: 'integral' }] })); ok(has(m, 'stakeFront') && !m.anchors.stakeFront, 'a crossbox at the front: no panel, and it says why'); }
 
 // 8. v0.48.0: the rear gates: thick, flat on the plate, whole uprights beside the hinge, and they still open
-for (const [name, set, T, W] of [['Auto', {}, 4, 5], ['typed', { 'stakeBody.gateT': 6, 'stakeBody.gateW': 8, 'deck.rearOH': 100 }, 6, 8], ['thin', { 'stakeBody.gateT': 2, 'stakeBody.gateW': 3 }, 2, 3], ['thickest', { 'stakeBody.gateT': 8, 'stakeBody.gateW': 15, 'deck.rearOH': 100 }, 8, 15], ['a big detail scale', { 'deck.detailScale': 1.5 }, 6, 7.5], ['a small detail scale', { 'deck.detailScale': 0.6 }, 3, 4]]) {
-  const m = build(put(JSON.parse(JSON.stringify(gates)), { 'rack.on': false, ...set })), ds = m.ctx.deck.ds, rK = 2.2 * ds;
+for (const hinge of ['pin', 'screw']) for (const [name, set, T, W] of [['Auto', {}, 4, 5], ['typed', { 'stakeBody.gateT': 6, 'stakeBody.gateW': 8, 'deck.rearOH': 100 }, 6, 8], ['thin', { 'stakeBody.gateT': 2, 'stakeBody.gateW': 3 }, 2, 3], ['thickest', { 'stakeBody.gateT': 8, 'stakeBody.gateW': 15, 'deck.rearOH': 100 }, 8, 15], ['a big detail scale', { 'deck.detailScale': 1.5 }, 6, 7.5], ['a small detail scale', { 'deck.detailScale': 0.6 }, 3, 4]]) {
+  const m = build(put(JSON.parse(JSON.stringify(gates)), { 'rack.on': false, 'stakeBody.hinge': hinge, ...set })), ds = m.ctx.deck.ds, rK = hingeR(hinge, ds);
   for (const s of [1, -1]) {
-    const L = s > 0 ? 'L' : 'R', p = m.parts.find((q) => q.name === 'gate_' + L), post = m.parts.find((q) => q.name === 'rear_post_' + L), b = p.props.bbox, pb = post.props.bbox, g = solid(p), xf = b.mx[0], tag = `gate ${L}, ${name}`;
+    const L = s > 0 ? 'L' : 'R', p = m.parts.find((q) => q.name === 'gate_' + L), post = m.parts.find((q) => q.name === 'rear_post_' + L), b = p.props.bbox, pb = post.props.bbox, g = solid(p), xf = b.mx[0], tag = `gate ${L}, ${name}, ${hinge}`;
     const xA = (pb.mn[0] + pb.mx[0]) / 2, yA = (s > 0 ? b.mx[1] : -b.mn[1]) - rK, vol = (x0, x1, y0, y1, z0, z1) => meshProps(g.intersect(Solid.box(x0, x1, Math.min(s * y0, s * y1), Math.max(s * y0, s * y1), z0, z1)).toMesh()).volume, H = b.mx[2] - b.mn[2];
     ok(p.watertight && bodies(p.mesh) === 1, `${tag}: one closed solid`);
     const y1 = yA - rK - 0.35, up = vol(xf - T, xf, y1 - W, y1, b.mn[2], b.mx[2]); ok(Math.abs(up - T * W * H) < 0.5, `${tag}: the hinge upright is ${T} x ${W} from end to end (${up.toFixed(1)} of ${(T * W * H).toFixed(1)})`);

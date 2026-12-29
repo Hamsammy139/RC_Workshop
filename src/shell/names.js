@@ -335,6 +335,8 @@ function describeTokens(r) {
       const cm = t.stem.match(/^traffic-cone-[a-z]+-([\d.]+)x([\d.]+)/); if (cm) L.push(["Cone", `base ${cm[1]} × ${cm[1]} mm, ${cm[2]} mm tall`]); }
     else if (/^spare-tire-/.test(t.stem)) { L.push(["Scale", "none: built at the size typed (model mm), to match the truck's tires"]); // v0.22.0
       const tm = t.stem.match(/^spare-tire-([\d.]+)x([\d.]+)(?:-(tire|wheel))?/); if (tm) L.push(["Tire", `${tm[1]} Ø × ${tm[2]} mm${tm[3] ? ` (the ${tm[3]} only)` : ""}`]); }
+    else if (/^roof-(platform|basket|crossbars)-/.test(t.stem)) { L.push(["Scale", "none: built at the size typed, to fit the body's roof"]); // v0.65.0
+      const rm = t.stem.match(/^roof-[a-z]+-([\d.]+)x([\d.]*\d)(?:-x(\d+))?/); if (rm) { L.push(["Roof rack", `${rm[1]} × ${rm[2]} mm`]); if (rm[3]) L.push(["Copies", rm[3]]); } }
     L.push(["Accessory tag", t.atag]);
   } else if (r.kind === "set") {
     if (t.skidDims) L.push(["Skid", t.skidDims.join(" × ") + " mm"]);

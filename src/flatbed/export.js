@@ -127,6 +127,7 @@ export function setId(recipe) {
   const r = JSON.parse(JSON.stringify({ ...recipe, saved: null, name: null }));
   if (r.weld && !r.weld.on) delete r.weld;
   if (r.cage && !r.cage.on) delete r.cage; // v0.5 blocks only count when used, so older builds keep their file names
+  if (r.body) delete r.body.card; // v0.63.0: what the picked style replaced, never part of the set ID
   if (r.shk && !r.shk.on) delete r.shk; // v0.6.3: only counts when used
   if (r.shk) delete r.shk.shockSize; // v0.34.0: a check only, never part of the set ID
   if (r.shk && !r.shk.hole) delete r.shk.hole; // v0.41.0: only counts when picked, so older builds keep their set ID
@@ -134,6 +135,7 @@ export function setId(recipe) {
   if (r.tab && !(r.mnt && r.mnt.style === 'inboard')) delete r.tab;
   // v0.6.4: the cross brace's three tab keys were retired. They sat (unused) in every tab block before, so they go
   // back in, at their old values and place, for the hash only: between-rail-tab builds keep their set ID and file names.
+  if (r.tab && !r.tab.through) delete r.tab.through; // v0.56.0: only counts when on, so older builds keep their set ID
   if (r.tab) r.tab = { ...r.tab, braceLen: 32, braceH: 8, braceRelief: 'flat', material: 'inherit' }; // v0.24.0: + tab.material, last as before
   if (r.mnt && r.mnt.adj && (r.mnt.adj.mode === 'off' || r.mnt.adj.mode == null)) delete r.mnt.adj; // v0.6.2: only counts when used
   if (r.skirt) { if (r.skirt.rearCorners === 'wrap') delete r.skirt.rearCorners; if (+r.skirt.wrapMax === 80) delete r.skirt.wrapMax; }
@@ -150,6 +152,7 @@ export function setId(recipe) {
   if (r.stakeBody && r.stakeBody.front !== 'none') delete r.stakeBody.front; // v0.44.0: the same for the front panel
   if (r.stakeBody) for (const k of ['gateT', 'gateW']) if (r.stakeBody[k] == null) delete r.stakeBody[k]; // v0.48.0: only count when typed
   if (r.dump && r.dump.doorT == null) delete r.dump.doorT; // v0.49.0: the same
+  for (const [k, st] of [['dump', 'dump'], ['stakeBody', 'stake']]) if (r[k] && (r[k].hinge === 'pin' || !(r.body && r.body.style === st))) delete r[k].hinge; // v0.61.0: only counts on its own body style, and older builds have none
   if (r.ladder && (r.ladder.rearBar === 'fixed' || r.ladder.rearBar == null)) delete r.ladder.rearBar;
   if (r.frm) { if (r.frm.clear && !r.frm.clear.on) delete r.frm.clear; if (Array.isArray(r.frm.off) && !r.frm.off.length) delete r.frm.off; } // v0.6.6: only counts when used
   // v0.24.0 (Remove_Colour_and_Material_Options_Spec.md §9): the material keys and weld.tint were retired. They go back in at

@@ -12,7 +12,7 @@ const { MODULES, MODULE_KEYS, GROUPS } = ACC['modules/index.js']; // v0.22.0: GR
 const { defaultRecipe, normalizeRecipe, applyPreset, view, fromView, setSize, sizeLimits, naturalSize, axesOf, isOld, blockDefault, keepPrintedSizes, atPresetSize, followOptions, tagForm } = ACC['recipe.js'];
 const { buildModel, fileName, orientOptions, paintMeshes, bodyMeshes } = ACC['assemble.js'];
 const { stlBinary, make3MF, zipStore } = ACC['export.js'];
-const { drawingSVG } = ACC['drawing.js'];
+const { drawingSVG, drillSVG } = ACC['drawing.js'];
 const { sel, int, num, bool } = ACC['fields.js'];
 const q = (s, r = document) => r.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -42,6 +42,7 @@ const supports = () => (state.model ? state.model.checks.filter(needsSupport).ma
 const reword = (c) => Object.assign({}, c, { msg: String(c.msg || '').replace(/: thinner than the [\d.]+ mm nozzle, the slicer will drop it/, ': too thin to build').replace(/^Thickened for print:/, 'Thickened:').replace(/ min wall\./, ' minimum wall.') });
 const state = { recipe: null, model: null, undo: null, view: '3d', layers: { mount: true }, queued: false, rows: [], timer: 0, booted: false };
 const mod = () => state.recipe.module;
+const ownHeight = () => !!MODULES[mod()].ownHeight; // v0.65.0: the roof rack's height comes from its options
 const modelSize = () => !!MODULES[mod()].modelSize; // v0.11.0: the gate dome is course gear, built at the size typed
 // v0.11.1 (Accessory_Printed_Size_Spec.md): the size boxes and sliders are the PRINTED size in mm. The recipe still keeps real mm
 // (D7), so printed = real × pf: pf is the scale, or 1 for course gear (the gate dome, built at the size typed).
@@ -60,15 +61,15 @@ const SIZE = { id: 'size', legend: 'Size', rows: [
   sel('print.scale', 'Scale', SCALES, { root: true, show: () => !modelSize(), tip: 'Sets the size each preset prints at (its full-size dimensions ÷ the scale). A size you have typed keeps its printed mm when you change the scale; Back to the preset size brings it back to the scale. Crawler tires run about 1.4× scale, so 1/8 is a common compromise for cargo.' }), // v0.7.0: Scale opens Size (it sets the model size); v0.11.0: not for course gear; v0.11.1: it sets the presets' printed size
   num('print.scaleCustom', 'Scale 1 /', '', 1, 100, 0.1, { root: true, show: (c) => !modelSize() && c.R.print.scale === 'custom', tip: 'A custom scale: 1/n of the real size. The presets print at it; sizes you have typed keep their printed mm.' }),
   sel('units', 'Units', [['in', 'Inches'], ['mm', 'Millimetres']], { root: true, hide: 'print', tip: 'Units for the file name of a pallet. The sizes are always printed millimetres.' }), // v0.11.1: hidden (D4), kept in the recipe
-  size('x'), size('y'), size('z'),
-  bool('lock', 'Keep proportions', { tip: 'On: changing one size scales the other two by the same amount. Off: stretch one axis on its own.' }),
-  { type: 'note', text: () => mod() === 'block' ? "Shells, webs and joints scale with the block, so the cores keep the preset's proportions." : modelSize() ? 'Course gear: built at the size you type (model size), whatever the scale.' : '' },
+  size('x'), size('y'), { ...size('z'), show: () => !ownHeight() },
+  bool('lock', 'Keep proportions', { show: () => !ownHeight(), tip: 'On: changing one size scales the other two by the same amount. Off: stretch one axis on its own.' }),
+  { type: 'note', text: () => mod() === 'block' ? "Shells, webs and joints scale with the block, so the cores keep the preset's proportions." : MODULES[mod()].sizeNote ? MODULES[mod()].sizeNote : modelSize() ? 'Course gear: built at the size you type (model size), whatever the scale.' : '' },
   bool('print.thicken', 'Thicken thin parts', { root: true, show: () => !modelSize(), tip: 'Walls, shells and webs thinner than 0.8 mm (two lines at the usual 0.4) grow to it; the outside sizes stay true where they can.' }), // v0.7.0: moved here from Scale & print (it changes the walls)
   // v0.23.0 (Cargo_and_Course_Accessories_Spec.md §2.2): the cargo items' Thicken scope, shown while Thicken is on
   sel('mount.thickenScope', 'Thicken scope', [['walls', 'Walls and bars'], ['all', 'Everything']], { dflt: 'walls', show: (c) => !modelSize() && !!MODULES[mod()].thickenScope && !!c.R.print.thicken, tip: 'Walls and bars: as Thicken always has. Everything: grooves, recesses, ribs, gaps between parts and textures also grow to a size that prints (at least the min wall wide, 0.4 mm deep or proud). The outside size never changes.' }),
   { type: 'button', label: 'Back to the preset size', show: () => !MODULES[mod()].naturalFromOptions || !atPresetSize(state.recipe, mod()), // v0.23.0: a stack sized by its options shows it only once stretched
-    labelFn: () => (MODULES[mod()].naturalFromOptions ? "Back to the options' size" : modelSize() ? 'Back to the preset size' : `Back to the preset size (${scaleText(state.recipe.print)})`),
-    onclick: () => undoable(MODULES[mod()].naturalFromOptions ? "Reset the size to the options'." : "Reset the size to the preset's.", () => { const R = clone(state.recipe), b = R[mod()]; b.size = naturalSize(mod(), b.preset, b.mount); commit(R); }) },
+    labelFn: () => (MODULES[mod()].naturalFromOptions && !ownHeight() ? "Back to the options' size" : modelSize() ? 'Back to the preset size' : `Back to the preset size (${scaleText(state.recipe.print)})`),
+    onclick: () => undoable(MODULES[mod()].naturalFromOptions && !ownHeight() ? "Reset the size to the options'." : "Reset the size to the preset's.", () => { const R = clone(state.recipe), b = R[mod()]; b.size = naturalSize(mod(), b.preset, b.mount); commit(R); }) },
 ] };
 const PRINT = { id: 'print', legend: 'Scale & print', rows: [
   sel('print.scale', 'Scale', SCALES, { root: true, tip: 'True scale. Crawler tires run about 1.4× scale, so true-scale cargo can look small beside them; 1/8 is a common compromise.' }),
@@ -210,7 +211,7 @@ function drawScene() {
   if (!state.model || typeof Shell === 'undefined' || !Shell.setExtra) return;
   const m = state.model, bad = new Set(m.checks.filter((c) => c.lvl === 'bad' && c.parts).flatMap((c) => c.parts)), list = [];
   if (state.view === 'pose') for (const pm of paintMeshes(m)) list.push({ pos: soup(pm.mesh), color: hexN(pm.color), part: 'print:' + pm.paint });
-  else for (const p of m.parts) if (state.layers.mount || p.group !== 'mount') list.push({ pos: soup(p.mesh), color: bad.has(p.id) ? 0xE0604B : hexN((m.paints[p.paint] || {}).color), part: p.id });
+  else for (const p of m.parts) if (!p.loose && (state.layers.mount || p.group !== 'mount')) list.push({ pos: soup(p.mesh), color: bad.has(p.id) ? 0xE0604B : hexN((m.paints[p.paint] || {}).color), part: p.id });
   Shell.setExtra('accessories', list, { place: null });
   if (fitSoon) { fitSoon = false; Shell.refitExtra && Shell.refitExtra('accessories'); }
 }
@@ -227,11 +228,11 @@ function renderDock() {
   const note = $('note'); note.className = nb ? 'bad' : nw ? 'warn' : '';
   const pieces = new Set(m.print.shells.map((p) => p.group)).size;
   // v0.31.0 (Unslop spec D1): the note is the part summary; the status chip carries ready / warnings / problems
-  const P = MODULES[mod()].presets[state.recipe[mod()].preset];
+  const P = m.mod.title ? { label: m.mod.title } : MODULES[mod()].presets[state.recipe[mod()].preset]; // v0.65.0: a roof rack names what it is now, not the preset it started from
   note.textContent = dockNote([MODULES[mod()].label, P ? P.label : 'custom size', pieces > 1 ? `${pieces} pieces` : 'one piece']);
   $('buildTime').textContent = '';
   $('fileName').textContent = name('stl');
-  const used = new Set(m.parts.map((p) => p.paint));
+  const used = new Set(m.parts.filter((p) => !p.loose).map((p) => p.paint));
   $('legend').replaceChildren(...Object.entries(m.paints).filter(([k]) => used.has(k)).map(([, v]) => el('span', {}, el('i', { style: `background:${v.color}` }), v.label)), el('span', {}, el('i', { style: 'background:#E0604B' }), 'Problem'));
 }
 
@@ -239,8 +240,9 @@ function renderDock() {
 function renderDrawing() {
   if (!state.model) return;
   const P = MODULES[mod()].presets[state.recipe[mod()].preset];
-  state.svg = drawingSVG(state.model, { mount: state.layers.mount, title: P ? P.label : 'custom' });
+  state.svg = drawingSVG(state.model, { mount: state.layers.mount, title: state.model.mod.title || (P ? P.label : 'custom') });
   $('drawHost').innerHTML = state.svg;
+  $('printDrawBtn').textContent = state.model.mod.drill ? 'Print drill template' : 'Print 1:1';
 }
 function setView(v) {
   state.view = v; for (const b of document.querySelectorAll('#ac-viewSw button')) b.classList.toggle('active', b.dataset.v === v);
@@ -280,10 +282,10 @@ function exportFile(kind) {
 }
 function bomLines() {
   const m = state.model; if (!m) return [];
-  const P = MODULES[mod()].presets[state.recipe[mod()].preset], x = m.metrics;
+  const P = m.mod.title ? { label: m.mod.title } : MODULES[mod()].presets[state.recipe[mod()].preset], x = m.metrics;
   if (MODULES[mod()].group === 'bed') { // v0.22.0: the bed-gear items give their own size (not their fittings) and their own notes
     const sz = (m.mod.measured || x.size).map((v) => v * (modelSize() ? 1 : scaleFactor(state.recipe.print)));
-    return [`  ${MODULES[mod()].label}, ${P ? P.label : 'custom'}: prints at ${f1(sz[0])} × ${f1(sz[1])} × ${f1(sz[2])} mm ${modelSize() ? '(course gear style: no scale, built at the size typed)' : atPresetSize(state.recipe, mod()) ? `(preset size at ${scaleText(state.recipe.print)})` : '(size typed)'} — accessory ${atag()}`, // file text: keeps its dash (exports stay byte-identical)
+    return [`  ${MODULES[mod()].label}, ${P ? P.label : 'custom'}: prints at ${f1(sz[0])} × ${f1(sz[1])} × ${f1(sz[2])} mm ${ownHeight() ? '(no scale, built at the size typed)' : modelSize() ? '(course gear style: no scale, built at the size typed)' : atPresetSize(state.recipe, mod()) ? `(preset size at ${scaleText(state.recipe.print)})` : '(size typed)'} — accessory ${atag()}`, // file text: keeps its dash (exports stay byte-identical)
       `      ${name('stl')} (+ .3mf with paint colors${bodyMeshes(m).length > 1 ? '; Split STLs gives one file per part' : ''})`, ...(m.mod.bom || []).map((t) => `      ${t}`)]; }
   return [`  ${MODULES[mod()].label}: ${P ? P.label : 'custom'} — accessory ${atag()}`, `      ${name('stl')} (+ .3mf with paint colors)`, // file text: keeps its dash (exports stay byte-identical)
     `      Prints at ${f1(x.size[0])} × ${f1(x.size[1])} × ${f1(x.size[2])} mm ${modelSize() ? '(course gear, no scale)' : atPresetSize(state.recipe, mod()) ? `(preset size at ${scaleText(state.recipe.print)})` : '(size typed)'}`]; // v0.11.1: the printed size
@@ -311,7 +313,8 @@ function wire() {
     el('div', { class: 'tabs acGrpBtns' }, ...g.keys.map((k) => el('button', { type: 'button', class: 'tab', 'data-mod': k, onclick: () => switchModule(k) }, MODULES[k].label))))));
   for (const b of document.querySelectorAll('#ac-viewSw button')) b.addEventListener('click', () => setView(b.dataset.v));
   $('lyMount').addEventListener('change', () => { state.layers.mount = $('lyMount').checked; drawScene(); if (state.view === 'drawing') renderDrawing(); });
-  $('printDrawBtn').addEventListener('click', () => { if (!state.svg) return; const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print the drawing.', 'warn'); w.document.write(`<!doctype html><title>Drawing</title><style>@page{margin:10mm}body{margin:0}</style>${state.svg}<script>onload=()=>print()<\/script>`); w.document.close(); });
+  $('printDrawBtn').addEventListener('click', () => { if (!state.svg) return; const T = drillSVG(state.model); // v0.65.0: a roof rack prints its drill template alone, on one sheet
+    const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print the drawing.', 'warn'); w.document.write(`<!doctype html><title>Drawing</title><style>@page{margin:10mm${T ? `;size:${T.page}` : ''}}body{margin:0}</style>${T ? T.svg : state.svg}<script>onload=()=>print()<\/script>`); w.document.close(); });
   $('dlSvgBtn').addEventListener('click', () => exportFile('svg'));
   $('dl').addEventListener('click', () => exportFile('stl'));
   $('dl3mf').addEventListener('click', () => exportFile('3mf'));

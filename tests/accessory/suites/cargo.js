@@ -56,6 +56,21 @@ const inside = (m, p, bb) => { if (bb && (p[0] < bb.mn[0] || p[0] > bb.mx[0] || 
 const rnd = (seed => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)(20261209);
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 
+// every face pointing down more than 45° that isn't on the bed, on a part below, or within 1.5 mm of one
+const REACH = [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]];
+const unsupported = (m, ids, reach = REACH) => {
+  const meshes = m.parts.map(q => q.mesh), boxes = meshes.map(q => box([q])), bad = [];
+  m.parts.forEach((q, qi) => { if (ids && !ids.includes(q.id)) return; const P = q.mesh.pos, I = q.mesh.idx;
+    for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz); if (l < 1e-12 || nz / l > -0.72) continue;
+      for (const [wa, wb, wc] of [[1 / 3, 1 / 3, 1 / 3], [0.6, 0.2, 0.2], [0.2, 0.6, 0.2], [0.2, 0.2, 0.6]]) {
+        const p = [wa * P[a] + wb * P[b] + wc * P[c], wa * P[a + 1] + wb * P[b + 1] + wc * P[c + 1], wa * P[a + 2] + wb * P[b + 2] + wc * P[c + 2]];
+        if (p[2] < 0.02) continue; // on the bed
+        const ok = reach.some(([dx, dy]) => { const s = [p[0] + dx, p[1] + dy, p[2] - 0.01]; if (s[2] < 0.02) return true; return meshes.some((mm, mi) => inside(mm, s, boxes[mi])); });
+        if (!ok) { bad.push(`${q.id}@${p.map(v => v.toFixed(2)).join(",")}`); break; } } } });
+  return bad; };
+
 module.exports = T => {
   const A = T.A, R = A["recipe.js"], AS = A["assemble.js"], M = A["modules/index.js"].MODULES;
   // a build: the preset, then the mount, then the size the options give (a stack sized by its options follows them, as the tab does)
@@ -63,7 +78,7 @@ module.exports = T => {
     if (!size && M[mod].naturalFromOptions) r[mod].size = R.naturalSize(mod, preset, r[mod].mount); return build(A, r); };
   const wt = (m) => m.metrics.watertight && !m.checks.some(c => /open edges/.test(c.msg));
   T.ok(NEW.every(k => M[k] && M[k].optional), "nine new items, each an optional item");
-  T.ok(JSON.stringify(A["modules/index.js"].GROUPS.map(g => [g.label, g.keys])) === JSON.stringify([["Bed gear", ["cooler", "ammocan", "tote", "crate", "bucket", "waterjug", "drum", "propane", "gascan", "extinguisher", "tools"]],
+  T.ok(JSON.stringify(A["modules/index.js"].GROUPS.map(g => [g.label, g.keys])) === JSON.stringify([["Bed gear", ["cooler", "ammocan", "toolbox", "tote", "crate", "bucket", "waterjug", "drum", "propane", "gascan", "extinguisher", "tools", "roofrack"]],
     ["Loads", ["lumber", "ladder", "haybale", "firewood", "sparetire", "traction", "pallet", "block"]], ["Course", ["gate", "cone"]]]), "the sub-tab rows (C1)");
 
   // 1. older recipes against the v0.22.0 page
@@ -258,20 +273,10 @@ module.exports = T => {
     const h = scanText(words.join(" | ") + "\n" + src).map(x => x.word); T.ok(!h.length, `10: no deny-listed words in the cargo labels, presets, rows, tips, tiles, checks, stems or sources${h.length ? ": " + h.join(", ") : ""}`); }
 
   // 11. no supports: every face pointing down more than 45° is on the bed, on a part below, or within 1.5 mm of one (a 3 mm bridge)
-  const unsupported = (m, ids) => {
-    const meshes = m.parts.map(q => q.mesh), boxes = meshes.map(q => box([q])), bad = [];
-    m.parts.forEach((q, qi) => { if (ids && !ids.includes(q.id)) return; const P = q.mesh.pos, I = q.mesh.idx;
-      for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
-        const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
-        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz); if (l < 1e-12 || nz / l > -0.72) continue;
-        for (const [wa, wb, wc] of [[1 / 3, 1 / 3, 1 / 3], [0.6, 0.2, 0.2], [0.2, 0.6, 0.2], [0.2, 0.2, 0.6]]) {
-          const p = [wa * P[a] + wb * P[b] + wc * P[c], wa * P[a + 1] + wb * P[b + 1] + wc * P[c + 1], wa * P[a + 2] + wb * P[b + 2] + wc * P[c + 2]];
-          if (p[2] < 0.02) continue; // on the bed
-          const ok = [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([dx, dy]) => { const s = [p[0] + dx, p[1] + dy, p[2] - 0.01]; if (s[2] < 0.02) return true; return meshes.some((mm, mi) => inside(mm, s, boxes[mi])); });
-          if (!ok) { bad.push(`${q.id}@${p.map(v => v.toFixed(2)).join(",")}`); break; } } } });
-    return bad; };
   for (const [mod, p, o, ids] of [["lumber", "b2x4", null, null], ["lumber", "b2x4", { under: true, straps: true, endGrain: true }, null], ["lumber", "ply", { stickers: true }, null], ["ladder", "st6", null, null], ["ladder", "sp6", null, null], ["ladder", "sp4", null, null],
     ["firewood", "small", null, ["log", "end", "core"]], ["firewood", "large", { seed: 4321 }, ["log", "end", "core"]], ["firewood", "small", { seed: 99, count: 6 }, ["log", "end", "core"]]]) {
     const m = bd(mod, p, o, { scale: 10 }), bad = unsupported(m, ids);
     T.ok(!bad.length, `11: ${mod}/${p}${o ? " " + JSON.stringify(o) : ""}: no unsupported face pointing down${bad.length ? " — " + bad.slice(0, 4).join(" ") + (bad.length > 4 ? ` (+${bad.length - 4})` : "") : ""}`); }
 };
+module.exports.unsupported = unsupported; // v0.60.0: toolbox.js checks its prints with it too
+module.exports.hits = hits; module.exports.box = box;

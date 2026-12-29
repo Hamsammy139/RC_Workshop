@@ -11,7 +11,7 @@ const Search = (() => {
   const $s = id => document.getElementById(id);
   const MAX = 40;
   const FOLD_BTN = "legend button";
-  const NOT_BUTTONS = '.qtip, .reset, [id$="-fsAll"] *, .uFsAll *, [id$="-modeSw"] *, nav *, [id$="expandAll"], [id$="collapseAll"], [id$="guideBtn"], ' + FOLD_BTN;
+  const NOT_BUTTONS = '.qtip, .reset, [id$="-fsAll"] *, .uFsAll *, [id$="-modeSw"] *, nav *, .scCard, [id$="expandAll"], [id$="collapseAll"], [id$="guideBtn"], ' + FOLD_BTN;
   const HEADS = ".subhdr, .subhead, .endHead, .fsGroup, .grp, h2, h3, h4";
 
   /* ---------------- words ---------------- */
@@ -193,6 +193,8 @@ const Search = (() => {
     ["gr-boreShapeSw", "seg:d", "gr-flat"],
     ["gr-boreShapeSw", "seg:key", "gr-keyAuto gr-keyW"],
     ["ac-f-print_scale", "custom", "ac-f-print_scaleCustom"],
+    ["ac-f-mount_style", "basket", "ac-f-mount_sideH ac-f-mount_rear ac-f-mount_sideT"], // v0.65.0: the roof rack
+    ["ac-f-mount_style", "bars", "ac-f-mount_bars ac-f-mount_barW"],
     ["rs-rsRiserShape", "square", "rs-rsRiserD2_f"],
     ["rs-rsClip", "hole", "rs-rsClipAngle_f"],
     ["rs-rsClipDir", "custom", "rs-rsClipAngle_f"],

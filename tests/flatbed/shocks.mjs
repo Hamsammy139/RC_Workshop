@@ -1,6 +1,7 @@
 // v0.6.3 rear shock clearance: node test/shocks.mjs
 import { buildModel } from '../../src/flatbed/assemble.js';
-import { defaultRecipe, normalizeRecipe, derive, applyChassis, toVehicleProfile, fromVehicleProfile, shockSD, PRESETS, encodeRecipe, decodeRecipe } from '../../src/flatbed/kernel.js';
+import { normalizeRecipe, derive, toVehicleProfile, fromVehicleProfile, shockSD, PRESETS, encodeRecipe, decodeRecipe } from '../../src/flatbed/kernel.js';
+import { defaultRecipe, applyChassis } from './oldmount.mjs'; // v0.56.0: written for a deck on rail saddles
 import { buildReport } from '../../src/flatbed/report.js';
 import { setId } from '../../src/flatbed/export.js';
 import fs from 'fs';

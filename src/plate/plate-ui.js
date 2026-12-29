@@ -61,7 +61,7 @@ function exportSTL(pos,name){ return K.download(K.stl(pos,name),name,"model/stl"
    ============================================================ */
 /* v0.13.0 (Release B): the page's one ZIP writer (src/shell/zip.js), with the standalone's stamp kept: no UTF-8 flag and
    a fixed Jan 1 1980 time, so the 3MF's bytes are as before */
-function zip3mf(files){ return new Blob([makeZip(files,null,{flag:0,dosTime:0,dosDate:(1<<9)|(1<<5)|1})],{type:"model/3mf"}); }
+function zip3mf(files){ return makeZip(files,null,{flag:0,dosTime:0,dosDate:(1<<9)|(1<<5)|1}); } // v0.65.0: the bytes, not a Blob (the set's ZIP wrote a Blob as an empty file)
 
 const LEVEL_NAMES=["Plate background","Border","Ornament","Text"];
 function build3MF(P,built){

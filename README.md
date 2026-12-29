@@ -10,8 +10,8 @@ Printed from it:
 
 | | |
 |---|---|
-| ![Skid and sliders from underneath](media/photos/skid-sliders-underside.webp) | ![Front bumper on the truck](media/photos/front-bumper-on-truck.webp) |
-| ![Flatbed and headache rack, painted](media/photos/flatbed-deck-headache-rack.webp) | ![The skid after a few runs](media/photos/skid-underside-after-use.webp) |
+| ![Skid and sliders from underneath](media/readme/skid-sliders-underside.webp) | ![Front bumper on the truck](media/readme/front-bumper-on-truck.webp) |
+| ![Flatbed and headache rack, painted](media/readme/flatbed-deck-headache-rack.webp) | ![The skid after a few runs](media/readme/skid-underside-after-use.webp) |
 
 More in the app's Guide, under **Printed parts**.
 
@@ -29,7 +29,7 @@ More in the app's Guide, under **Printed parts**.
 | | **Suspension links** | straight or bent links with heads bored for rod ends |
 | | **Link geometry** | the 4-link (or 3-link + panhard) geometry: roll centre, roll steer, anti-squat and flex limits, with a build sheet of link lengths (nothing to print) |
 | | **Gears** | spur, helical, herringbone and ring gears, single or a meshing pair (STL and STEP) |
-| Scale details | **Accessories** | pallets, an extinguisher, a gas can, cinder blocks, tools and a course gate dome |
+| Scale details | **Accessories** | pallets, an extinguisher, a gas can, cinder blocks, toolboxes, tools and a course gate dome |
 | | **License plate** | a scale plate with raised lettering (one STL, or a 3MF with a colour per part) |
 | The set | **Assembly** | every part together: the screw table, the fit checks, and one ZIP with every file and a parts list |
 
@@ -44,8 +44,8 @@ Nothing is uploaded anywhere: the page builds every part on your own computer. *
 opens your whole design for anyone you send it to.
 
 **Or offline:** download the `.html` file from the latest [release](../../releases/latest) (or
-`rock_slider_skid_designer.html` from this repo) and open it from your disk. Everything is inside the one file except a
-few web fonts, and it falls back to your system font without them.
+`rock_slider_skid_designer.html` from this repo) and open it from your disk. Everything is inside the one file except the
+Plate tab's lettering fonts, and that tab falls back to your system font without them.
 
 - Start on the **Skid** tab and set your rails: the sliders and bumpers fit to them. A new accessory or plate opens at the
   truck's scale (the Sliders tab's *Vehicle scale*, 1/10 unless you pick another).

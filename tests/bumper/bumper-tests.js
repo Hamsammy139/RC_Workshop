@@ -144,7 +144,7 @@ section("7. Quick builds (v0.5.1: Measured bar stack + the body styles) and the 
 {
   const keys = Object.keys(C.BS_QUICK);
   ok(keys[0] === "measured" && C.BS_QUICK.measured.label === "Measured bar stack" && JSON.stringify(C.BS_QUICK.measured.set) === "{}", "Measured bar stack is first and sets nothing (its dimensions are the defaults)");
-  ok(JSON.stringify(keys.slice(1)) === JSON.stringify(Object.keys(C.BF_STYLES)) && keys.length === 9, `the list: Measured bar stack + ${keys.length - 1} body styles`);
+  ok(JSON.stringify(keys.slice(1)) === JSON.stringify(Object.keys(C.BF_STYLES)) && keys.length === 12, `the list: Measured bar stack + ${keys.length - 1} body styles`);
   ok(!["comp", "winch", "wide"].some(k => keys.includes(k)) && C.BS_QUICK.lowered.set.bsStyle === "body" && C.BS_QUICK.prerunner.set.bsStyle === "body", "the v0.4 quick builds are gone from the list");
   const m = build(Object.assign(P0(), C.BS_QUICK.measured.set)), d = build(P0());
   ok(fp(m.M.pos) === fp(d.M.pos) && m.bars.length === 3 && !m.S.parts.length && fp(m.bars.map(b => b.tris.length).concat([C.barLength(P0())])) === fp([...d.bars.map(b => b.tris.length), 75]), "Measured bar stack: the default mount and its 3 bars, 75 long, unchanged");
@@ -416,7 +416,7 @@ section("16. Body-panel gap");
   ok(has(Object.assign({}, saved, { bpBars: "0, 0\n1, 9", bfTop: 12, bfH: 20, bfGapBridge: 3 }), "info", /hook ear holds the floor up/), "under 10 deep because of the ear: the info line names it");
   const depths = {}; Object.keys(C.BF_STYLES).forEach(k => { const a = build(Object.assign(P0(), C.BS_QUICK[k].set, { bfGapOn: true })).S.info.body.gap, b = build(Object.assign(P0(), C.BS_QUICK[k].set, { bfGapOn: true, bpHookOn: false })).S.info.body.gap; depths[k] = [a.depth, b.depth]; });
   ok(Object.values(depths).every(([a]) => a >= 13.8 && a <= 16), `hook kept: every body quick build's gap is 13.9–15.9 deep (${Object.values(depths).map(d => d[0].toFixed(1)).join(", ")})`);
-  ok(Object.entries(depths).every(([k, [, b]]) => k === "lowered" ? b > 30 : b >= 18 && b <= 24.01), `hook removed: 18–24 deep (the lowered plate ${depths.lowered[1].toFixed(1)})`);
+  ok(Object.entries(depths).every(([k, [, b]]) => k === "lowered" ? b > 30 : b >= (k === "frame" ? 14 : 18) && b <= 24.01), `hook removed: 18–24 deep (the lowered plate ${depths.lowered[1].toFixed(1)}, the 22 tall frame-width one ${depths.frame[1].toFixed(1)})`);
   { const P = Object.assign({}, plate, { bpHookOn: false, bkOn: false }), g = build(P), I = g.S.info.body, G = I.gap, bw = 10;
     const ov = C.bfOverhang(g.S.parts[0].print), ov0 = C.bfOverhang(build(Object.assign({}, P, { bfGapOn: false })).S.parts[0].print), add = ov - ov0;
     ok(I.pose === "top" && add > 0 && add <= 2 * (G.W + 1.5) * bw + 0.5, `printed upside down: the gap adds only its floor as overhang (${add.toFixed(1)} mm²: a ${G.W} mm bridge, plus the 1.5 mm of it inside the body; the bores' own ${ov0.toFixed(1)} as before)`); }

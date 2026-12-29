@@ -1,6 +1,6 @@
 // v0.6.4 measurement report + PDF (flatbed-v0.6.4-measurement-pdf.md §5). `node test/report.mjs [fuzzCount]`
 import fs from 'fs';
-import * as K from '../../src/flatbed/kernel.js';
+import { K } from './oldmount.mjs'; // v0.56.0: recorded on rail saddles
 import { buildModel, serializeModel } from '../../src/flatbed/assemble.js';
 import { setId, designLink } from '../../src/flatbed/export.js';
 import { buildReport } from '../../src/flatbed/report.js';

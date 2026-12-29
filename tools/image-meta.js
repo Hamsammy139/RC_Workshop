@@ -5,7 +5,7 @@
  *
  *   node tools/image-meta.js file.webp [file.png …]     prints what each file holds that it shouldn't; exit 1 if any
  *
- * problems(buf, name) walks every block of a WebP, JPEG or PNG file, to its last byte, and lists any that isn't pixel
+ * problems(buf, name) walks every block of a WebP, AVIF, JPEG or PNG file, to its last byte, and lists any that isn't pixel
  * data or a plain format header, and anything after the image's end. Still images only (no animation frames).
  * The one exception is the signed "provided by Claude" content credential that Claude's file tool adds (C2PA: WebP C2PA,
  * PNG caBX, JPEG APP11). It names no person or place (D16), and it passes only if it is that credential and carries no
@@ -78,8 +78,65 @@ function jpeg(b) {
     i += 2 + n;
   }
 }
+/* v0.62.0: AVIF (a tree of boxes). Allowed: the file type, one still image coded as AV1, its size, bit depth and a plain colour
+   code (nclx). Anything else is listed: Exif and XMP are items of their own, an ICC profile is a "colr" box, a content
+   credential a "uuid" box (no exception for that one here: it would shift the image data, so it can't simply be cut out). */
+const AVIF_META = new Set(["hdlr", "pitm", "iloc", "iinf", "iprp"]), AVIF_PROP = new Set(["ispe", "pixi", "av1C", "colr", "irot", "imir", "pasp"]);
+const AVIF_BRAND = new Set(["avif", "mif1", "miaf", "MA1A", "MA1B"]), AVIF_LEN = { ispe: 12, irot: 1, imir: 1, pasp: 8, colr: 11, av1C: 4, pixi: 8 }; // a property longer than its fields could hide text
+function boxes(b, i, end) {
+  const out = [];
+  while (i < end) {
+    if (i + 8 > end) return null;
+    let n = b.readUInt32BE(i), head = 8; const tag = b.toString("latin1", i + 4, i + 8);
+    if (n === 1) { if (i + 16 > end) return null; n = Number(b.readBigUInt64BE(i + 8)); head = 16; } else if (n === 0) n = end - i;
+    if (n < head || i + n > end) return null;
+    out.push({ tag, at: i + head, end: i + n }); i += n;
+  }
+  return out;
+}
+function avif(b) {
+  if (b.length < 16 || b.toString("latin1", 4, 8) !== "ftyp" || !/avif/.test(b.toString("latin1", 8, 12))) return ["not a still AVIF file"];
+  const bad = [], top = boxes(b, 0, b.length); if (!top) return ["data after the end of the image, or a broken box"];
+  for (const t of top) if (!["ftyp", "meta", "mdat"].includes(t.tag)) bad.push(`${t.tag} box`);
+  const ft = top[0]; if ((ft.end - ft.at) % 4) bad.push("a broken file type box");
+  for (let i = ft.at; i + 4 <= ft.end; i += 4) if (i !== ft.at + 4 ? !AVIF_BRAND.has(b.toString("latin1", i, i + 4)) : b.readUInt32BE(i) !== 0) bad.push("text in the file type box"); // the second word is the version
+  const metas = top.filter(t => t.tag === "meta"), data = top.filter(t => t.tag === "mdat");
+  if (metas.length !== 1 || data.length !== 1) return bad.concat("not one image");
+  const inner = boxes(b, metas[0].at + 4, metas[0].end); if (!inner) return bad.concat("a broken meta box");
+  for (const t of inner) if (!AVIF_META.has(t.tag)) bad.push(`${t.tag} box`);
+  for (const t of inner) if (t.tag === "hdlr" && !/^\0{8}pict\0{12,13}$/.test(b.toString("latin1", t.at, t.end))) bad.push("a named handler");
+    else if (t.tag === "pitm" && t.end - t.at !== 6) bad.push("a long pitm box");
+  if (inner.length !== new Set(inner.map(t => t.tag)).size) bad.push("a repeated box");
+  const iinf = inner.find(t => t.tag === "iinf"), iprp = inner.find(t => t.tag === "iprp"), iloc = inner.find(t => t.tag === "iloc");
+  if (!iinf || !iprp || !iloc) return bad.concat("no image item");
+  const items = boxes(b, iinf.at + 4 + (b[iinf.at] === 0 ? 2 : 4), iinf.end) || [];
+  if (items.length !== 1) bad.push(`${items.length} items (one image expected)`);
+  for (const t of items) { const v = b[t.at], kind = b.toString("latin1", t.at + (v === 3 ? 10 : 8), t.at + (v === 3 ? 14 : 12));
+    if (t.tag !== "infe" || (v !== 2 && v !== 3) || kind !== "av01") bad.push(`${kind.trim()} item`);
+    const name = b.toString("latin1", t.at + (v === 3 ? 14 : 12), t.end).replace(/\0/g, ""); if (name && !/^(Color|Alpha)$/.test(name)) bad.push("a named item"); }
+  const pbox = boxes(b, iprp.at, iprp.end) || [], ipco = pbox.find(t => t.tag === "ipco"), ipma = pbox.find(t => t.tag === "ipma"), props = ipco && boxes(b, ipco.at, ipco.end);
+  if (pbox.length !== 2 || !ipma || !props) return bad.concat("image properties this check can't read");
+  { const one = b[ipma.at] === 0 && !(b[ipma.at + 3] & 1) && b.readUInt32BE(ipma.at + 4) === 1; // one image: 8 bytes, its id, a count, one byte each
+    if (!one || ipma.end - ipma.at !== 11 + b[ipma.at + 10]) bad.push("extra bytes in the ipma box"); }
+  for (const t of props) if (!AVIF_PROP.has(t.tag)) bad.push(`${t.tag} property`);
+    else if (t.tag === "colr" && b.toString("latin1", t.at, t.at + 4) !== "nclx") bad.push("an ICC colour profile");
+    else if (t.end - t.at !== AVIF_LEN[t.tag]) bad.push(`extra bytes in the ${t.tag} property`);
+  // every byte of the image data belongs to the one image
+  const v = b[iloc.at], sz = b.readUInt16BE(iloc.at + 4), off = sz >> 12, len = (sz >> 8) & 15, base = (sz >> 4) & 15;
+  if (v > 1 || off !== 4 || len !== 4) bad.push("an item table this check can't read");
+  else { let i = iloc.at + 6; const n = b.readUInt16BE(i); i += 2; let sum = 0;
+    for (let k = 0; k < n; k++) { i += 2 + (v === 1 ? 2 : 0) + 2 + base; const e = b.readUInt16BE(i); i += 2; for (let q = 0; q < e; q++) { const at = b.readUInt32BE(i), m = b.readUInt32BE(i + 4); if (at < data[0].at || at + m > data[0].end) bad.push("an image that points outside its data"); sum += m; i += 8; } }
+    if (i !== iloc.end) bad.push("extra bytes in the iloc box");
+    if (sum !== data[0].end - data[0].at) bad.push("image data that isn't part of the image"); }
+  return bad;
+}
+function avifSize(b) { // from the ispe box
+  const i = b.indexOf("ispe", 0, "latin1"); if (i < 0) throw new Error("not an AVIF image");
+  return { w: b.readUInt32BE(i + 8), h: b.readUInt32BE(i + 12) };
+}
 function problems(buf, name) {
   const ext = path.extname(name).toLowerCase();
+  if (ext === ".avif") return avif(buf);
   if (ext === ".webp") return webp(buf);
   if (ext === ".png") return png(buf);
   if (ext === ".jpg" || ext === ".jpeg") return jpeg(buf);
@@ -97,9 +154,9 @@ function pixelsOnly(b) {
   head.write("RIFF", 0, "latin1"); head.writeUInt32LE(body.length + 4, 4); head.write("WEBP", 8, "latin1");
   return Buffer.concat([head, body]);
 }
-const IMAGE = /\.(webp|png|jpe?g)$/i;
+const IMAGE = /\.(webp|avif|png|jpe?g)$/i;
 
-module.exports = { problems, pixelsOnly, IMAGE };
+module.exports = { problems, pixelsOnly, avifSize, IMAGE };
 
 if (require.main === module) {
   let bad = 0;

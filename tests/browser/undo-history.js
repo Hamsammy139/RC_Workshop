@@ -79,7 +79,7 @@ function unit() {
   console.log("4. Reset, presets, quick builds, imports; the message's Undo link");
   const kA = await key(); await page.click("#sl-reset"); await settle(); const kR = await key(); ok(kR !== kA && !!(await ev(() => document.querySelector("#sl-ioMsg .undoImport"))), "Reset, with its Undo link");
   await page.click("#sl-ioMsg .undoImport"); await settle(); ok(await key() === kA, "the link undoes it"); await redo(); ok(await key() === kR, "Redo resets again"); await undo();
-  await ev(() => { const s = document.getElementById("sl-quickBuild"); s.value = s.options[2].value; s.dispatchEvent(new Event("change", { bubbles: true })); }); await settle(); const kQ = await key();
+  await ev(() => { const s = document.getElementById("sl-quickBuild"); s.value = [...s.options].find(o => /Tapered Rail/.test(o.text)).value; s.dispatchEvent(new Event("change", { bubbles: true })); }); await settle(); const kQ = await key();
   ok(kQ !== kA, "a quick build"); await undo(); ok(await key() === kA, "undone"); await redo(); ok(await key() === kQ, "redone"); await undo();
   const file = await ev(() => JSON.stringify({ format: "rssd-design", formatVersion: 1, kind: "set", app: "x", version: APP_VERSION, design: Object.assign(Shell.fullState(), { skid: Object.assign(SkidApp.getState(), { lenX: 71 }) }) }));
   const r = await ev(t => Shell.importText(t, "f.json", document.getElementById("sl-ioMsg")), file); await settle(); const kI = await key(); ok(r.ok && kI !== kA, `an import: ${r.msg}`);

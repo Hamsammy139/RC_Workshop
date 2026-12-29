@@ -11,7 +11,7 @@
 const SupportCheck = (() => {
   const LEVEL = -0.951, LIFT = 0.45, BRIDGE = 50, LEDGE = 2.5, SMALL = 60, CARRIED = 0.6;
   function find(tri) {
-    const n = tri.length / 9, ids = new Map(), V = new Int32Array(n * 3); let z0 = Infinity;
+    const n = tri.length / 9, V = new Int32Array(n * 3); let z0 = Infinity;
     for (let i = 2; i < tri.length; i += 3) if (tri[i] < z0) z0 = tri[i];
     const down = [];
     for (let f = 0; f < n; f++) { const o = f * 9, ux = tri[o + 3] - tri[o], uy = tri[o + 4] - tri[o + 1], uz = tri[o + 5] - tri[o + 2], vx = tri[o + 6] - tri[o], vy = tri[o + 7] - tri[o + 1], vz = tri[o + 8] - tri[o + 2];
@@ -19,7 +19,11 @@ const SupportCheck = (() => {
       if (L > 1e-9 && nz / L < LEVEL && Math.max(tri[o + 2], tri[o + 5], tri[o + 8]) - z0 > LIFT) down.push([f, L / 2]); }
     if (!down.length) return [];
     // corners welded at 5 µm; every edge remembers the faces on it
-    for (let i = 0; i < n * 3; i++) { const o = i * 3, k = Math.round(tri[o] * 200) + "," + Math.round(tri[o + 1] * 200) + "," + Math.round(tri[o + 2] * 200); let v = ids.get(k); if (v === undefined) ids.set(k, v = ids.size); V[i] = v; }
+    { let cap = 1; while (cap < n * 6) cap <<= 1; const slot = new Int32Array(cap).fill(-1), K = new Float64Array(n * 9); let m = 0;
+      for (let i = 0; i < n * 3; i++) { const o = i * 3, x = Math.round(tri[o] * 200), y = Math.round(tri[o + 1] * 200), z = Math.round(tri[o + 2] * 200);
+        let h = (Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663) ^ Math.imul(z | 0, 83492791)) & (cap - 1);
+        for (;;) { const t = slot[h]; if (t < 0) { slot[h] = m; K[m * 3] = x; K[m * 3 + 1] = y; K[m * 3 + 2] = z; V[i] = m++; break; }
+          if (K[t * 3] === x && K[t * 3 + 1] === y && K[t * 3 + 2] === z) { V[i] = t; break; } h = (h + 1) & (cap - 1); } } }
     const isDown = new Uint8Array(n), own = new Map(), ek = (a, b) => a < b ? a * 16777216 + b : b * 16777216 + a;
     down.forEach(([f]) => { isDown[f] = 1; for (let j = 0; j < 3; j++) own.set(ek(V[f * 3 + j], V[f * 3 + (j + 1) % 3]), []); });
     for (let f = 0; f < n; f++) for (let j = 0; j < 3; j++) { const e = own.get(ek(V[f * 3 + j], V[f * 3 + (j + 1) % 3])); if (e) e.push(f); }

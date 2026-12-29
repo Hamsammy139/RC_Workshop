@@ -68,7 +68,7 @@ function unzipStored(u8) { const out = {}, dv = new DataView(u8.buffer, u8.byteO
   console.log("2. Sub-tab rows and the nine new items");
   await open(DIST); await tab("accessories");
   const rows = await page.evaluate(() => [...document.querySelectorAll("#ac-modTabs .acGrp")].map(g => [g.querySelector(".acGrpName").textContent, [...g.querySelectorAll("button.tab")].map(b => b.dataset.mod)]));
-  ok(JSON.stringify(rows) === JSON.stringify([["Bed gear", ["cooler", "ammocan", "tote", "crate", "bucket", "waterjug", "drum", "propane", "gascan", "extinguisher", "tools"]],
+  ok(JSON.stringify(rows) === JSON.stringify([["Bed gear", ["cooler", "ammocan", "toolbox", "tote", "crate", "bucket", "waterjug", "drum", "propane", "gascan", "extinguisher", "tools", "roofrack"]],
     ["Loads", ["lumber", "ladder", "haybale", "firewood", "sparetire", "traction", "pallet", "block"]], ["Course", ["gate", "cone"]]]), "three labelled rows: " + JSON.stringify(rows));
   const set0 = await page.evaluate(() => Shell._test.tag());
   const ITEMS = [["tote", "g27", "gear-tote-27gal-1to10", "Gear case"], ["crate", "square", "milk-crate-square-1to10", "Milk crate"], ["bucket", "open", "bucket-5gal-open-1to10", "Bucket"],

@@ -2,6 +2,10 @@
    files: [{ name, data: Uint8Array | string }] -> Uint8Array
    v0.13.0 (Release B): the one ZIP and STL writer of the page. opts (optional): { flag } (0x0800 = UTF-8 names, the default;
    0 for the Plate's 3MF), { dosTime, dosDate } (a fixed stamp instead of `when`, as the Plate's 3MF writes). */
+// v0.65.0: every design that comes from outside the page (a file, a link, an older app's storage) is read here. Its text can end up in
+// the page as HTML, so an opening tag in it is made plain text ("<" becomes "‹"). Names and the plate's words stay as typed (they are in
+// the IDs): whatever shows them escapes them.
+const readDesign = text => JSON.parse(text, (k, v) => typeof v === "string" && v.indexOf("<") >= 0 && !/^(name|(top|mid|bottom)Text)$/.test(k) ? v.replace(/<(?=[a-z\/!?])/gi, "‹") : v);
 const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
 function makeZip(files, when, opts) {
@@ -54,4 +58,4 @@ function stlBytes(pos, header) {
   }
   return new Uint8Array(buf);
 }
-if (typeof module !== "undefined") module.exports = { crc32, makeZip, stlBytes };
+if (typeof module !== "undefined") module.exports = { readDesign, crc32, makeZip, stlBytes };
