@@ -36,7 +36,7 @@ for (const rel of inlined) {
   ok(html.includes(src), `${rel} is in the built page verbatim`);
 }
 // v0.4 / v0.5: the bumper modules and the accessory modules are read from lists in build.js, not one R() call each
-const listed = ["bumper/deps.js", "bumper/plate2d.js", "bumper/bumper-core.js", "bumper/bumper-body.js", "bumper/bumper-angle.js", "bumper/bumper-styles.js"]
+const listed = ["bumper/deps.js", "bumper/plate2d.js", "bumper/bumper-core.js", "bumper/bumper-winch.js", "bumper/bumper-body.js", "bumper/bumper-angle.js", "bumper/bumper-styles.js"]
   .concat(((buildSrc.match(/const ACC_FILES = \[([^\]]+)\]/) || [])[1] || "").split(",").map(x => x.trim().replace(/"/g, "")).filter(Boolean).map(f => "accessory/" + f));
 ok(listed.length >= 18, `build.js lists the bumper and accessory modules (${listed.length})`);
 for (const rel of listed) {
@@ -46,7 +46,7 @@ for (const rel of listed) {
   ok(html.includes(src), `${rel} is in the built page verbatim${rel === "accessory/kernel.js" ? " (but its app name and version)" : ""}`);
 }
 // the frozen geometry cores are named explicitly, so a build.js that stopped inlining one is caught too
-for (const core of ["skid/skid-core.js", "slider/slider-core.js", "link/link.js", "link/interface.js", "link/match-tab.js", "link/smooth-copy.js", "kernel/shapes.js", "bodymount/bodymount-core.js", "bodymount/bodymount-ui.js", "geometry/geometry-core.js", "gearing/gearing-core.js", "weight/weight-core.js", "railsaddle/railsaddle-core.js", "railsaddle/railsaddle-ui.js"])
+for (const core of ["skid/skid-core.js", "skid/skid-shell.js", "slider/slider-core.js", "link/link.js", "link/interface.js", "link/match-tab.js", "link/smooth-copy.js", "kernel/shapes.js", "bodymount/bodymount-core.js", "bodymount/bodymount-ui.js", "geometry/geometry-core.js", "gearing/gearing-core.js", "weight/weight-core.js", "bodykit/bodykit-core.js", "bodykit/bodykit-files.js", "railsaddle/railsaddle-core.js", "railsaddle/railsaddle-ui.js"])
   ok(inlined.includes(core), `build.js inlines ${core}`);
 // v0.28.0 (R2): the kernel's earcut.js and csg.js are generated from the Flatbed's copies by tools/kernel-libs.js
 { const { kernelText } = require(path.join(ROOT, "tools", "kernel-libs.js")); for (const f of ["earcut.js", "csg.js"]) ok(html.includes(kernelText(f)), `the kernel's ${f} is in the page (generated from src/flatbed/${f})`); }

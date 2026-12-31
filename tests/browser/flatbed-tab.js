@@ -62,7 +62,7 @@ const t0 = Date.now();
   console.log("2. The tab");
   await open(DIST);
   const bar = await ev(() => [...document.querySelectorAll("#tabBar .tabGrp")].map(g => [g.querySelector(".tabGrpName").textContent, [...g.querySelectorAll("button")].map(b => b.textContent)]));
-  ok(bar.map(g => g[0]).join("|") === "Armor|Body|Chassis parts|Scale details|The set" && JSON.stringify(bar[1][1]) === '["Flatbed"]', "the Flatbed tab is in a new Body group, after Armor: " + bar.map(g => g[0]).join(" · "));
+  ok(bar.map(g => g[0]).join("|") === "Armor|Body|Chassis parts|Scale details|The set" && JSON.stringify(bar[1][1]) === JSON.stringify(["Flatbed", await ev(() => BODYKIT_LABEL)]), "the Flatbed tab is in a new Body group, after Armor: " + bar.map(g => g[0]).join(" · "));
   ok(await ev(() => Shell._test.lazy().flatbed === false && !FlatbedApp.loaded() && typeof self.__FBM === "undefined"), "the flatbed's code doesn't run with the page");
   ok(await ev(() => ["fb-coreSrc", "fb-workerSrc", "fb-uiSrc"].every(id => document.getElementById(id) && document.getElementById(id).type === "text/plain")), "its three bundles are in the page as text");
   const tag0 = await ev(() => Shell._test.tag());

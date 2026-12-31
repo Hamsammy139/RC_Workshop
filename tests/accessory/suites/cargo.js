@@ -165,7 +165,7 @@ module.exports = T => {
   const OPTS = {
     tote: () => ({ latches: pick([0, 4]), stack: pick([1, 2, 3]), hollow: pick([true, false]), ribs: pick([true, false]), tieDowns: pick([true, false]), channels: pick([true, false]), handholds: pick([true, false]), taperL: pick([0, 2, 4]), taperW: pick([0, 1.5, 3]), wall: pick([0.8, 1.2, 2]), lidFit: pick([0, 0.2, 0.4]) }),
     crate: () => ({ walls: pick(["grid", "solid"]), stack: pick([1, 2, 3]), cols: pick([2, 5, 8]), rows: pick([2, 4, 6]), floorN: pick([3, 6, 9]), bar: pick([0.2, 0.35, 0.6]), handholds: pick([true, false]) }),
-    bucket: () => ({ lid: pick([true, false]), handle: pick(["down", "up", "none"]), wall: pick([0.8, 1, 2]), ribs: pick([true, false]), lugs: pick([true, false]) }),
+    bucket: () => ({ lid: pick([true, false]), handle: pick(["down", "up", "none", "wire"]), wall: pick([0.8, 1, 2]), ribs: pick([true, false]), lugs: pick([true, false]) }),
     waterjug: () => ({ spout: pick(["out", "stowed"]), grip: pick([true, false]) }),
     lumber: () => ({ lengthFt: pick([4, 6, 8.5, 12]), across: pick([1, 3, 6]), layers: pick([1, 2, 4]), sheets: pick([1, 5, 9]), sheet: pick(["full", "half", "quarter"]), stickers: pick([true, false]), under: pick([true, false]), eased: pick([true, false]), endGrain: pick([true, false]), rings: pick([1, 3, 5]), straps: pick([true, false]) }),
     ladder: () => ({ lengthFt: pick([4, 6, 8, 12]), count: pick([0, 0, 3, 9]), feet: pick([true, false]), tray: pick([true, false]) }),
@@ -198,6 +198,30 @@ module.exports = T => {
   { const c = fires("cone magnet in hollow", bd("cone", "tall", { hollow: true, magnet: true }), "bad", /Magnet pocket .* opens into the hollow/, "Thicker base");
     if (c) { const y = c.fix.apply(R.view(bd("cone", "tall", { hollow: true, magnet: true }).recipe)); const m = build(A, (() => { const r = recipeOf(A, "cone", "tall"); Object.assign(r.cone.mount, y.mount); return r; })()); T.ok(!m.checks.some(x => /Magnet pocket/.test(x.msg)) && wt(m), "5: Thicker base clears it"); } }
   fires("cone hollow wall", bd("cone", "tall", { hollow: true, wall: 0.5 }), "bad", /Hollow wall/, "Thicken");
+
+  // 5b. v0.71.0: the bucket's wire holes: open right through, at the size typed at every scale, at least the min wall round them,
+  // no supports; the old choices keep their recipe (no new key) and mesh
+  { const WR = ["body", "ear", "lid"]; let n = 0, good = 0;
+    for (const p of ["open", "lid"]) for (const sc of T.quick ? [10, 18] : [6, 8, 10, 12, 18]) for (const D of T.quick ? [0.6, 1.5, 3] : [0.6, 1, 1.5, 2, 3]) { n++;
+      const m = bd("bucket", p, { handle: "wire", wireD: D }, { scale: sc }), left = m.checks.some(c => /Wire holes left out/.test(c.msg)), parts = m.parts.filter(q => WR.includes(q.id));
+      if (left) { if (wt(m) && D >= 2 && sc >= 12) good++; else T.ok(false, `5b: ${p} 1/${sc} Ø${D}: left out`); continue; }
+      const ear = parts.filter(q => q.id === "ear").map(q => box([q.mesh])), xs = ear.map(b => b.mx[0]), out = Math.max(...xs) + 0.01, rim = 14.5 * IN / sc, all = parts.map(q => q.mesh);
+      const solidAt = (x, y, z) => all.some(M1 => inside(M1, [x, y, z], box([M1]))), wallX = 11.41 / 2 * IN / sc;
+      // the hole's height: the middle of the gap at the ear's face
+      const xe = Math.min(out - 0.05, p === "lid" ? (11.91 / 2 + 0.1) * IN / sc - 0.3 : Infinity); let lo = null, hi = null; for (let z = ear[0].mn[2]; z < rim; z += 0.02) if (!solidAt(xe, 0.003, z) && solidAt(xe, D / 2 + 0.3, z)) { if (lo == null) lo = z; hi = z; }
+      const zc = lo + D / 2, clear = [0, 0.45 * D, -0.45 * D].every(y => [1, -1].every(sx => [xe, wallX - 0.3, wallX - (p === "open" ? 0.9 : 2.5)].every(x => !solidAt(sx * x, y, zc))));
+      const round = [0.5 * D + 0.1, 0.5 * D + 0.75].every(q => solidAt(xe, q, zc) && solidAt(xe, -q, zc) && solidAt(xe, 0.003, zc - q)) && solidAt(wallX - 0.4, 0.003, zc + D * Math.SQRT1_2 + 0.1) && rim - zc - D * Math.SQRT1_2 >= 0.75;
+      const tall = Math.abs(hi - lo - D * (0.5 + Math.SQRT1_2)) < 0.06, sup = unsupported(m, WR), noBail = !m.parts.some(q => q.id === "bail" || q.id === "grip");
+      if (wt(m) && clear && round && tall && !sup.length && noBail) good++; else T.ok(false, `5b: ${p} 1/${sc} Ø${D}: closed ${wt(m)}, clear ${clear}, round ${round}, tall ${tall} (${(hi - lo).toFixed(2)}), supports ${sup.slice(0, 2)}, no bail ${noBail}`); }
+    T.ok(good === n, `5b: ${good}/${n} buckets with wire holes`);
+    for (const sc of [10, 18, 24]) for (const wall of [2, 5]) { const m = bd("bucket", "open", { handle: "wire", wireD: 1, wall }, { scale: sc }), says = m.checks.some(c => /through each ear and the wall/.test(c.msg)), ear = m.parts.find(q => q.id === "ear" && box([q.mesh]).mn[0] > 0);
+      let open = false; const e = box([ear.mesh]), Ri = Math.max(0.05, 10.33 / 2 * IN / sc - wall - 0.2), all = m.parts.map(q => [q.mesh, box([q.mesh])]);
+      for (let z = e.mn[2]; z < e.mx[2] && !open; z += 0.1) { open = true; for (let x = Ri; x < e.mx[0] + 0.1 && open; x += 0.1) open = !all.some(([M1, b]) => inside(M1, [x, 0.003, z], b)); }
+      T.ok(wt(m) && open === says, `5b: a ${wall} mm wall at 1/${sc}: the hole ${open ? "reaches" : "doesn't reach"} the inside, the note says ${says ? "through" : "solid"}`); }
+    for (const p of ["open", "lid"]) for (const sc of [14.5, 24, 48]) { const m = bd("bucket", p, { handle: "wire", wireD: 0.6, thickenScope: "all" }, { scale: "custom", scaleCustom: sc, thicken: true }); T.ok(wt(m), `5b: ${p} 1/${sc}, Thicken everything: closed`); }
+    { const m = bd("bucket", "open", { handle: "wire", wall: 5 }, { scale: 24 }, { x: 151.25, y: 151.25, z: 368.3 }, false); T.ok(m.checks.some(c => /Wire holes left out/.test(c.msg)), "5b: a wall thicker than the bucket: the holes are left out, with a note"); }
+    const r0 = R.normalizeRecipe(recipeOf(A, "bucket", "open")), r1 = JSON.parse(JSON.stringify(r0)); r1.bucket.mount.handle = "wire"; const r2 = R.normalizeRecipe(r1), r3 = JSON.parse(JSON.stringify(r2)); r3.bucket.mount.handle = "down";
+    T.ok(!("wireD" in r0.bucket.mount) && r2.bucket.mount.wireD === 1.5 && JSON.stringify(R.normalizeRecipe(r3)) === JSON.stringify(r0) && JSON.stringify(R.normalizeRecipe(r2)) === JSON.stringify(r2), "5b: the hole's size is saved only with Wire holes on"); }
 
   // 6. the details floor at 1/24, the crate's bars, Thicken scope
   { let all = 0, low = [];

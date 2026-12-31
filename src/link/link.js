@@ -506,6 +506,7 @@ function makeLink(SK, SL) {
   }
   function skidTravel(skP, M, h, s) {
     if (h.kind === "bolt") {
+      if (M.shell) return { travel: 0, engage: Math.min(+skP.engage, M.boltEngage), note: "threads into the shell's rail" }; // v0.68.0
       const k = (h.end === "B" && !skP.bSame) ? "b" : "a";
       if (!skP[k + "PockOn"]) return { travel: 0, engage: +skP.engage, note: "no link pocket: the screw threads into the solid end" };
       const fi = SK.pocketFlareInfo(skP, k), half = M.faceAt(h.x, s);

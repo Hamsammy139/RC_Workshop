@@ -10,6 +10,7 @@ const nfT = v => String(+(+v).toFixed(2));
 const NUM = "-?\\d+(?:\\.\\d+)?";
 
 /* 32-bit FNV-1a over a string -> 8 hex chars */
+const BK_LABEL = typeof BODYKIT_LABEL === "undefined" ? "Body kit" : BODYKIT_LABEL; // v0.70.0: the tab's name comes from build.js; the headless tests have none
 function fnv1a(str) {
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
@@ -140,7 +141,7 @@ function parseExportName(name) {
   if (/^T[0-9a-f]{6}$/.test(tk[0]) && tk.length >= 2 && /^battery(tray|lid)$/.test(tk[1])) { // v0.9.0 battery tray: T + 6 hex, batterytray_… / batterylid_…
     r.kind = tk[1]; t.ttag = tk[0]; t.parts = tk.slice(2); r.ok = t.parts.length > 0 && NAME_CHARS.test(base); return r;
   }
-  if (/^[OLPGKRW][0-9a-f]{6}$/.test(tk[0]) && tk.length >= 2 && /^(standoff|washer|shim|link|plate|gear|linkgeo|gearing|weight|weighttip)$/.test(tk[1])) { // v0.16.0: + Link geometry (K) // v0.10.0 the Standoff / Links / Plate tabs (v0.11.0: and Gear, G): their tag + the standalone's own name
+  if (/^[OLPGKRWI][0-9a-f]{6}$/.test(tk[0]) && tk.length >= 2 && /^(standoff|washer|shim|link|plate|gear|linkgeo|gearing|weight|weighttip|bodykit)$/.test(tk[1])) { // v0.16.0: + Link geometry (K) // v0.10.0 the Standoff / Links / Plate tabs (v0.11.0: and Gear, G): their tag + the standalone's own name
     r.kind = "fold"; t.ftag = tk[0]; t.stem = tk.slice(1).join("_"); r.ok = NAME_CHARS.test(base); return r;
   }
   if (/^FB[0-9a-z]{6}$/.test(tk[0]) && tk.length >= 2) { // v0.18.0 the Flatbed tab: its set ID (FB + 6) + the standalone generator's own name
@@ -164,6 +165,9 @@ function parseExportName(name) {
       else r.unknown.push(s); }
     r.ok = !!(t.ad && r.unknown.length === 0); return r;
   }
+  if (kind === "transplate") { // v0.69.0: the shell skid's transmission plate
+    const m = (tk[i] || "").match(new RegExp(`^t(${NUM})$`)); r.kind = kind; if (m) { t.plateT = m[1]; t.platePat = tk[i + 1]; } r.unknown = tk.slice(m ? i + 2 : i); r.ok = !!(m && t.platePat && r.unknown.length === 0); return r;
+  }
   if (kind !== "skid" && kind !== "slider") { r.unknown = tk.slice(i - 1); return r; }
   r.kind = kind;
   const hasMat = isMatTok(tk[tk.length - 1]); if (hasMat) t.material = tk[tk.length - 1];
@@ -175,6 +179,7 @@ function parseExportName(name) {
       else if (!t.dims && (m = s.match(new RegExp(`^(${NUM})x(${NUM})x(${NUM})$`)))) t.dims = [m[1], m[2], m[3]];
       else if (s === "notrans" || /@/.test(s)) t.pat = s;
       else if ((m = s.match(new RegExp(`^link(${NUM})z(${NUM})$`)))) t.link = s;
+      else if ((m = s.match(new RegExp(`^h(${NUM})(?:b(${NUM}))?$`))) || (m = s.match(new RegExp(`^()b(${NUM})$`)))) t.shell = [m[1], m[2]]; // v0.68.0: the shell skid
       else if (/^p[ab]\d/.test(s)) t.flare = (t.flare ? t.flare + "_" : "") + s;
       else if ((m = s.match(new RegExp(`^seat([+-]${NUM.slice(2)})$`)))) t.seat = m[1];
       else if ((m = s.match(new RegExp(`^belly([+-]${NUM.slice(2)})$`)))) t.belly = m[1];
@@ -221,6 +226,7 @@ function describeTokens(r) {
     if (t.dims) L.push(["Length × width (inside rail spacing) × thickness", t.dims.join(" × ") + " mm"]);
     if (t.pat) L.push(["Transmission pattern", t.pat]);
     if (t.link) { const m = t.link.match(new RegExp(`^link(${NUM})z(${NUM})$`)); L.push(["Lower-link spacing / bolt height", `${m[1]} / ${m[2]} mm`]); }
+    if (t.shell) { if (t.shell[0]) L.push(["Post height above the belly", t.shell[0] + " mm"]); if (t.shell[1]) L.push(["Belly thickness", t.shell[1] + " mm"]); }
     if (t.flare) L.push(["Pocket wall angles", t.flare]);
     if (t.seat) L.push(["Seat tilt", t.seat + "°"]);
     if (t.belly) L.push(["Belly tilt", t.belly + "°"]);
@@ -252,6 +258,8 @@ function describeTokens(r) {
     if (t.endt) L.push(["End tab", `${t.endt[0]} wide × ${t.endt[1]} high`]);
     if (t.rf) L.push(["Tab reinforcement", [...t.rf].map(c => ({ F: "fillet", G: "gussets", E: "deep embed" }[c])).join(" + ")]);
     if (t.chf) L.push(["Rock-face edge chamfer", t.chf + " mm"]);
+  } else if (r.kind === "transplate") {
+    L.push(["Transmission plate thickness", t.plateT + " mm"], ["Transmission pattern", t.platePat]);
   } else if (r.kind === "adaptor") {
     if (t.adDims) L.push(["Adaptor plate thickness / slot travel / slot C-C", `${t.adDims[0]} / ${t.adDims[1]} / ${t.adDims[2]} mm`]);
     if (t.off) L.push(["Slot pair offset from the pattern centre (+ = toward the narrow pair)", t.off + " mm"]);
@@ -315,8 +323,8 @@ function describeTokens(r) {
     if (rest.includes("saddle")) L.push(["Saddle pack", "yes"]);
     L.push(["Battery-tray tag", t.ttag]);
   } else if (r.kind === "fold") { // O…_standoff_round_8x20_bore3.35 · L…_link_round_6mm_90mm · P…_plate_golden_30x15
-    const k = t.stem.split("_")[0], tab = { standoff: "Standoff", washer: "Standoff", shim: "Standoff", link: "Links", plate: "Plate", gear: "Gear", linkgeo: "Link geometry", gearing: "Gearing", weight: "Weight & tip", weighttip: "Weight & tip" }[k];
-    L.push(["Part", { standoff: "Standoff", washer: "Washer / spacer", shim: "Solid shim", link: "Link", plate: "License plate", gear: "Gear", linkgeo: "Link geometry (build sheet or drawing)", gearing: "Gearing sheet (text)", weight: "Weight & tip", weighttip: "Weight & tip sheet (text)" }[k] || k]);
+    const k = t.stem.split("_")[0], tab = { standoff: "Standoff", washer: "Standoff", shim: "Standoff", link: "Links", plate: "Plate", gear: "Gear", linkgeo: "Link geometry", gearing: "Gearing", weight: "Weight & tip", weighttip: "Weight & tip", bodykit: BK_LABEL }[k];
+    L.push(["Part", { standoff: "Standoff", washer: "Washer / spacer", shim: "Solid shim", link: "Link", plate: "License plate", gear: "Gear", linkgeo: "Link geometry (build sheet or drawing)", gearing: "Gearing sheet (text)", weight: "Weight & tip", weighttip: "Weight & tip sheet (text)", bodykit: "Body kit: " + (t.stem.split("_")[1] || "").replace("-", " ") }[k] || k]);
     L.push(["Made on", `the ${tab} tab: ${t.stem.replace(/\.(stl|3mf|zip|json)$/i, "").split("_").slice(1).join(" ")}`]);
     L.push([`${tab} tag`, t.ftag]);
   } else if (r.kind === "flatbed") { // v0.18.0: FB…_deck_145x130x3.5_diamond_clear_notch_PLA · FB…_measurements.pdf · FB…_flatbed.zip
@@ -350,9 +358,9 @@ function describeTokens(r) {
 const NAME_CHARS = /^[A-Za-z0-9.\-_@,+]+$/;
 /* v0.28.0 (Code_Review spec A3): the tab that makes each kind of file, for Identify's "Show the … tab" button.
    Skid, slider and bumper parts are handled in main.js (they also check the set tag); this covers the rest. */
-const FOLD_TAG_TAB = { O: ["standoff", "Standoff"], L: ["links", "Links"], P: ["plate", "Plate"], G: ["gear", "Gear"], K: ["geometry", "Link geometry"], R: ["gearing", "Gearing"], W: ["weight", "Weight & tip"] };
+const FOLD_TAG_TAB = { O: ["standoff", "Standoff"], L: ["links", "Links"], P: ["plate", "Plate"], G: ["gear", "Gear"], K: ["geometry", "Link geometry"], R: ["gearing", "Gearing"], W: ["weight", "Weight & tip"], I: ["bodyKit", BK_LABEL] };
 const KIND_INFO = { batterytray: ["batteryTray", "Battery tray"], batterylid: ["batteryTray", "Battery tray"], bodymount: ["bodyMount", "Body mounts"], bodypost: ["bodyMount", "Body mounts"],
-  railsaddle: ["railSaddle", "Body mounts"], bodymountgen: ["railSaddle", "Body mounts"], flatbed: ["flatbed", "Flatbed"], acc: ["accessories", "Accessories"], adaptor: ["skid", "Skid"] };
+  railsaddle: ["railSaddle", "Body mounts"], bodymountgen: ["railSaddle", "Body mounts"], flatbed: ["flatbed", "Flatbed"], acc: ["accessories", "Accessories"], adaptor: ["skid", "Skid"], transplate: ["skid", "Skid"] };
 function kindTab(r) {
   if (r && r.kind === "bodymountgen" && (r.tokens.parts || [])[0] !== "brace") return null; // the generator's other mount styles aren't made here
   const k = r && r.kind === "fold" ? FOLD_TAG_TAB[String(r.tokens.ftag || "")[0]] : r && KIND_INFO[r.kind];

@@ -23,6 +23,7 @@ More in the app's Guide, under **Printed parts**.
 | | **Sliders** | rock sliders that bolt to the frame rails, or through the body, matched to the skid's rail face |
 | | **Front bumper**, **Rear bumper** | two mount plates on the rails with crossing bars, or a one-piece body in several styles; a recovery hook, a step, a hitch |
 | Body | **Flatbed** | a heavy-duty work-truck bed on the rails behind the cab: deck, tire clearance, mounts, headache rack, toolboxes, bed cage, welds and rear end, with a 1:1 measurement PDF (from the Flatbed Generator) |
+| | **Body kit** | the printed parts for one body: a top clip and a lower bumper mount that resize for another chassis, side vents and a rear mount |
 | Chassis parts | **Body mounts** | a mount block and a body post you can set to any body height; a rail saddle that bolts through a frame rail with the post on it; a tie-brace between two mount points (the last two from the Body Mount Generator) |
 | | **Battery tray** | a tray that bolts to the rails, with a strap or a lid |
 | | **Standoffs** | standoffs, spacers, shims and washers |

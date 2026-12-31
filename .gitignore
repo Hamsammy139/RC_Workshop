@@ -24,3 +24,7 @@ tests/golden/browser-legacy-links.json
 tests/golden/old-*.json
 tests/accessory/fixtures/make-gate-fixture.js
 tools/slider-core.pristine.js
+# design skill files for the coding assistant, not part of the app
+.claude/
+.agents/
+.codex/

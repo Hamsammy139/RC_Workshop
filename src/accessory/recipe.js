@@ -78,7 +78,7 @@ function normalizeRecipe(r) {
     const M = MODULES[k], src = r[k] && typeof r[k] === 'object' ? r[k] : {};
     const preset = M.presets[src.preset] ? src.preset : M.defaultPreset, base = blockDefault(k, preset);
     const b = { preset, size: null, lock: typeof src.lock === 'boolean' ? src.lock : true };
-    if (M.mountDefault) b.mount = walk(base.mount, src.mount); // v0.24.0: walk keeps only the defaults' keys, so old c_* / color keys drop here
+    if (M.mountDefault) b.mount = walk(M.mountExtra ? { ...base.mount, ...M.mountExtra(src.mount) } : base.mount, src.mount); /* v0.71.0: an option's own keys are kept only while it is chosen, so older designs keep their JSON and tag */ // v0.24.0: walk keeps only the defaults' keys, so old c_* / color keys drop here
     b.size = src.size ? clampSize(k, preset, src.size, b.mount) : M.naturalFromOptions ? naturalSize(k, preset, b.mount) : base.size; // v0.23.0: a stack's size follows its options
     if (M.ownHeight) { b.lock = false; b.size.z = naturalSize(k, preset, b.mount).z; } // v0.65.0: the roof rack's height is its options', whatever a file says
     if (M.mountDefault) { const mt = b.mount; delete b.mount; b.mount = mt; } // the block's keys keep their order (preset, size, lock, mount)

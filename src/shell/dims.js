@@ -12,7 +12,7 @@ const Dims = (() => {
   const D = {};
   const $s = id => document.getElementById(id);
   const CATS = [["S", "Size"], ["H", "Holes & bolts"], ["F", "Fit to truck"], ["A", "Shape"]];
-  const TABS = ["skid", "slider", "bumper", "rearBumper", "flatbed", "accessories", "bodyMount", "batteryTray", "standoff", "links", "geometry", "plate", "gear", "gearing", "weight", "railSaddle", "assembly"];
+  const TABS = ["skid", "slider", "bumper", "rearBumper", "flatbed", "accessories", "bodyMount", "batteryTray", "standoff", "links", "geometry", "plate", "gear", "gearing", "weight", "bodyKit", "railSaddle", "assembly"];
   // defaults (§5.3): Size + Holes & bolts; the bumpers also show the mounts to the frame (2026-11-24); More details off
   const DEF = t => ({ on: true, cats: { S: true, H: true, F: t === "bumper" || t === "rearBumper", A: false }, detail: false, names: false, dock: true });
   const KEY = t => "rssd.dims." + t;
@@ -48,6 +48,7 @@ const Dims = (() => {
   B.skid = () => {
     const c = SkidApp.current(), v = VP(); if (!c || !v || !v.data.skid) return [];
     const M = c.M, P = c.P, b = bbox([v.data.skid.pos]); if (!b) return [];
+    if (M.shell) { b[1] = -M.W / 2; b[4] = M.W / 2; } // the width is over the rails, not the locating pins
     const [x0, y0, z0, x1, y1, z1] = b, o = 7, out = [];
     out.push(lin({ id: "sk-L", name: "Length", a: [x0, y0 - o, z0], b: [x1, y0 - o, z0], from: [[x0, y0, z0], [x1, y0, z0]], n: [0, 1, 0], value: M.xmax - M.xmin, key: "sk-lenX", cat: "S", prio: 1 }));
     out.push(lin({ id: "sk-W", name: "Width", a: [x1 + o, y0, z0], b: [x1 + o, y1, z0], from: [[x1, y0, z0], [x1, y1, z0]], n: [1, 0, 0], value: M.W, key: "sk-widY", cat: "S", prio: 1 }));
@@ -207,6 +208,7 @@ const Dims = (() => {
     out.push(lin({ id: pre + "-dZ", name: "Overall Z", a: [x1 + o, y0 - o, z0], b: [x1 + o, y0 - o, z1], n: [1, 0, 0], value: z1 - z0, key: keys[2], cat: "S", prio: 2 }));
     return out; };
   B.standoff = foldDims("standoff", "so", () => StandoffApp.onSide() ? ["so-lenL", "so-outerSize", "so-outerSize"] : ["so-outerSize", "so-outerSize", "so-lenL"]);
+  B.bodyKit = foldDims("bodyKit", "bk", () => BodyKitApp.dimKeys()); // v0.70.0
   B.links = foldDims("links", "lk", ["lk-totalLen", "lk-headD", "lk-headD"]);
   B.plate = foldDims("plate", "pl", ["pl-plateW", "pl-plateH", "pl-thickness"]);
   B.gear = foldDims("gear", "gr", ["gr-z1", "gr-z1", "gr-b1"]); // v0.11.0: teeth set the size across, face width the thickness

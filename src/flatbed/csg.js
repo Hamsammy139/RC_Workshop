@@ -319,6 +319,18 @@ export class Solid {
     acc = acc.subtract(cut);
     return acc;
   }
+  // v0.68.0: (this + add) - cut for a big solid that stays the same between calls. The solid's own trees are kept, its faces are
+  // split only where add or cut reaches them, and nothing is rebuilt, so the time goes with the small parts.
+  recut(add, cut) {
+    const flip = (ps) => ps.map(flipPoly), polyHit = (p, bb) => { const b = bboxOf([p]); return boxesTouch(b, bb); };
+    const clip = (ps, o) => { const t = new Node(o.polys), bb = o.bbox, near = [], out = []; for (const p of ps) (polyHit(p, bb) ? near : out).push(p); for (const p of t.clipPolygons(near)) out.push(p); return out; };
+    const tree = this._tree || (this._tree = new Node(this.polys)), inv = this._inv || (this._inv = new Node(flip(this.polys)));
+    let base = this.polys;
+    if (cut && !cut.empty) base = flip(clip(flip(base), cut)).concat(inv.clipPolygons(flip(inv.clipPolygons(cut.polys))));
+    if (!add || add.empty) return new Solid(base);
+    const g = cut ? add.subtract(cut) : add; // cut out of the parts first, so the kept trees serve both steps
+    return new Solid(clip(base, g).concat(flip(tree.clipPolygons(flip(tree.clipPolygons(g.polys))))));
+  }
   splitByPlane(axis, at) { // returns [below, above]
     const k = { x: 0, y: 1, z: 2 }[axis], bb = this.bbox, pad = 10;
     const lo = [bb.mn[0] - pad, bb.mn[1] - pad, bb.mn[2] - pad], hi = [bb.mx[0] + pad, bb.mx[1] + pad, bb.mx[2] + pad];

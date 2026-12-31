@@ -30,7 +30,8 @@ const BF_DEFAULTS = {
   bfPlatePos: "centre", bfPlateY: 0, bfPlateZ: "", bfPlateHoles: "none",
   bkOn: false, bkS: 0, bkP: 6, bkT: 3, bkHole: 3.2, bkH: 0,
   bgKind: "none", bgOD: 5, bgH: 30, bgSpan: 70, bgSpanTop: 74, bgInner: 60, bgMid: 0.5, bgSide1: 54, bgSide2: 88, bgSideH: 18,
-  bgLean: 8, bgR: 6, bgPin: 10, bgFix: "m2"
+  bgLean: 8, bgR: 6, bgPin: 10, bgFix: "m2",
+  ...(typeof BW_DEFAULTS !== "undefined" ? BW_DEFAULTS : {}) // v0.67.0: the winch mount (bumper-winch.js)
 };
 const BF_KEYS = Object.keys(BF_DEFAULTS);
 const BF_DEG = Math.PI / 180;
@@ -46,7 +47,7 @@ const BF_GUARD_LABEL = { hoop: "Hoop", prerunner: "Prerunner frame", bull: "Bull
 
 /* the quick-build styles (generic names; numbers from the investigation, spec §5) */
 const BF_STYLES = {
-  stubby:     { label: "Stubby winch (124)", set: { bfW: 124, bfWc: 92, bfH: 26, bfTop: 21, bfD: 20, bfSweep: 40, bfKick: 5, bfCtX: 3, bfCtZ: 3, bfCbX: 6, bfCbZ: 6, bfTipD: 0.75, bkOn: true } },
+  stubby:     { label: "Stubby (124)", set: { bfW: 124, bfWc: 92, bfH: 26, bfTop: 21, bfD: 20, bfSweep: 40, bfKick: 5, bfCtX: 3, bfCtZ: 3, bfCbX: 6, bfCbZ: 6, bfTipD: 0.75, bkOn: true } },
   plate:      { label: "Full-width plate", set: { bfWc: 108, bfSweep: 22, bkOn: true } },
   mid:        { label: "Mid-width plate (160)", set: { bfW: 160, bfWc: 96, bfSweep: 28, bkOn: true } },
   frame:      { label: "Frame-width (104)", set: { bfW: 104, bfWc: 94, bfH: 22, bfTop: 21.5, bfD: 14, bfSweep: 20, bfKick: 4 } },
@@ -84,6 +85,7 @@ function bfPose(P, B, A) {
   let pose, why;
   if (P.bfPose === "top" || P.bfPose === "bottom") { pose = P.bfPose; why = "as set"; }
   else if (botOK && typeof brPreferBottom === "function" && brPreferBottom(P)) { pose = "bottom"; why = "the step, its texture and the pipe face up this way"; } // v0.6.0 (rear)
+  else if (botOK && typeof bwOn === "function" && bwOn(P)) { pose = "bottom"; why = "the winch mount's floor goes on the bed"; } // v0.67.0
   else if (topOK && !(B.drop > 0 && botOK)) { pose = "top"; why = "the bosses are flush with the top"; }
   else if (botOK) { pose = "bottom"; why = B.drop > 0 && topOK ? "the lower wings print without supports this way up" : "the bosses are flush with the bottom"; }
   else if (z1 - B.zt <= B.zb - z0) { pose = "top"; why = "supports"; } else { pose = "bottom"; why = "supports"; }
@@ -285,7 +287,7 @@ function bfGuard(P, B, chk) {
     const len = tf - cbD + rs + Math.max(0, eng), stock = fix.stock.filter(v => v <= len - 0.3).pop() || fix.stock[0];
     screws.push({ y: L.y, len, stock, txt: `${fix.name}×${stock}`, entry, cbR });
   });
-  return { pieces: built, cutters, screws, legs: legsAll, ok, r, pin, fix };
+  return { pieces: built, cutters, screws, legs: legsAll, ok, r, pin, fix, span: +P.bgSpan };
 }
 
 /* ---------- shackle tabs ---------- */
@@ -420,6 +422,7 @@ function bfBuild(P, BM, L, bars, out, A) {
   const sup = [];
   if (!PO.flush) { const up = Math.ceil((A.hi.y + BS_MARGIN) * 10) / 10, dn = Math.floor((A.lo.y - BS_MARGIN + B.H) * 10) / 10;
     sup.push("the mount bosses"); chk("info", `This height needs supports under the mount bosses: raise the top to ${fT(up)}, or lower it to ${fT(dn)} or below.`, "bfTop"); }
+  if (PO.pose === "top" && typeof bwOn === "function" && bwOn(P)) sup.push("the winch mount");
   if (PO.pose === "top" && B.drop > 0) { sup.push("the lower wings"); chk("info", `Printed upside down, the lower wings (${fT(B.drop)} down) need supports under them.`, "bfDrop"); }
   if (PO.pose === "bottom" && B.kickMode === "smooth" && B.kick > 0) { sup.push("the wing lift"); chk("info", "Printed right way up, the smooth wing lift needs supports: set the lift shape to Auto or 45° bevel.", "bfKickMode"); }
   // v0.5.5: the lift's run and angle (the readout under Lift shape); a hand-picked straight ramp under 45° needs supports right way up
@@ -429,18 +432,19 @@ function bfBuild(P, BM, L, bars, out, A) {
   // the body, the bosses, the shackle tabs, the guard
   const tri = bfBodyTris(B), G = bfGuard(P, B, chk), shells = [], PL = bfPlate(P, B);
   const RB = typeof brBody === "function" ? brBody(P, B, PO, L, T, BM, PL, G, chk) : null; // v0.6.0: the rear's hitch, faces and details (null on the front)
-  const cutters = (G ? G.cutters : []).concat(PL ? bfPlateCutters(PL) : [], RB ? RB.cutters : []);
+  const boreR = (+P.bbBoreCustom || 2.75) / 2, eng = +P.bbEngage || 8, depth = eng + 1, bw = Math.min(Math.max(2, +P.bfBoss), L / 2);
+  const WN = typeof bwBuild === "function" ? bwBuild(P, B, PO, BM, A, L, T, boreR, chk) : null; // v0.67.0: the winch mount
+  const cutters = (G ? G.cutters : []).concat(PL ? bfPlateCutters(PL) : [], RB ? RB.cutters : [], WN ? WN.cutters : []);
   let body;
   if (cutters.length) {
     const solid = Solid.fromFaces(tri.map(t => t.map(p => p.slice()))), cut = Solid.subtractAll(solid, cutters), m = soupOf(cut);
     body = { pos: m.pos, watertight: m.watertight, openEdges: m.openEdges, vol: m.vol };
   } else { const pos = bfTrisPos(tri), st = bfSoupStats(pos); body = { pos, watertight: st.watertight, openEdges: st.openEdges, vol: st.vol }; }
-  const boreR = (+P.bbBoreCustom || 2.75) / 2, eng = +P.bbEngage || 8, depth = eng + 1, bw = Math.min(Math.max(2, +P.bfBoss), L / 2);
   const hs = [A.lo, A.hi], x0 = Math.min(...hs.map(h => h.x)) - BS_MARGIN, x1 = B.xb + 1.5;
   const solid = !!P.bfBossSolid; // v0.8.2: one block between the plates, the bores run right through it
   if (!solid && bw < depth) chk("warn", `The mount bosses (${fT(bw)} wide) are narrower than the anchor bores are deep (${fT(depth)}): the bores break through. Make the bosses ${fT(depth + 1)} wide or more.`, "bfBoss");
   // v0.5.4 (spec §4): every other plate hole the bosses cover gets the same bore (the hook hole, spare and ladder holes)
-  const COV = bsCoveredHoles(P, BM, bsUses(P, BM), [bsBoxFace(x0, x1, PO.z0, PO.z1)], boreR); bsCoverReport(out, COV, "mount boss", chk);
+  const COV = bsCoveredHoles(P, BM, bsUses(P, BM), [bsBoxFace(x0, x1, PO.z0, PO.z1)], boreR); if (WN) COV.full = COV.full.filter(c => !WN.hits(c.h)); bsCoverReport(out, COV, "mount boss", chk);
   if (COV.hookCovered && !BM.hookOff) chk("info", "The body covers the hook ear: the hook can't be reached. Remove the hook ear (the shackle tabs are the recovery points).", "hookMode");
   const bored = hs.concat(COV.full.map(c => c.h));
   const GAP = P.bfGapOn ? bfGap(P, B, BM, PO, A, COV, boreR, chk) : null;
@@ -454,14 +458,19 @@ function bfBuild(P, BM, L, bars, out, A) {
     if (RB) (RB.wires || []).forEach(w => { if (Math.abs(w.y) < L / 2 + 1) cut.push(Solid.box(x0 - 1, x1 + 1, w.y - w.s / 2, w.y + w.s / 2, w.z - w.s / 2, w.z + w.s / 2)); });
     shells.push(Solid.subtractAll(b, cut));
     const thru = Math.ceil(L + 2 * T + 3);
+    const inPocket = WN && bored.some(h => h.x + boreR > WN.x0 && h.x - boreR < WN.x1 && h.y + boreR > WN.zf); // v0.67.0: the bores open into the winch's pocket
+    if (inPocket) { out.info.solidBlock = { width: L, bores: bored.length, oneSide: T + L / 2 - WN.half, through: null };
+      chk("info", `Solid mount block ${fT(L)} wide, with the winch across its bores: screw in from each side, with M3s up to ${fT(Math.floor(T + L / 2 - WN.half))} long. A bolt right through would hit the winch.`, "bfBossSolid"); } else {
     chk("info", `Solid mount block ${fT(L)} wide: the ${bored.length} bore${bored.length === 1 ? "" : "s"} run right through it, so a longer M3 fits (up to ${fT(T + L)} mm from one side) or one ${thru} mm or longer bolt through both plates with a nut.`, "bfBossSolid");
-    out.info.solidBlock = { width: L, bores: bored.length, oneSide: T + L, through: thru };
+    out.info.solidBlock = { width: L, bores: bored.length, oneSide: T + L, through: thru }; }
   } else
   [-1, 1].forEach(sg => { let b = Solid.box(x0, x1, sg > 0 ? L / 2 - bw : -L / 2, sg > 0 ? L / 2 : -L / 2 + bw, PO.z0, PO.z1);
     bored.forEach(h => { b = b.subtract(Solid.cylinder("y", [h.x, sg * (L / 2 - depth / 2 + 0.5), h.y], boreR, depth + 1, 28)); });
     // the gap: everything of the boss in front of its back edge and above the floor goes (no fin is left inside the body)
     if (GAP && GAP.cut) b = b.subtract(Solid.box(GAP.x0, x1 + 1, sg > 0 ? L / 2 - bw - 1 : -L / 2 - 1, sg > 0 ? L / 2 + 1 : -L / 2 + bw + 1, GAP.floor, PO.z1 + 1));
+    if (WN) b = Solid.subtractAll(b, [WN.pocket].concat(WN.bolt));
     shells.push(b); });
+  if (WN) { shells.push(Solid.subtractAll(WN.slab, WN.bolt.concat(bwBores(bored, solid, L, depth, boreR)))); out.envelope = WN.E; bwChecks(WN, B, G, PL, bars, P.bkOn ? [-1, 1].map(sg => { const y = sg * (+P.bkS > 0 ? +P.bkS : L + T) / 2, t = Math.max(1, +P.bkT) / 2; return [y - t, y + t]; }) : null, chk); }
   const tabs = bfShackles(P, B, L, T, PO.pose, chk);
   if (PL) { const sp = +P.bkS > 0 ? +P.bkS : L + T, t = Math.max(1, +P.bkT); bfPlateChecks(PL, B, G, P.bkOn ? [-1, 1].map(sg => [sg * sp / 2 - t / 2, sg * sp / 2 + t / 2]) : [], chk); }
   if (G) G.screws.forEach(s => { const tb = P.bkOn ? (+P.bkS > 0 ? +P.bkS : L + T) / 2 : null;
@@ -480,7 +489,7 @@ function bfBuild(P, BM, L, bars, out, A) {
   if (big > 250) chk("warn", `The body is ${fT(pr.size[1])} × ${fT(pr.size[0])} on the bed: bigger than a typical bed (~250).`, "bfW");
   else if (big > 220) chk("info", `The body is ${fT(pr.size[1])} wide: it needs a bed over 220 mm (or print it across the diagonal).`, "bfW");
   // v0.5.5: d<depth> when it isn't 22; k = straight (Auto upside down), kb = 45° bevel, kc = the smooth curve; lp… the plate recess
-  const tokens = [`bf${fT(B.W)}x${fT(B.H)}`].concat(Math.abs(B.D - 22) > 1e-9 ? [`d${fT(B.D)}`] : [], [`top${fT(B.zt)}`, `sw${fT(B.sweep)}`], B.kick > 0 ? [({ bevel: "kb", smooth: "kc" }[B.kickMode] || "k") + fT(B.kick)] : [], B.drop > 0 ? ["wd" + fT(B.drop)] : [], P.bkOn ? ["sk"] : [], solid ? ["sb"] : [], GAP && GAP.cut ? ["gp" + fT(GAP.W)] : [],
+  const tokens = [`bf${fT(B.W)}x${fT(B.H)}`].concat(Math.abs(B.D - 22) > 1e-9 ? [`d${fT(B.D)}`] : [], [`top${fT(B.zt)}`, `sw${fT(B.sweep)}`], B.kick > 0 ? [({ bevel: "kb", smooth: "kc" }[B.kickMode] || "k") + fT(B.kick)] : [], B.drop > 0 ? ["wd" + fT(B.drop)] : [], P.bkOn ? ["sk"] : [], solid ? ["sb"] : [], GAP && GAP.cut ? ["gp" + fT(GAP.W)] : [], WN ? [`w${fT(P.bsWa)}x${fT(P.bsWb)}`] : [],
     PL ? [PL.s ? `lp${PL.s}` : `lp${fT(PL.W)}x${fT(PL.H)}`].concat(PL.typedDepth ? [`lpd${fT(PL.depth)}`] : [], PL.y ? [`lpy${PL.y > 0 ? "+" : "-"}${fT(Math.abs(PL.y))}`] : []) : [], RB ? RB.tokens : []);
   out.parts.push({ id: "body", kind: "bumperbody", label: "Bumper body", pos, print: pr.pos, watertight: body.watertight && extra.watertight && (!rs || rs.watertight), openEdges: body.openEdges + extra.openEdges + (rs ? rs.openEdges : 0),
     vol: body.vol + extra.vol + (rs ? rs.vol : 0), shells: 1 + extra.shells + (raw ? 1 : 0), tokens });
@@ -498,6 +507,7 @@ function bfBuild(P, BM, L, bars, out, A) {
     guard: G ? { kind: P.bgKind, legs: G.legs.length, screws: G.screws, fix: G.fix, pin: G.pin, od: 2 * G.r, top: B.zt + +P.bgH * Math.cos(+P.bgLean * BF_DEG) } : null,
     shackle: P.bkOn ? { spacing: +P.bkS > 0 ? +P.bkS : L + T, hole: +P.bkHole } : null, gap: GAP, bores: out.info.bores,
     lift: { mode: B.kickMode, auto: P.bfKickMode === "auto", kick: B.kick, run, ang, cap }, plate: PL, depth: { D: B.D, tip: B.D * B.tipD, share: B.tipD, stretch: B.ds } };
+  if (WN) out.info.body.winch = WN.info;
   out.face = { xf: S0.xf, xb: S0.xb, zlo: S0.zb, zhi: S0.zt };
   if (RB) { out.info.body.rear = RB.info; RB.parts.forEach(p => out.parts.push(p)); }
 }

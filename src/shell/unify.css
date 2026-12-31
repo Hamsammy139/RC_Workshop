@@ -22,6 +22,7 @@
 @media (max-width:1460px){ #tabBar .tabGrpBtns{flex-wrap:wrap!important} }
 /* v0.66.0: sixteen tabs still fit one row on a 1366 screen */
 @media (min-width:901px) and (max-width:1500px){ #tabBar{--tabPad:5px} }
+@media (min-width:901px) and (max-width:1420px){ #tabBar{--tabPad:3px} } /* v0.70.0: and with the body kit tab */
 @media (max-width:900px){
   #appRoot{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important}
   #shellTop{flex-wrap:wrap!important}
@@ -142,8 +143,8 @@ body:not(.tkAdvanced) .m.uAdvTile{display:none!important}
 .appPane :is(.holeTbl,.measTbl,[id$="holeTbl"],[id$="HoleTbl"],[id$="rhTbl"],[id$="screwTbl"]) :is(td,th){font-size:11px!important}
 [id$="-dockwrap"] .m .v,.appPane .m .v{font-size:19px!important}
 /* …but 15 px on the tabs whose tiles hold sizes (146.8×54.8) or front / rear pairs: at 19 px they clip at 1366 wide */
-:is(.bt-scope,.bm-scope,.ge-scope,.gx-scope,.wt-scope,.as-scope,.ac-scope,.bp-scope,.rb-scope) .m .v{font-size:15px!important}
-.bt-scope .unit,.bm-scope .unit{font-size:11px!important;color:var(--muted)!important}
+:is(.bt-scope,.bm-scope,.ge-scope,.gx-scope,.wt-scope,.bk-scope,.as-scope,.ac-scope,.bp-scope,.rb-scope) .m .v{font-size:15px!important}
+.bt-scope .unit,.bm-scope .unit,.bk-scope .unit{font-size:11px!important;color:var(--muted)!important}
 .lk-scope .grp{font-size:13px!important}
 /* v0.31.0 (Unslop D15): the export file names under the dock show in Advanced only (the Assembly tab's list stays) */
 body:not(.tkAdvanced) [id$="-fileNames"]:not(#as-fileNames),body:not(.tkAdvanced) #ac-fileName{display:none}

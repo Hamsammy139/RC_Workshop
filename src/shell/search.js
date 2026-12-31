@@ -59,7 +59,7 @@ const Search = (() => {
       if (p.tagName === "FIELDSET" && pane.id === "rs-app" && p.style.display === "none") return "never"; // a section of the other mount styles
       if (p.matches(".simple-only") && !isBasic(pane)) return "never"; // Link geometry: the same setting has its Advanced row
       if (p.matches(".adv, .full-only")) adv = true;
-      if (p.hidden || p.matches(".hide") || p.style.display === "none") wait = true;
+      if (p.hidden || p.matches(".hide, .sk-scope:not(.shell-mode) .shl, .sk-scope.shell-mode .blk") || p.style.display === "none") wait = true;
     }
     if (wait && el.tagName === "BUTTON") return "never"; // a button that comes and goes with what it fixes
     return wait ? "wait" : adv && isBasic(pane) ? "adv" : "";
@@ -157,6 +157,14 @@ const Search = (() => {
     ["wt-odBy", "pct", "wt-odF wt-odR"],
     ["sk-adPlate", true, "sk-adThk sk-adSlotCC sk-adSlotOff sk-adTravel sk-adSlotW sk-adCskD sk-adCskAng sk-adHole sk-adPilotD sk-adLobeR sk-adNeckW sk-adMinWall"],
     ["sk-patId", "custom", "sk-patCustom"],
+    ["sk-skidBody", "shell", "sk-fs_shell sk-shTrans sk-shThk sk-shSame sk-shPostD sk-shPlate sk-shPlateT"], // v0.68.0
+    ["sk-shPlate", true, "sk-shPlateT"], // v0.69.0
+    ["sk-skidBody", "block", () => SkidApp.core.BLOCK_ONLY.concat("stepZ", "presetBody").map(k => "sk-" + k)], // a function: this file loads before the Skid tab
+    ["bk-part", "clip", () => BodyKitApp.gate.clip()], // v0.70.0: the settings of the part shown
+    ["bk-part", "mount", () => BodyKitApp.gate.mount()],
+    ["bk-holeBy", "typed", "bk-typed"],
+    ["bk-holeBy", "rows", "bk-rows bk-pitch bk-r1n bk-r1z bk-r1x bk-r2n bk-r2z bk-r2x bk-r3n bk-r3z bk-r3x"],
+    ["bk-rows", "3", "bk-r3n bk-r3z bk-r3x"],
     ["sl-copySkidBottom", true, "sl-copyMode sl-copyRadius sl-copyHug sl-copyOutside sl-copyBlend"],
     ["sl-copyOutside", "own", "sl-copyBlend"],
     ["bp-bfPlateScale", "custom", "bp-bfPlateW bp-bfPlateH"],
@@ -198,6 +206,7 @@ const Search = (() => {
     ["gr-boreShapeSw", "seg:key", "gr-keyAuto gr-keyW"],
     ["ac-f-print_scale", "custom", "ac-f-print_scaleCustom"],
     ["ac-f-mount_style", "basket", "ac-f-mount_sideH ac-f-mount_rear ac-f-mount_sideT"], // v0.65.0: the roof rack
+    ["ac-f-mount_handle", "wire", "ac-f-mount_wireD"], // v0.71.0: the bucket
     ["ac-f-mount_style", "bars", "ac-f-mount_bars ac-f-mount_barW"],
     ["rs-rsRiserShape", "square", "rs-rsRiserD2_f"],
     ["rs-rsClip", "hole", "rs-rsClipAngle_f"],
@@ -212,6 +221,7 @@ const Search = (() => {
     ["rs-rsExport", "custom", "rs-rsCount_f rs-rsGap_f"],
     ["pl-topFontOn", true, "pl-topFont"],
     // and the ones that show until a setting takes them away: the values that do, last
+    ["bk-rows", "2", "bk-r2n bk-r2z bk-r2x", "3"],
     ["sl-frameMountStyle", "skid", "sl-skidTabBoltDia sl-skidTabCbore sl-skidTabScrew sl-skidTabCbDia sl-skidTabCbDepth sl-skidTabMargin sl-skidWebRelief", "tab integrated"],
     ["bp-bpRailFix", "slot", "bp-bpSlotL bp-bpSlotW bp-railKeep", "holes"],
     ["bp-bpTiltBy", "tab", "bp-bpLift bp-bpAim", "hand"],
@@ -232,7 +242,7 @@ const Search = (() => {
     ["rs-rsClip", "hole", "rs-rsClipD_f rs-rsClipDir", "groove none"],
     ["rs-rsClip", "hole", "rs-rsClipFromTop_f", "none"],
     ["rs-rsHoleMode", "even", "rs-rsHoleN_f rs-rsHolePitch_f", "list"]
-  ].map(([ctl, value, ids, unless]) => ({ ctl, value, ids: new Set(ids.split(" ")), unless: unless && unless.split(" ") }));
+  ].map(([ctl, value, ids, unless]) => ({ ctl, value, ids: typeof ids === "function" ? { has: k => ids().includes(k) } : new Set(ids.split(" ")), unless: unless && unless.split(" ") }));
   const rowLabel = el => { const r = el.closest(".row, tr"); return nameOf(el, r); };
   // one change as { el, label, to, met }: the control on screen, its name, and the value to give it in the words it uses
   function gate(ctl, value, unless) {

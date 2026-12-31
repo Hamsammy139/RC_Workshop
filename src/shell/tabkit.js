@@ -34,6 +34,7 @@ const TabKit = (() => {
     { key: "gear", pre: "gr", app: () => GearApp, set: (A, adv) => A.setMode(adv) },
     { key: "gearing", pre: "gx", app: () => GearingApp, set: (A, adv) => A.setMode(adv) }, // v0.66.0
     { key: "weight", pre: "wt", app: () => WeightApp, set: (A, adv) => A.setMode(adv) },
+    { key: "bodyKit", pre: "bk", app: () => BodyKitApp, set: (A, adv) => A.setMode(adv) }, // v0.70.0
     { key: "railSaddle", pre: "rs", app: () => RailSaddleApp, set: (A, adv) => A.setMode(adv) } // v0.19.0: the Body mounts tab's Rail saddle / Tie-brace panes
   ];
   const BY_KEY = Object.fromEntries(TABS.map(t => [t.key, t])), BY_PRE = Object.fromEntries(TABS.map(t => [t.pre, t]));

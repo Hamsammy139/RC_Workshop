@@ -1,5 +1,5 @@
 <h2 id="g-top">Ham Sammy's RC Workshop: guide</h2>
-<nav class="gNav"><a href="#g-start">Start here</a><a href="#g-skid">Skid</a><a href="#g-slider">Sliders</a><a href="#g-bumper">Front bumper</a><a href="#g-rearBumper">Rear bumper</a><a href="#g-flatbed">Flatbed</a><a href="#g-bodyMount">Body mounts</a><a href="#g-batteryTray">Battery tray</a><a href="#g-standoff">Standoffs</a><a href="#g-links">Suspension links</a><a href="#g-geometry">Link geometry</a><a href="#g-weight">Weight &amp; tip</a><a href="#g-gear">Gears</a><a href="#g-gearing">Gearing</a><a href="#g-accessories">Accessories</a><a href="#g-plate">License plate</a><a href="#g-assembly">Assembly</a><a href="#g-photos">Printed parts</a><a href="#g-controls">Controls</a><a href="#g-dims">Dimensions</a><a href="#g-view">Reading the view</a><a href="#g-themes">Themes</a><a href="#g-files">Files</a><a href="#g-new">What's new</a></nav>
+<nav class="gNav"><a href="#g-start">Start here</a><a href="#g-skid">Skid</a><a href="#g-slider">Sliders</a><a href="#g-bumper">Front bumper</a><a href="#g-rearBumper">Rear bumper</a><a href="#g-flatbed">Flatbed</a><a href="#g-bodyKit">%%BODYKIT%%</a><a href="#g-bodyMount">Body mounts</a><a href="#g-batteryTray">Battery tray</a><a href="#g-standoff">Standoffs</a><a href="#g-links">Suspension links</a><a href="#g-geometry">Link geometry</a><a href="#g-weight">Weight &amp; tip</a><a href="#g-gear">Gears</a><a href="#g-gearing">Gearing</a><a href="#g-accessories">Accessories</a><a href="#g-plate">License plate</a><a href="#g-assembly">Assembly</a><a href="#g-photos">Printed parts</a><a href="#g-controls">Controls</a><a href="#g-dims">Dimensions</a><a href="#g-view">Reading the view</a><a href="#g-themes">Themes</a><a href="#g-files">Files</a><a href="#g-new">What's new</a></nav>
 
 <h3 id="g-start">Start here</h3>
 <p>Each tab designs one kind of printed part for a crawler. Five of them bolt to the frame together and form the <b>set</b>: the <b>Skid</b>, the <b>Sliders</b>, the <b>Front</b> and <b>Rear bumper</b>, and the <b>Flatbed</b>. Work in that order, starting on <b>Skid → Rail</b>, because the other set tabs read the rail spacing and thickness from there. <b>Assembly</b> shows the set in place with its screws and checks, and <b>Export set</b> writes it as one ZIP.</p>
@@ -12,6 +12,7 @@
 <li><b>End shape</b>, the pictures under <b>Presets</b>, changes the ramps, nose and tongue at both ends and nothing else. <b>Long front 22°</b> has the gentlest ramp and the thinnest wall under the end bolts, about 1.9 mm.</li>
 <li><b>Rail</b> is shared: the sliders and both bumpers take their rail spacing and thickness from it.</li>
 <li><b>Seat &amp; belly angle</b> tilts the part before the ends are shaped, so set it before the end profiles.</li>
+<li><b>Skid body</b>, under <b>Presets</b>, picks the <b>Block</b> or the <b>Shell skid</b>. The shell hides the settings that shape the Block and adds its own section: <b>Post height</b>, <b>Belly thickness</b> and the screw posts. <b>Lowest that works</b> sets the lowest height that keeps every screw head inside the skid.</li>
 <li>Click a value under <b>Measurements</b> to copy it. A 2-bolt transmission uses the adaptor plate under <b>Transmission pattern</b>.</li>
 </ul>
 <p>The skid's own detailed guide (frame, pattern, bolts) is one click further.</p>
@@ -71,7 +72,7 @@
 <p>Turn it on for flat or thin sliders, where that joint is the weakest place in the part. It needs a 90° Tab angle and no Tab drop. The lip, end wall and end tab are never reinforced, and every piece stops 3 mm short of them so the body still drops in.</p>
 
 <h3 id="g-bumper">Front bumper</h3>
-<p>Two mount plates on the front rails, and what spans them. Sections, top to bottom: <b>Bumper</b>, <b>Frame rails</b>, <b>Style</b>, <b>Body</b>, <b>Shackle tabs</b>, <b>Guard</b>, <b>Face details</b>, <b>Wings</b>, <b>Crossing bars</b>, <b>Bar shape</b>, <b>Bar bore</b>, <b>Placement</b>, and under <b>Mounts (measured)</b>: <b>Mount plate</b>, <b>Bar holes</b>, <b>Rail fixing &amp; hook</b>.</p>
+<p>Two mount plates on the front rails, and what spans them. Sections, top to bottom: <b>Bumper</b>, <b>Frame rails</b>, <b>Style</b>, <b>Body</b>, <b>Winch</b>, <b>Shackle tabs</b>, <b>Guard</b>, <b>Face details</b>, <b>Wings</b>, <b>Crossing bars</b>, <b>Bar shape</b>, <b>Bar bore</b>, <b>Placement</b>, and under <b>Mounts (measured)</b>: <b>Mount plate</b>, <b>Bar holes</b>, <b>Rail fixing &amp; hook</b>.</p>
 <ul>
 <li><b>Style</b> decides which of the sections below it show.</li>
 <li>The mounts were measured from a metal mount and change least, so they sit collapsed at the bottom.</li>
@@ -86,7 +87,7 @@
 <h4 class="gSub" id="g-bumper-body">Body</h4>
 <p>One solid body across the front, on the measured mounts, which never change. Two mount bosses between the plates take M3 screws through the anchor holes.</p>
 <ul>
-<li><b>Width</b>: the overall width and the straight centre, which is wider than the mounts.</li>
+<li><b>Width</b>: the overall width and the straight centre, which is wider than the mounts. <b>Width preset</b> sets only the overall width: 200, 188 (a 74 in bumper at 1:10) or 124.</li>
 <li><b>Top above B1</b> moves the whole body up or down. <b>Height stretch</b> scales the profile (face, chamfers, wing lift, lower wings) from the edge you pick.</li>
 <li><b>Wrap</b> swings the ends back toward the tires. <b>Wing lift</b> raises the bottom toward the tips for tire clearance. <b>Lower wings</b> step the ends' top down and need supports when printed upside down.</li>
 <li><b>Depth</b> is back to front at the centre. <b>Depth stretch</b> scales it with the chamfers' back sizes and moves only the front face. <b>Tip depth</b> is the depth at the tips.</li>
@@ -94,6 +95,15 @@
 <li><b>Print pose</b> Auto puts a flat face on the bed: the top, printed upside down, or the bottom for a lowered bumper.</li>
 <li><b>Body-panel gap</b>: a slot through both mount bosses right behind the body, so a 1 to 2 mm body panel drops in between bumper and mounts. Under its floor the bosses stay joined to the body. Auto puts the floor as low as the bridge, the bores and the hook ear allow.</li>
 <li><b>License-plate recess</b>: a flush pocket in the front face, sized for the License plate tab's plates. Glue the plate in.</li>
+</ul>
+<h4 class="gSub" id="g-bumper-winch">Winch</h4>
+<p><b>Winch mount in the body</b> cuts a pocket behind the face of a full-width body, with a screw floor and a slot for the rope. The bumper still prints in one piece, right way up.</p>
+<ul>
+<li><b>Winch size</b> and <b>Hole pattern</b> list common winches, or type your own. Measure your winch before you print: the lists are only a start.</li>
+<li><b>Make room</b> shows when the winch is too big for the body, and makes the body as deep as it needs. A 78 mm winch needs about 27 mm on an 83 mm wide frame and about 40 mm on a 75 mm one.</li>
+<li>The screws go up through the floor. Print <b>3.4</b> holes for M3 or <b>2.4</b> for M2, and keep the floor 3 mm or thicker, because it carries the pull.</li>
+<li>The rope slot's width and height are under <b>Face details</b>. Its height follows the middle of the winch.</li>
+<li>A deep winch can reach behind the mounts. The app doesn't know where your steering servo is, so check that by hand.</li>
 </ul>
 <h4 class="gSub" id="g-bumper-guard">Guard</h4>
 <p>A tube guard on the body's top, printed as its own part: one or more flat tube frames lying on the bed. Each leg is a pin in a socket in the body's top, held by a self-tapping M2 or M3 cross screw from the front, or glued. Every socket has a small gap and a countersunk inset for glue.</p>
@@ -154,6 +164,15 @@
 <p><b>Roof rack</b>: built at the millimetres you type, with no scale, because it has to fit your body. Length and width are the outside of the whole rack. The <b>Roof rack</b> section has the style, the two foot heights, the basket's sides and the washer plates; <b>Roof rack: more</b> has the frame, slats, bars and feet. Measure the flat part of your roof first. Set the front and rear foot heights apart if the roof slopes, and leave at least 4 mm between a domed roof and the slats. Set the rack on the roof before you drill, then use the template in the <b>Drawing</b> view: print it at 100 % and measure its 50 mm line first. The screws go in from inside the body, through the washer plates. The basket's sides screw on from outside. Print it in PETG or ABS: PLA softens in a hot car. The strength is an estimate, so expect to replace a rack after hard rollovers.</p>
 <p><b>Cargo and course</b>: the <b>gear case</b> and <b>milk crate</b> stack 1 to 3 high as one piece (stacked crates are filled inside so the crate above prints on something). The <b>lumber</b> stack and the <b>ladder</b> take their size from their options (pieces, layers, length): type a size to stretch them, with <b>Keep proportions</b> off to change their proportions, and <b>Back to the options' size</b> puts them back; changing an option keeps your stretch. The gap between lumber layers is filled so it prints, and shows as a shadow line with the stickers' ends. <b>Firewood</b> and the <b>hay bale</b>'s straw come from a seed: <b>Shuffle</b> picks another, and the same design always prints the same. The <b>traffic cone</b> is course gear (no scale); its band grooves are 0.4 mm deep, the thickness of reflective tape. With <b>Thicken</b> on, the new items' <b>Thicken scope</b> can be <b>Everything</b>: grooves, ribs, gaps and textures also grow to a size that prints.</p>
 <p><b>Sizes are printed millimetres</b>: X, Y and Z are the size the part comes off the bed. Type them or drag the sliders; there are no limits. The <b>Scale</b> sets the size the presets print at (a preset's full-size dimensions ÷ the scale). A size you have changed keeps its printed mm when you change the scale (Undo puts both back); an item still at its preset size follows the scale. <b>Back to the preset size</b> brings it back to the preset at the current scale. A changed size is added to the file name (<code>…-1to12-40x19.5x19.5mm</code>). Designs with sizes beyond half or twice the preset's open in the standalone Accessory Generator held at its old limits: use this tab for them.</p>
+
+<h3 id="g-bodyKit">%%BODYKIT%%</h3>
+<p>Printed parts for one body, all in one place. Pick one under <b>%%BODYKIT%% parts</b>; the view, the checks and <b>Export STL</b> follow it, and <b>Parts to include</b> picks what the ZIP holds. The tab has its own tag (I + 6) and never changes the set tag.</p>
+<ul>
+<li><b>Top clip</b>: a bar on two <b>Frame screws</b> with a <b>Post</b> for the body clips. <b>Lower bumper mount</b>: a channel on the <b>Frame</b> with its <b>Bolt holes</b>, and the <b>Post hole and magnet bar</b> under it.</li>
+<li>Both open as the original files. Change a size and the app redraws the part. The post passes through the lower mount, so that hole follows the post's diameter.</li>
+<li><b>For another chassis</b>: change the screw spacing, frame width and bolt holes. The post and the magnets stay put, because the body has not changed. A printed spacer can fill a gap, and slots or typed positions suit an odd hole pattern.</li>
+<li><b>Side vents, rear mount</b>: ready-made files with no settings. Print one vent first and check that it snaps in.</li>
+</ul>
 
 <h3 id="g-bodyMount">Body mounts</h3>
 <p>A body mount in two printed parts: a <b>block</b> that bolts to the chassis body-mount tab with two M3s up through the tab into its flat base, and a <b>body post</b> that slides through the block's bore. An ordinary M3 screw through the block's side goes into one of the post's cross holes and sets the body height; the body shell sits on the post's collar, with a body clip through the pin on top. The defaults are the measured aluminium block (16 × 12 × 6.5) and the Medium 60 post (61.85 overall). Its sections:</p>
@@ -272,44 +291,16 @@
 </ul>
 
 <h3 id="g-new">What's new</h3>
-<h4>What's new in v0.66.0</h4>
+<h4>What's new in v0.71.1</h4>
 <ul>
-<li><b>Gearing</b>, a new tab: final drive, top speed and rollout, and the pinion that suits a new tire size. It can open the pinion and spur in the Gears tab.</li>
-<li><b>Weight &amp; tip</b>, a new tab: type four corner weights and one tilt test to get the balance, the centre of gravity's height, the side and backward tip angles, the tallest tire for your climbs, and the overdrive.</li>
-<li><b>Link geometry</b> can take the CG height from Weight &amp; tip, and Weight &amp; tip can take Link geometry's wheelbase and track.</li>
-<li><b>Accessories, roof rack</b>: a flat platform, a basket or crossbars for the roof of a 1/10 body, in six starting sizes. Type your own length, width and foot heights. It prints without supports, and the <b>Drawing</b> view has a 1:1 drill template for the roof. It hasn't been test-printed yet.</li>
-<li><b>Shared designs</b>: text in a file or link from someone else could run code in the page. It is shown as plain text now.</li>
-<li><b>License plate</b>: its 3MF in the set's ZIP was an empty file. It now has the plate in it.</li>
-<li><b>Bolt holes that belong to a frame</b>: pick the <b>Rails</b> on the Front bumper tab (under <b>Placement</b>) and both bumpers' mount plates get that frame's own holes. The standard rails take two holes 8 mm apart at each end. The forward skid rails take four stepped holes at the front and four in a row at the rear.</li>
-<li><b>Hole pattern</b> only lists the holes of the rails you picked, and a warning shows when a plate has another frame's holes.</li>
-<li><b>Flatbed, Forward skid rails</b>: a new chassis preset with that frame's tab holes, the relief around its rear tower and its ten shock holes. Type your wheelbase and rail spacing before you print a bed for it: a side photo can't show them.</li>
-<li><b>Flatbed, Use the Front bumper tab's rails</b> picks the matching chassis preset. The Assembly tab says when the bed and the bumpers are on different frames.</li>
-<li>The skid and the sliders don't change: both frames take the same skid bolts.</li>
-<li><b>Style pictures</b>: the Skid, Sliders and both bumper tabs now show their starting styles as pictures under <b>Presets</b>. The one your part still matches is lit.</li>
-<li><b>Flatbed, Plain deck and Plain deck + rack</b>: two new styles with nothing on the bed but planks. They start 150 mm wide with room for the shocks, and with a 4 mm plate and side walls, because the shock opening leaves the rear on two narrow strips.</li>
-<li><b>Skid, End shape</b>: a smoother 30° end and a longer 22° front ramp, beside the standard 40° one.</li>
-<li><b>Sliders</b>: two new starts, <b>Curved underside</b> and <b>Flat-sided underside</b>.</li>
-<li><b>Bumpers</b>: a 160 mm mid-width plate, a frame-width bumper and a low two-rail guard for the front, and a mid-width one with lifted ends for the rear.</li>
-<li><b>Flatbed, deck in two pieces</b>: a wide shock opening can cut the deck from side to side. The app called that ready to print. It now says how many pieces come out and stops you.</li>
-<li><b>Faster on slower computers</b>: tabs open sooner, and the page reacts faster while you edit and turn the 3D view. It looks the same and your parts don't change.</li>
-<li><b>Smaller file</b>: the page is about a fifth smaller, with the same photos. Its fonts are now inside, so it looks right with no internet connection. Only the Plate tab's lettering fonts still come from the web.</li>
-<li><b>Flatbed, rear doors on screws</b>: the dump body's doors and the stake body's gates now hang on two M2 × 10 screws each, with the heads out of the way. Take out the upper screw and the door lifts off. <b>Door hinges</b> and <b>Gate hinges</b> also have M2.5 screws and the filament pin. Print the doors together with the body or posts. Your saved designs keep the filament pin.</li>
-<li><b>Accessories, toolboxes</b>: the crossbox, low-side box and underbody box from the Flatbed tab as parts of their own, with a <b>diamond plate</b>, <b>wood plank</b> or smooth top. Pick latches or door panels, and solid or hollow with a lift-off lid.</li>
-<li><b>Sliders, height without the lip</b>: a slider with a lip now shows both heights, on the 3D view and beside <b>Size</b>. The second one leaves out the lip, and the end wall and end tab if it has them.</li>
-<li><b>Flatbed, Clear under the deck front</b>: now in Basic, under <b>Frame &amp; mounts</b>. It takes away the frame, the front wall and the rail supports under the front of the deck, where they can run into other parts of the truck. The side skirts stop there too. The frame carried the front corners, so the app offers a 7 mm plate to make up for it.</li>
-<li><b>Flatbed, rail slots at the rear</b>: closed when a rear skirt or a whole tube bumper blocks the rails there anyway. A note says where your frame rails have to end.</li>
-<li><b>Flatbed, Landscape dump</b>: it now starts as the plain dump body with barn doors, without the cab shield and toolboxes. The version with both is its own card, <b>Dump + toolboxes</b>. Your saved designs don't change.</li>
-<li><b>Flatbed, between-rail tabs</b>: new flatbeds start on tabs that hang between the frame rails and take screws from the outside. The deck sits right on the rail tops, 11 mm lower than on saddles. Your saved designs open on the mount they were saved with, and <b>Rail saddles</b> are still under <b>Frame &amp; mounts</b>, <b>Mount style</b>. Pick them for mud flaps or a deeper rear skirt.</li>
-<li><b>Rails run past the bed</b>: on the tabs, the step or tube bumper leaves gaps for the frame rails and the plate hangs between them. Switch it off when your rails end under the bed.</li>
-<li><b>Flatbed, high decks</b>: skirt and underbody toolboxes no longer run into the tabs' rail locators.</li>
-<li><b>Find a setting</b>: a search box at the top of every tab. Type part of a name, such as <i>shock</i> on the Flatbed, and press Enter to go to it. It also finds settings in closed sections, Advanced ones, and ones that wait on another setting.</li>
-<li><b>Flatbed, skirts</b>: no more holes between the deck and the skirt at the rear corners. Side and rear skirts with separate corners no longer run into each other.</li>
-<li><b>Quick build Cab-only slider, two-angle sides</b>: starts from the slider that was printed and fitted, with the Match skid mount when a skid is set.</li>
-<li><b>Printed parts</b>: a photo of a printed comp cab slider with the two-angle edge.</li>
-<li><b>Sliders, inboard cuts</b>: edge cuts on the frame side now work with <b>Two-angle edge</b>. The edge stays whole beside the frame screws.</li>
-<li><b>Change the bottom only</b>: put the through-body mount's shaped underside on a cab slider and keep its edge, lip and ends. It is under <b>Presets</b>.</li>
-<li><b>Sliders</b>: the grip grooves are gone, so the rock face is always smooth. Pockets in the top face stay.</li>
-<li><b>Sliders, Two-angle edge</b>: an outboard edge made of two straight parts, for a cab whose sides run in at two angles. Switch it on under <b>Body fitment shaping</b>, or pick the quick build <b>Cab-only slider, two-angle sides</b>. Length and Width stay your own numbers.</li>
-<li><b>Taller lips</b>: <b>Auto lip thickness</b> makes the lip thicker as it gets taller.</li>
-<li><b>Two new handles</b>: drag the lip's top edge up, or slide the bend along the edge.</li>
+<li><b>Accessories photo</b>: a gas can, extinguisher, cooler, milk crate and bucket, printed, under <a href="#g-photos">Printed parts</a>.</li>
+<li><b>Accessories, bucket</b>: <b>Handle</b> has a new choice, <b>Wire holes (add your own)</b>. It leaves the printed handle out of the STL and puts a hole through each ear for a piece of wire. The hole starts at 1.5 mm and you can type another size.</li>
+<li><b>%%BODYKIT%%</b>: a new tab with the printed parts for that body. The <b>top clip</b> and the <b>lower bumper mount</b> open as the original files, and take new widths, screw spacing and bolt holes for another chassis. The <b>side vents</b> and <b>rear mount</b> are ready to download.</li>
+<li><b>Skid, shell skid</b>: a second kind of skid under <b>Presets → Skid body</b>. It has a thin flat belly, sloped sides, its own rails and its own link mounts, 76 mm wide. The outside was test-printed on a truck and is fixed. There is a photo under <a href="#g-photos">Printed parts</a>.</li>
+<li><b>Level transmission posts</b>: on the shell, any transmission pattern can go anywhere on the skid. Each hole gets a post, and all the posts end at the same height, even where a hole lands on a sloped side. The posts have been test-printed. They haven't been tried with a transmission on them yet, so check the driveshafts and the bottom of the transmission first.</li>
+<li><b>Transmission plate</b>: a flat plate that goes on the shell's posts, under the transmission. Print a thicker one to lift the motor and driveshafts clear of the skid. It starts on at 2 mm.</li>
+<li><b>Sliders with the shell</b>: they start hidden and out of the set. Tick <b>Rock sliders</b> on the Assembly tab to bring them back.</li>
+<li>Your saved skids don't change. The Block is still the skid you start with.</li>
+<li><b>Front bumper, winch mount</b>: tick <b>Winch mount in the body</b> under <b>Winch</b> and the full-width bumper gets a pocket, a screw floor and a rope slot for your winch. It has lists of common winch sizes and hole patterns, and you can type your own. Your saved bumpers don't change.</li>
+<li><b>Bumpers, Width preset</b>: 200, 188 or 124 mm overall.</li>
 </ul>

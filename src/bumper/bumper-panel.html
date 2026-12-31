@@ -54,13 +54,6 @@
   <div class="row"><label for="bp-bsPlAng">Plate angle (+ forward, − bash)</label><div class="ctl"><input type="number" id="bp-bsPlAng" step="1" min="-45" max="30"></div></div>
   <div class="row"><label for="bp-bsPlL">Plate length</label><div class="ctl"><input type="number" id="bp-bsPlL" step="1" min="5" max="120"></div></div>
   <div class="row"><label for="bp-bsPlT">Plate thickness</label><div class="ctl"><input type="number" id="bp-bsPlT" step="0.1" min="1.5" max="8"></div></div>
-  <div class="row"><label class="sw"><input type="checkbox" id="bp-bsWinch"> Winch hole pattern (level plate)</label></div>
-  <div class="row"><label for="bp-bsWa">Winch holes across</label><div class="ctl"><input type="number" id="bp-bsWa" step="0.5" min="10" max="120"></div></div>
-  <div class="row"><label for="bp-bsWb">Winch holes front–back</label><div class="ctl"><input type="number" id="bp-bsWb" step="0.5" min="0" max="60"></div></div>
-  <div class="row adv"><label for="bp-bsWd">Winch hole Ø</label><div class="ctl"><input type="number" id="bp-bsWd" step="0.1" min="1.5" max="6"></div></div>
-  <div class="row adv"><label for="bp-bsWEx">Winch size: across</label><div class="ctl"><input type="number" id="bp-bsWEx" step="1" min="10" max="200"></div></div>
-  <div class="row adv"><label for="bp-bsWEy">Winch size: front–back</label><div class="ctl"><input type="number" id="bp-bsWEy" step="1" min="10" max="100"></div></div>
-  <div class="row adv"><label for="bp-bsWEz">Winch size: height</label><div class="ctl"><input type="number" id="bp-bsWEz" step="1" min="10" max="100"></div></div>
   <div class="row"><label class="sw"><input type="checkbox" id="bp-bsLip"> Fairlead lip at the plate's front</label></div>
 </fieldset>
 
@@ -71,6 +64,7 @@
   <div class="row adv" data-end="rear"><label for="bp-bfPipeP">Pipe stands proud of the face</label><div class="ctl"><input type="number" id="bp-bfPipeP" step="0.5" min="0" max="6"></div></div>
   <div class="row" data-end="rear"><label for="bp-bfChanD">Channel depth</label><div class="ctl"><input type="number" id="bp-bfChanD" step="0.1" min="0.4" max="4"></div></div>
   <div class="row adv" data-end="rear"><label for="bp-bfChanLip">Channel lips</label><div class="ctl"><input type="number" id="bp-bfChanLip" step="0.5" min="1" max="10"></div></div>
+  <div class="row"><label for="bp-widthPreset">Width preset</label><div class="ctl"><select id="bp-widthPreset" style="width:auto"><option value="">Typed</option><option value="200">200 (full width)</option><option value="188">188 (74 in at 1:10)</option><option value="124">124 (stubby)</option></select></div></div>
   <div class="row"><label for="bp-bfW">Overall width</label><div class="ctl"><input type="number" id="bp-bfW" step="1" min="60" max="300"></div></div>
   <div class="row"><label for="bp-bfWc">Centre width (straight)</label><div class="ctl"><input type="number" id="bp-bfWc" step="1" min="40" max="300"></div></div>
   <div class="row"><label for="bp-bfTop">Top above B1 (move)</label><div class="ctl"><input type="number" id="bp-bfTop" step="0.5" min="-60" max="80"></div></div>
@@ -122,6 +116,25 @@
   <div class="row"><label for="bp-bfPlateHoles">Mounting holes (optional)</label><div class="ctl"><select id="bp-bfPlateHoles" style="width:auto"><option value="none">None (glue it in)</option><option value="2">2 (top)</option><option value="4">4 (corners)</option></select></div></div>
   <div class="row"><label class="sw"><input type="checkbox" id="bp-plateShow" checked> Show the plate (3D, Front view)</label></div>
   <div class="hint" id="bp-plateInfo"></div>
+</fieldset>
+
+<fieldset data-fs="winch">
+  <legend>Winch<button type="button" class="qtip" data-tip="A winch mount built into the front bumper's full-width body: a pocket behind the face with a screw floor and a rope slot. The winch plate (Style → Plate) uses the same sizes. Measure your winch before you print." data-guide="bumper-winch">?</button></legend>
+  <div class="row" data-end="front"><label class="sw"><input type="checkbox" id="bp-bfWinch"> Winch mount in the body</label></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="bp-bsWinch"> Winch hole pattern (level plate)</label></div>
+  <div class="row"><label for="bp-winchSize">Winch size</label><div class="ctl"><select id="bp-winchSize" style="width:auto"><option value="">Typed</option></select></div></div>
+  <div class="row"><label for="bp-bsWEx">Winch size: across</label><div class="ctl"><input type="number" id="bp-bsWEx" step="0.5" min="10" max="200"></div></div>
+  <div class="row"><label for="bp-bsWEy">Winch size: front–back</label><div class="ctl"><input type="number" id="bp-bsWEy" step="0.5" min="10" max="100"></div></div>
+  <div class="row"><label for="bp-bsWEz">Winch size: height</label><div class="ctl"><input type="number" id="bp-bsWEz" step="0.5" min="10" max="100"></div></div>
+  <div class="row"><label for="bp-winchHoles">Hole pattern</label><div class="ctl"><select id="bp-winchHoles" style="width:auto"><option value="">Typed</option></select></div></div>
+  <div class="row"><label for="bp-bsWa">Winch holes across</label><div class="ctl"><input type="number" id="bp-bsWa" step="0.1" min="10" max="120"></div></div>
+  <div class="row"><label for="bp-bsWb">Winch holes front–back</label><div class="ctl"><input type="number" id="bp-bsWb" step="0.1" min="0" max="60"></div></div>
+  <div class="row"><label for="bp-bsWd">Winch hole Ø (M3 = 3.4, M2 = 2.4)</label><div class="ctl"><input type="number" id="bp-bsWd" step="0.1" min="1.5" max="6"></div></div>
+  <div class="row adv" data-end="front"><label for="bp-bfWinchT">Winch floor thickness</label><div class="ctl"><input type="number" id="bp-bfWinchT" step="0.5" min="2" max="8"></div></div>
+  <div class="row adv" data-end="front"><label for="bp-bfWinchX">Winch holes ahead of the winch's middle</label><div class="ctl"><input type="number" id="bp-bfWinchX" step="0.5" min="-30" max="30"></div></div>
+  <div class="row adv" data-end="front"><label for="bp-bfWinchZ">Rope slot height above B1 (blank = Auto)</label><div class="ctl"><input type="number" id="bp-bfWinchZ" step="0.5" min="-60" max="80" placeholder="Auto"></div></div>
+  <div class="quick" id="bp-winchFix" hidden><button type="button" id="bp-winchRoom"></button></div>
+  <div class="hint" id="bp-winchInfo"></div>
 </fieldset>
 
 <fieldset data-fs="shackle">

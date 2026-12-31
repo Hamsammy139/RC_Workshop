@@ -74,7 +74,8 @@ function drawPlan(P, M) {
   g.fillStyle = "#1B2C36"; g.fill("nonzero"); g.strokeStyle = "#35A7E0"; g.lineWidth = 1; g.stroke();
   // belly flats (where the ramps start)
   g.setLineDash([3, 3]); g.strokeStyle = "rgba(122,146,158,.7)";
-  [M.chA[0][0], M.chB[0][0]].forEach(x => { g.beginPath(); g.moveTo(X(x), Y(y0)); g.lineTo(X(x), Y(y1)); g.stroke(); });
+  if (M.shell) { g.strokeRect(X(-SHELL.flatL), Y(SHELL.flatA), 2 * SHELL.flatL * s, 2 * SHELL.flatA * s); } // the flat of the belly
+  else [M.chA[0][0], M.chB[0][0]].forEach(x => { g.beginPath(); g.moveTo(X(x), Y(y0)); g.lineTo(X(x), Y(y1)); g.stroke(); });
   // rail/link bolt axes
   g.setLineDash([6, 2, 1, 2]); g.strokeStyle = "rgba(224,96,75,.85)";
   M.bolts.forEach(b => { g.beginPath(); g.moveTo(X(b.x), Y(y0)); g.lineTo(X(b.x), Y(y1)); g.stroke(); });
@@ -97,6 +98,10 @@ function drawPlan(P, M) {
   g.strokeStyle = "#E9A13B"; g.lineWidth = 1.2;
   M.fHoles.forEach((h0, i) => { const h = Object.assign({}, h0, { x: vehX(M, h0.x) }); g.strokeStyle = PLAN.sel === i ? "#FFFFFF" : "#E9A13B"; g.lineWidth = PLAN.sel === i ? 1.8 : 1.2; stad(h, h.r); if (h.csk) { g.setLineDash([2, 2]); stad(h, h.csk.R); g.setLineDash([]); } });
   g.strokeStyle = "#E9A13B"; g.lineWidth = 1.2;
+  if (CUR && CUR.plate && CUR.M === M) { // v0.69.0 transmission plate: its outline
+    g.strokeStyle = "#B48CE6"; g.lineWidth = 1; g.setLineDash([3, 2]); g.beginPath();
+    CUR.plate.info.outlinePlan.forEach((p, k) => k ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.closePath(); g.stroke(); g.setLineDash([]); g.strokeStyle = "#E9A13B"; g.lineWidth = 1.2;
+  }
   // v0.3.9 adaptor plate: outline, slots (through + countersink) and the slot C-C, in violet
   if (CUR && CUR.ad && CUR.ad.ok && CUR.M === M) {
     const i = CUR.ad.info, VX = p => X(vehX(M, p[0]));
@@ -186,7 +191,7 @@ function exportSTL(pos, name) { return Shell.saveSTL(pos, name); }
 /* ============================================================================
    STATE: id lists, tips, readP
    ========================================================================== */
-const FS_KEYS = { "Presets": "presets", "Plate": "plate", "Rail": "rail", "End A profile": "endA", "End B profile": "endB", "Rail / link bolts": "bolts", "Link pockets": "pockets",
+const FS_KEYS = { "Presets": "presets", "Shell skid": "shell", "Plate": "plate", "Rail": "rail", "End A profile": "endA", "End B profile": "endB", "Rail / link bolts": "bolts", "Link pockets": "pockets",
   "Rail-side holes": "railholes", "Transmission pattern": "pattern", "Seat & belly angle": "angles", "Sideways tower": "tower", "Match rail (points)": "match",
   "Printing": "material", // v0.24.0: was "Material & printing" (the section id stays)
   "Unit converter": "units", "Measurements": "measure" };
@@ -203,6 +208,7 @@ const CONTROL_IDS = ["presetBody", "patId", "lenX", "widY", "thkZ", "frontEnd",
   "rhOn", "railRef", "rhTable", "rhDepth", "rhMirror", "rhOffX", "rhOffZ", "rhNutAF", "rhNutDepth",
   "seatMode", "seatDA", "seatDB", "seatAng", "seatPivot", "seatPivotX", "seatHoleAxis", "bellyMode", "bellyDA", "bellyDB", "bellyAng", "bellyPivot", "bellyPivotX",
   "matchOn", "matchEnd", "matchTable", "matchGapB", "matchGapT", "matchFit",
+  "skidBody", ...SHELL_KEYS, // v0.68.0 the shell skid: saved only while it is on (getState)
   "lineW", "railThk", "engage", "exportOrient", "ucMm", "ucIn", "railPreset", "ccTarget", "ccAnchor"].concat(AD_IDS);
 /* v0.3.9 adaptor plate: its ad* keys are saved only while the plate is on (getState), so every older design keeps its tag,
    and they never reach the skid core (readP reads PERSIST_IDS only), so the skid build is byte-identical either way */
@@ -218,7 +224,7 @@ const PERSIST_IDS = CONTROL_IDS.filter(id => !TOOL_IDS.includes(id) && !AD_SET.h
 const RESET_CHECKS = PERSIST_IDS.filter(id => typeof DEFAULTS[id] === "boolean");
 const RESET_CHECKS_ON = RESET_CHECKS.filter(id => DEFAULTS[id]);
 const RESET_DEFAULTS = Object.fromEntries(PERSIST_IDS.filter(id => typeof DEFAULTS[id] !== "boolean").map(id => [id, DEFAULTS[id]]));
-const NEVER_GREY = new Set(["presetBody", "patId", "bellyMode", "ucMm", "ucIn", "ccTarget", "ccAnchor"]);
+const NEVER_GREY = new Set(["skidBody", "presetBody", "patId", "bellyMode", "ucMm", "ucIn", "ccTarget", "ccAnchor"]);
 const RANGE_FMT = { aRampAng: v => v.toFixed(0) + "°", bRampAng: v => v.toFixed(0) + "°", patRot: v => v.toFixed(1) + "°", patSlot: v => v.toFixed(2),
   aPockAngOut: v => v.toFixed(1) + "°", aPockAngIn: v => v.toFixed(1) + "°", bPockAngOut: v => v.toFixed(1) + "°", bPockAngIn: v => v.toFixed(1) + "°", stepZ: v => v.toFixed(2), towFillet: v => v.toFixed(1),
   aTopKickAng: v => v.toFixed(0) + "°", bTopKickAng: v => v.toFixed(0) + "°", seatAng: v => (v > 0 ? "+" : "") + v.toFixed(1) + "°", bellyAng: v => (v > 0 ? "+" : "") + v.toFixed(1) + "°" };
@@ -231,6 +237,17 @@ const TIPS = {
   presetBody: { m: "Which reference skid to start from", u: "—", k: "opt", a: "every body key it lists: shape, bolts, pockets, pattern, tower",
     opts: { default: "52.5 × 78 × 9.65, 40° ramps, standard 4-hole pattern", custom: "Leaves your values alone" },
     about: "Applies immediately; no confirmation. Material and print settings are never touched." },
+  skidBody: { m: "Which kind of skid to build", u: "—", k: "opt", a: "the whole skid, and what the other tabs read from it",
+    opts: { block: "a solid block you shape yourself", shell: "a thin test-printed skid with sloped sides, its own rails and link mounts" },
+    about: "Each body keeps its own transmission holes while the page is open, and the Block's settings are kept while the shell is on. The driveshaft room is at the rear, under the end opposite Front of truck." },
+  shPlate: { m: "A separate flat plate between the posts and the transmission, with the same holes", u: "—", k: "chk", a: "a second printed part, the screw length and the transmission's height", on: "lifts the motor and driveshafts by its thickness", off: "the transmission sits on the posts",
+    about: "Print a thicker or thinner plate to change the height without printing the skid again." },
+  shPlateT: { m: "Thickness of the transmission plate", u: "mm", k: "len", a: "how far the motor and driveshafts are lifted, and the screw length", live: (P, M) => CUR && CUR.plate ? `transmission ${f2(CUR.plate.info.top)} mm above the belly` : "" },
+  shTrans: { m: "Belly face to the top of the posts, where the transmission or its plate sits", u: "mm", k: "len", a: "the height of every post", live: (P, M) => M.shell && M.shell.needAt ? `lowest that works here ${f2(M.shell.low)} mm (hole T${M.shell.needAt.i + 1})` : "",
+    about: "Holes on the sloped sides need more height, because the screw head has to stay inside the skid with 1.6 mm of plastic over it." },
+  shThk: { m: "Thickness of the flat belly", u: "mm", k: "len", a: "the inside floor", about: "It grows inward, so the outside never changes. 4.75 is the test-printed one." },
+  shSame: { m: "Sink the screw heads so one screw length fits every hole", u: "—", k: "chk", a: "depth of the head recesses", on: "same grip in every hole", off: "each head just below the skid's surface, so holes on the flat belly take longer screws" },
+  shPostD: { m: "Width of each post where the transmission sits on it", u: "mm", k: "dia", a: "the posts" },
   patId: { m: "Which rigid hole set the transmission bolts to", u: "—", k: "opt", a: "transmission holes on the floor and the tower",
     opts: { none: "No transmission holes", std4: "pairs 11.0 / 16.5 apart, rows 21.75 apart, belly countersinks",
       lcg4s: "4 slots across the skid: pairs 29.5 apart, slots 7.5 apart fore-aft, 1.33 stagger, start 2.75 toward the rear and 13 to one side, 6.75 slot travel, Ø6.2 × 3.5 counterbores for M3 × 10", custom: "Your own table" },
@@ -324,7 +341,7 @@ const TIPS = {
   railThk: { m: "Frame rail thickness (the rail sits between the skid and the slider)", u: "mm", k: "len", a: "link-bolt length, the slider's distance from the centreline (width / 2 + rail), screw lengths on the Assembly tab",
     about: "Shared by both parts. Real 1/10 rails are usually 2.5–3.0 mm." },
   engage: { m: "Thread length wanted in the centre block", u: "mm", k: "len", a: "suggested link-bolt length" },
-  exportOrient: { m: "How the STL sits on the bed", u: "—", k: "opt", a: "export only", opts: { auto: "belly up; as mounted when a tower is on", bellyup: "transmission face on the bed", mounted: "belly on the bed (as on the truck)" } },
+  exportOrient: { m: "How the STL sits on the bed", u: "—", k: "opt", a: "export only", opts: { auto: "belly up; as mounted when a tower is on; belly down for the shell skid", bellyup: "transmission face on the bed", mounted: "belly on the bed (as on the truck)" } },
   ucMm: { m: "Millimetres", u: "mm", k: "len", a: "nothing, scratch converter" },
   ccTarget: { m: "Type the centre-to-centre distance you want between the two rail bolts, then Apply (or Enter)", u: "mm", k: "len", a: "End A / End B bolt insets",
     about: "Moves the End A / End B bolts along the rail; their heights stay as they are. Use it to match holes already drilled in a frame rail. It is a tool: the number itself isn't saved, only the bolt positions it sets." },
@@ -383,13 +400,13 @@ function readAd() { // the adaptor plate's settings (never part of P)
   return adNormalize(o);
 }
 let AD_CACHE = { key: null, r: null };
-function skidThkAt(M) { return M.fHoles.map(h => { const r = polyZRange(M.Aouter, vehX(M, h.x)); return isFinite(r[0]) ? r[1] - r[0] : M.T; }); }
+function skidThkAt(M) { if (M.shell) return M.fHoles.map(() => M.shell.level); return M.fHoles.map(h => { const r = polyZRange(M.Aouter, vehX(M, h.x)); return isFinite(r[0]) ? r[1] - r[0] : M.T; }); }
 function adaptorBuild(P, M) {
   const A = readAd(); if (!A.adPlate) { AD_CACHE = { key: null, r: null }; return null; }
-  const thk = skidThkAt(M), sk = M.seat || {}, seat = M.fHoles.map((h, i) => h.csk && h.csk.type === "cb" ? Math.max(0, Math.min(h.csk.depth, thk[i] - 0.4)) : 0); // v0.30.0: cap heads sit in a counterbore
-  const key = JSON.stringify([A, P.patId, P.patX, P.patY, P.patRot, P.patMirL, P.patMirF, M.T, M.fHoles.length, sk.active ? [sk.theta, sk.xo, sk.zo] : 0, thk, seat]);
+  const thk = skidThkAt(M), sk = M.seat || {}, seat = M.fHoles.map((h, i) => h.csk && h.csk.type === "cb" ? Math.max(0, Math.min((h.base || 0) + h.csk.depth, thk[i] - 0.4)) : h.base || 0); // v0.30.0: cap heads sit in a counterbore
+  const key = JSON.stringify([A, P.patId, P.patX, P.patY, P.patRot, P.patMirL, P.patMirF, M.shell ? M.shell.level : M.T, M.fHoles.length, sk.active ? [sk.theta, sk.xo, sk.zo] : 0, thk, seat]);
   if (AD_CACHE.key === key) return AD_CACHE.r;
-  let r; try { r = buildAdaptorPlate(A, { pat: PATTERNS.std4, P, M, skidThk: thk, headSeat: seat }); } catch (e) { console.error(e); r = { ok: false, reason: "Adaptor plate error: " + e.message, info: { issues: [] } }; }
+  let r; try { r = buildAdaptorPlate(A, { pat: PATTERNS.std4, P, M, skidThk: thk, headSeat: seat, headCap: M.shell ? M.fHoles.map(h => !!h.csk && h.csk.type === "cb") : undefined }); } catch (e) { console.error(e); r = { ok: false, reason: "Adaptor plate error: " + e.message, info: { issues: [] } }; }
   r.A = A; AD_CACHE = { key, r }; return r;
 }
 function readP() {
@@ -403,7 +420,7 @@ function readP() {
       P[id] = v;
     } else P[id] = el.value;
   }
-  return P;
+  return shellP(P); // v0.68.0: with the shell on, the sizes it fixes replace the Block's (which stay in their boxes)
 }
 function setValues(obj) { for (const [k, v] of Object.entries(obj)) { const el = $(k); if (!el) continue; if (el.type === "checkbox") el.checked = !!v; else el.value = v; } }
 
@@ -479,13 +496,14 @@ function initCollapse() {
   $("collapseAll").addEventListener("click", () => { document.querySelectorAll("#sk-pbody fieldset").forEach(f => setCollapsed(f, true)); saveCollapse(); });
 }
 const SUMMARY = {
-  presets: P => `${BODY_PRESETS[P.presetBody] ? BODY_PRESETS[P.presetBody].name : "Custom"} · ${P.patId}`,
+  shell: P => `posts ${fT(P.shTrans)}${CUR && CUR.plate ? ` + plate ${fT(CUR.plate.info.T)}` : ""} · belly ${fT(P.shThk)}`,
+  presets: P => shellOn(P) ? `Shell skid · ${P.patId}` : `${BODY_PRESETS[P.presetBody] ? BODY_PRESETS[P.presetBody].name : "Custom"} · ${P.patId}`,
   plate: P => `${fT(P.lenX)} × ${fT(P.widY)} × ${fT(P.thkZ)}`,
   rail: P => `${fT(P.widY)} inside · ${fT(P.railThk)} rail · ${fT(P.widY + 2 * P.railThk)} outside`,
   endA: P => P.aStyle === "ramp" ? `ramp ${fT(P.aRampH)} @ ${P.aRampAng}°` : P.aStyle === "nose" ? `bullnose R${fT(P.aNoseR)}` : "square",
   endB: P => P.bSame ? "same as A" : (P.bStyle === "ramp" ? `ramp ${fT(P.bRampH)} @ ${P.bRampAng}°` : P.bStyle === "nose" ? `bullnose R${fT(P.bNoseR)}` : "square") + (P.bTongue ? " · relief" : ""),
   measure: () => { const h = railHead(); return h ? `rail bolts ${f2(h.cc)} C-C` : "rail bolts —"; },
-  bolts: P => (railHead() ? `C-C ${fT(railHead().cc)} · ` : "") + `Ø${fT(P.boltD)} · A ${P.aBoltOn ? fT(P.aBoltX) + "/" + fT(P.aBoltZ) : "off"} · B ${P.bSame ? "=A" : P.bBoltOn ? fT(P.bBoltX) + "/" + fT(P.bBoltZ) : "off"}`,
+  bolts: P => shellOn(P) ? `frame bolts ${fT(2 * SHELL.frameL)} C-C` : (railHead() ? `C-C ${fT(railHead().cc)} · ` : "") + `Ø${fT(P.boltD)} · A ${P.aBoltOn ? fT(P.aBoltX) + "/" + fT(P.aBoltZ) : "off"} · B ${P.bSame ? "=A" : P.bBoltOn ? fT(P.bBoltX) + "/" + fT(P.bBoltZ) : "off"}`,
   pockets: P => { const an = e => (P[e + "PockAngOut"] > 0 || (!P[e + "PockAngSame"] && P[e + "PockAngIn"] > 0)) ? " ∠" + fT(P[e + "PockAngOut"]) + (!P[e + "PockAngSame"] && P[e + "PockAngIn"] !== P[e + "PockAngOut"] ? "/" + fT(P[e + "PockAngIn"]) : "") + "°" : "";
     return `A ${P.aPockOn ? fT(P.aPockW) + "w ±" + fT(P.aPockY) + an("a") : "off"} · B ${P.bSame ? "=A" : P.bPockOn ? fT(P.bPockW) + "w ±" + fT(P.bPockY) + an("b") : "off"}`; },
   pattern: P => P.patId === "none" ? "none" : `${P.patId} @ (${fT(P.patX)}, ${fT(P.patY)}) r${fT(P.patRot)}${P.patMirL ? " mL" : ""}${P.patMirF ? " mF" : ""}${P.patSlot > 0 ? " s" + fT(P.patSlot) : ""}${$("adPlate").checked ? " · adaptor" : ""}`,
@@ -503,7 +521,32 @@ function setMode(adv) {
   $("modeBasic").classList.toggle("active", !adv); $("modeAdv").classList.toggle("active", !!adv);
   $("modeBasic").setAttribute("aria-pressed", String(!adv)); $("modeAdv").setAttribute("aria-pressed", String(!!adv));
 }
+/* v0.68.0: changing the skid body. The two bodies want different transmission holes (the shell starts at the stock spot with
+   flat heads), so each keeps its own set; the first time, it gets its starting set. The Block's set is saved with a shell design
+   (_blockPat), so undo, a reload or a file bring it back; it isn't part of the design, so it stays out of the set tag. */
+const PAT_KEYS = ["patId", "patX", "patY", "patRot", "patMirL", "patMirF", "patHole", "patCsk", "cbDia", "cbDepth", "patSlot", "patSlotAx", "patSlotAng", "patCustom"];
+let bodyWas = "block", patOf = {};
+const SHELL_PAT = { patHole: "clear", patCsk: "fhcs" };
+function startAt(P, id, mirL) { // where a pattern starts on this body
+  if (!shellOn(P)) return [patStartX(P, id), patStartY(mirL, id)];
+  const q = shellStart(P, id); return [q.x, mirL ? -q.y : q.y];
+}
+function bodyChanged() {
+  const to = $("skidBody").value; if (to === bodyWas) return;
+  const now = Object.fromEntries(PAT_KEYS.map(k => [k, $(k).type === "checkbox" ? $(k).checked : $(k).value]));
+  patOf[bodyWas] = now; bodyWas = to;
+  if (patOf[to]) setValues(patOf[to]);
+  else if (PATTERNS[now.patId]) {
+    const P = readP(), pat = PATTERNS[now.patId], q = to === "shell" || pat.defaults ? startAt(P, now.patId, P.patMirL) : pat.origin;
+    setValues({ patX: +q[0].toFixed(3), patY: q[1], patRot: 0 });
+    if (now.patId === "std4") setValues(to === "shell" ? SHELL_PAT : { patHole: DEFAULTS.patHole, patCsk: DEFAULTS.patCsk });
+  }
+  lastPatId = $("patId").value; PLAN.sel = null; prevCustom = null;
+}
 function initPresets() {
+  $("skidBody").addEventListener("change", bodyChanged); // before wireControls' own listener, which rebuilds
+  $("shPlateX").addEventListener("click", () => Shell.exportPart("transplate"));
+  $("shLow").addEventListener("click", () => { const D = CUR && CUR.M.shell; if (!D || !D.good.length) return; $("shTrans").value = D.low; scheduleUpdate(false); });
   const s = $("presetBody");
   Object.entries(BODY_PRESETS).forEach(([k, p]) => { const o = document.createElement("option"); o.value = k; o.textContent = p.name; o.title = p.desc; s.appendChild(o); });
   const c = document.createElement("option"); c.value = "custom"; c.textContent = "Custom (keep my values)"; c.title = "Leaves every value as it is."; s.appendChild(c);
@@ -535,10 +578,11 @@ function initPresets() {
     let o = [0, 0];
     if (PATTERNS[id]) o = PATTERNS[id].origin; else if (id === "custom") { const pc = parseCustom($("patCustom").value); if (pc.pat) o = pc.pat.origin; }
     const pd = PATTERNS[id] && PATTERNS[id].defaults, prevPd = PATTERNS[lastPatId] && PATTERNS[lastPatId].defaults;
-    if (pd) o = [patStartX(readP(), id), patStartY(false, id)]; // patterns with their own defaults start at the bolt midpoint (+ their start offset, v0.4.2; + a side offset, v0.21.0)
+    if (pd || (PATTERNS[id] && shellOn(readP()))) o = startAt(readP(), id, false); // patterns with their own defaults start at the bolt midpoint (+ their start offset, v0.4.2; + a side offset, v0.21.0)
     setValues({ patX: o[0], patY: o[1], patRot: 0, patMirL: false, patMirF: !!pd && $("frontEnd").value === "B" });
     if (pd) setValues(pd);
     else if (prevPd) setValues(Object.fromEntries(Object.keys(prevPd).map(k => [k, DEFAULTS[k]]))); // leaving a pattern with its own slot / recess values: restore the defaults
+    if (id === "std4" && shellOn(readP())) setValues(SHELL_PAT); // v0.68.0
     lastPatId = id; scheduleUpdate(false);
   });
   $("restoreCustom").addEventListener("click", () => {
@@ -547,7 +591,7 @@ function initPresets() {
     const pc = parseCustom(t); if (pc.pat) setValues({ patX: pc.pat.origin[0], patY: pc.pat.origin[1], patRot: 0, patMirL: false, patMirF: false });
     PLAN.sel = null; scheduleUpdate(false);
   });
-  $("patCentre").addEventListener("click", () => { if ($("patCentre").disabled) return; { const P = readP(); setValues({ patX: +patStartX(P).toFixed(3), patY: patStartY(P.patMirL, P.patId) }); } scheduleUpdate(false); });
+  $("patCentre").addEventListener("click", () => { if ($("patCentre").disabled) return; { const P = readP(), q = startAt(P, P.patId, P.patMirL); setValues({ patX: +q[0].toFixed(3), patY: q[1] }); } scheduleUpdate(false); });
   $("slotAxBtns").addEventListener("click", e => {
     const b = e.target.closest("button[data-ax]"); if (!b || b.disabled) return;
     const P = readP(), cur = slotAxisKind(P);
@@ -613,6 +657,7 @@ const fitTiles = (() => {
 })();
 function tile(id, v, u, cls) { const t = $(id); t.className = "m" + (cls ? " " + cls : ""); t.querySelector(".v").innerHTML = v + (u ? `<span class="u">${u}</span>` : ""); }
 function boltSuggest(P, end) {
+  if (shellOn(P)) { const l = shellLinks(P); return end === "A" ? { L: l[0].L, txt: `M3×${l[0].stock} / ${l[1].stock}` } : null; } // inner / outer link bolts
   const k = (end === "B" && !P.bSame) ? "b" : "a";
   if (!P[k + "PockOn"] || !P[k + "BoltOn"]) return null;
   const xb = (end === "B" ? -1 : 1) * (P.lenX / 2 - P[k + "BoltX"]), half = (CUR && CUR.M.faceAt) ? Math.min(CUR.M.faceAt(xb, 1), CUR.M.faceAt(xb, -1)) : P.widY / 2;
@@ -621,6 +666,17 @@ function boltSuggest(P, end) {
   // v0.33.0 (C9): the Assembly tab's rule (link.js stockFor: the first stock length within 0.5 of it or longer), so both name the same screw
   const stock = M3_STOCK.find(v => v >= L - 0.5);
   return { L, txt: stock === undefined ? "M3×" + M3_STOCK[M3_STOCK.length - 1] + "+" : "M3×" + stock };
+}
+function shellTiles(P, M, me) { // the tiles that mean something else on the shell
+  const D = M.shell, k = (id, t) => { $(id).querySelector(".k").textContent = t; }, l = shellLinks(P);
+  Object.entries(D ? { rSeat: "Transmission height", rTops: "Least grip" } : { rSeat: "Seat / belly", rTops: "Top A / B" }).forEach(([id, t]) => k(id, t));
+  if (!D) return;
+  $("rWall").className = "m"; $("rWall").title = "Plastic above the frame bolt holes, as on the test-printed part.";
+  tile("rLink", l.map(q => fT(2 * q.y)).join(" / "), "mm"); tile("rPock", l.map(q => fT(q.gap)).join(" / "), "mm");
+  $("rLink").title = "Inner link pair / outer link pair, centre to centre."; $("rPock").title = "The gap a rod end sits in: inner / outer link mounts.";
+  $("rBolt").title = `Inner link bolts M3×${l[0].stock} (no longer than ${f2(l[0].L)}: the hole is blind) / outer link bolts M3×${l[1].stock} (through the frame rail)`;
+  tile("rSeat", D.good.length ? fT(CUR.plate ? CUR.plate.info.top : D.level) : "—", D.good.length ? "mm" : "", D.good.length && D.level < D.need - 1e-6 ? "bad" : ""); $("rSeat").title = "Belly face to the bottom of the transmission." + (CUR.plate ? ` Posts ${fT(D.level)} + plate ${fT(CUR.plate.info.T)}.` : "");
+  tile("rTops", me.minGrip === null ? "—" : f2(me.minGrip), me.minGrip === null ? "" : "mm", me.minGrip !== null && me.minGrip < SHELL_GRIP - 1e-6 ? "bad" : ""); $("rTops").title = "Plastic between a screw head and the transmission, at the thinnest hole.";
 }
 function readouts(P, M, st, me) {
   const lw = Math.max(0.2, P.lineW), minWall = Math.max(1.6, 4 * lw);
@@ -652,6 +708,8 @@ function readouts(P, M, st, me) {
   tile("rTops", `${zr(M.xe - 0.01)[1].toFixed(1)}/${zr(-M.xe + 0.01)[1].toFixed(1)}`, "", me.minThick < 3 * lw ? "bad" : ""); $("rTops").title = "Height of the top at the End A / End B end faces (mm)";
   tile("rLoose", String(Math.max(0, st.parts - 1)), "", st.parts > 1 ? "bad" : "");
   tile("rTris", st.tris.toLocaleString(), "");
+  if (!M.shell) { $("rWall").title = $("rLink").title = $("rSeat").title = ""; }
+  shellTiles(P, M, me);
 }
 let noteTarget = null;
 function setNote(cls, msg, id) { const n = $("note"); n.textContent = msg; n.className = (cls || "") + (id ? " link" : ""); noteTarget = id || null; n.title = id ? "Click to jump to the control" : ""; }
@@ -677,11 +735,12 @@ function statusNote(P, M, st, me) {
   if (P.towOn && !M.tower) list.push({ lvl: "bad", pr: 4, msg: "Tower span lies outside the top face, no tower was built.", id: "towX0" });
   if (M.tower && P.towFillet <= 0) list.push({ lvl: "warn", pr: 7, msg: "Tower has no root fillet, add 3 mm or more; a sharp root is the obvious crack point.", id: "towFillet" });
   if (CUR && CUR.ad && CUR.ad.ok) CUR.ad.info.issues.forEach(x => list.push(x)); // v0.3.9 adaptor plate warnings
+  if (CUR && CUR.plate) CUR.plate.info.issues.forEach(x => list.push(x)); // v0.69.0
   list.sort((a, b) => (a.lvl === "bad" ? 0 : 1) - (b.lvl === "bad" ? 0 : 1) || (a.pr || 5) - (b.pr || 5));
   if (list.length) { setNote(list[0].lvl, list[0].msg + (list.length > 1 ? `  (+${list.length - 1} more)` : ""), list[0].id); return; }
   const pat = activePattern(P), bs = boltSuggest(P, "A") || boltSuggest(P, "B");
   const extra = (M.seat.active ? ` · seat ${(M.seat.theta * 180 / Math.PI).toFixed(1)}°` : "") + (M.belly.active ? ` · belly ${(M.belly.theta * 180 / Math.PI).toFixed(1)}°` : "") + (M.railHoles.length ? ` · ${M.railHoles.length} rail holes` : "");
-  setNote("", `${pr ? pr.name : "Custom"}${extra} · ${pat ? pat.name.replace(/ \(.*\)/, "") + (M.fHoles.length ? ` @ (${fT(P.patX)}, ${fT(P.patY)})` + (P.patSlot > 0 ? ` slots ${fT(P.patSlot)}` : "") : " on tower") : "no transmission holes"}${bs ? " · " + bs.txt + " link bolts" : ""}`, null); // v0.7.0: no mass (UI pass §3)
+  setNote("", `${M.shell ? "Shell skid" + (M.fHoles.length ? `, transmission at ${fT(CUR.plate ? CUR.plate.info.top : M.shell.level)}` : "") : pr ? pr.name : "Custom"}${extra} · ${pat ? pat.name.replace(/ \(.*\)/, "") + (M.fHoles.length ? ` @ (${fT(P.patX)}, ${fT(P.patY)})` + (P.patSlot > 0 ? ` slots ${fT(P.patSlot)}` : "") : " on tower") : "no transmission holes"}${bs ? " · " + bs.txt + " link bolts" : ""}`, null); // v0.7.0: no mass (UI pass §3)
 }
 function holeTable(P) {
   const box = $("holeTbl"); if (!CUR) { box.innerHTML = ""; return; }
@@ -835,11 +894,17 @@ function measRows(P, M) {
       R.push([`Slot travel, along ${k.kind === "x" ? "X" : k.kind === "y" ? "Y" : fT(k.deg) + "°"}`, `±${num(hl)}`, "mm"]);
       if (k.kind !== "y") R.push(["Origin X range over the slot", `${num(P.patX - hl * Math.abs(Math.cos(a)))} … ${num(P.patX + hl * Math.abs(Math.cos(a)))}`, "mm"]);
       if (k.kind !== "x") R.push(["Origin Y range over the slot", `${num(P.patY - hl * Math.abs(Math.sin(a)))} … ${num(P.patY + hl * Math.abs(Math.sin(a)))}`, "mm"]); }
-    const r = zr(P.patX); R.push(["Plate thickness at the origin", num(r[1] - r[0]), "mm"]);
+    if (M.shell) {
+      if (CUR.plate) R.push(["Transmission height (belly to plate top)", num(CUR.plate.info.top), "mm", "", true], ["Transmission plate thickness", num(CUR.plate.info.T), "mm"]);
+      R.push(["Post height (belly to post tops)", num(M.shell.level), "mm", M.shell.level < M.shell.need - 1e-6 ? "warn" : "", true], ["Lowest height that works here", num(M.shell.low), "mm"]);
+      M.shell.rows.forEach(r => R.push(r.off ? [`T${r.i + 1}`, "off the skid", "", "warn"] : [`T${r.i + 1}: grip / head recess ends above the belly`, `${num(r.grip)} / ${num(r.sink)}`, "mm"]));
+    } else { const r = zr(P.patX); R.push(["Plate thickness at the origin", num(r[1] - r[0]), "mm"]); }
   }
   adMeasRows(R);
   R.push(["Link mounts"]);
-  [["A", M.EA], ["B", M.EB]].forEach(([e, E]) => {
+  if (M.shell) shellLinks(P).forEach(l => { const t = l.id === "inner" ? "Inner" : "Outer";
+    R.push([`${t} pair: bolts end to end`, num(2 * l.x), "mm"], [`${t} pair: rod ends across (centres)`, num(2 * l.y), "mm"], [`${t} pair: gap for the rod end`, num(l.gap), "mm"], [`${t} pair: bolt above the belly`, num(l.z), "mm"], [`${t} pair: bolt`, `M3×${l.stock}`, ""]); });
+  else [["A", M.EA], ["B", M.EB]].forEach(([e, E]) => {
     if (e === "B" && P.bSame) return; const tag = P.bSame ? "Ends A & B" : "End " + e;
     if (!E.pockOn) { R.push([`${tag}: pockets`, "off", ""]); return; }
     R.push([`${tag}: pocket spacing (centres)`, num(2 * E.pockY), "mm"]);
@@ -848,7 +913,8 @@ function measRows(P, M) {
   });
   R.push(["Envelope"]);
   R.push(["Length × width × height", `${num(M.xmax - M.xmin)} × ${num(M.W)} × ${num(M.zmax)}`, "mm"]);
-  R.push(["Top at End A / End B", `${num(zr(M.xe - 0.01)[1])} / ${num(zr(-M.xe + 0.01)[1])}`, "mm"]);
+  if (M.shell) R.push(["Width over the locating pins", num(M.W + 2 * SHELL.pinOut), "mm"], ["Belly thickness", num(M.shell.thick), "mm"]);
+  else R.push(["Top at End A / End B", `${num(zr(M.xe - 0.01)[1])} / ${num(zr(-M.xe + 0.01)[1])}`, "mm"]);
   return R;
 }
 function measTable(P) {
@@ -935,6 +1001,25 @@ function pocketInfo(P) {
 /* v0.21.0: a pattern's own side offset (start.dy, plan +Y) for its start position; Mirror L/R puts it on the other side, so the
    pair that belongs near the middle stays there. 0 for patterns without one (Y on the centreline, as before). */
 function patStartY(mirL, id) { const pat = PATTERNS[id], dy = pat && pat.start && pat.start.dy ? pat.start.dy : 0; return dy ? (mirL ? -dy : dy) : 0; }
+/* v0.68.0: what the shell's posts came out as */
+let PLATE_CACHE = { key: null, r: null };
+function plateBuild(P, M) {
+  const key = JSON.stringify([P.shPlateT, M.shell.level, M.shell.top, M.shell.good.map(r => [r.h.x, r.h.y, r.h.hl, r.h.ux, r.h.uy, r.h.r])]);
+  if (PLATE_CACHE.key !== key) { let r = null; try { r = shellPlate(P, M); } catch (e) { console.error(e); } PLATE_CACHE = { key, r }; }
+  return PLATE_CACHE.r;
+}
+function plateInfo(P) {
+  const pl = CUR && CUR.plate, el = $("shPlateInfo"), i = pl && pl.info; $("shPlateX").disabled = !pl;
+  el.textContent = i ? `The transmission sits ${fT(i.top)} above the belly: posts ${fT(i.z0)} + plate ${fT(i.T)}. A separate ${f2(i.size[0])} × ${f2(i.size[1])} part, printed flat.`
+    : CUR && CUR.ad && CUR.ad.ok && P.shPlate ? "Left out while the adaptor plate is on: that one sits on the posts." : "";
+}
+function shellInfo(P) {
+  plateInfo(P);
+  const D = CUR && CUR.M.shell, el = $("shInfo"); $("shLow").disabled = !(D && D.good.length); if (!D) { el.textContent = ""; return; }
+  if (!D.good.length) { el.textContent = P.patId === "none" ? "No transmission holes, so no posts." : "No hole lands on the shell."; return; }
+  const g = D.good.map(r => r.grip), a = Math.min(...g), b = Math.max(...g);
+  el.textContent = `Lowest that works here: ${fT(D.low)} (set by hole T${D.needAt.i + 1}). Plastic under the transmission at each screw: ${b - a < 0.005 ? f2(a) : `${f2(a)} to ${f2(b)}`} mm.`;
+}
 function slotInfo(P) {
   const el = $("slotInfo"); if (!el) return;
   const M = CUR && CUR.M, pat = activePattern(P), parts = [];
@@ -947,7 +1032,7 @@ function slotInfo(P) {
     parts.push(`grows along ${k.kind === "x" ? "X (fore-aft)" : k.kind === "y" ? "Y (across)" : fT(k.deg) + "° from X"} · slot ${f2(P.patSlot + 2 * M.fHoles[0].r)} long, recess ${f2(P.patSlot + rec)}` + (m ? ` · max travel here ${m.max === null ? "none" : fT(m.max) + " mm"} (${m.limit})` + (m.again ? `, and ${fT(m.again[0])} to ${fT(m.again[1])} mm with the counterbores joined` : "") : ""));
   }
   if (PATTERNS[P.patId] && PATTERNS[P.patId].start && PATTERNS[P.patId].lock) {
-    const st = PATTERNS[P.patId].start; if (st && st.dx) parts.push(`start: ${fT(Math.abs(st.dx))} toward the ${st.dx < 0 ? "rear" : "front"} of the bolt midpoint` + (st.dy ? `, Y ${fT(patStartY(P.patMirL, P.patId))}` : ""));
+    const st = PATTERNS[P.patId].start; if (st && st.dx && !shellOn(P)) parts.push(`start: ${fT(Math.abs(st.dx))} toward the ${st.dx < 0 ? "rear" : "front"} of the bolt midpoint` + (st.dy ? `, Y ${fT(patStartY(P.patMirL, P.patId))}` : ""));
     const H = floorHoles(Object.assign({}, P, { towOn: false })), fs = P.frontEnd === "B" ? -1 : 1;
     if (H.length === 4) {
       const cP = [(H[0].x + H[1].x) / 2, (H[0].y + H[1].y) / 2], cN = [(H[2].x + H[3].x) / 2, (H[2].y + H[3].y) / 2], d = (cN[0] - cP[0]) * fs;
@@ -967,10 +1052,10 @@ function slotInfo(P) {
 /* v0.33.0 (Skid_Pocket_Width_and_Screw_Hint_Spec.md C5): skid → transmission M3 screws when the skid bolts straight to the
    transmission. null with the adaptor plate on (its own block lists both screw sets). Floor holes, or the tower's holes. */
 function transScrewInfo(P) {
-  const M = CUR && CUR.M; if (!M || CUR.ad) return null;
+  const M = CUR && CUR.M; if (!M || (CUR.ad && !CUR.plate)) return null;
   const E = readAd().adEngage, out = [];
   if (M.fHoles.length) {
-    const thk = skidThkAt(M), st = M.fHoles.map(headSeatAt), s = transScrewSuggest(thk.map((t, i) => t - st[i].sink), E, st.some(q => q.head === "flat") ? "flat" : "cap");
+    const lift = CUR.plate ? CUR.plate.info.T : 0, thk = skidThkAt(M).map(t => t + lift), st = M.fHoles.map(headSeatAt), s = transScrewSuggest(thk.map((t, i) => t - st[i].sink), E, st.some(q => q.head === "flat") ? "flat" : "cap");
     if (s) out.push(Object.assign(s, { n: M.fHoles.length, where: "floor", tap: M.fHoles.some(h => 2 * h.r < 3.0 - 1e-9) }));
   }
   if (M.tHoles.length) { const s = transScrewSuggest(M.tHoles.map(() => +P.towT), E, "cap"); if (s) out.push(Object.assign(s, { n: M.tHoles.length, where: "tower", tap: M.tHoles.some(h => 2 * h.r < 3.0 - 1e-9) })); }
@@ -1039,16 +1124,18 @@ function seatEq(P) {
 }
 function update(draft) {
   const P = readP();
-  showRows(P);
+  showRows(P); bodyWas = P.skidBody;
+  document.querySelectorAll(".sk-scope").forEach(el => el.classList.toggle("shell-mode", shellOn(P)));
   const Pm = draft ? Object.assign({}, P, { stepZ: Math.max(P.stepZ, 0.5) }) : P;
   let R;
   try { R = buildMesh(Pm); } catch (err) { console.error(err); setNote("bad", "Geometry error: " + err.message, null); return; }
+  const ad = adaptorBuild(P, R.M), adOk = !!(ad && ad.ok), plate = R.M.shell && P.shPlate && !adOk ? plateBuild(P, R.M) : null;
+  R.M.lift = adOk ? ad.info.T : plate ? plate.info.T : 0;
   const st = meshStats(R), me = measure(P, R.M, st);
-  CUR = { P, M: R.M, st, me };
-  CUR.ad = adaptorBuild(P, R.M);
+  CUR = { P, M: R.M, st, me, ad, plate }; // v0.69.0: the adaptor plate takes its place
   RAILSP = railSpacingOf(P, R.M);
   if (!draft) lastFull = { key: JSON.stringify(P), R };
-  if (glOK) { try { setMesh(R.pos, R.M, P); Shell.viewport.setAdaptor(CUR.ad && CUR.ad.ok ? { pos: CUR.ad.truck, normal: CUR.ad.info.normal } : null); } catch (e) { console.warn(e); } }
+  if (glOK) { try { setMesh(R.pos, R.M, P); Shell.viewport.setAdaptor(CUR.ad && CUR.ad.ok ? { pos: CUR.ad.truck, normal: CUR.ad.info.normal } : CUR.plate ? { pos: CUR.plate.truck, normal: CUR.plate.info.normal } : null); } catch (e) { console.warn(e); } }
   $("hud").innerHTML = `Drag to orbit · Shift-drag to pan · scroll to zoom · amber arrow = front${draft ? " · <b>preview</b>" : ""}`;
   drawView(P, R.M);
   readouts(P, R.M, st, me);
@@ -1056,7 +1143,7 @@ function update(draft) {
   applyRelevance(P);
   updVals(P);
   holeTable(P);
-  railTable(P); seatEq(P); pocketInfo(P); slotInfo(P); boltInfo(P); adInfo(P); measTable(P);
+  railTable(P); seatEq(P); pocketInfo(P); shellInfo(P); slotInfo(P); boltInfo(P); adInfo(P); measTable(P);
   $("railInfo").textContent = `Outside of the rails: ${fT(P.widY + 2 * P.railThk)} mm, the sliders' frame-side faces sit here.`;
   { const m = RAIL_PRESETS.find(([v]) => { const [w, t] = v.split(",").map(Number); return Math.abs(P.widY - w) < 1e-9 && Math.abs(P.railThk - t) < 1e-9; }); $("railPreset").value = m ? m[0] : ""; }
   $("restoreRow").style.display = P.patId === "custom" && prevCustom !== null ? "" : "none";
@@ -1077,7 +1164,7 @@ function doReset() {
   setValues(RESET_DEFAULTS);
   RESET_CHECKS.forEach(id => { $(id).checked = RESET_CHECKS_ON.includes(id); });
   setAdValues({});
-  $("presetBody").value = "default"; $("patId").value = DEFAULTS.patId;
+  $("presetBody").value = "default"; $("patId").value = DEFAULTS.patId; patOf = {}; // (the reset put the Block back)
   Shell.viewport.resetView("skid");
   update(false); scheduleSaveHash();
 }
@@ -1089,6 +1176,8 @@ function getState() { // exactly the object the standalone app put in its #cfg= 
     if (typeof d === "number" ? Math.abs(parseFloat(v) - d) > 1e-9 : String(v) !== String(d)) o[id] = v; }); }
   // v0.33.0 (C6): Thread into the transmission also sizes the skid → transmission screws, so it is kept with the plate off too (only off its default, so older tags stay)
   else if (Math.abs(parseFloat($("adEngage").value) - AD_DEFAULTS.adEngage) > 1e-9) o.adEngage = $("adEngage").value;
+  if (o.skidBody !== "shell") ["skidBody", ...SHELL_KEYS].forEach(id => { delete o[id]; }); // v0.68.0: Block designs save as they always did
+  else if (patOf.block) o._blockPat = patOf.block;
   o._mode = skBasic() ? "basic" : "advanced";
   return o;
 }
@@ -1109,7 +1198,9 @@ function applyState(o) {
   if (!o || typeof o !== "object") return false;
   try {
     o = legacySkid(o);
-    PERSIST_IDS.forEach(id => { if (!(id in o)) return; const el = $(id); if (el.type === "checkbox") el.checked = !!o[id]; else el.value = o[id]; });
+    { const b = o._blockPat, keep = o.skidBody === "shell" ? (b && typeof b === "object" ? { block: Object.fromEntries(PAT_KEYS.filter(k => k in b && typeof b[k] !== "object").map(k => [k, b[k]])) } : {}) : patOf.shell ? { shell: patOf.shell } : {}; patOf = keep; }
+    ["skidBody", ...SHELL_KEYS].forEach(id => { const v = id in o ? o[id] : DEFAULTS[id], el = $(id); if (el.type === "checkbox") el.checked = v === true || v === "true"; else el.value = id === "skidBody" && v !== "shell" ? "block" : v; }); // absent = the Block
+    PERSIST_IDS.forEach(id => { if (!(id in o) || id === "skidBody" || SHELL_KEYS.includes(id)) return; const el = $(id); if (el.type === "checkbox") el.checked = !!o[id]; else el.value = o[id]; });
     setAdValues(o.adPlate === true || o.adPlate === "true" ? o : ("adEngage" in o ? { adEngage: o.adEngage } : {})); // a design without the plate's keys has it off (v0.33.0: its thread setting is kept)
     setMode(o._mode === "advanced"); return true;
   } catch (e) { console.warn("Could not read the skid design:", e); return false; }
@@ -1136,8 +1227,9 @@ function linkMounts() {
     out.push({ end, front: P.frontEnd === end, pivots: [[+b.x.toFixed(3), +E.pockY.toFixed(3), +b.z.toFixed(3)], [+b.x.toFixed(3), -E.pockY.toFixed(3), +b.z.toFixed(3)]], boltD: P.boltD,
       pocketFlare: fl.on ? { outDeg: E.angOut, inDeg: E.angIn, from: E.flareFrom, lengthFromEnd: +fl.Lf.toFixed(3), radius: E.flareR } : undefined });
   });
+  if (M.shell) shellLinks(P).forEach(l => [["A", 1], ["B", -1]].forEach(([end, s]) => out.push({ end, front: P.frontEnd === end, pair: l.id, pivots: [1, -1].map(y => [+(s * l.x).toFixed(3), +(y * l.y).toFixed(3), +l.z.toFixed(3)]), boltD: 3, gap: +l.gap.toFixed(3) })));
   const railHoles = M.railHoles.map(h => ({ x: +h.x.toFixed(3), z: +h.z.toFixed(3), d: +(2 * h.r).toFixed(3), depth: h.thru ? "thru" : +h.depth.toFixed(3), side: h.thru ? "both" : h.side, nut: h.nut ? (h.nut > 0 ? "+Y" : "-Y") : undefined }));
-  return JSON.stringify({ app: "RC Skid Plate Designer v" + APP_VERSION, frame: "X fore-aft (+X = End A), Y lateral, Z up from belly datum; origin = centre of top face", units: "mm", plateThickness: P.thkZ,
+  return JSON.stringify({ app: "RC Skid Plate Designer v" + APP_VERSION, frame: "X fore-aft (+X = End A), Y lateral, Z up from belly datum; origin = centre of top face", units: "mm", plateThickness: P.thkZ, shell: M.shell ? { bellyThickness: M.shell.thick, postHeight: M.shell.level, transmissionPlate: CUR.plate ? CUR.plate.info.T : 0, transmissionHeight: CUR.plate ? CUR.plate.info.top : M.shell.level } : undefined,
     seatAngleDeg: +(M.seat.theta * 180 / Math.PI).toFixed(3), bellyAngleDeg: +(M.belly.theta * 180 / Math.PI).toFixed(3), lowerLinkMounts: out, railHoles,
     railBoltSpacing: railSpacingJSON(), adaptorPlate: adMountsJSON() }, null, 2);
 }
@@ -1150,9 +1242,9 @@ function exportName(P) {
    separate tokens, so the size-identifier name keeps the skid's existing name
    intact as its middle (tests assert the two never disagree). */
 function exportTokens(P) { // v0.28.0 (B3): the tower pattern's name says mF too (Mirror front/back moves its holes)
-  const style = { default: "std" }[P.presetBody] || "custom";
+  const style = shellOn(P) ? "shell" : { default: "std" }[P.presetBody] || "custom";
   const pat = P.patId === "none" ? "notrans" : (P.towOn && !P.floorPat) ? `${P.patId}-tower@${fT(P.towPatX)},${fT(P.towPatZ)}r${fT(P.patRot)}${P.patMirL ? "mL" : ""}${P.patMirF ? "mF" : ""}` : `${P.patId}@${fT(P.patX)},${fT(P.patY)}r${fT(P.patRot)}${P.patMirL ? "mL" : ""}${P.patMirF ? "mF" : ""}${P.patSlot && !REL.patSlot ? "s" + fT(P.patSlot) : ""}`;
-  const link = P.aPockOn ? `link${fT(2 * P.aPockY)}z${fT(P.aBoltZ)}` : "";
+  const link = shellOn(P) ? (P.patId === "none" ? "" : "h" + fT(CUR && CUR.M.shell ? CUR.M.shell.level : P.shTrans)) + (Math.abs(P.shThk - DEFAULTS.shThk) > 1e-9 ? "b" + fT(P.shThk) : "") : P.aPockOn ? `link${fT(2 * P.aPockY)}z${fT(P.aBoltZ)}` : "";
   const pa = k => { const E = endParams(Object.assign({}, P, { bSame: false }), k === "b" ? "B" : "A"); if (!E.pockOn || !(E.angOut > 0 || E.angIn > 0)) return ""; return `p${k}${fT(E.angOut)}${Math.abs(E.angOut - E.angIn) > 1e-9 ? "-" + fT(E.angIn) : ""}`; };
   const flare = [pa("a"), P.bSame ? "" : pa("b")].filter(Boolean).join("_");
   const M = CUR ? CUR.M : null, sd = M && M.seat.active ? M.seat.theta * 180 / Math.PI : 0, bd = M && M.belly.active ? M.belly.theta * 180 / Math.PI : 0;
@@ -1161,7 +1253,7 @@ function exportTokens(P) { // v0.28.0 (B3): the tower pattern's name says mF too
 }
 function exportMesh(P) {
   const key = JSON.stringify(P), R = (lastFull && lastFull.key === key) ? lastFull.R : buildMesh(P);
-  const mode = P.exportOrient === "auto" ? (R.M.tower ? "mounted" : "bellyup") : P.exportOrient;
+  const mode = P.exportOrient === "auto" ? (R.M.tower || R.M.shell ? "mounted" : "bellyup") : P.exportOrient;
   const pos = new Float32Array(R.pos.length);
   if (mode === "bellyup") for (let i = 0; i < pos.length; i += 3) { pos[i] = R.pos[i]; pos[i + 1] = -R.pos[i + 1]; pos[i + 2] = R.M.zmax - R.pos[i + 2]; }
   else pos.set(R.pos);

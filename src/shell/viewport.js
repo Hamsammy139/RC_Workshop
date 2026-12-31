@@ -214,7 +214,7 @@ function makeViewport(viewEl) {
   }
   function fit(t) {
     const c = cams[t];
-    const list = X[t] ? X[t].list.filter(it => it && !it.ghost).map(it => it.pos) : t === "skid" ? [D.skid && D.skid.pos] : t === "slider" ? [D.sliders && D.sliders.R, D.sliders && D.sliders.L] : [D.skid && D.skid.pos, D.sliders && D.sliders.R, D.sliders && D.sliders.L];
+    const list = X[t] ? X[t].list.filter(it => it && !it.ghost).map(it => it.pos) : t === "skid" ? [D.skid && D.skid.pos] : t === "slider" ? [D.sliders && D.sliders.R, D.sliders && D.sliders.L] : [D.skid && D.skid.pos, inSet.slider && D.sliders && D.sliders.R, inSet.slider && D.sliders && D.sliders.L];
     const b = bboxOf(list); if (!b) return false;
     c.tgt = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2];
     const diag = Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]);

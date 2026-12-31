@@ -8,6 +8,7 @@
       <legend>Parts in this set<button type="button" class="qtip" data-tip="Tick a part to put it in the set's ZIP. Skid, sliders and bumpers make up the set tag; the rest are added to the ZIP and keep their own tags.">?</button></legend>
       <div class="row"><label class="sw"><input type="checkbox" id="as-partSkid" checked> Skid</label></div>
       <div class="row"><label class="sw"><input type="checkbox" id="as-partSlider" checked> Rock sliders (left + right)</label></div>
+      <div class="hint" id="as-shellSl" hidden>Off to start with while the skid body is the shell. The Block keeps its own choice.</div>
       <div class="row"><label class="sw"><input type="checkbox" id="as-partBumper"> Front bumper</label></div>
       <div class="row"><label class="sw"><input type="checkbox" id="as-partRearBumper"> Rear bumper</label></div>
       <div class="row"><label class="sw"><input type="checkbox" id="as-partAcc"> Accessory</label></div>
@@ -23,8 +24,9 @@
       <div class="row"><label class="sw"><input type="checkbox" id="as-part-gear"> Gear</label></div>
       <div class="row"><label class="sw"><input type="checkbox" id="as-part-gearing"> Gearing sheet</label></div>
       <div class="row"><label class="sw"><input type="checkbox" id="as-part-weight"> Weight and tip sheet</label></div>
+      <div class="row"><label class="sw"><input type="checkbox" id="as-part-bodyKit"> %%BODYKIT%% parts</label></div>
       <div class="row"><label class="sw"><input type="checkbox" id="as-part-railSaddle"> Rail saddle or tie-brace</label></div>
-      <div class="row" id="as-partAdaptorRow" hidden><label class="sw"><input type="checkbox" id="as-partAdaptor" checked> Adaptor plate (shown in the view)</label></div>
+      <div class="row" id="as-partAdaptorRow" hidden><label class="sw"><input type="checkbox" id="as-partAdaptor" checked> <span id="as-partAdaptorTxt">Adaptor plate</span> (shown in the view)</label></div>
     </fieldset>
     <fieldset>
       <legend>View<button type="button" class="qtip" data-tip="Exploded view moves the sliders straight out along the rail-bolt axes; the skid stays put, so the screws stay visible through the rail.">?</button></legend>

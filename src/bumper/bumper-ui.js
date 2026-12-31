@@ -375,6 +375,20 @@ function bodyExtras(C) {
     (spare >= 0 ? ` · ${f2(spare)} to spare above and below on the flat face` : ` · ${f2(-2 * spare)} taller than the flat face`) + (proud > 1e-9 ? ` · the plate stands ${fT(proud)} proud` : proud < -1e-9 ? ` · the plate sits ${fT(-proud)} below the face` : " · flush") +
     (PL.holes.length ? ` · ${PL.holes.length} blind holes Ø${f2(PL.holes[0].d)}, 2 deep` : "") + ".";
 }
+// v0.67.0 (Next_Level_Roadmap_Spec.md R4.1 to R4.4): the winch and width lists follow their boxes, the winch mount's readout and its fix
+function winchTools() {
+  const near = (id, v) => Math.abs(parseFloat($(id).value) - v) < 1e-6, put = (id, v, from) => { const s = $(id); if (!s) return; s.value = v; s.disabled = $(from).disabled; s.title = $(from).title; s.closest(".row").classList.toggle("idle", s.disabled); };
+  put("winchSize", (s => s ? s.join("x") : "")(BW_SIZES.find(s => near("bsWEx", s[0]) && near("bsWEy", s[1]) && near("bsWEz", s[2]))), "bsWEx");
+  put("winchHoles", (h => h ? h[0] + "x" + h[1] : "")(BW_HOLES.find(h => near("bsWa", h[0]) && near("bsWb", h[1]))), "bsWa");
+  put("widthPreset", (o => o ? o.value : "")([...$("widthPreset").options].find(o => o.value && near("bfW", +o.value))), "bfW");
+}
+function winchHints(C) {
+  const W = C.S.info.body && C.S.info.body.winch, P = C.P, d = W && W.depth, fx = $("winchFix"), el = $("winchInfo");
+  fx.hidden = !d; if (d) { $("winchRoom").textContent = `Make room: body ${fT(d)} deep`; $("winchRoom").dataset.d = String(d); }
+  el.textContent = W ? `Winch ${W.size.map(fT).join(" × ")} · ${W.n} holes Ø${fT(W.holes[2])}, ${W.n > 2 ? `${fT(W.holes[0])} × ${fT(W.holes[1])}` : `${fT(W.holes[0])} apart`} · rope slot ${fT(W.slot[0])} × ${fT(W.slot[1])} (Face details), ${f2(W.slotZ)} above B1${W.auto ? " (Auto)" : ""}` +
+    `${W.over > 0 ? ` · stands ${f2(W.over)} above the body` : ""}${W.sides > 0 ? ` · ${f2(W.sides)} to each mount plate` : ""}. The sizes in the lists are common ones: measure your winch before you print.`
+    : P.bsStyle === "body" && !RB ? "Tick Winch mount in the body to use these." : P.bsStyle === "plate" ? "" : `Style → ${RB ? "" : "Full-width body or "}Plate to use these.`;
+}
 function gapHints(C) {
   const I = C.S.info.body, G = I && I.gap, P = C.P, el = $("gapInfo"), fx = $("gapFix");
   // the centre's minimum follows the frame width (v0.5.4 fix: Widen the centre)
@@ -415,7 +429,7 @@ function renderPanel(C) {
   { const pl = C.pl; $("placeInfo").textContent = `B1 ${f2(pl.frontX)} ${END.ahead} the skid centre (toward End ${(RB ? -pl.f : pl.f) > 0 ? "A" : "B"}) · slot ${f2(pl.z)} above the belly` + (P.bpPlace === "typed" ? "" : pl.set ? ` · ${pl.set.label}: rail bolts ${fT(pl.rise)} above and ${fT(pl.at.out)} ${END.ahead} the skid's bolts · reach ${f2(pl.reach)} from the axle, worked out${RB ? " (rails set on the Front bumper tab)" : ""}`
       : ` · Auto: ${fT(pl.wb)}/2${(k => k ? ` ${(k > 0) === RB ? "+" : "−"} ${fT(Math.abs(k))}` : "")(+truckP(P).bpSkidFwd || 0)} + ${fT(P.bpReach)}${pl.rise !== null ? `, ${fT(pl.rise)} above the skid's bolts` : pl.skid ? ", rail-bolt height" : " (no skid: 12 mm)"}`) + (RB ? " · turned 180°: the face looks rearward" : ""); }
   if (RB) rearPanel(C);
-  bodyHints(C); gapHints(C); bodyExtras(C);
+  bodyHints(C); gapHints(C); winchHints(C); bodyExtras(C);
   $("quickInfo").textContent = S.info.body ? bodyText(S.info.body) : S.info.beam ? `Beam ${f2(S.info.beam.D)} × ${f2(S.info.beam.H)} · bore wall ${f2(S.info.beam.wall)} mm` : S.info.plate ? `Plate ${fT(S.info.plate.Lp)} × ${fT(S.info.plate.t)} at ${fT(S.info.plate.ang)}°` : "";
   if (+$("bbCount").value !== parseBars(P.bpBars).bars.length && document.activeElement !== $("bbCount")) $("bbCount").value = parseBars(P.bpBars).bars.length || 1;
   $("partBtns").innerHTML = S.parts.map(p => `<button type="button" data-act="part:${p.id}">${esc(p.label)} STL</button>`).join("");
@@ -552,7 +566,7 @@ function applyRelevance(P) {
   if (P.bsStyle === "body") { if (!P.bfGapOn) ["bfGapW", "bfGapZ", "bfGapBridge"].forEach(id => un(id, "The body-panel gap is off.")); else if (String(P.bfGapZ).trim() !== "") un("bfGapBridge", "The floor is typed: the bridge is what is left under it."); }
   BP_KEYS.forEach(id => { const el = $(id); if (!el || el.type === "hidden") return; const r = R[id] && R[id].why;
     el.disabled = !!r; el.title = r || ""; const row = el.closest(".row"); if (row) row.classList.toggle("idle", !!r); });
-  wbTools(); // v0.34.0
+  wbTools(); winchTools(); // v0.34.0, v0.67.0
   document.querySelectorAll("#" + BP_PRE + "-pbody fieldset").forEach(fs => { const ids = [...fs.querySelectorAll("input,select,textarea")].filter(e => !e.classList.contains("cell") && e.type !== "hidden" && e.id !== BP_PRE + "-quick" && e.id !== BP_PRE + "-inSet");
     fs.classList.toggle("fsIdle", ids.length > 0 && ids.every(e => e.disabled)); });
 }
@@ -565,6 +579,7 @@ const SUMMARY = {
   bars: P => `${P.bbShape} Ø${fT(P.bbOD)}`,
   style: P => P.bsStyle === "bars" ? "bars only" : `${P.bsStyle === "body" ? "full-width body" : P.bsStyle} on B${String(P.bsA).replace(/[,\s]+/, "+B")}`,
   body: P => P.bsStyle !== "body" ? "off" : `${fT(P.bfW)} wide · top ${fT(P.bfTop)}${+P.bfStretch !== 100 ? ` · ${fT(P.bfStretch)} %` : ""} · ${fT(+P.bfD * (+P.bfDStretch || 100) / 100)} deep${P.bfGapOn ? ` · gap ${fT(P.bfGapW)}` : ""}${P.bfPlateOn ? ` · plate ${P.bfPlateScale === "custom" ? "custom" : "1/" + P.bfPlateScale}` : ""}`,
+  winch: P => (P.bfWinch && P.bsStyle === "body" && !RB) || (P.bsWinch && P.bsStyle === "plate") ? `${P.bsStyle === "body" ? "in the body" : "on the plate"} · ${fT(P.bsWEx)} × ${fT(P.bsWEy)} × ${fT(P.bsWEz)}` : "off", // v0.67.0
   shackle: P => P.bsStyle === "body" && P.bkOn ? `on · Ø${fT(P.bkHole)}` : "off",
   guard: P => P.bsStyle === "body" && P.bgKind !== "none" ? `${{ hoop: "hoop", prerunner: "prerunner", bull: "bull bar", ranch: "grille guard", corners: "corner tubes" }[P.bgKind]} · ${P.bgFix === "glue" ? "glued" : P.bgFix.toUpperCase()}` : "none",
   face: P => [P.bsFair && "fairlead", P.bsDring && "D-rings", P.bsLight && "light"].filter(Boolean).join(" · ") || "none",
@@ -761,6 +776,7 @@ function bomLines(fs) {
       L.push("  Guard: print each tube frame lying flat (flat side down)."); }
   }
   if (P.bpArmDir === "down") L.push("    The mounts are printed as drawn and fitted the other way up (arm hanging down).");
+  if (I && I.winch) L.push(`  Winch mount: ${I.winch.n} × ${bsBoltOf(P.bsWd) || "winch"} screws up through the ${fT(I.winch.floorT)} floor into the winch (length = the floor plus the thread in its feet), or down through its feet with nuts below. Rope slot ${fT(P.bsFairW)} × ${fT(P.bsFairH)}.`);
   if (C.S.envelope) L.push(`    Winch: ${fT(P.bsWa)} × ${fT(P.bsWb)} hole pattern, Ø${fT(P.bsWd)}, for a winch up to ${fT(P.bsWEx)} × ${fT(P.bsWEy)} × ${fT(P.bsWEz)}`);
   L.push(`  Frame width (outside of the rails) = width between the mounts: ${fT(C.L)} mm${P.bbLenMode === "rail" ? " (following the Skid tab's rails)" : P.bbLenMode === "typed" ? " (typed bar length)" : P.bbLenMode === "front" ? " (the Front bumper tab's)" : ""}`);
   if (RB) rearBomLines(C, L);
@@ -804,7 +820,7 @@ function bumperJSON() {
 /* ---------- state ---------- */
 function getState() { const P = readP(); P._mode = document.getElementById(BP_PRE + "-app").classList.contains("basic-mode") ? "basic" : "advanced"; P._view = view;
   ["bpRails", "bpSkidFwd", "bpRise"].forEach(k => { if (P[k] === BP_PLACE[k]) delete P[k]; });
-  dropAngle(P); BA_KEYS.forEach(k => { if (P[k] === BA_DEFAULTS[k]) delete P[k]; }); // v0.42.0: the same
+  dropAngle(P); BA_KEYS.forEach(k => { if (P[k] === BA_DEFAULTS[k]) delete P[k]; }); BW_KEYS.forEach(k => { if (P[k] === BW_DEFAULTS[k]) delete P[k]; }); // v0.42.0, v0.67.0: the same
   return P; }
 const dropAngle = P => baUnused(P).forEach(k => { delete P[k]; }); // v0.41.0: written only when set, so an older design's files stay the same
 // v0.34.0: the wheelbase is left out of the design state (and so the set tag) at the OLD default 322, not the new 313: every
@@ -814,7 +830,7 @@ function designState() { const P = readP(); dropAngle(P); BP_AT_DEFAULT_DROPPED.
   if (RB) delete P.bpWheelbase; // the Front bumper tab's (one wheelbase for the set)
   return P; }
 // v0.6.0: Copy from the front bumper copies every key but the placement, the width and the rear's own (spec §6.2)
-const COPY_SKIP = new Set(Object.keys(BP_PLACE).concat(["bbFrameW", "bbSpacer", "bbLen", "bbLenMode"], BA_KEYS, RB ? Object.keys(BR_DEFAULTS) : []));
+const COPY_SKIP = new Set(Object.keys(BP_PLACE).concat(["bbFrameW", "bbSpacer", "bbLen", "bbLenMode"], BA_KEYS, BW_KEYS, RB ? Object.keys(BR_DEFAULTS) : [])); // v0.67.0: the winch mount is the front's
 function copyKeys() { return BP_KEYS.filter(k => !COPY_SKIP.has(k)); }
 // v0.42.0: what the other end's file or copy leaves alone here: the angle, and with either end set by hand the rail points it belongs to
 const RAIL_KEYS = ["bpRailFix", "bpRailN", "bpRailD", "bpRailP", "bpRailXs", "bpSlotX", "bpSlotY", "bpSlotL", "bpSlotW"];
@@ -960,6 +976,12 @@ function wire() {
   if (RB) wireRear();
   $("useFrame").addEventListener("click", () => undoable("The width now comes from the frame width.", () => { setValues({ bbLenMode: "frame" }); update(false, true); }));
   $("bodyWiden").addEventListener("click", () => { const v = $("bodyWiden").dataset.wc; if (!v) return; undoable(`Fixed: the body's centre is ${v} wide, clear of the mounts.`, () => { const P = readP(); setValues({ bfWc: +v, bfW: Math.max(+P.bfW, +v) }); update(false, true); }); });
+  // v0.67.0: the winch and width lists fill their boxes; Make room deepens the body
+  BW_SIZES.forEach(s => $("winchSize").add(new Option(s.join(" × "), s.join("x"))));
+  BW_HOLES.forEach(h => $("winchHoles").add(new Option(h[2], h[0] + "x" + h[1])));
+  const listFills = (id, keys, msg) => $(id).addEventListener("change", () => { const s = $(id), v = s.value.split("x").map(Number); if (!s.value) return; undoable(`${msg}: ${s.options[s.selectedIndex].textContent}.`, () => { setValues(Object.fromEntries(keys.map((k, i) => [k, v[i]]))); update(false, true); }); });
+  listFills("winchSize", ["bsWEx", "bsWEy", "bsWEz"], "Winch size"); listFills("winchHoles", ["bsWa", "bsWb"], "Winch holes"); listFills("widthPreset", ["bfW"], "Overall width");
+  $("winchRoom").addEventListener("click", () => { const v = $("winchRoom").dataset.d; if (!v) return; undoable(`Made room for the winch: the body is ${v} deep.`, () => { setValues({ bfD: +v }); update(false, true); }); });
   $("gapRoom").addEventListener("click", () => { const v = $("gapRoom").dataset.x; if (!v) return; undoable(`Made room for the gap: the body's back face is at ${v}.`, () => { setValues({ bfX: +v }); update(false, true); }); });
   $("gapAuto").addEventListener("click", () => { setValues({ bfGapZ: "" }); update(false); });
   // v0.5.5: the depth tools and the plate ghost

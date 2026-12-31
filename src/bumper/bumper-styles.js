@@ -418,7 +418,9 @@ function bsRelevance(P) {
   const R = {}, un = (id, why) => { if (!R[id]) R[id] = { why, kind: "unused" }; };
   const st = P.bsStyle;
   if (st === "bars") un("bsA", "Bars only: every hole takes a crossing bar.");
-  if (st !== "beam") ["bsBeamD", "bsBeamH", "bsBeamOff", "bsBeamCh", "bsHoop", "bsHoopOD", "bsHoopRise", "bsHoopS", "bsHoopR", "bsFair", "bsFairW", "bsFairH", "bsDring", "bsDrS", "bsDrHole", "bsDrT", "bsLight", "bsLightW", "bsLightH", "bsLightD"].forEach(id => un(id, "Only used by the beam."));
+  const bw = bwOn(P); // v0.67.0: the winch mount in the body reads the winch's size, its holes and the slot
+  if (st !== "beam" && !bw) ["bsFairW", "bsFairH"].forEach(id => un(id, "Only used by the beam and the winch mount."));
+  if (st !== "beam") ["bsBeamD", "bsBeamH", "bsBeamOff", "bsBeamCh", "bsHoop", "bsHoopOD", "bsHoopRise", "bsHoopS", "bsHoopR", "bsFair", "bsDring", "bsDrS", "bsDrHole", "bsDrT", "bsLight", "bsLightW", "bsLightH", "bsLightD"].forEach(id => un(id, "Only used by the beam."));
   else {
     if (!P.bsHoop) ["bsHoopOD", "bsHoopRise", "bsHoopS", "bsHoopR"].forEach(id => un(id, "The hoop is off."));
     if (!P.bsFair) ["bsFairW", "bsFairH"].forEach(id => un(id, "The fairlead slot is off."));
@@ -426,13 +428,15 @@ function bsRelevance(P) {
     if (!P.bsLight) ["bsLightW", "bsLightH", "bsLightD"].forEach(id => un(id, "The light pocket is off."));
   }
   if (st !== "tube") ["bsTubeOD", "bsTubeF", "bsTubeAng", "bsTubeR", "bsTubeFlat", "bsTube2"].forEach(id => un(id, "Only used by the prerunner tube."));
-  if (st !== "plate") ["bsPlAng", "bsPlL", "bsPlT", "bsWinch", "bsWa", "bsWb", "bsWd", "bsWEx", "bsWEy", "bsWEz", "bsLip"].forEach(id => un(id, "Only used by the plate."));
+  if (st !== "plate") { ["bsPlAng", "bsPlL", "bsPlT", "bsWinch", "bsLip"].forEach(id => un(id, "Only used by the plate."));
+    if (!bw) ["bsWa", "bsWb", "bsWd", "bsWEx", "bsWEy", "bsWEz"].forEach(id => un(id, st === "body" && !BP_REAR ? "The winch mount is off." : "Only used by the plate.")); }
   else if (!P.bsWinch || +P.bsPlAng !== 0) ["bsWa", "bsWb", "bsWd", "bsWEx", "bsWEy", "bsWEz"].forEach(id => un(id, +P.bsPlAng !== 0 ? "The winch pattern is only cut in a level plate." : "The winch pattern is off."));
   if (st === "body") un("bsWing", "The body has its own wings (overall width).");
   if (!P.bsWing || st === "body") ["bsWingW", "bsWingS", "bsWingBoss", "bsWingD"].forEach(id => un(id, st === "body" ? "The body has its own wings (overall width)." : "The wings are off."));
   if (st !== "body") BF_KEYS.forEach(id => un(id, "Only used by the bumper body (Style → Full-width body)."));
   else {
     if (P.bfKickMode === "bevel") un("bfKickFrom", "A 45° bevel rises at the tips.");
+    if (!P.bfWinch) BW_KEYS.forEach(id => { if (id !== "bfWinch") un(id, "The winch mount is off."); });
     if (P.bfBossSolid) un("bfBoss", "The solid mount block fills the whole width between the plates.");
     // v0.5.5: the license-plate recess
     if (!P.bfPlateOn) ["bfPlateScale", "bfPlateW", "bfPlateH", "bfPlateR", "bfPlateT", "bfPlateDepth", "bfPlateFit", "bfPlatePos", "bfPlateY", "bfPlateZ", "bfPlateHoles"].forEach(id => un(id, "The license-plate recess is off."));

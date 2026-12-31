@@ -1,0 +1,98 @@
+<div id="bk-panel">
+  <div id="bk-phead">
+    <h1>%%BODYKIT%% <span id="bk-tag" class="atag" hidden title="This tab's tag: it leads these file names. It is not part of the truck set, so the set tag is never changed here."></span></h1>
+    <div class="sub">Clip, bumper mount, vents, rear mount · <span id="bk-ver"></span></div>
+    <div id="bk-modeSw" role="group" aria-label="Control detail"><button type="button" id="bk-modeBasicBtn">Basic</button><button type="button" id="bk-modeAdvBtn">Advanced</button></div>
+  </div>
+  <div id="bk-pbody">
+
+<fieldset data-fs="part" id="bk-fs_part">
+  <legend>%%BODYKIT%% parts<button type="button" class="qtip" data-tip="The parts that hold this body on. The top clip and lower bumper mount resize for another chassis. The vents and rear mount are ready-made files.">?</button></legend>
+  <div class="row" id="bk-row_part"><label for="bk-part">Part</label><div class="ctl"><select id="bk-part" style="width:auto"><option value="clip">Top clip</option><option value="mount">Lower bumper mount</option><option value="ventL">Side vent, left</option><option value="ventR">Side vent, right</option><option value="rear">Rear mount</option></select></div></div>
+  <div class="hint" id="bk-partInfo"></div>
+  <div class="row" id="bk-row_inZip"><label class="sw"><input type="checkbox" id="bk-inZip"> Add these parts to the set's ZIP</label></div>
+</fieldset>
+
+<fieldset data-fs="bar" data-part="clip" id="bk-fs_bar">
+  <legend>Frame screws<button type="button" class="qtip" data-tip="How the bar bolts to the chassis. Changing these leaves the post alone.">?</button></legend>
+  <div class="row" id="bk-row_barS"><label for="bk-barS">Screws apart</label><div class="ctl"><input type="number" id="bk-barS" step="0.01" min="45" max="130" data-smin="45" data-smax="110"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_barHole"><label for="bk-barHole">Screw hole Ø</label><div class="ctl"><input type="number" id="bk-barHole" step="0.1" min="2" max="5"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_barEnd"><label for="bk-barEnd">Screw to the end of the bar</label><div class="ctl"><input type="number" id="bk-barEnd" step="0.01" min="1.5" max="15"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_barSlot"><label for="bk-barSlot">Slot length (0 = round)</label><div class="ctl"><input type="number" id="bk-barSlot" step="0.1" min="0" max="10"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_barT"><label for="bk-barT">Bar thickness</label><div class="ctl"><input type="number" id="bk-barT" step="0.1" min="2" max="8"><span class="unit">mm</span></div></div>
+  <div class="row adv" id="bk-row_barCut"><label class="sw"><input type="checkbox" id="bk-barCut"> Rear cut-ins (screws 60 or more apart)</label></div>
+</fieldset>
+
+<fieldset data-fs="post" data-part="clip" id="bk-fs_post">
+  <legend>Post<button type="button" class="qtip" data-tip="The post passes through the lower mount and takes the body clips. The lower mount's hole follows its diameter.">?</button></legend>
+  <div class="row" id="bk-row_preset"><label for="bk-preset">Post style</label><div class="ctl"><select id="bk-preset" style="width:auto"><option value="drawn">9.56, clip holes to the side</option><option value="slim">7.56, clip holes to the front</option><option value="own">Custom</option></select></div></div>
+  <div class="row" id="bk-row_postD"><label for="bk-postD">Diameter</label><div class="ctl"><input type="number" id="bk-postD" step="0.01" min="5" max="16"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_clipDir"><label for="bk-clipDir">Clip holes point</label><div class="ctl"><select id="bk-clipDir" style="width:auto"><option value="side">Side to side</option><option value="front">Front to back</option></select></div></div>
+  <div class="row" id="bk-row_clipN"><label for="bk-clipN">Clip holes</label><div class="ctl"><input type="number" id="bk-clipN" step="1" min="0" max="10"></div></div>
+  <div class="row" id="bk-row_postH"><label for="bk-postH">Height (blank = follows the holes)</label><div class="ctl"><input type="number" id="bk-postH" step="0.1" min="8" max="70" placeholder="auto"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_postY"><label for="bk-postY">Post, front (+) or back (-)</label><div class="ctl"><input type="number" id="bk-postY" step="0.01" min="-12" max="5"><span class="unit">mm</span></div></div>
+  <div class="row adv" id="bk-row_postX"><label for="bk-postX">Post, off center</label><div class="ctl"><input type="number" id="bk-postX" step="0.1" min="-40" max="40"><span class="unit">mm</span></div></div>
+  <div class="row adv" id="bk-row_clipP"><label for="bk-clipP">Clip hole spacing</label><div class="ctl"><input type="number" id="bk-clipP" step="0.1" min="2" max="12"><span class="unit">mm</span></div></div>
+  <div class="row adv" id="bk-row_clipW"><label for="bk-clipW">Clip hole width</label><div class="ctl"><input type="number" id="bk-clipW" step="0.1" min="1" max="6"><span class="unit">mm</span></div></div>
+  <div class="row adv" id="bk-row_clipHt"><label for="bk-clipHt">Clip hole height</label><div class="ctl"><input type="number" id="bk-clipHt" step="0.1" min="1" max="6"><span class="unit">mm</span></div></div>
+  <div class="row adv" id="bk-row_clipZ"><label for="bk-clipZ">Lowest clip hole, from the bottom</label><div class="ctl"><input type="number" id="bk-clipZ" step="0.1" min="3" max="30"><span class="unit">mm</span></div></div>
+  <div class="row adv" id="bk-row_padD"><label for="bk-padD">Pad Ø</label><div class="ctl"><input type="number" id="bk-padD" step="0.1" min="6" max="30"><span class="unit">mm</span></div></div>
+  <div class="row adv" id="bk-row_padT"><label for="bk-padT">Pad thickness (0 = none)</label><div class="ctl"><input type="number" id="bk-padT" step="0.1" min="0" max="6"><span class="unit">mm</span></div></div>
+</fieldset>
+
+<fieldset data-fs="frame" data-part="mount" id="bk-fs_frame">
+  <legend>Frame<button type="button" class="qtip" data-tip="Where the mount bolts to the chassis. The magnet bar stays where the body needs it when the frame width changes.">?</button></legend>
+  <div class="row" id="bk-row_side"><label for="bk-side">Sits</label><div class="ctl"><select id="bk-side" style="width:auto"><option value="around">Around the frame</option><option value="between">Between the rails</option></select></div></div>
+  <div class="row" id="bk-row_frameW"><label for="bk-frameW">Frame width</label><div class="ctl"><input type="number" id="bk-frameW" step="0.1" min="10" max="140" data-smin="40" data-smax="110"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_gap"><label for="bk-gap">Fit gap, each side</label><div class="ctl"><input type="number" id="bk-gap" step="0.05" min="0" max="1.5"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_spacer"><label for="bk-spacer">Printed spacer, each side</label><div class="ctl"><input type="number" id="bk-spacer" step="0.1" min="0" max="25"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_wallH"><label for="bk-wallH">Wall height</label><div class="ctl"><input type="number" id="bk-wallH" step="0.1" min="6" max="45"><span class="unit">mm</span></div></div>
+  <div class="row adv" id="bk-row_wallLo"><label for="bk-wallLo">Wall thickness, lower</label><div class="ctl"><input type="number" id="bk-wallLo" step="0.05" min="2.5" max="12"><span class="unit">mm</span></div></div>
+  <div class="row adv" id="bk-row_wallUp"><label for="bk-wallUp">Wall thickness, upper</label><div class="ctl"><input type="number" id="bk-wallUp" step="0.05" min="2.5" max="14"><span class="unit">mm</span></div></div>
+  <div class="row adv" id="bk-row_len"><label for="bk-len">Length along the frame</label><div class="ctl"><input type="number" id="bk-len" step="0.1" min="20" max="60"><span class="unit">mm</span></div></div>
+  <div class="hint" id="bk-frameInfo"></div>
+</fieldset>
+
+<fieldset data-fs="bolts" data-part="mount" id="bk-fs_bolts">
+  <legend>Bolt holes<button type="button" class="qtip" data-tip="The holes in both walls. Rows make a grid; typed positions suit a pattern that is not in rows.">?</button></legend>
+  <div class="row" id="bk-row_holeBy"><label for="bk-holeBy">Positions</label><div class="ctl"><select id="bk-holeBy" style="width:auto"><option value="rows">In rows</option><option value="typed">Typed</option></select></div></div>
+  <div class="row" id="bk-row_rows"><label for="bk-rows">Rows</label><div class="ctl"><select id="bk-rows" style="width:auto"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div></div>
+  <div class="row" id="bk-row_r1n"><label for="bk-r1n">Row 1: holes</label><div class="ctl"><input type="number" id="bk-r1n" step="1" min="1" max="10"></div></div>
+  <div class="row" id="bk-row_r1z"><label for="bk-r1z">Row 1: height above the floor</label><div class="ctl"><input type="number" id="bk-r1z" step="0.1" min="1.5" max="44"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_r1x"><label for="bk-r1x">Row 1: first hole from the front</label><div class="ctl"><input type="number" id="bk-r1x" step="0.1" min="1" max="58"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_r2n"><label for="bk-r2n">Row 2: holes</label><div class="ctl"><input type="number" id="bk-r2n" step="1" min="1" max="10"></div></div>
+  <div class="row" id="bk-row_r2z"><label for="bk-r2z">Row 2: height above the floor</label><div class="ctl"><input type="number" id="bk-r2z" step="0.1" min="1.5" max="44"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_r2x"><label for="bk-r2x">Row 2: first hole from the front</label><div class="ctl"><input type="number" id="bk-r2x" step="0.1" min="1" max="58"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_r3n"><label for="bk-r3n">Row 3: holes</label><div class="ctl"><input type="number" id="bk-r3n" step="1" min="1" max="10"></div></div>
+  <div class="row" id="bk-row_r3z"><label for="bk-r3z">Row 3: height above the floor</label><div class="ctl"><input type="number" id="bk-r3z" step="0.1" min="1.5" max="44"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_r3x"><label for="bk-r3x">Row 3: first hole from the front</label><div class="ctl"><input type="number" id="bk-r3x" step="0.1" min="1" max="58"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_pitch"><label for="bk-pitch">Hole spacing</label><div class="ctl"><input type="number" id="bk-pitch" step="0.05" min="3.5" max="25"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_typed"><label for="bk-typed">Along, up; along, up</label><div class="ctl"><input type="text" id="bk-typed" maxlength="400" placeholder="6,8; 26,8" style="width:150px;text-align:left"></div></div>
+  <div class="row" id="bk-row_holeMode"><label for="bk-holeMode">Hole</label><div class="ctl"><select id="bk-holeMode" style="width:auto"><option value="tap">M3 threads into the plastic (Ø2.7)</option><option value="clear">M3 clearance (Ø3.3)</option><option value="insert">M3 heat-set insert (Ø4.0)</option></select></div></div>
+  <div class="row" id="bk-row_slot"><label for="bk-slot">Slot length (0 = round)</label><div class="ctl"><input type="number" id="bk-slot" step="0.1" min="0" max="10"><span class="unit">mm</span></div></div>
+</fieldset>
+
+<fieldset data-fs="body" data-part="mount" id="bk-fs_body">
+  <legend>Post hole and magnet bar<button type="button" class="qtip" data-tip="The side that meets the body. None of it moves when the frame settings change.">?</button></legend>
+  <div class="row" id="bk-row_boreD"><label for="bk-boreD">Post hole Ø (blank = fits the clip)</label><div class="ctl"><input type="number" id="bk-boreD" step="0.01" min="0" max="25" placeholder="auto"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_boreX"><label for="bk-boreX">Post hole from the front</label><div class="ctl"><input type="number" id="bk-boreX" step="0.1" min="4" max="56"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_drop"><label for="bk-drop">Drop to the magnet bar</label><div class="ctl"><input type="number" id="bk-drop" step="0.1" min="8" max="60"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_magW"><label for="bk-magW">Magnet bar width</label><div class="ctl"><input type="number" id="bk-magW" step="0.1" min="40" max="160"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_magS"><label for="bk-magS">Magnet screws apart</label><div class="ctl"><input type="number" id="bk-magS" step="0.01" min="20" max="150"><span class="unit">mm</span></div></div>
+  <div class="row" id="bk-row_magD"><label for="bk-magD">Magnet screw hole Ø</label><div class="ctl"><input type="number" id="bk-magD" step="0.05" min="1.5" max="4"><span class="unit">mm</span></div></div>
+  <div class="row adv" id="bk-row_magX"><label for="bk-magX">Magnet bar from the front</label><div class="ctl"><input type="number" id="bk-magX" step="0.1" min="4" max="56"><span class="unit">mm</span></div></div>
+  <div class="row adv" id="bk-row_magT"><label for="bk-magT">Magnet bar thickness</label><div class="ctl"><input type="number" id="bk-magT" step="0.1" min="2.5" max="10"><span class="unit">mm</span></div></div>
+  <div class="row adv" id="bk-row_tongueW"><label for="bk-tongueW">Upright width</label><div class="ctl"><input type="number" id="bk-tongueW" step="0.1" min="15" max="130"><span class="unit">mm</span></div></div>
+  <div class="row adv" id="bk-row_tongueT"><label for="bk-tongueT">Upright thickness</label><div class="ctl"><input type="number" id="bk-tongueT" step="0.1" min="4" max="15"><span class="unit">mm</span></div></div>
+</fieldset>
+
+<fieldset data-fs="zip" id="bk-fs_zip">
+  <legend>Parts to include<button type="button" class="qtip" data-tip="Which parts go in this tab's ZIP, and in the set's ZIP when it is turned on above.">?</button></legend>
+  <div class="row" id="bk-row_inClip"><label class="sw"><input type="checkbox" id="bk-inClip"> Top clip</label></div>
+  <div class="row" id="bk-row_inMount"><label class="sw"><input type="checkbox" id="bk-inMount"> Lower bumper mount</label></div>
+  <div class="row" id="bk-row_inVents"><label class="sw"><input type="checkbox" id="bk-inVents"> Side vents, left and right</label></div>
+  <div class="row" id="bk-row_inRear"><label class="sw"><input type="checkbox" id="bk-inRear"> Rear mount</label></div>
+</fieldset>
+
+  </div>
+</div>

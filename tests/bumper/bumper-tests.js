@@ -607,6 +607,56 @@ section("22. Solid mount block: one block between the plates, every bore through
   ok(good === n, `${good}/${n} random solid-block bodies closed or flagged`);
 }
 
+section("23. Winch mount in the body (v0.67.0, Next_Level_Roadmap_Spec.md R4.1 to R4.5)");
+{
+  const sameMesh = (a, b) => a.length === b.length && Buffer.from(a.buffer, a.byteOffset, a.byteLength).equals(Buffer.from(b.buffer, b.byteOffset, b.byteLength));
+  // the shells overlap, so the walls a ray toward -x goes through are counted with their direction: 0 = outside every shell
+  const inside = (pos, p) => { const py = p[1] + 1.37e-4, pz = p[2] + 2.11e-4; let n = 0;
+    for (let i = 0; i < pos.length; i += 9) { const a = [pos[i + 1], pos[i + 2]], b = [pos[i + 4], pos[i + 5]], c = [pos[i + 7], pos[i + 8]];
+      const d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]); if (Math.abs(d) < 1e-12) continue;
+      const u = ((b[0] - py) * (c[1] - pz) - (c[0] - py) * (b[1] - pz)) / d, v = ((c[0] - py) * (a[1] - pz) - (a[0] - py) * (c[1] - pz)) / d, w = 1 - u - v;
+      if (u < 0 || v < 0 || w < 0) continue; if (u * pos[i] + v * pos[i + 3] + w * pos[i + 6] < p[0]) n += Math.sign(d); }
+    return n !== 0; };
+  const on = (q, L, sz, o) => Object.assign(P0(), C.BS_QUICK[q].set, { bbLenMode: "frame", bbFrameW: L, bfWinch: true, bsWEx: sz[0], bsWEy: sz[1], bsWEz: sz[2] }, o);
+  const deep = P => { const w = build(P).S.info.body.winch; return w.depth ? Object.assign({}, P, { bfD: w.depth }) : P; };
+  for (const L of [75, 79, 83]) for (const sz of C.BW_SIZES) for (const h of C.BW_HOLES) { const P = deep(on("plate", L, sz, { bsWa: h[0], bsWb: h[1] })), r = build(P), b = r.S.parts[0], W = r.S.info.body.winch, n = `${sz.join("x")} holes ${h[0]}x${h[1]} on ${L}`;
+    ok(b.watertight, `${n}: closed`); ok(!r.S.checks.some(c => c.lvl === "bad"), `${n}: no error once the body is deep enough: ${r.S.checks.filter(c => c.lvl === "bad").map(c => c.msg)}`);
+    ok(r.S.info.body.pose === "bottom" && !r.S.info.body.supports.length, `${n}: right way up, no supports`);
+    const E = r.S.envelope, m = 0.1; let hit = 0; for (const x of [E.x0 + m, (E.x0 + E.x1) / 2, E.x1 - m]) for (const y of [E.y0 + m, 0.013, E.y1 - m]) for (const z of [E.z0 + m, (E.z0 + E.z1) / 2 + 0.017, E.z1 - m]) if (inside(b.pos, [x, y + 0.007, z])) hit++;
+    ok(!hit, `${n}: nothing stands where the winch goes`);
+    ok(Math.abs(W.floor - r.S.info.body.bottom - 3) < 1e-9 && inside(b.pos, [E.x1 - 5, 1.3, W.floor - 1.5]), `${n}: a 3 mm floor`); }
+  const P = on("plate", 83, C.BW_SIZES[0]), r = build(P), b = r.S.parts[0], W = r.S.info.body.winch, xm = (r.S.envelope.x0 + r.S.envelope.x1) / 2;
+  [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([i, j]) => ok(!inside(b.pos, [xm + i * 4.5, j * 20.5 + 0.01, W.floor - 1.5]) && inside(b.pos, [xm + i * 4.5, j * 20.5 + 2.2, W.floor - 1.5]), `hole ${i},${j}: Ø3.4 right through the floor`));
+  ok(!inside(b.pos, [W.x1 + 1.5, 0.01, W.slotZ]) && inside(b.pos, [W.x1 + 1.5, 9, W.slotZ]) && inside(b.pos, [W.x1 + 1.5, 0.01, W.slotZ + 2.2]), "the rope slot goes through the face, 15 x 3");
+  // off, on the other spans, or on the rear: byte for byte as before
+  const off = Object.assign({}, P, { bfWinch: false }), base = Object.assign({}, off); ["bfWinchT", "bfWinchX", "bfWinchZ"].forEach((k, i) => { base[k] = [5, 2, 4][i]; });
+  ok(sameMesh(build(off).S.parts[0].pos, build(base).S.parts[0].pos) && build(off).S.envelope === null, "off: its settings change nothing");
+  ok(!build(Object.assign(P0(), { bfWinch: true })).S.parts.length, "the bar stack builds no winch mount");
+  ok(b.tokens.includes("w41x9") && !build(off).S.parts[0].tokens.includes("w41x9"), "the name carries the hole pattern");
+  // checks
+  const has = (o, re, sz) => build(on("plate", 83, sz || C.BW_SIZES[0], o)).S.checks.some(c => re.test(c.msg));
+  ok(has({}, /make the body 26\.5 deep/, C.BW_SIZES[1]), "a 78 winch in a 22 deep body names the depth it needs");
+  ok(has({ bsWa: 70 }, /winch holes .* don't fit/), "holes wider than the winch"); ok(has({ bfWinchT: 2 }, /floor is 2 thick/), "a thin floor"); ok(has({ bfWinchZ: 40 }, /runs off the flat/), "a slot off the face");
+  ok(has({ bfGapOn: true }, /gap would cut the winch mount/), "the body-panel gap");
+  // the solid mount block ends ahead of holes moved back: the floor still reaches past them
+  { const g = build(on("plate", 83, C.BW_SIZES[0], { bfBossSolid: true, bfWinchX: -8 })), w = g.S.info.body.winch, x = xm - 8 - 4.5;
+    ok(g.S.parts[0].watertight && inside(g.S.parts[0].pos, [x - 2.5, 20.51, w.floor - 1.5]) && !inside(g.S.parts[0].pos, [x, 20.51, w.floor - 1.5]), "solid mount block, holes 8 back: floor all round them"); }
+  // the mount screws' bores stay open where the floor crosses them, and the winch's holes where a boss does
+  { const open = (g, h, y) => !inside(g.S.parts[0].pos, [h.x, y, h.y]), all = (g, n) => [g.BM.holes[0], g.BM.holes[1]].forEach((h, i) => [-1, 1].forEach(s => ok(open(g, h, s * 38.013), `${n}: B${i + 1}'s bore is open (${s})`)));
+    all(build(deep(on("frame", 83, C.BW_SIZES[0]))), "Frame-width"); all(build(on("plate", 83, C.BW_SIZES[0], { bfTop: 27 })), "the top at 27"); all(build(on("plate", 83, C.BW_SIZES[0], { bfWinchT: 8 })), "an 8 mm floor"); all(build(on("plate", 83, C.BW_SIZES[0], { bfTop: 27, bfBossSolid: true })), "solid, the top at 27");
+    const g = build(on("plate", 83, C.BW_SIZES[1], { bfD: 27, bsWa: 70 })), w = g.S.info.body.winch, x = (g.S.envelope.x0 + g.S.envelope.x1) / 2; [-1, 1].forEach(i => [-1, 1].forEach(j => ok(!inside(g.S.parts[0].pos, [x + i * 4.5, j * 35.01, w.floor - 1.5]), `holes 70 apart: open (${i}, ${j})`))); }
+  ok(has({ bfBossSolid: true }, /would hit the winch/) && !has({ bfBossSolid: true }, /one \d+ mm or longer bolt/), "solid block: no bolt through the winch");
+  ok(has({ bfWinchX: -30 }, /winch holes .* don't fit/) && has({ bfWinchX: -12 }, /winch holes .* don't fit/) && !has({ bfWinchX: -8 }, /winch holes/), "holes behind the winch");
+  ok(has({ bfCbX: 2, bfCbZ: 2, bfPlateOn: true, bfPlateScale: "12", bfPlatePos: "offset", bfPlateY: 28, bfPlateHoles: "2" }, /recess and its holes leave/), "the license plate's holes and the pocket");
+  ok(has({ bpUse: ",,bar" }, /winch hits bar B3/, C.BW_SIZES[2]) && !has({ bpUse: ",,spare" }, /hits bar/, C.BW_SIZES[2]), "a crossing bar through the winch");
+  { const g = o => build(on("lowguard", 83, [65, 30, 36], Object.assign({ bgInner: 80 }, o))).S.checks.some(c => /tubes run through the winch/.test(c.msg)); ok(g({}) && !g({ bgMid: 0.9, bgH: 40, bgLean: 0 }), "the guard's tubes and the winch"); }
+  // the lists and names
+  ok(C.BF_STYLES.stubby.label === "Stubby (124)", "Stubby (124)"); ok(JSON.stringify(C.BW_SIZES) === "[[65,30,26],[78,27,30],[65,45,36],[76,30,36]]" && C.BW_HOLES.map(h => h.slice(0, 2).join("x")).join() === "41x9,25.4x11.4", "the size and hole lists");
+  const R1 = C.bsRelevance(P), R0 = C.bsRelevance(off); ok(!R1.bsWEx && !R1.bsFairW && R0.bsWEx && R0.bfWinchT && R0.bsFairW, "its boxes are live only with the mount on");
+  // every full-width style, four winches: closed, or an error says why
+  Object.keys(C.BF_STYLES).forEach(q => C.BW_SIZES.forEach(sz => { const g = build(deep(on(q, 83, sz))); ok(g.S.parts.every(p => p.watertight), `${q} + ${sz.join("x")}: closed`); }));
+}
+
 const secs = ((Date.now() - t0) / 1000).toFixed(1);
 console.log(`\n${pass} passed, ${fail} failed (${secs} s)`);
 if (fail) { console.log(fails.map(f => "  " + f).join("\n")); process.exit(1); }

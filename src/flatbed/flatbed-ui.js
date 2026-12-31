@@ -1678,7 +1678,7 @@ function doReset() {
 
 /* bridges (D7): the other tabs' truck numbers, as tools with Undo; the tabs don't share them on their own */
 const num0 = (f) => { try { const v = +f(); return v > 0 ? v : null; } catch (_) { return null; } };
-const skidRails = () => { try { const s = SkidApp.getState(); return +s.widY > 0 && +s.railThk > 0 ? { inside: +s.widY, t: +s.railThk } : null; } catch (_) { return null; } };
+const skidRails = () => { try { const s = SkidApp.readP(); return +s.widY > 0 && +s.railThk > 0 ? { inside: +s.widY, t: +s.railThk } : null; } catch (_) { return null; } };
 const frontWb = () => num0(() => BumperApp.getState().bpWheelbase);
 // v0.64.0: the chassis preset for the rails the bumpers sit on
 const FRAME_OF = { std73: 'fp73', fwd: 'fskid' };

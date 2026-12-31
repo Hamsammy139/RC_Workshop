@@ -11,7 +11,7 @@ const NAMES = ["BUMPER_BARS_DEFAULT", "parseBars", "fmtBar", "barsSetCount", "ba
 const exportsOf = extra => "\n;this.B={" + NAMES.concat(extra || []).map(n => `${n}:(typeof ${n}!=='undefined'?${n}:undefined)`).join(",") + "};";
 const SKID_CORE_EXPORTS = ["meshModel", "orient", "polyArea", "circlePts", "windingAt", "segDist", "segSegDist", "polySelfIntersects", "dedupePts", "meshStats", "manifoldCheck"];
 const STYLE_NAMES = ["bsCoveredHoles", "bsInPoly", "bsHookOff", "bfGap", "bfPlateMaxX", "BS_DEFAULTS", "BS_KEYS", "BS_QUICK", "bsBarsText", "bsCoreP", "bsModel", "bsMountMesh", "bsAnchors", "bsUses", "bsBuild", "bsMountChecks", "bsLowest", "bsRelevance", "barLength", "BS_LEGACY_SETS", "BF_DEFAULTS", "BF_KEYS", "BF_STYLES", "bfSpec", "bfPose", "bfResolve", "bfSection", "bfBodyTris", "bfOverhang", "bfSoupStats", "bfGuardPieces", "poseOf", "soupOf",
-  "bsRailOn", "bsRailXs", "bsRailHoles", "bsWrapHoles", "bsSlotRoom", "bsSlotX", "bsRailChecks", "bsBoltOf", "BS_BOLTS", "bfPlate", "bfRRect", "bfTrisPos", "BF_PLATE_SCALES", "segDist"]; // v0.5.5
+  "bsRailOn", "bsRailXs", "bsRailHoles", "bsWrapHoles", "bsSlotRoom", "bsSlotX", "bsRailChecks", "bsBoltOf", "BS_BOLTS", "bfPlate", "bfRRect", "bfTrisPos", "BF_PLATE_SCALES", "segDist", "BW_DEFAULTS", "BW_KEYS", "BW_SIZES", "BW_HOLES", "bwOn", "bwPlace"]; // v0.5.5
 const ANGLE_NAMES = ["BA_DEFAULTS", "BA_KEYS", "baPlan", "baSlope", "baByHand", "baFromHand", "baUnused", "baFineOn", "baLand", "baGap", "baHolePoly", "baSpine", "baPrism", "baDxf", "baSvg", "baChecks", "baResult", "baTokens", "baBoreToken", "baRise", "baRot", "baEndGap", "bsFix"]; // v0.42.0
 const REAR_NAMES = ["BP_REAR", "BR_DEFAULTS", "BR_PART_KEYS", "BR_STYLES", "BR_LIGHTS", "BR_RECV", "BR_TEX", "departureAngle", "brDeparture", "brHull", "brSweepTris", "brDiamonds", "brSpec",
   "brPreferBottom", "brFaceHi", "brHitch", "brPlateZ", "brBody", "brRelevance", "brKeepChecks", "brProfile", "brKeepBoxes", "bfSpecEnd", "bfBlank", "bfFrontX", "bfStations", "bfInside", "bfGuard"]; // v0.6.0
@@ -21,7 +21,7 @@ function loadCurrent(files, end) { // v0.6.0: end "rear" loads the Rear bumper t
   vm.runInContext(fs.readFileSync(path.join(ROOT, "src", "skid", "skid-core.js"), "utf8") + "\n;this.C={" + SKID_CORE_EXPORTS.join(",") + "};", sk);
   const ctx = { SkidApp: { core: sk.C }, console }; ctx.self = ctx; ctx.__ACC = {}; vm.createContext(ctx);
   ["earcut.js", "csg.js", "shapes.js"].forEach(f => vm.runInContext(kernelText(f), ctx, { filename: f })); // the shared CSG kernel
-  const list = files || ["deps.js", "plate2d.js", "standoff.js", "bumper-core.js", "bumper-body.js", "bumper-rear.js", "bumper-angle.js", "bumper-styles.js"];
+  const list = files || ["deps.js", "plate2d.js", "standoff.js", "bumper-core.js", "bumper-winch.js", "bumper-body.js", "bumper-rear.js", "bumper-angle.js", "bumper-styles.js"];
   const src = list.map(f => f === "standoff.js" ? soScopeText() : fs.readFileSync(path.isAbsolute(f) ? f : path.join(ROOT, "src", "bumper", f), "utf8")).join("\n");
   const rear = list.some(f => /bumper-rear\.js$/.test(f)) ? REAR_NAMES : [];
   vm.runInContext((end ? `const BP_END = "${end}";\n` : "") + src + exportsOf(["BP_DEFAULTS"].concat(list.some(f => /bumper-styles\.js$/.test(f)) ? STYLE_NAMES : [], list.some(f => /bumper-angle\.js$/.test(f)) ? ANGLE_NAMES : [], rear)), ctx);

@@ -10,10 +10,11 @@
 
 <fieldset>
   <legend>Presets<button type="button" class="qtip" data-tip="Presets set only the keys they list and apply immediately. Every preset matches a measured reference part.">?</button></legend>
-  <div class="row"><label for="sk-presetBody">Body / style</label></div>
-  <select id="sk-presetBody"></select>
-  <div class="row" style="margin-top:12px"><label>End shape<button type="button" class="qtip" data-tip="Ramps to start from. A card changes the ramps, nose and tongue at both ends and nothing else. The lit card is the one your ends still match.">?</button></label></div>
-  <div id="sk-endShapes"></div>
+  <div class="row"><label for="sk-skidBody">Skid body</label><div class="ctl"><select id="sk-skidBody" style="width:auto"><option value="block">Block</option><option value="shell">Shell skid, 76 wide</option></select></div></div>
+  <div class="row blk"><label for="sk-presetBody">Body / style</label></div>
+  <div class="blk"><select id="sk-presetBody"></select></div>
+  <div class="row blk" style="margin-top:12px"><label>End shape<button type="button" class="qtip" data-tip="Ramps to start from. A card changes the ramps, nose and tongue at both ends and nothing else. The lit card is the one your ends still match.">?</button></label></div>
+  <div id="sk-endShapes" class="blk"></div>
   <div style="height:12px"></div>
   <div class="row"><label for="sk-patId">Transmission pattern</label></div>
   <select id="sk-patId">
@@ -25,22 +26,37 @@
   <div style="height:12px"></div>
 </fieldset>
 
+<fieldset class="shl">
+  <legend>Shell skid<button type="button" class="qtip" data-tip="A thin skid with sloped sides, its own rails and link mounts. The outside is fixed. Every transmission hole gets a post, and all the posts end level.">?</button></legend>
+  <div class="row"><label for="sk-shTrans">Post height</label><div class="ctl"><input type="number" id="sk-shTrans" step="0.1" min="3.75" max="15"></div></div>
+  <div class="quick"><button type="button" id="sk-shLow" title="The lowest height that keeps every screw head inside the skid with 1.6 mm of plastic over it">Lowest that works</button></div>
+  <div class="hint" id="sk-shInfo"></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="sk-shPlate"> Transmission plate on the posts</label></div>
+  <div class="row"><label for="sk-shPlateT">Plate thickness</label><div class="ctl"><input type="number" id="sk-shPlateT" step="0.1" min="1" max="10"></div></div>
+  <div class="quick"><button type="button" id="sk-shPlateX">Export plate STL</button></div>
+  <div class="hint" id="sk-shPlateInfo"></div>
+  <div class="row"><label for="sk-shThk">Belly thickness</label><div class="ctl"><input type="number" id="sk-shThk" step="0.05" min="3.75" max="6.75"></div></div>
+  <div class="row"><label class="sw"><input type="checkbox" id="sk-shSame"> Same screw length in every hole</label></div>
+  <div class="row adv"><label for="sk-shPostD">Post top width</label><div class="ctl"><input type="number" id="sk-shPostD" step="0.1" min="5.5" max="10"></div></div>
+  <div class="hint">Fixed: 76 across the rails, 15.3 tall, rails 71.2 long, frame bolts 37.3 apart. Print it belly down. The posts need no supports; the sloped sides and the undersides of the link mounts do.</div>
+</fieldset>
+
 <fieldset>
   <legend>Rail<button type="button" class="qtip" data-tip="Width is the inside spacing between the rails. Every rail bolt goes through the slider and the rail into the skid.">?</button></legend>
-  <div class="row"><label for="sk-railPreset">Frame rails</label><div class="ctl"><select id="sk-railPreset" style="width:auto"><option value="">Custom</option></select></div></div>
-  <div class="row"><label for="sk-widY">Width (rail to rail, inside)</label><div class="ctl"><input type="number" id="sk-widY" step="0.05" min="40" max="110"></div></div>
+  <div class="row blk"><label for="sk-railPreset">Frame rails</label><div class="ctl"><select id="sk-railPreset" style="width:auto"><option value="">Custom</option></select></div></div>
+  <div class="row blk"><label for="sk-widY">Width (rail to rail, inside)</label><div class="ctl"><input type="number" id="sk-widY" step="0.05" min="40" max="110"></div></div>
   <div class="row"><label for="sk-railThk">Frame rail thickness</label><div class="ctl"><input type="number" id="sk-railThk" step="0.1" min="0.5" max="8"></div></div>
   <div class="hint" id="sk-railInfo"></div>
 </fieldset>
 
 <fieldset>
   <legend>Plate<button type="button" class="qtip" data-tip="The skid body. X is fore-aft, Y is across the frame (the rails sit on the ±Y faces), Z is up with the belly at Z = 0.">?</button></legend>
-  <div class="row"><label for="sk-lenX">Length (fore-aft, top face)</label><div class="ctl"><input type="number" id="sk-lenX" step="0.05" min="20" max="120"></div></div>
-  <div class="row"><label for="sk-thkZ">Thickness</label><div class="ctl"><input type="number" id="sk-thkZ" step="0.05" min="4" max="20"></div></div>
+  <div class="row blk"><label for="sk-lenX">Length (fore-aft, top face)</label><div class="ctl"><input type="number" id="sk-lenX" step="0.05" min="20" max="120"></div></div>
+  <div class="row blk"><label for="sk-thkZ">Thickness</label><div class="ctl"><input type="number" id="sk-thkZ" step="0.05" min="4" max="20"></div></div>
   <div class="row"><label for="sk-frontEnd">Front of truck</label><div class="ctl"><select id="sk-frontEnd" style="width:auto"><option value="A">End A (+X)</option><option value="B">End B (−X)</option></select></div></div>
 </fieldset>
 
-<fieldset>
+<fieldset class="blk">
   <legend>Seat &amp; belly angle<button type="button" class="qtip" data-tip="Tilt the transmission seat (top face) and/or the belly by making End A or B thicker or thinner. The rail/link bolts, rail-side holes and pocket layout never move, so frame mounting and link geometry stay the same.">?</button></legend>
   <div class="endHead">Transmission seat (top)</div>
   <div class="row"><label for="sk-seatMode">Seat</label><div class="ctl"><select id="sk-seatMode" style="width:auto"><option value="flat">Flat</option><option value="ends">End offsets</option><option value="angle">Angle + pivot</option></select></div></div>
@@ -60,7 +76,7 @@
   <div class="row adv"><label for="sk-bellyPivotX">Custom belly pivot X</label><div class="ctl"><input type="number" id="sk-bellyPivotX" step="0.05" min="-60" max="60"></div></div>
 </fieldset>
 
-<fieldset>
+<fieldset class="blk">
   <legend>End A profile<button type="button" class="qtip" data-tip="The +X end of the belly. Ramps help the skid slide up onto rocks; the bullnose keeps material round the link bolt.">?</button></legend>
   <div class="row"><label for="sk-aStyle">Belly edge</label><div class="ctl"><select id="sk-aStyle" style="width:auto"><option value="square">Square</option><option value="ramp">Ramp</option><option value="nose">Ramp + bullnose</option></select></div></div>
   <div class="row"><label for="sk-aRampH">Ramp height</label><div class="ctl"><input type="number" id="sk-aRampH" step="0.01" min="0" max="20"></div></div>
@@ -83,7 +99,7 @@
   <div class="row adv"><label for="sk-aSideAsym">Taper side</label><div class="ctl"><select id="sk-aSideAsym" style="width:auto"><option value="both">Both</option><option value="+Y">+Y only</option><option value="-Y">−Y only</option></select></div></div>
 </fieldset>
 
-<fieldset>
+<fieldset class="blk">
   <legend>End B profile<button type="button" class="qtip" data-tip="The −X end. Leave “Same as End A” on for a symmetric skid.">?</button></legend>
   <div class="row"><label class="sw"><input type="checkbox" id="sk-bSame"> Same as End A (profile, bolt, pockets)</label></div>
   <div class="row"><label for="sk-bStyle">Belly edge</label><div class="ctl"><select id="sk-bStyle" style="width:auto"><option value="square">Square</option><option value="ramp">Ramp</option><option value="nose">Ramp + bullnose</option></select></div></div>
@@ -109,24 +125,24 @@
 
 <fieldset>
   <legend>Rail / link bolts<button type="button" class="qtip" data-tip="Horizontal holes along Y, rail face to rail face. One long M3 holds the frame rail and passes through the lower-link rod end sitting in the pocket.">?</button></legend>
-  <div class="endHead">End A</div>
-  <div class="row"><label class="sw"><input type="checkbox" id="sk-aBoltOn"> Bolt hole at End A</label></div>
-  <div class="row"><label for="sk-aBoltX">Inset from end face</label><div class="ctl"><input type="number" id="sk-aBoltX" step="0.05" min="0.5" max="40"></div></div>
-  <div class="row"><label for="sk-aBoltZ">Height above belly</label><div class="ctl"><input type="number" id="sk-aBoltZ" step="0.05" min="1" max="19"></div></div>
-  <div class="endHead">End B</div>
-  <div class="row"><label class="sw"><input type="checkbox" id="sk-bBoltOn"> Bolt hole at End B</label></div>
-  <div class="row"><label for="sk-bBoltX">Inset from end face</label><div class="ctl"><input type="number" id="sk-bBoltX" step="0.05" min="0.5" max="40"></div></div>
-  <div class="row"><label for="sk-bBoltZ">Height above belly</label><div class="ctl"><input type="number" id="sk-bBoltZ" step="0.05" min="1" max="19"></div></div>
-  <div class="row adv"><label for="sk-boltD">Hole Ø (both ends)</label><div class="ctl"><input type="number" id="sk-boltD" step="0.05" min="2" max="5"></div></div>
-  <div class="hint adv">2.8 = M3 self-tapping into PETG. 3.3 = clearance (use with a nut).</div>
+  <div class="endHead blk">End A</div>
+  <div class="row blk"><label class="sw"><input type="checkbox" id="sk-aBoltOn"> Bolt hole at End A</label></div>
+  <div class="row blk"><label for="sk-aBoltX">Inset from end face</label><div class="ctl"><input type="number" id="sk-aBoltX" step="0.05" min="0.5" max="40"></div></div>
+  <div class="row blk"><label for="sk-aBoltZ">Height above belly</label><div class="ctl"><input type="number" id="sk-aBoltZ" step="0.05" min="1" max="19"></div></div>
+  <div class="endHead blk">End B</div>
+  <div class="row blk"><label class="sw"><input type="checkbox" id="sk-bBoltOn"> Bolt hole at End B</label></div>
+  <div class="row blk"><label for="sk-bBoltX">Inset from end face</label><div class="ctl"><input type="number" id="sk-bBoltX" step="0.05" min="0.5" max="40"></div></div>
+  <div class="row blk"><label for="sk-bBoltZ">Height above belly</label><div class="ctl"><input type="number" id="sk-bBoltZ" step="0.05" min="1" max="19"></div></div>
+  <div class="row adv blk"><label for="sk-boltD">Hole Ø (both ends)</label><div class="ctl"><input type="number" id="sk-boltD" step="0.05" min="2" max="5"></div></div>
+  <div class="hint adv blk">2.8 = M3 self-tapping into PETG. 3.3 = clearance (use with a nut).</div>
   <div class="row adv"><label for="sk-engage">Thread engagement</label><div class="ctl"><input type="number" id="sk-engage" step="0.5" min="2" max="20"></div></div>
   <div class="hint" id="sk-boltInfo"></div>
-  <div class="row"><label for="sk-ccTarget">Set rail-bolt C-C to</label><div class="ctl"><input type="number" id="sk-ccTarget" step="0.05" min="1" max="400"><button type="button" id="sk-ccApply" class="ccApply">Apply</button></div></div>
-  <div class="row"><label for="sk-ccAnchor">Keep fixed</label><div class="ctl"><select id="sk-ccAnchor" style="width:auto"><option value="mid">Midpoint between bolts</option><option value="front">Front bolt</option></select></div></div>
-  <div class="hint" id="sk-ccMsg"></div>
+  <div class="row blk"><label for="sk-ccTarget">Set rail-bolt C-C to</label><div class="ctl"><input type="number" id="sk-ccTarget" step="0.05" min="1" max="400"><button type="button" id="sk-ccApply" class="ccApply">Apply</button></div></div>
+  <div class="row blk"><label for="sk-ccAnchor">Keep fixed</label><div class="ctl"><select id="sk-ccAnchor" style="width:auto"><option value="mid">Midpoint between bolts</option><option value="front">Front bolt</option></select></div></div>
+  <div class="hint blk" id="sk-ccMsg"></div>
 </fieldset>
 
-<fieldset>
+<fieldset class="blk">
   <legend>Link pockets<button type="button" class="qtip" data-tip="Through-height notches in each end where the lower-link rod ends sit. Pockets are mirrored ±Y about the centreline. Wall angles splay the pocket walls out toward the end face so a splayed link can swing.">?</button></legend>
   <div class="endHead">End A</div>
   <div class="row"><label class="sw"><input type="checkbox" id="sk-aPockOn"> Pockets at End A</label></div>
@@ -162,7 +178,7 @@
   <div class="hint" id="sk-bPockInfo"></div>
 </fieldset>
 
-<fieldset>
+<fieldset class="blk">
   <legend>Rail-side holes<button type="button" class="qtip" data-tip="Extra horizontal holes in the rail faces, from a table. Positions are measured from a rail/link bolt (default: the front-end bolt), so you can caliper them straight off the rail.">?</button></legend>
   <div class="row"><label class="sw"><input type="checkbox" id="sk-rhOn"> Extra rail-side holes</label></div>
   <div class="row"><label for="sk-railRef">Measure rail points from</label><div class="ctl"><select id="sk-railRef" style="width:auto"><option value="front">Front-end bolt</option><option value="A">End A bolt</option><option value="B">End B bolt</option><option value="plate">Plate centre / belly</option></select></div></div>
@@ -219,7 +235,7 @@
     </div>
     <div class="hint" id="sk-adInfo"></div>
   </div>
-  <div class="row adv"><label for="sk-stepZ">Step height (cones, fillet)</label><div class="ctl"><input type="range" id="sk-stepZ" min="0.1" max="0.5" step="0.05"><span class="val" id="sk-stepZV"></span></div></div>
+  <div class="row adv blk"><label for="sk-stepZ">Step height (cones, fillet)</label><div class="ctl"><input type="range" id="sk-stepZ" min="0.1" max="0.5" step="0.05"><span class="val" id="sk-stepZV"></span></div></div>
   <div id="sk-customRow">
     <div class="row"><label for="sk-patCustom">Custom holes: x, y, Ø [, recess Ø, depth] [, travel, X|Y|angle°]</label></div>
     <textarea id="sk-patCustom" spellcheck="false" placeholder="0, 0, 3&#10;12.6, 0, 3, 6, 2&#10;-6, 14.4, 3.3, 4.5, Y"></textarea>
@@ -229,7 +245,7 @@
   <div id="sk-holeTbl"></div>
 </fieldset>
 
-<fieldset class="adv">
+<fieldset class="adv blk">
   <legend>Sideways tower<button type="button" class="qtip" data-tip="A vertical wall that carries the same rigid pattern so the transmission bolts on its side. Pattern rows map onto the wall: inboard rows go up.">?</button></legend>
   <div class="row"><label class="sw"><input type="checkbox" id="sk-towOn"> Sideways tower</label></div>
   <div class="row"><label for="sk-towSide">Tower side</label><div class="ctl"><select id="sk-towSide" style="width:auto"><option value="+Y">+Y</option><option value="-Y">−Y</option></select></div></div>
@@ -245,7 +261,7 @@
   <div class="row"><label class="sw"><input type="checkbox" id="sk-floorPat"> Keep floor pattern too</label></div>
 </fieldset>
 
-<fieldset class="adv">
+<fieldset class="adv blk">
   <legend>Match rail (points)<button type="button" class="qtip" data-tip="Shape an end from caliper points of the rail's lower edge (and optionally its upper edge). Points are measured from the rail reference chosen under Rail-side holes. Default: the front end only.">?</button></legend>
   <div class="row"><label class="sw"><input type="checkbox" id="sk-matchOn"> Shape from rail points</label></div>
   <div class="row"><label for="sk-matchEnd">Apply to</label><div class="ctl"><select id="sk-matchEnd" style="width:auto"><option value="front">Front end</option><option value="A">End A</option><option value="B">End B</option><option value="both">Both ends</option></select></div></div>

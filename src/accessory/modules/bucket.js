@@ -3,7 +3,7 @@ self.__ACC['modules/bucket.js'] = (function () {
 'use strict';
 // modules/bucket.js — v0.23.0 of the combined designer (Cargo_and_Course_Accessories_Spec.md §5): a 5-gallon pail. One turned
 // profile (a straight taper, two stacking ribs and the top lip, their undersides at 45°), eight stiffening lugs, two handle ears and
-// the wire bail (Down against the side, Up over the top, or None), and the lid of the lidded preset. Open (C7): hollow, the wall and
+// the wire bail (Down against the side, Up over the top, None, or v0.71.0: a hole through each ear for real wire), and the lid of the lidded preset. Open (C7): hollow, the wall and
 // floor in printed mm. The bail is never thinner than the min wall (B4). The recessed bottom of a real pail is left out: it would be
 // a bridge the full width of the bucket. Built at the preset's real size (Ø on X and Y, linked; height on Z), stretched, scaled.
 const { Solid } = self.__ACC['csg.js'];
@@ -11,7 +11,7 @@ const { IN, clone, f2 } = self.__ACC['kernel.js'];
 const { lathe, sweepTube } = self.__ACC['shapes.js'];
 const { sel, mlen, bool } = self.__ACC['fields.js'];
 const G = self.__ACC['modules/gearkit.js'];
-const { prismXZ, colorDefaults, paintsOf, floorT, solidFromFaces, thickenCtx, minFeature, grewLine } = Object.assign({}, G, self.__ACC['shapes.js']);
+const { prismXZ, prismYZ, colorDefaults, paintsOf, floorT, solidFromFaces, thickenCtx, minFeature, grewLine } = Object.assign({}, G, self.__ACC['shapes.js']);
 const i = (v) => +(v * IN).toFixed(3);
 const r2 = (v) => Math.round(v * 100) / 100;
 const TAU = Math.PI * 2;
@@ -23,9 +23,11 @@ const PRESETS = {
   lid: { label: '5 gal with lid', units: 'mm', data: pail('bucket-5gal-lid', true) },
 };
 const DEF = (d) => ({ lid: !!d.lid, handle: 'down', wall: 1.0, ribs: true, lugs: true, detail: 'std', thickenScope: 'walls' });
+const WIRE_D = 1.5, WIRE_MIN = 0.6, WIRE_MAX = 4, WIRE_DEEP = 3; // v0.71.0: the wire holes, printed mm (WIRE_DEEP: how far one goes into a lidded, solid bucket)
 const MOUNT_ROWS = [
   bool('mount.lid', 'Lid on', { tip: 'A lid snapped over the lip, its skirt down to the lower stacking rib. With the lid on the bucket is solid; off, it is open and hollow.' }),
-  sel('mount.handle', 'Handle', [['down', 'Down (against the side)'], ['up', 'Up (over the top)'], ['none', 'None (ears only)']], { tip: 'The wire bail with its grip. Down: it lies on the side wall, so it prints on it. Up: standing over the bucket, its top a 45° peak.' }),
+  sel('mount.handle', 'Handle', [['down', 'Down (against the side)'], ['up', 'Up (over the top)'], ['none', 'None (ears only)'], ['wire', 'Wire holes (add your own)']], { tip: 'The wire bail with its grip. Down: it lies on the side wall, so it prints on it. Up: standing over the bucket, its top a 45° peak. Wire holes: no printed handle, but a hole through each ear for a piece of real wire.' }),
+  mlen('mount.wireD', 'Wire hole Ø', WIRE_MIN, WIRE_MAX, 0.1, { show: (c) => c.m.mount.handle === 'wire', tip: 'The hole through each ear, in printed mm (not scaled). Small holes print tight, so go about 0.3 mm over your wire.' }),
 ];
 const MORE_ROWS = [
   mlen('mount.wall', 'Wall (open)', 0.4, 5, 0.05, { show: (c) => !c.m.mount.lid, tip: 'The open bucket\'s wall and floor, in printed mm (not scaled).' }),
@@ -59,7 +61,10 @@ function build(m, { s }) {
   const Rof = (z) => (z >= zT ? Rt : Rb + (Rt - Rb) * Math.max(0, z) / zT);
   const ribP = minFeature(i(0.15), 'proud', tc, 'x', 'Stacking ribs'), z1 = i(12.8), z2 = i(13.3), zl = Hb - i(0.5);
   const out = [[Rb - ch, 0], [Rb, ch], [Rt, zT]];
-  if (mt.ribs) for (const z of [z1, z2]) out.push([Rt, z], [Rt + ribP, z + ribP], [Rt + ribP, z + i(0.3)], [Rt, z + i(0.3)]);
+  // v0.71.0: ribs thickened past their own height (1/24, Everything) fold over themselves, which the wire holes can't be cut through:
+  // with those holes on they join into one hoop. Without them the bucket stays as it was
+  if (mt.ribs && mt.handle === 'wire' && ribP > i(0.29)) { const p = Math.min(ribP, zl - z1 - i(0.1)), zt = Math.max(z2 + i(0.3), z1 + p + i(0.05)); out.push([Rt, z1], [Rt + p, z1 + p], [Rt + p, zt], [Rt, zt]); }
+  else if (mt.ribs) for (const z of [z1, z2]) out.push([Rt, z], [Rt + ribP, z + ribP], [Rt + ribP, z + i(0.3)], [Rt, z + i(0.3)]);
   out.push([Rt, zl], [Rl, zl + i(0.25)], [Rl, Hb]);
   const wallP = pr.thicken ? Math.max(mt.wall, mw) : mt.wall, wr = wallP / (s * kr), wz = wallP / (s * kz);
   let profile;
@@ -73,10 +78,27 @@ function build(m, { s }) {
     for (let q = 0; q < 8; q++) { const a = (TAU * (q + 0.5)) / 8;
       add('lug', 'body', prismXZ([[Rof(za) - i(0.03), za - p], [Rof(za) + p, za], [Rt + p, zb2], [Rt - i(0.03), zb2]], -w / 2, w / 2).rotate('z', (a * 180) / Math.PI)); } }
   // handle ears: bosses under the lip on ±X, their undersides at 45°
-  const ep = fl(i(0.3), 'x', 'Handle ear'), zE0 = zl - i(0.8), zE1 = zl + 0.01, ex = Rt + ep;
-  for (const sx of [1, -1]) add('ear', 'body', prismXZ([[Rof(zE0) - i(0.03), zE0 - ep], [ex, zE0], [ex, zE1], [Rt - i(0.03), zE1]], -i(0.5), i(0.5)).rotate('z', sx > 0 ? 0 : 180));
-  const zp = (zE0 + zE1) / 2; // the bail's pivot height
-  if (mt.handle !== 'none') {
+  const ep = fl(i(0.3), 'x', 'Handle ear'), zE1 = zl + 0.01, ex = Rt + ep;
+  let foot = ep, zE0 = zl - i(0.8), zp = (zE0 + zE1) / 2, earW = i(0.5), sink = i(0.03); // zp: the bail's pivot height
+  // v0.71.0: the wire holes: along X through both ears, a round hole with a 45° peak. Sized in printed mm; the ear grows and the
+  // hole drops where it must, so there is at least the min wall round it
+  const wire = mt.handle === 'wire' ? wireHoles() : null;
+  function wireHoles() {
+    const D = Math.min(WIRE_MAX, Math.max(WIRE_MIN, +mt.wireD || WIRE_D)), mm = (v, ax) => v / (k[ax] * s), r = D / 2, need = r + mw;
+    const zc = Math.min(zp, (lidOn ? Hb : zl) - mm(r * Math.SQRT2 + mw, 'z')), /* under the ear's top; a lid's skirt covers the ear, so there it only stays under the rim */ low = Math.min(zE0, zc - mm(need, 'z')), hw = Math.max(earW, mm(need, 'y'));
+    if (!lidOn && (Rb - wr < i(0.1) || wz > low)) return { D, fits: false }; // a wall thicker than the bucket: nothing sound to drill
+    if (hw > Rof(low) * 0.6 || low - 2 * ep < Hb * 0.4) return { D, fits: false };
+    zE0 = low; zp = zc; earW = hw;
+    sink = Math.max(sink, Rof(low) - Math.sqrt(Rof(low) ** 2 - hw * hw) + i(0.02)); // the wider ear's edges still start inside the round wall
+    foot = ex - Rof(low) + sink; // 45° all the way into the wall
+    const pts = []; for (let q = 0; q <= 18; q++) { const a = Math.PI * (0.75 + (1.5 * q) / 18); pts.push([mm(r * Math.cos(a), 'y'), zc + mm(r * Math.sin(a), 'z')]); }
+    pts.push([0, zc + mm(r * Math.SQRT2, 'z')]);
+    const Ri = Rof(low) - wr, ry = mm(r, 'y'), through = !lidOn && Ri > ry * 1.2; // the inside at the hole; a wall so thick that it closes counts as solid
+    const x0 = through ? Math.min(Rt * 0.5, 0.7 * Math.sqrt(Ri * Ri - ry * ry)) : Math.max(Rt * 0.3, Rt - mm(WIRE_DEEP, 'x')), x1 = Math.max(ex, Rl + i(0.3)) + mm(1, 'x');
+    return { D, fits: true, through, cut: Solid.unionAll([prismYZ(pts, x0, x1), prismYZ(pts, -x1, -x0)]) };
+  }
+  for (const sx of [1, -1]) add('ear', 'body', prismXZ([[Rof(zE0) - sink, zE0 - foot], [ex, zE0], [ex, zE1], [Rt - sink, zE1]], -earW, earW).rotate('z', sx > 0 ? 0 : 180));
+  if (mt.handle !== 'none' && mt.handle !== 'wire') {
     const wd = Math.max(fl(i(0.16), 'x', 'Bail'), fl(i(0.16), 'z', 'Bail')), gd = i(0.6);
     if (mt.handle === 'down') { // a bead lying on the wall from one ear, down round −Y, up to the other: z falls 3 in at the middle
       const drop = i(3.0), zOf = (a) => zp - drop * Math.sin(Math.min(Math.PI, Math.max(0, -a))), e = i(0.02);
@@ -102,11 +124,14 @@ function build(m, { s }) {
     const th = Math.max(i(0.5), tp + i(0.2)); // a floored tab stays taller than its 45° foot
     for (let q = 0; q < 6; q++) add('tab', 'lid', prismXZ([[Rs - i(0.02), tz0], [Rs + tp, tz0 + tp], [Rs + tp, tz0 + th], [Rs - i(0.02), tz0 + th]], -i(0.3), i(0.3)).rotate('z', 30 + 60 * q));
   }
+  if (wire && wire.fits) for (const p of parts) if (['body', 'ear', 'lid'].includes(p.id)) p.solid = p.solid.subtract(wire.cut);
   // checks (spec §5.3)
   const fix = (label, f) => ({ label, apply: (v) => { const y = clone(v); f(y); return y; } });
   if (!lidOn && wallP < mw - 1e-9) checks.push({ lvl: 'bad', msg: `Bucket wall ${f2(wallP)} mm: under the ${mw} mm min wall.`, fix: fix('Thicken', (y) => { y.print.thicken = true; }) });
   if (floored.size) checks.push({ lvl: 'info', msg: `Details are at least ${mw} mm thick so they print (${[...floored].join(', ').toLowerCase()}).` });
   const gl = grewLine(tc); if (gl) checks.push({ lvl: 'info', msg: gl });
+  if (wire && !wire.fits) checks.push({ lvl: 'warn', msg: `Wire holes left out: there isn't room for them. Try a bigger bucket, a smaller hole or a thinner wall.` });
+  else if (wire) checks.push({ lvl: 'info', msg: !wire.through ? `Wire holes: Ø${f2(wire.D)} mm, up to ${WIRE_DEEP} mm into the solid bucket. Glue the wire's ends in.` : `Wire holes: Ø${f2(wire.D)} mm through each ear and the wall. Bend the wire's ends in, inside the bucket.` });
   if (!lidOn) checks.push({ lvl: 'info', msg: `Open: ${f2(wallP)} mm wall and floor; the inside is open to the top, so it prints with no supports.` });
   const S = (sol) => sol.map((p) => [p[0] * kr * s, p[1] * kr * s, p[2] * kz * s]);
   const res = parts.map((p) => ({ ...p, solid: S(p.solid) }));
@@ -114,7 +139,7 @@ function build(m, { s }) {
   const P = (v, ax) => v * k[ax] * s;
   const tiles = [
     { k: 'Bucket', v: lidOn ? 'Lidded' : 'Open', s: lidOn ? 'solid' : `${f2(wallP)} mm wall` },
-    { k: 'Handle', v: { down: 'Down', up: 'Up', none: 'None' }[mt.handle], s: mt.handle === 'none' ? 'ears only' : 'wire bail with grip' },
+    { k: 'Handle', v: { down: 'Down', up: 'Up', none: 'None', wire: 'Wire holes' }[mt.handle], s: mt.handle === 'none' ? 'ears only' : !wire ? 'wire bail with grip' : wire.fits ? `Ø${f2(wire.D)} mm, add your own wire` : 'left out: no room' },
   ];
   const dims = [{ id: 'bottom', name: 'Bottom Ø', a: [P(-Rb, 'x'), P(-Rb, 'y') - 2, 0], b: [P(Rb, 'x'), P(-Rb, 'y') - 2, 0], n: [0, -1, 0], value: P(2 * Rb, 'x') }];
   if (!lidOn) dims.push({ id: 'wall', name: 'Wall', a: [P(Rt, 'x') - wallP, 0, P(Hb, 'z')], b: [P(Rt, 'x'), 0, P(Hb, 'z')], n: [0, 0, 1], value: wallP });
@@ -128,6 +153,7 @@ const MODULE = {
   orientations: [['upright', 'Standing on its base']], viewYaw: 30,
   axes: () => ({ x: 'X Ø', y: 'Y Ø', z: 'Z height', links: [['x', 'y']] }),
   mountDefault: (d) => DEF(d),
+  mountExtra: (mt) => (mt && mt.handle === 'wire' ? { wireD: WIRE_D } : {}), // v0.71.0
   paints: () => paintsOf(ZONES), // v0.24.0: each zone's default colour, fixed
   natural, build,
 };

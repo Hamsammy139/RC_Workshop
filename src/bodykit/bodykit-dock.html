@@ -1,0 +1,16 @@
+  <div id="bk-dock">
+    <div id="bk-plan"><canvas id="bk-planCv" width="184" height="184" aria-label="Drawing of the part shown, with its size in mm"></canvas><div class="cap" id="bk-planCap"></div></div>
+    <div id="bk-spec">
+      <div id="bk-grid"></div>
+      <div id="bk-checks"></div>
+      <div id="bk-foot">
+        <div id="bk-note" role="status"></div>
+        <button type="button" id="bk-reset" title="Back to the fresh page's parts, as drawn. Undo brings your build back.">Reset</button>
+        <button type="button" id="bk-dl" title="The part shown, as one STL">Export STL</button>
+      </div>
+      <div id="bk-links"><button type="button" data-act="zip" title="Every ticked part, BOM.txt and the design file, in a ZIP">Export parts (ZIP)</button></div>
+      <div id="bk-io" class="ioRow"><button type="button" id="bk-saveLink">Copy link to this build</button><button type="button" id="bk-exportJson" title="Save these settings as a .json design file">Export JSON</button><button type="button" id="bk-importJson" title="Load a .json design file (any tab's, or a whole set)">Import JSON…</button></div>
+      <div class="hint" id="bk-ioMsg"></div>
+      <div class="hint" id="bk-fileNames"></div>
+    </div>
+  </div>

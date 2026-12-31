@@ -175,3 +175,7 @@ fieldset.fsIdle .fsName{opacity:.5}
 .measTbl td.v:hover{color:var(--signal)}
 .measTbl td.v.warn{color:var(--amber)}
 .measTbl tr.head td{color:var(--text)}
+
+/* v0.68.0: the shell skid shows its own settings and hides the ones that shape the Block */
+body.shell-mode .blk.blk.blk{display:none}
+body:not(.shell-mode) .shl.shl.shl{display:none}

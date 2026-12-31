@@ -107,7 +107,7 @@ function makeInterface(SK) {
     // an interval that runs to the profile's own end is not clipped there (keeps the skid's exact vertices)
     ivs.forEach(([xa, xb]) => {
       const full = xa <= lo + 1e-6 && xb >= hi - 1e-6;
-      if (full) { contacts.push(M.Aouter.slice()); return; }
+      if (full) { contacts.push((M.sliderFace || M.Aouter).slice()); return; } // v0.68.0: the shell skid's rails stop short of its belly; its sliders don't
       let c = clipX(A, xa <= lo + 1e-6 ? -Infinity : xa, xb >= hi - 1e-6 ? Infinity : xb);
       if (c && F) c = SK.orient(c.map(q => F.toVeh(q[0], q[1])), 1);
       if (c) contacts.push(c);

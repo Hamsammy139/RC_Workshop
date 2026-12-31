@@ -44,6 +44,7 @@ const DEFAULTS = {
   bPockOn: true, bPockY: 14.63, bPockW: 7.5, bPockD: 13.7, bLeadOut: 0, bLeadIn: 0,
   aPockAngOut: 0, aPockAngIn: 0, aPockAngSame: true, aPockFlareFrom: "floor", aPockFlareLen: 7, aPockFlareR: 0,
   bPockAngOut: 0, bPockAngIn: 0, bPockAngSame: true, bPockFlareFrom: "floor", bPockFlareLen: 7, bPockFlareR: 0,
+  skidBody: "block", shThk: 4.75, shTrans: 8.5, shPostD: 7, shSame: true, shPlate: true, shPlateT: 2, // v0.68.0: the shell skid (skid-shell.js)
   patId: "std4", patX: 0, patY: -15.625, patRot: 0, patMirL: false, patMirF: false, patHole: "measured", patCsk: "measured",
   cbDia: 6.2, cbDepth: 3.4, patSlot: 0, patSlotAx: "auto", patSlotAng: 0, patCustom: "", stepZ: 0.2,
   towOn: false, towSide: "+Y", towYin: 14.5, towT: 8, towX0: -16.085, towX1: 7.915, towH: 48, towPatX: -4.165, towPatZ: 27.3, towHoleD: 3, towFillet: 0, floorPat: false,
@@ -65,6 +66,9 @@ const BODY_KEYS = ["lenX","widY","thkZ","aStyle","aRampH","aRampAng","aNoseR","a
   "bBendR","bTipR","bTopKickH","bTopKickAng","bTopKickR","bSideIn","bSideRun","bSideR","bSideAsym",
   "rhOn","rhTable","rhDepth","rhOffX","rhOffZ","rhMirror","railRef","rhNutAF","rhNutDepth","bellyMode","bellyDA","bellyDB","bellyAng","bellyPivot","bellyPivotX","seatMode","seatDA","seatDB","seatAng","seatPivot","seatPivotX","seatHoleAxis",
   "matchOn","matchTable","matchGapB","matchGapT","matchFit","matchEnd"];
+/* v0.68.0: the settings of the shell skid (skid-shell.js), and the ones that only shape the Block */
+const SHELL_KEYS = ["shThk", "shTrans", "shPostD", "shSame", "shPlate", "shPlateT"];
+const BLOCK_ONLY = BODY_KEYS.filter(k => !/^(pat|cb)/.test(k)).concat("railPreset", "ccTarget", "ccAnchor");
 const pickBase = o => { const r = {}; BODY_KEYS.forEach(k => { r[k] = DEFAULTS[k]; }); return Object.assign(r, o || {}); };
 /* v0.63.0: end shapes to start from. Each sets the ramps, nose and tongue of both ends and nothing else: the length, width,
    thickness, link pockets and hole pattern stay as they are */
@@ -1024,7 +1028,11 @@ const END_KEYS = ["Style","RampH","RampAng","NoseR","NoseX","NoseZ","Tongue","To
   "BendR","TipR","TopKickH","TopKickAng","TopKickR","SideIn","SideRun","SideR","SideAsym"];
 function relevanceOf(P) {
   const R = {}, un = (id, why) => { if (!R[id]) R[id] = { why, kind: "unused" }; }, lk = (id, why) => { R[id] = { why, kind: "lock" }; };
-  if (P.bSame) END_KEYS.forEach(k => lk("b" + k, "End B mirrors End A while \u201cSame as End A\u201d is on."));
+  const shell = P.skidBody === "shell"; // v0.68.0
+  if (shell) { BLOCK_ONLY.forEach(id => lk(id, "Only shapes the Block skid. The shell skid has this built in.")); un("stepZ", "The shell skid's cones are true cones."); }
+  else SHELL_KEYS.forEach(id => un(id, "Only used by the shell skid."));
+  if (shell && !P.shPlate) un("shPlateT", "There is no transmission plate.");
+  if (P.bSame && !shell) END_KEYS.forEach(k => lk("b" + k, "End B mirrors End A while \u201cSame as End A\u201d is on."));
   ["a", "b"].forEach(e => {
     if (e === "b" && P.bSame) return;
     const st = P[e + "Style"];
@@ -1090,6 +1098,7 @@ function relevanceOf(P) {
 
 /* ---------- top-level ---------- */
 function buildMesh(P) {
+  if (P.skidBody === "shell") return buildShell(P); // v0.68.0 (skid-shell.js)
   const M = buildModel(P), R = meshModel(M);
   if (M.frame) { // mesh was built square to the tilted seat: rotate back into the vehicle frame
     const F = M.frame;
@@ -1119,6 +1128,7 @@ function manifoldCheck(R) { // every directed edge must have exactly one opposit
 
 /* ---------- measurements & checks (pure) ---------- */
 function measure(P, M, st) {
+  if (M.shell) return measureShell(P, M, st); // v0.68.0
   const fT = v => String(+(+v).toFixed(2)); // v0.30.0: the core runs headless too (no page fT there)
   const lw = Math.max(0.2, P.lineW), minWall = Math.max(1.6, 4 * lw), minLand = 2 * lw;
   const out = { minBoltWall: Infinity, minBoltWho: null, minLand: Infinity, minLandWho: null, minThick: Infinity, minThickX: 0, joins: [], issues: [] };
@@ -1301,12 +1311,12 @@ function pocketGapAtBolt(M, end, pockY) {
   return ys.length ? Math.min(...ys) : null;
 }
 /* how far a screw's bearing face sits up inside the skid at floor hole h: a counterbore's depth (cap head, length under the
-   head), or where a Ø6.0 flat head meets a cone (length overall). No recess: 0, cap head. */
+   head), or where a Ø6.0 flat head meets a cone (length overall). No recess: the face the head sits on, cap head. */
 function headSeatAt(h) {
-  const c = h.csk; if (!c) return { sink: 0, head: "cap" };
-  if (c.type === "cb") return { sink: c.depth, head: "cap" };
+  const c = h.csk, up = h.base || 0; if (!c) return { sink: up, head: "cap" }; // up: the shell skid's recess starts inside its post (0 on the Block)
+  if (c.type === "cb") return { sink: up + c.depth, head: "cap" };
   const tan = (c.R - h.r) / c.depth;
-  return { sink: tan > 0 ? Math.min(c.depth, (c.R - M3_HEAD_FLAT / 2) / tan) : 0, head: "flat" };
+  return { sink: up + (tan > 0 ? Math.min(c.depth, (c.R - M3_HEAD_FLAT / 2) / tan) : 0), head: "flat" };
 }
 /* skid → transmission M3 length (C5): grips = skid each screw passes through; E = thread wanted in the housing. Rounded DOWN
    so no hole gets more than E (the housing depth is unknown, a long screw can reach the gears); next = one size up. */

@@ -4,6 +4,83 @@ Every release keeps the parts the same unless it says so: the same settings give
 link and design file still opens. Each release is a git tag (`v0.15.0`, …). The regression suites compare against the
 page at an earlier tag (`tests/run-all.js` fetches it with `git show`).
 
+## v0.71.1: a photo of printed accessories, and a screw length fix
+
+Every part gives the same files, names and tags as before.
+
+- **Guide, Printed parts**: a new *Accessories* group with one photo (gas can, extinguisher, cooler, milk crate, bucket), and a link to it from the
+  Accessories section. The image holds only pixels: no metadata.
+- **Shell skid, screw length**: with *Belly recess* off, a transmission hole on the sloped side was measured from the belly instead of from where the
+  screw's head sits, so the suggested screw (on the tab and in BOM.txt) could be about 4 mm too long. The Block was never affected.
+
+## v0.71.0: wire handle holes on the bucket
+
+Every saved bucket, and everything else, gives the same files, names and tags as before.
+
+- **Accessories, Bucket, Handle**: a fourth choice, *Wire holes (add your own)*. The printed handle is left out and each ear gets a hole for real wire.
+- **Wire hole Ø**: 0.6 to 4 printed mm (1.5 to start), the same at every scale. The hole has a 45° peak, so it needs no supports, and the ear grows
+  where it must to keep the min wall round it. On an open bucket it goes through the wall; a lidded bucket is solid, so it stops no more than 3 mm in.
+- Where there is no room for the holes they are left out, with a note.
+- **Code**: `mountExtra` in an accessory module names keys that are saved only while their option is chosen, so older designs keep their tag.
+- **Tests**: `accessory` (the cargo suite, part 5b).
+
+## v0.70.0: the body kit tab
+
+Every other tab gives the same files, names and tags as before.
+
+- **A new tab** in the Body group with the printed parts for one body. It opens on ready-made files, off the set until ticked, with its own tag (I + 6).
+- **Top clip** and **Lower bumper mount** resize: screw spacing, frame width, around the frame or between its rails, printed spacers, up to three rows
+  of bolt holes or typed positions, slots, clearance or insert holes, post size and height, magnet bar. The frame side and the body side are separate, so a
+  new width leaves the post and magnets alone. The mount's post hole follows the clip's post (+1.44).
+- At the fresh page's settings both parts are the original meshes; any other setting redraws them. The redrawn volume is within 0.3% of the originals.
+- **Side vents** and **Rear mount**: ready-made meshes. The rear mount's mesh was open and is now closed.
+- The lower mount's STL stands on its end, with the magnet bar near the bed, for strength.
+- **Code**: `src/bodykit/` (core, meshes, UI). The tab's name is `BODYKIT_LABEL` in `build.js`, in one place.
+- **Tests**: `bodykit` and `browser:body-kit`.
+
+## v0.69.1: a photo of the shell skid
+
+- The Guide's *Printed parts* has a photo of the printed shell skid next to the stock one. No part changes: every file is the same as in v0.69.0.
+
+## v0.69.0: a transmission plate for the shell skid
+
+The Block, the sliders and everything else give the same files, names and tags as before. Shell skid designs get a new tag; the hull is the same.
+
+- **Transmission plate** (*Shell skid*, on at 2 mm, 1 to 10): a separate flat part between the posts and the transmission with the pattern's own holes or
+  slots at clearance size. It lifts the motor and driveshafts without printing the skid again. It has its own STL button, goes in the set ZIP and
+  counts in the screw length, BOM, measurements and mounts file. The 2-bolt adaptor plate takes its place while that is on.
+- A shell design saved in v0.68.0 opens with the plate on and the sliders hidden; untick or tick them to go back.
+- *Transmission height* is now *Post height*: what the transmission sits at is posts + plate.
+- **Sliders with the shell**: hidden and out of the set to start with. *Rock sliders* on the Assembly tab brings them back, and the Block keeps its own choice.
+
+## v0.68.0: the shell skid
+
+A second skid body. The Block stays the default: every saved design and preset gives the same files, names and tags as before.
+
+- **Skid, Skid body**: *Block* or *Shell skid, 76 wide*, a test-printed hull with a flat 4.75 belly, sloped sides, its own rails and link mounts.
+  Its outside is fixed. The settings that shape the Block are hidden while it is on and keep their values.
+- **Level posts**: every transmission hole gets a post, and all of them end on one plane (*Transmission height*, 8.5). The head recess follows the
+  surface under it and leaves at least 1.6 mm above the head. *Lowest that works* sets the lowest height for the holes as they are. Any pattern,
+  slot, rotation, mirror or typed table works; a hole that can't be built is named, with the reason.
+- *Belly thickness* (3.75 to 6.75, growing inward), *Same screw length in every hole* and, in Advanced, *Post top width*.
+- The adaptor plate, screw lengths, measurements, CSV, link mounts export and file name follow the shell. Its STL is saved belly down.
+- The sliders, bumpers, flatbed, standoffs, link geometry and Assembly read the shell's width (76) and frame bolts (37.3 apart) while it is on.
+- **Code**: `src/skid/skid-shell.js` (new). `Solid.recut` in the shared CSG kernel cuts a kept solid without rebuilding it.
+- **Tests**: `skid-shell` (hull against the printed file, random layouts, checks) and `browser:skid-shell`.
+
+## v0.67.0: a winch mount in the front bumper
+
+Off by default: every saved design, quick build and preset gives the same files, names and tags as before.
+
+- **Front bumper, Winch** (new section): *Winch mount in the body* cuts a pocket into a full-width body from above, with a 3 mm screw floor level
+  with the body's bottom, a 3 mm wall in front and a 15 × 3 rope slot level with the winch's middle. It prints right way up, in one piece.
+- **Winch size** lists 65 × 30 × 26, 78 × 27 × 30, 65 × 45 × 36 and 76 × 30 × 36; **Hole pattern** lists 41 × 9 and 25.4 × 11.4. Both can be typed.
+  *Make room* deepens the body when the winch needs it. The floor's thickness, the holes' offset and the slot's height are in Advanced.
+- The winch plate's size and hole boxes moved from Style to this section. They work as before.
+- **Width preset** (both bumpers): 200, 188 (74 in at 1:10) or 124. It sets only the overall width.
+- *Stubby winch (124)* is now *Stubby (124)*: it never had a winch mount.
+- **Tests**: `bumper` covers every size on three frame widths; `browser:bumper-winch` covers the section.
+
 ## v0.66.0: Gearing and Weight & tip tabs
 
 Two calculator tabs that print nothing. Every part, file name and tag from before is the same, and neither tab changes the set tag.

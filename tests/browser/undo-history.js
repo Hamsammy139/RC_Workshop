@@ -88,11 +88,11 @@ function unit() {
   await setv("sl-sliderWidth", 39); ok((await peek()).steps === pB.steps + 1, "and the next edit is one step");
 
   console.log("5. Every other tab");
-  const EDIT = { bumper: ["bp-bpRailL", 50], rearBumper: ["rb-bpRailL", 50], flatbed: null, accessories: ["ac-f-size-x", 33], bodyMount: ["bm-W", 21], batteryTray: ["bt-battLength", 80], standoff: ["so-lenL", 31], links: ["lk-totalLen", 111], geometry: null, plate: ["pl-plateW", 150], gear: ["gr-z1", 23], gearing: ["gx-kv", 2200], weight: ["wt-fl", 1111], railSaddle: ["rs-rsRailT_f", 4] };
+  const EDIT = { bumper: ["bp-bpRailL", 50], rearBumper: ["rb-bpRailL", 50], flatbed: null, accessories: ["ac-f-size-x", 33], bodyMount: ["bm-W", 21], batteryTray: ["bt-battLength", 80], standoff: ["so-lenL", 31], links: ["lk-totalLen", 111], geometry: null, bodyKit: ["bk-barS", 80], plate: ["pl-plateW", 150], gear: ["gr-z1", 23], gearing: ["gx-kv", 2200], weight: ["wt-fl", 1111], railSaddle: ["rs-rsRailT_f", 4] };
   for (const t of Object.keys(EDIT)) {
     await tab(t); const a = await key(), s0 = (await peek()).steps;
     const did = await ev(([t, e]) => { // the given box, or the first number box in the tab that changes the design
-      const pane = document.getElementById({ bumper: "bp", rearBumper: "rb", flatbed: "fb", accessories: "ac", bodyMount: "bm", batteryTray: "bt", standoff: "so", links: "lk", geometry: "ge", plate: "pl", gear: "gr", gearing: "gx", weight: "wt", railSaddle: "rs" }[t] + "-app");
+      const pane = document.getElementById({ bumper: "bp", rearBumper: "rb", flatbed: "fb", accessories: "ac", bodyMount: "bm", batteryTray: "bt", standoff: "so", links: "lk", geometry: "ge", plate: "pl", gear: "gr", gearing: "gx", weight: "wt", bodyKit: "bk", railSaddle: "rs" }[t] + "-app");
       let el = e && document.getElementById(e[0]), v = e && e[1];
       if (!el) { el = [...pane.querySelectorAll("input[type=number]")].find(x => !x.disabled && x.offsetParent && x.value !== "" && !/cv|uc|Target/.test(x.id)); if (el) v = +el.value + (+el.step || 1); }
       if (!el) return null; el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); el.dispatchEvent(new Event("blur")); return el.id || el.name || "box"; }, [t, EDIT[t]]);

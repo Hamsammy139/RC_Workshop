@@ -41,7 +41,7 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
     await page.click(`#tabBar button[data-tab="${t}"]`); await idle(page, 900);
     const r = await page.evaluate(t => {
       const vis = el => el.offsetParent !== null && el.getClientRects().length;
-      const pre = { skid: "sk", slider: "sl", bumper: "bp", rearBumper: "rb", flatbed: "fb", accessories: "ac", bodyMount: "bm", railSaddle: "rs", batteryTray: "bt", standoff: "so", links: "lk", geometry: "ge", plate: "pl", gear: "gr", gearing: "gx", weight: "wt", assembly: "as" }[t];
+      const pre = { skid: "sk", slider: "sl", bumper: "bp", rearBumper: "rb", flatbed: "fb", accessories: "ac", bodyMount: "bm", railSaddle: "rs", batteryTray: "bt", standoff: "so", links: "lk", geometry: "ge", plate: "pl", gear: "gr", gearing: "gx", weight: "wt", bodyKit: "bk", assembly: "as" }[t];
       const pane = document.getElementById(pre + "-app"), dock = document.getElementById(pre + "-dockwrap");
       const small = [], dash = [], offPal = [], noName = [];
       const rgb = s => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);

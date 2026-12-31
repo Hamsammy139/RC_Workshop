@@ -297,12 +297,12 @@ function adOpenEdges(pos) { // directed edges without exactly one reverse partne
 /* ---------- screws (from the bottom: flat heads, or button / socket heads when the skid is counterbored) ---------- */
 /* v0.30.0: headSeat[i] = depth of a flat-bottom counterbore under skid hole i (0 for a cone or no recess). A cap screw's length is
    measured under its head, so the skid it passes through is the thickness above the counterbore floor. */
-function adScrews(A, L, skidThk, headSeat) {
+function adScrews(A, L, skidThk, headSeat, headCap) { // headCap: a cap head sits there (left out: wherever headSeat is above 0; the shell's cones start above the belly too)
   const largest = lim => { let s = null; for (const v of AD_STOCK) if (v <= lim + 1e-9) s = v; return s; };
   const seat = skidThk.map((t, i) => (headSeat && headSeat[i]) || 0), eff = skidThk.map((t, i) => t - seat[i]);
   const tMin = Math.min(...eff), tMax = Math.max(...eff);
   const sLim = tMin + L.T - 0.3, sStock = largest(sLim);
-  const skid = { limit: sLim, stock: sStock, thread: sStock === null ? 0 : sStock - tMax, skidThk: tMax, skidThkMin: tMin, head: seat.some(v => v > 0) ? "cap" : "flat" };
+  const skid = { limit: sLim, stock: sStock, thread: sStock === null ? 0 : sStock - tMax, skidThk: tMax, skidThkMin: tMin, head: (headCap || seat.map(v => v > 0)).some(Boolean) ? "cap" : "flat" };
   const tLim = L.T + A.adEngage, tStock = largest(tLim);
   const trans = { limit: tLim, stock: tStock, engage: tStock === null ? 0 : tStock - L.T };
   return { skid, trans };
@@ -341,7 +341,7 @@ function buildAdaptorPlate(Ain, ctx) {
   // placement on the skid: the pattern's transform, then onto the seat
   const toPlan = adToPlanFn(P, fr.sY);
   const flip = (fr.sY < 0) !== !!P.patMirF !== !!P.patMirL;
-  const T0 = M.T, seat = M.seat && M.seat.active && M.seat.toVeh ? M.seat : null;
+  const T0 = M.shell ? M.shell.level : M.T, seat = M.seat && M.seat.active && M.seat.toVeh ? M.seat : null;
   const place = (x, y, z) => { const q = toPlan(x, y); if (seat) { const v = seat.toVeh(q[0], T0 + z); return [v[0], q[1], v[1]]; } return [q[0], q[1], T0 + z]; };
   const truck = adPack(mm.tris, p => place(p[0], p[1], p[2]), flip);
   const normal = seat ? [-Math.sin(seat.theta), 0, Math.cos(seat.theta)] : [0, 0, 1];
@@ -351,7 +351,7 @@ function buildAdaptorPlate(Ain, ctx) {
   const mx = (bx0 + bx1) / 2, my = (by0 + by1) / 2;
   const print = A.adOrient === "csk" ? adPack(mm.tris, p => [p[0] - mx, -(p[1] - my), T - p[2]], false) : adPack(mm.tris, p => [p[0] - mx, p[1] - my, p[2]], false);
   // screws
-  const sc = adScrews(A, L, ctx.skidThk && ctx.skidThk.length ? ctx.skidThk : [T0], ctx.headSeat);
+  const sc = adScrews(A, L, ctx.skidThk && ctx.skidThk.length ? ctx.skidThk : [T0], ctx.headSeat, ctx.headCap);
   if (sc.skid.stock === null) issue("warn", "No stock M3 length is short enough for the skid → plate screws (the tip would reach the transmission)", "adThk");
   else if (A.adHole === "tap" && sc.skid.thread < 2.0 - 1e-9) issue("warn", `Skid → plate screws have only ${sc.skid.thread.toFixed(1)} mm of thread in the plate — thicken the plate or use inserts`, "adThk");
   if (sc.trans.stock === null) issue("warn", "No stock M3 length fits the plate → transmission screws", "adEngage");

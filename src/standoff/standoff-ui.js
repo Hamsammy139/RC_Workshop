@@ -546,7 +546,7 @@ function doReset(){ K.undoable("Reset the standoff to the fresh page's (M3, roun
 $("reset").addEventListener("click",doReset);
 
 /* v0.36.1 (Flatbed_Body_Defaults_and_Standoff_Spec.md B2): Length from the Skid tab's Width (rail to rail, inside). A one-time copy */
-function skidWidth(){ try{ const w=+SkidApp.getState().widY; return w>0?w:null; }catch(_){ return null; } }
+function skidWidth(){ try{ const w=+SkidApp.readP().widY; return w>0?w:null; }catch(_){ return null; } }
 function refreshSkidWidth(P){
   const w=skidWidth(), b=$("useSkidW");
   b.textContent=`Use the Skid tab's width${w?` (${+w.toFixed(2)})`:""}`; b.disabled=!w||Math.abs(w-P.length)<1e-9;

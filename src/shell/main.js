@@ -12,14 +12,23 @@ const Shell = (() => {
   const fT = v => String(+(+v).toFixed(2)), f2 = v => (+v).toFixed(2);
   let VP = null, tab = "skid", booted = false, skidInfo = null, sliderInfo = null, asRaf = 0, hashT = 0, lastHash = "";
   let parts = { skid: true, slider: true };
+  /* v0.69.0: what the user picked. parts follows it, but with the shell skid the sliders start out of the set (that chassis
+     doesn't take them); its own tick (shellSlider) brings them in, and the Block keeps the choice made for it */
+  let want = { skid: true, slider: true };
+  function syncParts() { // true when the sliders came or went
+    const sh = !!(skidInfo && skidInfo.M.shell), was = parts.slider, h = $s("as-shellSl"); if (h) h.hidden = !sh;
+    parts = { skid: want.skid, slider: sh ? !!want.shellSlider : want.slider };
+    Link.setParts({ skid: want.skid, slider: sh || want.slider }); // hidden with the shell, they still match it on their own tab
+    return parts.slider !== was;
+  }
   // v0.4.0+: parts that join the set only when ticked (kept out of "parts", which is hashed into every tag)
-  let inc = { bumper: false, rearBumper: false, accessories: false, bodyMount: false, batteryTray: false, standoff: false, links: false, plate: false, gear: false, geometry: false, gearing: false, weight: false, flatbed: false, railSaddle: false };
-  const TABS = ["skid", "slider", "bumper", "rearBumper", "flatbed", "accessories", "bodyMount", "batteryTray", "standoff", "links", "geometry", "plate", "gear", "gearing", "weight", "railSaddle", "assembly"], PRE = { skid: "sk", slider: "sl", bumper: "bp", rearBumper: "rb", flatbed: "fb", accessories: "ac", bodyMount: "bm", batteryTray: "bt", standoff: "so", links: "lk", geometry: "ge", plate: "pl", gear: "gr", gearing: "gx", weight: "wt", railSaddle: "rs", assembly: "as" };
+  let inc = { bumper: false, rearBumper: false, accessories: false, bodyMount: false, batteryTray: false, standoff: false, links: false, plate: false, gear: false, geometry: false, gearing: false, weight: false, bodyKit: false, flatbed: false, railSaddle: false };
+  const TABS = ["skid", "slider", "bumper", "rearBumper", "flatbed", "accessories", "bodyMount", "batteryTray", "standoff", "links", "geometry", "plate", "gear", "gearing", "weight", "bodyKit", "railSaddle", "assembly"], PRE = { skid: "sk", slider: "sl", bumper: "bp", rearBumper: "rb", flatbed: "fb", accessories: "ac", bodyMount: "bm", batteryTray: "bt", standoff: "so", links: "lk", geometry: "ge", plate: "pl", gear: "gr", gearing: "gx", weight: "wt", bodyKit: "bk", railSaddle: "rs", assembly: "as" };
   // v0.19.0: a tab that has no button of its own lights another's (the Rail saddle / Tie-brace panes are the Body mounts tab's)
   const BTN_TAB = { railSaddle: "bodyMount" };
   // v0.10.0: the tabs folded in whole from a standalone generator (src/shell/foldkit.js): each its own tag, never the set's
-  const FOLD = { flatbed: () => FlatbedApp, standoff: () => StandoffApp, links: () => LinksApp, geometry: () => GeometryApp, plate: () => PlateApp, gear: () => GearApp, gearing: () => GearingApp, weight: () => WeightApp, railSaddle: () => RailSaddleApp }, FOLD_KEYS = Object.keys(FOLD); // v0.11.0: + the Gear tab; v0.16.0: + Link geometry; v0.19.0: + the rail saddle (last: its looksLike is the widest)
-  const FOLD_LABEL = { flatbed: "Flatbed", standoff: "Standoff", links: "Links", geometry: "Link geometry", plate: "Plate", gear: "Gear", gearing: "Gearing", weight: "Weight & tip", railSaddle: "Rail saddle" }, FOLD_BOM = { flatbed: "FLATBED", standoff: "STANDOFFS", links: "LINKS", geometry: "LINK GEOMETRY", plate: "LICENSE PLATE", gear: "GEARS", gearing: "GEARING", weight: "WEIGHT AND TIP ANGLES", railSaddle: "BODY MOUNTS: RAIL SADDLE / TIE-BRACE" };
+  const FOLD = { flatbed: () => FlatbedApp, standoff: () => StandoffApp, links: () => LinksApp, geometry: () => GeometryApp, plate: () => PlateApp, gear: () => GearApp, gearing: () => GearingApp, weight: () => WeightApp, bodyKit: () => BodyKitApp, railSaddle: () => RailSaddleApp }, FOLD_KEYS = Object.keys(FOLD); // v0.11.0: + the Gear tab; v0.16.0: + Link geometry; v0.19.0: + the rail saddle (last: its looksLike is the widest)
+  const FOLD_LABEL = { flatbed: "Flatbed", standoff: "Standoff", links: "Links", geometry: "Link geometry", plate: "Plate", gear: "Gear", gearing: "Gearing", weight: "Weight & tip", bodyKit: BODYKIT_LABEL, railSaddle: "Rail saddle" }, FOLD_BOM = { flatbed: "FLATBED", standoff: "STANDOFFS", links: "LINKS", geometry: "LINK GEOMETRY", plate: "LICENSE PLATE", gear: "GEARS", gearing: "GEARING", weight: "WEIGHT AND TIP ANGLES", bodyKit: BODYKIT_LABEL.toUpperCase() + " PARTS", railSaddle: "BODY MOUNTS: RAIL SADDLE / TIE-BRACE" };
   const FOLD_TAB = { railSaddle: "Body mounts" }; // v0.19.0: the tab a folded-in pane is on, when it has no button of its own
   const BUMPERS = { bumper: () => BumperApp, rearBumper: () => RearBumperApp }; // v0.6.0: the two bumper tabs (Rear_Bumper_Designer_Spec.md §6, §10)
   const view = { explode: 0, showRails: true, showScrews: true, ghosts: true };
@@ -69,7 +78,7 @@ const Shell = (() => {
     // keys added after v0.3.3 only count once they leave their default, so older sets keep their tags
     (typeof LINK_UNHASHED_DEFAULTS !== "undefined" ? LINK_UNHASHED_DEFAULTS : []).forEach(k => { if (JSON.stringify(l[k]) === JSON.stringify(LINK_DEFAULTS[k])) delete l[k]; });
     if (!(+l.pitch)) { delete l.pitch; delete l.pitchPivot; } // v0.3.7: the pivot only matters once there is a pitch
-    const d = { skid: tagLegacy(stripUi(SkidApp.getState(), ["_mode"]), TAG_LEGACY.skid), slider: tagLegacy(stripUi(SliderApp.designState(), ["_mode", "_open", "_planView"]), TAG_LEGACY.slider), link: l, parts };
+    const d = { skid: tagLegacy(stripUi(SkidApp.getState(), ["_mode", "_blockPat"]), TAG_LEGACY.skid), slider: tagLegacy(stripUi(SliderApp.designState(), ["_mode", "_open", "_planView"]), TAG_LEGACY.slider), link: l, parts };
     // v0.4.0: the bumper counts in the tag only while it is in the set, so every older set keeps its tag
     if (withBumper === true || withBumper === "bumper" || inc.bumper) d.bumper = tagLegacy(BumperApp.designState(), TAG_LEGACY.bumper);
     // v0.6.0: the rear bumper the same way: only while it is in the set (or for its own file names), so every older set keeps its tag
@@ -153,7 +162,7 @@ const Shell = (() => {
       l.addEventListener("load", () => { try { if (lazyUp.plate && PlateApp.refresh) PlateApp.refresh(); } catch (_) {} });
       document.head.appendChild(l); } catch (_) {}
   }
-  function fullState() { return { v: 1, skid: SkidApp.getState(), slider: SliderApp.getState(), bumper: BumperApp.getState(), rearBumper: lazyState("rearBumper"), accessories: lazyState("accessories"), bodyMount: lazyState("bodyMount"), batteryTray: lazyState("batteryTray"), ...Object.fromEntries(FOLD_KEYS.map(k => [k, lazyState(k)])), link: Link.getState(), ui: { tab, parts: Object.assign({}, parts), inc: Object.assign({}, inc), lazy: 1 } }; }
+  function fullState() { return { v: 1, skid: SkidApp.getState(), slider: SliderApp.getState(), bumper: BumperApp.getState(), rearBumper: lazyState("rearBumper"), accessories: lazyState("accessories"), bodyMount: lazyState("bodyMount"), batteryTray: lazyState("batteryTray"), ...Object.fromEntries(FOLD_KEYS.map(k => [k, lazyState(k)])), link: Link.getState(), ui: { tab, parts: Object.assign({}, want), inc: Object.assign({}, inc), lazy: 1 } }; }
   const b64e = s => btoa(unescape(encodeURIComponent(s)));
   const b64d = s => { try { return decodeURIComponent(escape(atob(s))); } catch (e) { return atob(s); } };
   S.fullState = () => fullState(); // v0.19.0: the rail saddle's Undo (HOST.offerUndo) keeps the page with that tab as it was
@@ -234,8 +243,8 @@ const Shell = (() => {
   function applyDecoded0(d, fresh) {
     if (d.kind === "combined") {
       const o = d.o;
-      parts = Object.assign({ skid: true, slider: true }, (o.ui && o.ui.parts) || {}); Link.setParts(parts);
-      inc = Object.assign({ bumper: false, rearBumper: false, accessories: false, bodyMount: false, batteryTray: false, standoff: false, links: false, plate: false, gear: false, geometry: false, gearing: false, weight: false, flatbed: false, railSaddle: false }, (o.ui && o.ui.inc) || {});
+      want = Object.assign({ skid: true, slider: true }, (o.ui && o.ui.parts) || {}); syncParts();
+      inc = Object.assign({ bumper: false, rearBumper: false, accessories: false, bodyMount: false, batteryTray: false, standoff: false, links: false, plate: false, gear: false, geometry: false, gearing: false, weight: false, bodyKit: false, flatbed: false, railSaddle: false }, (o.ui && o.ui.inc) || {});
       Link.setState(o.link || {});
       const on = k => !d.only || d.only.has(k); // v0.39.0: an undo step only touches the tabs it changes
       if (!fresh) { if (o.skid && on("skid")) SkidApp.applyState(o.skid); if (o.slider && on("slider")) SliderApp.applyState(o.slider); SliderApp.applyLinkState(Link.st); if (o.bumper && on("bumper")) BumperApp.applyState(o.bumper);
@@ -264,15 +273,16 @@ const Shell = (() => {
   /* v0.3.3: the skid tab's own rail-bolt readout — same rule and drill as the Assembly, measured on the build passed in */
   S.railSpacing = (P, M) => { try { return (typeof Link !== "undefined") ? Link.railBoltSpacing(null, null, { P, M }) : null; } catch (e) { console.warn(e); return null; } };
   S.onSkidUpdate = (CUR, R, draft) => {
-    skidInfo = CUR;
+    skidInfo = CUR; const moved = syncParts();
     if (typeof Dims !== "undefined" && booted) Dims.refresh("skid");
     if (!booted) return;
     if (!draft) { BumperApp.skidChanged(); RearBumperApp.skidChanged(); }
     /* v0.28.0 (E1): the slider is rebuilt only when something it reads from the skid changed: the rail faces Link
        measures (its ifaces) and the handful of skid values link.js reads. A skid edit elsewhere (pattern, text...) just
        refreshes the Assembly, as the rebuild would have. */
-    if (!draft && parts.slider) { const k = sliderSkidKey(); if (k === null || k !== lastSliderSkidKey) { lastSliderSkidKey = k; SliderApp.requestUpdate(); } else scheduleAssembly(); }
-    else { if (!parts.slider) lastSliderSkidKey = null; scheduleAssembly(); }
+    if (moved) { lastSliderSkidKey = null; SliderApp.requestUpdate(); }
+    else if (!draft && Link.getParts().slider) { const k = sliderSkidKey(); if (k === null || k !== lastSliderSkidKey) { lastSliderSkidKey = k; SliderApp.requestUpdate(); } else scheduleAssembly(); }
+    else { if (!Link.getParts().slider) lastSliderSkidKey = null; scheduleAssembly(); }
   };
   let lastSliderSkidKey = null;
   const SLIDER_SKID_KEYS = ["widY", "railThk", "engage", "thkZ", "presetBody", "lenX", "frontEnd", "bSame"]; // every skP.* link.js reads for a build
@@ -290,7 +300,7 @@ const Shell = (() => {
   }
   S.onSliderUpdate = lb => {
     sliderInfo = lb;
-    lastSliderSkidKey = parts.slider ? sliderSkidKey() : null; // v0.28.0 (E1): the skid this build read, so the next skid edit can be compared with it
+    lastSliderSkidKey = Link.getParts().slider ? sliderSkidKey() : null; // v0.28.0 (E1): the skid this build read, so the next skid edit can be compared with it
     if (typeof Dims !== "undefined" && booted) Dims.refresh("slider");
     if (typeof Handles !== "undefined") Handles.refresh(); // v0.39.0
     const ctx = lb.P._sk;
@@ -403,6 +413,9 @@ const Shell = (() => {
       hole: A.adHole === "insert" ? "ins4.1" : "tap" + f(A.adPilotD), csk: `${f(A.adCskD)}x${A.adCskAng}` };
   }
   const adaptorFile = () => { const t = adaptorTokens(); return t ? adaptorName(t, level()) : null; };
+  /* v0.69.0: the shell skid's transmission plate. Never there together with the adaptor plate, so it shares its row, button and view */
+  const plateNow = () => (SkidApp.transPlate ? SkidApp.transPlate() : null), plateOn = () => (parts.skid ? plateNow() : null);
+  const plateFile = () => { const a = plateNow(); return a ? `${tag()}_transplate_t${fT(a.info.T)}_${SkidApp.readP().patId}.stl` : null; };
   const sliderFile = side => { const t = sliderTokens(side); return t ? sliderName(t, level()) : null; };
 
   /* ---------------- meshes for export ---------------- */
@@ -440,7 +453,8 @@ const Shell = (() => {
   function concatF(...a) { const n = a.reduce((s, x) => s + x.length, 0), o = new Float32Array(n); let k = 0; a.forEach(x => { o.set(x, k); k += x.length; }); return o; }
   S.exportPart = kind => {
     if (kind === "skid") return S.saveSTL(skidExportPos(), skidFile());
-    if (kind === "adaptor") { const a = adaptorOn(); if (!a) return null; return S.saveSTL(a.print, adaptorFile()); }
+    if (kind === "adaptor") { const a = adaptorOn(), b = plateOn(); return a ? S.saveSTL(a.print, adaptorFile()) : b ? S.saveSTL(b.print, plateFile()) : null; }
+    if (kind === "transplate") { const a = plateNow(); return a ? S.saveSTL(a.print, plateFile()) : null; } // its own tab: in the set or not
     if (kind === "sliderR") return S.saveSTL(sliderPos("R"), sliderFile("R"));
     if (kind === "sliderL") return S.saveSTL(sliderPos("L"), sliderFile("L"));
     if (kind === "sliderPair") return S.saveSTL(sliderPos("LR"), sliderFile("LR"));
@@ -450,7 +464,7 @@ const Shell = (() => {
   function assemblyPos() {
     const out = [];
     if (parts.skid && skidInfo && VP && VP.data.skid) out.push(VP.data.skid.pos);
-    { const a = adaptorOn(); if (a) out.push(a.truck); }
+    { const a = adaptorOn() || plateOn(); if (a) out.push(a.truck); }
     const sl = VP && VP.data.sliders; if (parts.slider && sl && sl.mode === "T") { out.push(sl.R, sl.L); }
     if (inc.bumper) out.push(BumperApp.truckPos());
     if (inc.rearBumper) out.push(RearBumperApp.truckPos());
@@ -461,6 +475,7 @@ const Shell = (() => {
     const files = [];
     if (parts.skid) files.push({ name: skidFile(), data: stlBytes(skidExportPos(), header(skidFile())), part: "skid" });
     { const a = adaptorOn(); if (a) { const n = adaptorFile(); files.push({ name: n, data: stlBytes(a.print, header(n)), part: "adaptor" }); } }
+    { const a = plateOn(); if (a) { const n = plateFile(); files.push({ name: n, data: stlBytes(a.print, header(n)), part: "transplate" }); } }
     if (parts.slider && SliderApp.last()) { ["L", "R"].forEach(k => { const n = sliderFile(k); files.push({ name: n, data: stlBytes(sliderPos(k), header(n)), part: "slider" + k }); }); }
     if (inc.bumper) BumperApp.files(false).forEach(f => files.push({ name: f.name, data: f.data, part: "bumper", label: f.label, mass: f.mass }));
     if (inc.rearBumper) RearBumperApp.files(false).forEach(f => files.push({ name: f.name, data: f.data, part: "rearBumper", label: f.label, mass: f.mass }));
@@ -731,7 +746,7 @@ const Shell = (() => {
   }
   /* v0.5.2: one Undo for every tab. Reset, a preset / quick build and an import keep the state before them; the tab's message
      line offers Undo until the next edit (an edit takes the link away; the header's Undo still goes back through both). */
-  const IO_MSG = { skid: "sk-ioMsg", slider: "sl-ioMsg", bumper: "bp-ioMsg", rearBumper: "rb-ioMsg", flatbed: "fb-ioMsg", accessories: "ac-ioMsg", bodyMount: "bm-ioMsg", batteryTray: "bt-ioMsg", standoff: "so-ioMsg", links: "lk-ioMsg", geometry: "ge-ioMsg", plate: "pl-ioMsg", gear: "gr-ioMsg", gearing: "gx-ioMsg", weight: "wt-ioMsg", railSaddle: "rs-ioMsg", assembly: "as-ioMsg" };
+  const IO_MSG = { skid: "sk-ioMsg", slider: "sl-ioMsg", bumper: "bp-ioMsg", rearBumper: "rb-ioMsg", flatbed: "fb-ioMsg", accessories: "ac-ioMsg", bodyMount: "bm-ioMsg", batteryTray: "bt-ioMsg", standoff: "so-ioMsg", links: "lk-ioMsg", geometry: "ge-ioMsg", plate: "pl-ioMsg", gear: "gr-ioMsg", gearing: "gx-ioMsg", weight: "wt-ioMsg", bodyKit: "bk-ioMsg", railSaddle: "rs-ioMsg", assembly: "as-ioMsg" };
   S.ioMsg = t => $s(IO_MSG[t || tab]);
   S.snapshot = () => fullState();
   S.offerUndo = (t, msg, prev, notes) => { if (!prev) return; H.before(prev, { label: msg, tab: t === "assembly" ? tab : t }); offer = { key: histKey(prev), what: "change" }; quietUntil = Date.now() + 2000; showIo(S.ioMsg(t), { ok: true, msg, notes: notes || [] }); S.persistQuiet(); };
@@ -771,7 +786,7 @@ const Shell = (() => {
     const bb = pos => { if (!pos) return null; const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]; for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], pos[i + k]); b[k + 3] = Math.max(b[k + 3], pos[i + k]); } return [b[3] - b[0], b[4] - b[1], b[5] - b[2]]; };
     const skidBox = skidInfo ? bb(skidExportPos()) : null, sliderBox = lb ? bb(lb.world) : null;
     const pre = skP && SkidApp.core.BODY_PRESETS[skP.presetBody];
-    const chain = Link.statusChain({ slP, ctx, rows, nozzle: slP ? slP.nozzle : 0.6, skidName: pre ? pre.name.replace(/ \(.*\)$/, "") : "Custom", sliderLen: lb ? lb.P.sliderLength : 0,
+    const chain = Link.statusChain({ slP, ctx, rows, nozzle: slP ? slP.nozzle : 0.6, skidName: skidInfo && skidInfo.M.shell ? "Shell" : pre ? pre.name.replace(/ \(.*\)$/, "") : "Custom", sliderLen: lb ? lb.P.sliderLength : 0,
       massSkid: NaN, massSlider: NaN /* v0.7.0: no masses in the summary (UI pass §3) */, tag: tag(), skidBox, sliderBox, skidPresent: parts.skid && !!skidInfo, sliderPresent: parts.slider && !!lb });
     const spacing = parts.skid && skidInfo ? Link.railBoltSpacing(slP, ctx) : null;
     return { lb, slP, ctx, rows, groups: Link.screwGroups(rows), chain, skidBox, sliderBox, spacing };
@@ -804,7 +819,7 @@ const Shell = (() => {
     files.forEach(f => {
       if (f.part === "bumper" || f.part === "rearBumper" || f.part === "accessory" || f.part === "bodyMount" || f.part === "batteryTray" || FOLD[f.part]) return; // listed in their own sections below
       const r = parseExportName(f.name);
-      L.push(`  ${f.part === "skid" ? "Skid" : f.part === "adaptor" ? "Adaptor plate" : f.part === "sliderL" ? "Slider, left" : "Slider, right"} — ${f.name}`);
+      L.push(`  ${f.part === "skid" ? "Skid" : f.part === "adaptor" ? "Adaptor plate" : f.part === "transplate" ? "Transmission plate" : f.part === "sliderL" ? "Slider, left" : "Slider, right"} — ${f.name}`);
       describeTokens(r).forEach(([k, v]) => { if (k !== "Set tag") L.push(`      ${k}: ${v}`); });
       if (lb && lb.strapSide && f.part === "slider" + lb.strapSide) L.push(`      Battery strap slots: ${lb.strapSide === "L" ? "left" : "right"} slider only`); // v0.25.0
       if (f.part === "adaptor") { const i = adaptorOn().info;
@@ -819,11 +834,13 @@ const Shell = (() => {
     L.push("", "SCREWS");
     if (!A.rows.length) L.push("  (none — no interface holes)");
     A.groups.forEach(g => L.push(`  ${g.n} × ${g.size} × ${g.stock} ${g.head}: holes ${[...g.ids].join(", ")}, ${[...g.sides].map(s => s === "L" ? "left" : "right").join(" and ")}`));
+    if (parts.skid && SkidApp.linkScrews) SkidApp.linkScrews().forEach(s => L.push(`  4 × M3 × ${s.stock} button / socket head: ${s.id} link mounts, ${s.id === "outer" ? "from outside the frame rails" : "from the middle of the skid, before the transmission goes in"}`)); // v0.68.0: the shell's own (the Block's link bolts are its frame bolts)
     { const a = adaptorOn(); if (a) { const sc = a.info.screws, ins = a.info.A.adHole === "insert"; // v0.3.9
       L.push(`  4 × M3 × ${sc.skid.stock || "?"} ${sc.skid.head === "cap" ? "button / socket head" : "flat head"}: skid → adaptor plate (${ins ? "into heat-set inserts" : `self-tap Ø${fT(a.info.A.adPilotD)}`}, ${f2(sc.skid.thread)} mm ${ins ? "into the plate" : "thread in the plate"}), from the belly`);
       L.push(`  2 × M3 × ${sc.trans.stock || "?"} flat head: adaptor plate → transmission (${f2(sc.trans.engage)} mm thread engagement), up through the slots`);
       L.push("  Fit the transmission to the plate first (set its position in the slots), then the plate to the skid."); }
       else if (parts.skid && SkidApp.transScrew) { const I = SkidApp.transScrew(); // v0.33.0 (C5): skid straight to the transmission
+        if (plateOn()) L.push(`  The ${fT(plateOn().info.T)} mm transmission plate goes between the skid's posts and the transmission; the same screws pass through it.`);
         if (I) I.rows.forEach(s => L.push(s.stock === null ? `  ${s.n} × M3: skid → transmission, no stock length short enough for ${f2(I.E)} mm of thread` // file text
           : s.thread <= 0 ? `  ${s.n} × M3: skid → transmission, grip differs by ${f2(s.spread)} mm: M3 × ${s.stock} at the thinnest holes, M3 × ${s.thick} at the thickest` // file text
           : `  ${s.n} × M3 × ${s.stock} ${s.head === "flat" ? "flat head" : "button / socket head"}: skid → transmission${s.where === "tower" ? " (through the tower)" : ""}, ${f2(s.thread)} mm thread; rounded down, M3 × ${s.next || s.stock} only if the holes are that deep`)); } }
@@ -857,7 +874,7 @@ const Shell = (() => {
     const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cw, ch);
     g.fillStyle = "#0F171C"; g.fillRect(0, 0, cw, ch);
     g.font = "10px 'IBM Plex Mono', monospace"; g.textBaseline = "middle";
-    const lb = SliderApp.last(), P = slP || (lb && lb.P), ctx = P && P._sk;
+    const lb = SliderApp.last(), P = slP || (lb && lb.P), ctx = P && (parts.slider || cv.id !== "as-railView") && P._sk;
     if (!ctx) { g.fillStyle = "#7A929E"; g.fillText("Needs the skid and the sliders in the set.", 10, ch / 2); return; }
     const sd = side === "R" ? "R" : "L", RI = ctx.RI[sd], lay = ctx.lays[sd];
     const dir = (sd === "L" ? -1 : 1) * ctx.plc.f; // seen from outboard: the left rail has the front on the left
@@ -979,8 +996,8 @@ const Shell = (() => {
     // file names
     if (shown) {
     const names = [];
-    try { if (parts.skid) names.push(skidFile()); if (adaptorOn()) names.push(adaptorFile()); if (parts.slider && A.lb) { names.push(sliderFile("L")); names.push(sliderFile("R")); } if (inc.bumper) BumperApp.files(true).forEach(f => names.push(f.name)); if (inc.rearBumper) RearBumperApp.files(true).forEach(f => names.push(f.name)); if (inc.accessories) AccessoryApp.files(true).forEach(f => names.push(f.name)); if (inc.bodyMount) BodyMountApp.files(true).forEach(f => names.push(f.name)); if (inc.batteryTray) BatteryTrayApp.files(true).forEach(f => names.push(f.name)); FOLD_KEYS.forEach(k => { if (inc[k]) FOLD[k]().files(true).forEach(f => names.push(f.name)); }); } catch (e) { console.warn(e); }
-    { const on = !!adaptorOn(); [$s("as-partAdaptorRow"), $s("as-exAdaptor")].forEach(el => { if (el) { el.hidden = !on; el.style.display = on ? "" : "none"; } }); }
+    try { if (parts.skid) names.push(skidFile()); if (adaptorOn()) names.push(adaptorFile()); if (plateOn()) names.push(plateFile()); if (parts.slider && A.lb) { names.push(sliderFile("L")); names.push(sliderFile("R")); } if (inc.bumper) BumperApp.files(true).forEach(f => names.push(f.name)); if (inc.rearBumper) RearBumperApp.files(true).forEach(f => names.push(f.name)); if (inc.accessories) AccessoryApp.files(true).forEach(f => names.push(f.name)); if (inc.bodyMount) BodyMountApp.files(true).forEach(f => names.push(f.name)); if (inc.batteryTray) BatteryTrayApp.files(true).forEach(f => names.push(f.name)); FOLD_KEYS.forEach(k => { if (inc[k]) FOLD[k]().files(true).forEach(f => names.push(f.name)); }); } catch (e) { console.warn(e); }
+    { const pl = !adaptorOn() && !!plateOn(), on = pl || !!adaptorOn(), nm = pl ? "Transmission plate" : "Adaptor plate"; $s("as-exAdaptor").textContent = nm; $s("as-partAdaptorTxt").textContent = nm; [$s("as-partAdaptorRow"), $s("as-exAdaptor")].forEach(el => { if (el) { el.hidden = !on; el.style.display = on ? "" : "none"; } }); }
     $s("as-fileNames").innerHTML = names.map(n => `<div class="fname"><span>${esc(n)}</span><i>${n.length} ch</i></div>`).join("");
     } // if (shown): file names
     // viewport: rails + screws
@@ -1112,7 +1129,6 @@ const Shell = (() => {
     let d = null; try { d = decodeAny(hashText); } catch (_) {}
     let init = { skid: null, slider: null, tab: "skid" };
     if (d) init = applyDecoded(d, true);
-    Link.setParts(parts);
     Object.assign(view, { explode: Link.st.explode, showRails: Link.st.showRails, showScrews: Link.st.showScrews, ghosts: Link.st.ghosts });
     // v0.17.0: the tabs that boot when first needed keep their settings from the link first. The skid, slider and front bumper
     // boot next and can already call a tab that is in the set (its tag, its files): that tab then boots with these settings.
@@ -1213,7 +1229,7 @@ const Shell = (() => {
     $s("as-explodeV").textContent = (+Link.st.explode || 0).toFixed(0);
     $s("as-nameDetail").value = Link.st.nameDetail || "standard";
     $s("as-nameDetail").addEventListener("change", () => { Link.st.nameDetail = $s("as-nameDetail").value; refreshAssembly(); });
-    const partChk = (id, key) => $s(id).addEventListener("change", () => { parts[key] = $s(id).checked; Link.setParts(parts); SliderApp.update(); refreshAssembly(); S.persistSoon(); });
+    const partChk = (id, key) => $s(id).addEventListener("change", () => { if (key === "slider" && skidInfo && skidInfo.M.shell) { if ($s(id).checked) want.shellSlider = true; else delete want.shellSlider; } else want[key] = $s(id).checked; syncParts(); SliderApp.update(); refreshAssembly(); S.persistSoon(); });
     partChk("as-partSkid", "skid"); partChk("as-partSlider", "slider");
     { const el = $s("as-partBumper"); if (el) el.addEventListener("change", () => S.setInc("bumper", el.checked)); }
     { const el = $s("as-partRearBumper"); if (el) el.addEventListener("change", () => S.setInc("rearBumper", el.checked)); }
@@ -1247,6 +1263,6 @@ const Shell = (() => {
   }
   // test hooks (used by the browser smoke test)
   S._test = { vp: () => VP, inc: () => inc, lazy: () => Object.assign({}, lazyUp), linkHash, saveNow, // v0.12.0: which tabs have booted; the full #cfg= link
-    assemblyData, skidTokens, sliderTokens, skidFile, sliderFile, adaptorFile, adaptorTokens, setFiles, bomText, designState, tag, decodeAny, fullState, setTab, getTab: () => tab, parts: () => parts, refreshAssembly, linkHash };
+    assemblyData, skidTokens, sliderTokens, skidFile, sliderFile, adaptorFile, adaptorTokens, plateFile, setFiles, bomText, designState, tag, decodeAny, fullState, setTab, getTab: () => tab, parts: () => parts, refreshAssembly, linkHash };
   return S;
 })();

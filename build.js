@@ -123,10 +123,12 @@ function themeCss(css) {
 /* ---- app wrappers ---- */
 const SKID_EXPORTS = `{
   core: { windingAt, orient, polyArea, circlePts, dedupePts, polyZRange, meshModel, pocketFlareInfo, pocketFlare, segDist, segSegDist, polySelfIntersects, buildModel, buildMesh, meshStats, manifoldCheck, measure,
-    DEFAULTS, BODY_PRESETS, PATTERNS, APP_VERSION, endParams, relevanceOf, parseRailHoles, pocketFit, pocketAtBolt, headSeatAt, transScrewSuggest, M3_CLEAR, M3_CB, M3_STOCK },
+    DEFAULTS, BODY_PRESETS, BLOCK_ONLY, PATTERNS, APP_VERSION, endParams, relevanceOf, parseRailHoles, pocketFit, pocketAtBolt, headSeatAt, transScrewSuggest, M3_CLEAR, M3_CB, M3_STOCK, SHELL, shellPlan, shellHull, shellLinks, shellStart },
   boot, getState, applyState, readP, exportTokens, exportName, exportMesh, update, scheduleUpdate, focusControl, checkCoverage, setMode, linkMounts, readAd, tipHTML,
   busy: () => !!rafId || pendDraft !== null,
   adaptor: () => (CUR && CUR.ad) || null,
+  transPlate: () => (CUR && CUR.plate) || null, // v0.69.0
+  linkScrews: () => CUR && CUR.M.shell ? shellLinks(readP()) : [], // v0.68.0: BOM.txt
   transScrew: () => transScrewInfo(readP()), // v0.33.0 (C5): BOM.txt
   current: () => CUR
 }`;
@@ -195,6 +197,9 @@ const BATTERY_EXPORTS = `{
    and never changes the set tag. v0.16.0: and the Link geometry tab (GeometryApp, prefix ge-, tag K): the 4-link geometry page's
    pure core and its app layer; it prints nothing (a build sheet and a drawing). v0.66.0: and the two calculator tabs, Gearing
    (GearingApp, gx-, tag R) and Weight & tip (WeightApp, wt-, tag W), on src/shell/calckit.js; they print nothing (a text sheet). */
+/* v0.70.0: the body kit tab (src/bodykit, BodyKitApp, bk-, tag I): a top clip and a lower bumper mount that resize, and the ready-made
+   vents and rear mount. BODYKIT_LABEL is its name on screen, in the Guide and in the BOM: change it here and nowhere else. */
+const BODYKIT_LABEL = "IR60";
 const FOLD_EXPORTS = `{
   boot, getState, designState, applyState, looksLike, files, bomLines, exportFile,
   focusControl: id => K.focusControl(id), setMode: adv => setMode(!adv), setInZipBox: v => K.setInZipBox(v),
@@ -214,7 +219,7 @@ const ACCESSORY_EXPORTS = `{
 /* v0.6.0 (Rear_Bumper_Designer_Spec.md §6.1): the Rear bumper tab is a second copy of the same bumper sources in its own IIFE
    (RearBumperApp, prefix rb-). Each copy gets BP_END ("front" / "rear"), BP_PRE (its id prefix) and BP_TAB (its Shell key) first;
    bumper-rear.js (the rear-only features) loads in both and is inert on the front. The panel's ids are rewritten bp- → rb- here. */
-const BUMPER_FILES = ["deps.js", "plate2d.js", "standoff.js", "bumper-core.js", "bumper-body.js", "bumper-rear.js", "bumper-angle.js", "bumper-styles.js"];
+const BUMPER_FILES = ["deps.js", "plate2d.js", "standoff.js", "bumper-core.js", "bumper-winch.js", "bumper-body.js", "bumper-rear.js", "bumper-angle.js", "bumper-styles.js"];
 /* v0.12.0 (Release A): the bumper sources are in the page once, as a factory; BumperApp and RearBumperApp are two calls of it
    (BP_END, BP_PRE, BP_TAB are its parameters, so each copy still has its own closure, state and ids: the same as two IIFEs). */
 const bumperFactory = () => `function makeBumperApp(BP_END, BP_PRE, BP_TAB) {\n"use strict";\nconst $ = id => document.getElementById(BP_PRE + "-" + id);\n` +
@@ -259,10 +264,10 @@ const wrap = (name, pre, core, ui, exp) =>
 // the full page, comments and all: what the checks read. build() writes it without them
 function fullPage() {
     // v0.12.0: the skid's styles once, for every tab that uses them (sk, bp, rb, ac, bm, bt, so, lk, pl, gr; v0.19.0: rs); each tab's own CSS after it, as before
-  const css = [R("shell/shell.css"), "/* ---- the skid's styles (scoped once to every tab that uses them) ---- */", scopeCssMulti(R("skid/skid.css"), ["sk", "bp", "rb", "ac", "bm", "rs", "bt", "so", "lk", "pl", "gr", "ge", "gx", "wt"]),
+  const css = [R("shell/shell.css"), "/* ---- the skid's styles (scoped once to every tab that uses them) ---- */", scopeCssMulti(R("skid/skid.css"), ["sk", "bp", "rb", "ac", "bm", "rs", "bt", "so", "lk", "pl", "gr", "ge", "gx", "wt", "bk"]),
     "/* ---- slider (scoped) ---- */", scopeCss(R("slider/slider.css"), "sl"),
     "/* ---- accessories (its own, scoped) ---- */", scopeCss(R("accessory/accessory.css"), "ac"),
-    "/* ---- body mount (its own, scoped) ---- */", scopeCss(R("bodymount/bodymount.css"), "bm"),
+    "/* ---- body mount (its own, scoped) ---- */", scopeCssMulti(R("bodymount/bodymount.css"), ["bm", "bk"]), // v0.70.0: and the body kit tab
     "/* ---- v0.19.0 rail saddle / tie-brace (its own, scoped) ---- */", scopeCss(R("railsaddle/railsaddle.css"), "rs"),
     "/* ---- battery tray (its own, scoped) ---- */", scopeCss(R("battery/battery.css"), "bt"),
     "/* ---- v0.10.0 standoff, links, plate, gear (their own, scoped) ---- */",
@@ -274,7 +279,7 @@ function fullPage() {
   const cssT = themeCss(css);
   const ver = R("shell/version.js").match(/APP_VERSION = "([^"]+)"/)[1];
   // v0.7.0 (UI pass §7.2): the Guide must have this version's What's new
-  const guide = R("shell/guide.html");
+  const guide = R("shell/guide.html").replace(/%%BODYKIT%%/g, BODYKIT_LABEL);
   if (!guide.includes(`What's new in v${ver}`)) throw new Error(`src/shell/guide.html has no "What's new in v${ver}" heading: add this version's notes to the Guide.`);
   let html = `<!doctype html>
 <html lang="en">
@@ -302,7 +307,7 @@ ${THEME_SRC}
     <div id="shellTop"><h1 title="Version ${ver}"><img id="appIcon" src="data:image/png;base64,${ICON_B64}" width="56" height="28" alt="">${APP_NAME_PAGE}</h1><div id="shellTools"></div></div>
     <div id="tabBar" role="tablist" aria-label="Part">
       <div class="tabGrp" role="presentation"><span class="tabGrpName">Armor</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="skid">Skid</button><button type="button" role="tab" data-tab="slider">Sliders</button><button type="button" role="tab" data-tab="bumper">Front bumper</button><button type="button" role="tab" data-tab="rearBumper">Rear bumper</button></div></div>
-      <div class="tabGrp" role="presentation"><span class="tabGrpName">Body</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="flatbed">Flatbed</button></div></div>
+      <div class="tabGrp" role="presentation"><span class="tabGrpName">Body</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="flatbed">Flatbed</button><button type="button" role="tab" data-tab="bodyKit">${BODYKIT_LABEL}</button></div></div>
       <div class="tabGrp" role="presentation"><span class="tabGrpName">Chassis parts</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="bodyMount">Body mounts</button><button type="button" role="tab" data-tab="batteryTray">Battery tray</button><button type="button" role="tab" data-tab="standoff">Standoffs</button><button type="button" role="tab" data-tab="links">Suspension links</button><button type="button" role="tab" data-tab="geometry">Link geometry</button><button type="button" role="tab" data-tab="weight">Weight &amp; tip</button><button type="button" role="tab" data-tab="gear">Gears</button><button type="button" role="tab" data-tab="gearing">Gearing</button></div></div>
       <div class="tabGrp" role="presentation"><span class="tabGrpName">Scale details</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="accessories">Accessories</button><button type="button" role="tab" data-tab="plate">License plate</button></div></div>
       <div class="tabGrp tabGrpSet" role="presentation"><span class="tabGrpName">The set</span><div class="tabGrpBtns"><button type="button" role="tab" data-tab="assembly">Assembly</button></div></div>
@@ -357,8 +362,11 @@ ${R("gearing/gearing-panel.html")}
   <div class="wt-scope appPane" id="wt-app" hidden>
 ${R("weight/weight-panel.html")}
   </div>
+  <div class="bk-scope appPane" id="bk-app" hidden>
+${R("bodykit/bodykit-panel.html").replace(/%%BODYKIT%%/g, BODYKIT_LABEL)}
+  </div>
   <div class="as-scope appPane" id="as-app" hidden>
-${R("shell/assembly-panel.html")}
+${R("shell/assembly-panel.html").replace(/%%BODYKIT%%/g, BODYKIT_LABEL)}
   </div>
 </aside>
 <main id="shellStage">
@@ -379,6 +387,7 @@ ${R("shell/assembly-panel.html")}
     <div class="gr-scope">${R("gear/gear-hud.html").trim()}</div>
     <div class="gx-scope">${R("gearing/gearing-hud.html").trim()}</div>
     <div class="wt-scope">${R("weight/weight-hud.html").trim()}</div>
+    <div class="bk-scope">${R("bodykit/bodykit-hud.html").trim()}</div>
     <div class="as-scope"><div id="as-hud" class="hud" hidden>Drag to orbit · Shift-drag to pan · scroll to zoom · each part in its own colour</div></div>
     <div id="glFail">3D preview unavailable (WebGL or Three.js failed to load).<br>The 2-D views, readouts and STL export still work.</div>
   </div>
@@ -429,6 +438,9 @@ ${R("gearing/gearing-dock.html")}
   <div class="wt-scope dockPane" id="wt-dockwrap" hidden>
 ${R("weight/weight-dock.html")}
   </div>
+  <div class="bk-scope dockPane" id="bk-dockwrap" hidden>
+${R("bodykit/bodykit-dock.html")}
+  </div>
   <div class="as-scope dockPane" id="as-dockwrap" hidden>
 ${R("shell/assembly-dock.html")}
   </div>
@@ -450,6 +462,7 @@ ${R("vendor/three.r128.min.js")}
 </script>
 <script>
 ${R("shell/version.js")}
+const BODYKIT_LABEL = ${JSON.stringify(BODYKIT_LABEL)};
 const PLATE_FONTS = "${PLATE_FONTS}"; // v0.12.0: the Plate tab's lettering fonts, loaded when that tab first opens (src/shell/main.js)
 ${R("shell/names.js")}
 ${R("shell/stylecards.js")}
@@ -473,7 +486,7 @@ ${R("shell/guide.js")}
 ${R("shell/photos.js")}
 </script>
 <script>
-${wrap("SkidApp", "sk", R("skid/skid-core.js"), R("skid/skid-ui.js"), SKID_EXPORTS)}
+${wrap("SkidApp", "sk", R("skid/skid-core.js") + "\n" + R("skid/skid-shell.js"), R("skid/skid-ui.js"), SKID_EXPORTS)}
 </script>
 <script>
 ${wrap("SliderApp", "sl", R("slider/slider-core.js"), R("slider/slider-ui.js"), SLIDER_EXPORTS)}
@@ -518,6 +531,11 @@ ${R("gearing/gearing-core.js")}
 ${R("weight/weight-core.js")}
 ${wrap("GearingApp", "gx", "", R("gearing/gearing-ui.js"), FOLD_EXPORTS)}
 ${wrap("WeightApp", "wt", "", R("weight/weight-ui.js"), FOLD_EXPORTS.replace("_test: {", "cg, _test: {"))}
+</script>
+<script>
+${R("bodykit/bodykit-files.js")}
+${R("bodykit/bodykit-core.js")}
+${wrap("BodyKitApp", "bk", "", R("bodykit/bodykit-ui.js"), FOLD_EXPORTS.replace("_test: {", "supports, gate, dimKeys, showPart, _test: { shownPos: () => mesh(part).pos, "))}
 </script>
 <script>
 ${wrap("RailSaddleApp", "rs", R("railsaddle/railsaddle-core.js"), R("railsaddle/railsaddle-ui.js"), RAILSADDLE_EXPORTS)}

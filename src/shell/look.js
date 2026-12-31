@@ -21,6 +21,7 @@ const Look = (() => {
     links: "Suspension links: straight or bent, with heads bored for the rod ends.",
     gearing: "Gearing: final drive, top speed, and the pinion that suits a new tire size.",
     weight: "Weight & tip: balance, centre of gravity height, and the angles where the truck tips over.",
+    bodyKit: "Top clip, bumper mount, vents and rear mount. The clip and bumper mount resize to fit another chassis.",
     geometry: "Link geometry: roll centre, roll steer, anti-squat and flex limits for a 4-link or a 3-link with a panhard.",
     gear: "Spur, helical, herringbone and ring gears, single or as a meshing pair. Print them flat, chamfered face down.",
     accessories: "Scale cargo and trail gear for the bed or the roof rack.",

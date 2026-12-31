@@ -1237,9 +1237,10 @@ function frameGaps() {
   return [L, state.wb - (f.asym ? f.lowerR : f.lower).fr.u - (r.asym ? r.lowerR : r.lower).fr.u];
 }
 // the Skid tab's link bolts, front to rear (null without a skid)
-function skidPitch() { try { const x = SkidApp.current().M.bolts.map(b => b.x); return x.length > 1 ? Math.max(...x) - Math.min(...x) : null; } catch (_) { return null; } }
+function skidPitch(g) { try { const two = SkidApp.current().M.linkGaps; if (two) return two.reduce((a, b) => Math.abs(b - g) < Math.abs(a - g) ? b : a); // v0.68.0: the shell has two pairs, the nearer one counts
+  const x = SkidApp.current().M.bolts.map(b => b.x); return x.length > 1 ? Math.max(...x) - Math.min(...x) : null; } catch (_) { return null; } }
 function reach() {
-  const p = skidPitch(), gaps = frameGaps(), g = gaps.reduce((a, b) => p !== null && Math.abs(b - p) > Math.abs(a - p) ? b : a);
+  const gaps = frameGaps(), p = skidPitch(gaps[0]), g = gaps.reduce((a, b) => p !== null && Math.abs(b - p) > Math.abs(a - p) ? b : a);
   const txt = g < 0 ? `Lower links overlap by ${f1(-g)} mm at the frame` : `Lower links meet the frame ${f1(g)} mm apart`;
   return { g, txt, ok: p === null || Math.abs(g - p) <= 2, line: p === null ? `${txt}.` : `${txt}; the Skid tab's link bolts are ${f1(p)} apart.` };
 }
