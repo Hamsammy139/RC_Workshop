@@ -208,6 +208,10 @@ const Search = (() => {
     ["ac-f-mount_style", "basket", "ac-f-mount_sideH ac-f-mount_rear ac-f-mount_sideT"], // v0.65.0: the roof rack
     ["ac-f-mount_handle", "wire", "ac-f-mount_wireD"], // v0.71.0: the bucket
     ["ac-f-mount_style", "bars", "ac-f-mount_bars ac-f-mount_barW"],
+    ["ac-f-mount_outline", "para", "ac-f-mount_lean"], // v0.72.0: window netting
+    ["ac-f-mount_outline", "tri", "ac-f-mount_tip"],
+    ["ac-f-mount_mesh", "diamond", "ac-f-mount_angle"],
+    ["ac-f-mount_mesh", "square", "ac-f-mount_weave"],
     ["rs-rsRiserShape", "square", "rs-rsRiserD2_f"],
     ["rs-rsClip", "hole", "rs-rsClipAngle_f"],
     ["rs-rsClipDir", "custom", "rs-rsClipAngle_f"],

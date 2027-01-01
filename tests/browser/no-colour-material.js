@@ -86,7 +86,7 @@ const TABS = ["skid", "slider", "bumper", "rearBumper", "flatbed", "accessories"
     const af = own(t === "flatbed" ? a.files.map(s => s.replace(MAT_TOK, "")) : a.files); b.files = own(b.files);
     ok(af.length === b.files.length && JSON.stringify(af) === JSON.stringify(b.files), `${t}: ${b.files.length} exports byte for byte as v0.23.0${t === "flatbed" ? " (less the material in the names)" : ""}${JSON.stringify(af) === JSON.stringify(b.files) ? "" : ": " + b.files.filter(x => !af.includes(x)).slice(0, 2).join(" | ")}`);
   }
-  const ADDED = ["toolbox", "roofrack"]; // items newer than v0.23.0 (toolbox: v0.60.0) have nothing to compare with
+  const ADDED = ["toolbox", "roofrack", "netting"]; // items newer than v0.23.0 (toolbox: v0.60.0) have nothing to compare with
   const items = Object.keys(B.acc).filter(m => !ADDED.includes(m));
   ok(items.length >= 20 && items.every(m => A.acc[m]), `the accessory items are v0.23.0's (${items.length})`);
   let accSame = 0; for (const m of items) { const a = A.acc[m], b = B.acc[m]; if (a && a.tag === b.tag && JSON.stringify(a.files) === JSON.stringify(b.files)) accSame++; else ok(false, `accessory ${m}: tag ${b.tag} (v0.23.0 ${a && a.tag}) or its files differ`); }

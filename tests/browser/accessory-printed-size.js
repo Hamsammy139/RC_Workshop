@@ -57,11 +57,12 @@ const ok = (c, m) => { if (c) passes++; else { fails++; console.log("  FAIL " + 
   console.log("2. Every item: printed mm in the boxes, no real size anywhere");
   await open(DIST); await tab("accessories"); await pinScale12(page); await settle(800);
   const mods = await page.evaluate(() => [...document.querySelectorAll("#ac-modTabs button")].map(b => b.dataset.mod));
-  ok(mods.length === 23, "23 items (v0.60.0: + the toolbox; v0.22.0: + the six bed-gear items; v0.23.0: + the nine cargo and course items): " + mods.join(", "));
+  ok(mods.length === 24, "24 items (v0.72.0: + window netting; v0.60.0: + the toolbox; v0.22.0: + the six bed-gear items; v0.23.0: + the nine cargo and course items): " + mods.join(", "));
   for (const m of mods) {
     await page.click(`#ac-modTabs button[data-mod="${m}"]`); await settle(); const a = await acc();
     // the Size tile is the main group's box in the build frame; the boxes are the recipe's X / Y / Z: compare the sorted sets
     if (m === "roofrack") { ok(a.box[0] === 140 && a.box[1] === 125 && Math.abs(a.size[0] - 140) < 0.01 && Math.abs(a.size[1] - 125) < 0.01 && !a.grey && !a.tiles.includes("Real size"), `roofrack: X and Y in mm, its height from the options (v0.65.0; tests/browser/roof-rack.js): ${a.box.join(" × ")}`); continue; }
+    if (m === "netting") { ok(a.box[0] === 150 && a.box[1] === 100 && Math.abs(a.size[0] - 150) < 0.01 && Math.abs(a.size[1] - 100) < 0.01 && !a.grey && !a.tiles.includes("Real size"), `netting: X and Y in mm, its thickness from the layers (v0.72.0): ${a.box.join(" × ")}`); continue; }
     const srt = v => v.slice().sort((p, q) => p - q), sb = srt(a.box), ss = srt(a.size);
     const near = sb.every((v, i) => Math.abs(v - ss[i]) <= Math.max(0.05, ss[i] * 0.01));
     ok(a.unit.every(u => /^mm( ⛓)?$/.test(u)) && !a.grey && !a.tiles.includes("Real size"), `${m}: boxes in mm (${a.box.join(" × ")}; units ${a.unit.join(", ")}), no grey readout, no Real size tile (tiles ${a.tiles.join(", ")})`);

@@ -61,11 +61,11 @@ const ro = (label, fn, o = {}) => ({ type: 'ro', label, fn, ...o });
 const hdr = (label, o = {}) => ({ type: 'hdr', label, ...o });
 const custom = (render, o = {}) => ({ type: 'custom', render, ...o });
 
-const lipOn = (r) => r.frm.edge.lip === 'on' || (r.frm.edge.lip === 'auto' && sty(r) !== 'stake' && (r.clr.mode === 'flat' || r.clr.overWheelL === 'none' || (!r.clr.overWheelLink && r.clr.overWheelR === 'none')));
+const lipOn = (r) => r.frm.edge.lip === 'on' || (r.frm.edge.lip === 'auto' && !['stake', 'camper'].includes(sty(r)) && (r.clr.mode === 'flat' || r.clr.overWheelL === 'none' || (!r.clr.overWheelLink && r.clr.overWheelR === 'none')));
 const sty = (r) => (r.body && r.body.style) || 'flatbed';
 const HINGES = [['screw', 'M2 screws'], ['screw25', 'M2.5 screws'], ['pin', '1.75 mm filament']], HINGE_TIP = 'Two screws per door, 10 mm long (8 on a low body). The lower one goes in from below before the body or post goes on the deck; the door turns on its tip. The upper one goes in from above, and the door lifts off without it. Changing this changes the doors and what they hang on, so print both.'; // v0.61.0
 const stakeGates = (r) => sty(r) === 'stake' && r.stakeBody.rear !== 'none' && r.stakeBody.rear !== 'fixed';
-const skirtOn = (r) => !!r.skirt.on && !['service', 'dump', 'stake'].includes(sty(r));
+const skirtOn = (r) => !!r.skirt.on && !['service', 'dump', 'stake', 'camper'].includes(sty(r));
 const owNone = (r) => r.clr.overWheelL === 'none' || (!r.clr.overWheelLink && r.clr.overWheelR === 'none');
 const seatedR = (r) => r.mnt.style === 'inboard';
 const inbR = seatedR;
@@ -211,8 +211,8 @@ const FIELDSETS = [
     num('svc.gateH', 'Tailgate height', 'mm', 4, 280, 0.5, { nullable: true, derived: (c) => c.svc && c.svc.gate.autoTop, show: gateOn, after: gateTools, tip: 'The tailgate\'s top, measured up from the floor. Auto is 11 in scale (× the deck\'s detail scale), stopping just under the compartment tops; typed, it can go up to 20 mm above them.' }),
     ro('Tailgate', gateInfo, { show: gateOn }),
     num('svc.gateT', 'Tailgate thickness', 'mm', 1.2, 5, 0.1, { nullable: true, derived: (c) => c.svc && c.svc.gate.autoT, show: gateOn, tip: 'Auto is 1.6 mm × the deck\'s detail scale. It stays thinner than the hinge knuckles; thicken a tall gate so it doesn\'t flex.' }),
-    hdr('Skirts', { show: (r) => !['service', 'dump', 'stake'].includes(sty(r)) }),
-    bool('skirt.on', 'Skirts', { show: (r) => !['service', 'dump', 'stake'].includes(sty(r)), tip: 'Side skirts with radius wheel arches and a deep rear skirt. They print as separate parts and glue behind the deck perimeter.' }),
+    hdr('Skirts', { show: (r) => !['service', 'dump', 'stake', 'camper'].includes(sty(r)) }),
+    bool('skirt.on', 'Skirts', { show: (r) => !['service', 'dump', 'stake', 'camper'].includes(sty(r)), tip: 'Side skirts with radius wheel arches and a deep rear skirt. They print as separate parts and glue behind the deck perimeter.' }),
     sel('skirt.wMode', 'Body width', [['cab', 'Cab width'], ['tires', 'Cover the tires (wider)']], { show: skirtOn, tip: 'Cab width leaves the tires half outside. Covering the tires is the true hauler look; the deck is wider and rides a little higher.' }),
     num('skirt.depth', 'Side skirt depth', 'mm', 4, 150, 0.5, { nullable: true, derived: (c) => c.skirt && c.skirt.depth, show: skirtOn, tip: 'Auto is 20 in scale (skirted hauler) or 6 in (open deck), measured from the plate underside; never below the cab bottom.' }),
     num('skirt.rearDepth', 'Rear skirt depth', 'mm', 4, 150, 0.5, { nullable: true, derived: (c) => c.skirt && c.skirt.rearDepth, show: skirtOn, tip: 'Auto is 14 in scale. Carries the tail lights, markers and plate.' }),
@@ -241,6 +241,16 @@ const FIELDSETS = [
     sel('dump.rearDoor', 'Rear', [['barn', 'Barn doors'], ['none', 'Open']], { show: (r) => sty(r) === 'dump' }),
     sel('dump.hinge', 'Door hinges', HINGES, { show: (r) => sty(r) === 'dump' && r.dump.rearDoor !== 'none', tip: HINGE_TIP }), // v0.61.0
     num('dump.doorT', 'Door thickness', 'mm', 2, 8, 0.1, { nullable: true, derived: (c) => clamp(4 * c.deck.ds, 3, 6), show: (r) => sty(r) === 'dump' && r.dump.rearDoor !== 'none' }), // v0.49.0
+    hdr('Camper', { show: (r) => sty(r) === 'camper' }), // v0.73.0
+    bool('camper.over', 'Bunk over the cab', { show: (r) => sty(r) === 'camper' }),
+    num('camper.roofGap', 'Gap over the cab roof', 'mm', 2, 30, 0.5, { show: (r) => sty(r) === 'camper', tip: 'The camper\'s height is the cab roof, plus this gap, plus the bunk height. Measure from the ground to the top of your body\'s roof first and check it under Cab.' }),
+    num('camper.bunkL', 'Bunk reach', 'mm', 40, 220, 0.5, { nullable: true, derived: (c) => clamp(Math.min(c.inch(50), 0.8 * c.cab.len), 40, 220), show: (r) => sty(r) === 'camper' && r.camper.over }),
+    num('camper.bunkH', 'Bunk height', 'mm', 35, 120, 0.5, { nullable: true, derived: (c) => clamp(c.inch(24), 35, 120), show: (r) => sty(r) === 'camper' }),
+    sel('camper.slats', 'Side windows', [['louvered', 'Louvered'], ['open', 'Open']], { show: (r) => sty(r) === 'camper' }),
+    num('camper.wall', 'Wall', 'mm', 0.8, 3, 0.1, { show: (r) => sty(r) === 'camper' }),
+    num('camper.rib', 'Siding depth', 'mm', 0, 2, 0.1, { show: (r) => sty(r) === 'camper' }),
+    num('camper.pitch', 'Siding repeat', 'mm', 4, 20, 0.1, { nullable: true, derived: (c) => clamp(c.inch(3) * c.deck.ds, 4, 20), show: (r) => sty(r) === 'camper' && r.camper.rib > 0 }),
+    bool('camper.floorOpen', 'Opening in the bunk floor', { show: (r) => sty(r) === 'camper' && r.camper.over }),
   ] },
   { id: 'clearance', legend: 'Tire clearance', rows: [
     sel('clr.mode', 'Mode', [['tubs', 'Wheel tubs'], ['flat', 'Flat deck (no boxes)'], ['notch', 'Notch only'], ['fenders', 'Round fenders'], ['none', 'None']], { tip: 'Flat deck drops the tubs and boxes for one continuous deck with a raised side rail; it either notches the edges over the tires (low) or rides over them (high).' }),
@@ -713,7 +723,7 @@ const BASIC = new Set(['veh.preset', 'veh.wb', 'veh.tire', 'rail.inside', 'rail.
   'deck.len', 'deck.rearOH', 'deck.w', 'deck.heightMode', 'deck.surface', 'clr.mode', 'shk.on', 'shk.span', 'mnt.style', 'mnt.x', 'tab.at', 'frm.clear.on', 'frm.clear.len',
   'rack.on', 'rack.style', 'rack.print', 'rack.attach', 'cage.on', 'cage.style', 'stakes.pockets', 'stakes.sides', 'stakes.rubRail', 'rear.bumper', 'rear.lights',
   'rear.gooseneck', 'rear.plate', 'ladder.on', 'rear.flapL.on', 'rear.flapLink', 'rear.flapR.on', 'weld.on', 'weld.look', 'exp.pdf', 'skirt.on', 'svc.tailgate',
-  'svc.gateH']); // v0.20.0: the tailgate height is Basic
+  'svc.gateH', 'camper.over', 'camper.roofGap']); // v0.20.0: the tailgate height is Basic
 const BASIC_CUSTOM = new Set(['renderPresetNote', 'renderMeasured', 'renderImports', 'renderStyleStrip', 'renderBedSize', 'renderCageTools', 'renderCabFile']);
 const fid = (k) => 'fb-f-' + String(k).replace(/\./g, '-'); // v0.18.0: a control's id
 function qtip(text) { return el('button', { type: 'button', class: 'qtip', 'data-tip': text, tabindex: -1 }, '?'); }
@@ -844,6 +854,7 @@ const PICTO = {
   open: '<rect x="4" y="12" width="34" height="2"/><rect x="4" y="14" width="34" height="2"/><path d="M14 16a5 5 0 0 1 10 0z" class="cut"/><rect x="34" y="4" width="2" height="8"/><path d="M34 6h2" class="ln"/>',
   dump: '<rect x="4" y="5" width="32" height="13"/><path d="M14 18a6 6 0 0 1 12 0z" class="cut"/>',
   dumpFull: '<rect x="4" y="5" width="32" height="13"/><path d="M14 18a6 6 0 0 1 12 0z" class="cut"/><path d="M36 3h6v2h-6z"/>', // v0.57.0
+  camper: '<path d="M4 4h37l3 3v2H36v9H4z"/><path d="M14 18a6 6 0 0 1 12 0z" class="cut"/><path d="M4 7h30M4 10h30" class="gap"/>', // v0.73.0
   stake: '<rect x="4" y="15" width="32" height="3"/><path d="M6 5v10M14 5v10M22 5v10M30 5v10M4 7h32M4 11h32" class="ln"/><rect x="34" y="4" width="2" height="11"/>',
 };
 function renderStyleStrip(node) {
@@ -1206,6 +1217,10 @@ function explodeOffset(p, k) {
     if (n.startsWith('skirt_')) return [0, (n.includes('_L') ? 1 : -1) * 30 * e, -18 * e];
     if (n === 'dump_body') return [0, 0, 45 * e];
     if (n === 'dump_shield') return [15 * e, 0, 85 * e];
+    if (n === 'camper_roof') return [0, 0, 90 * e]; // v0.73.0
+    if (n === 'camper_bunk') return [60 * e, 0, 45 * e];
+    if (n === 'camper_door') return [-40 * e, 0, 45 * e];
+    if (n === 'camper_body') return [0, 0, 45 * e];
     if (n.startsWith('door_') || n === 'tailgate') return [-40 * e, 0, 12 * e];
     return [0, 0, 30 * e];
   }
@@ -1243,7 +1258,7 @@ function applySel() {
 function pulse(k) {
   if (!viewer || !state.model || !k) return;
   const pre = k.split('.')[0];
-  const map = { deck: 'deck', frm: 'deck', clr: 'deck', rack: 'rack', mnt: 'mounts', stakes: 'deck', rear: 'deck', svc: 'body', skirt: 'body', dump: 'body', stakeBody: 'stakes', ladder: 'rack' };
+  const map = { deck: 'deck', frm: 'deck', clr: 'deck', rack: 'rack', mnt: 'mounts', stakes: 'deck', rear: 'deck', svc: 'body', skirt: 'body', dump: 'body', camper: 'body', stakeBody: 'stakes', ladder: 'rack' };
   const g = map[pre]; if (!g) return;
   for (const p of state.model.parts) if (p.group === g || (pre === 'stakes' && p.group === 'stakes')) viewer.setTint('p:' + p.name, [1, 1, 1], 0.22);
   clearTimeout(pulse.t); pulse.t = setTimeout(applySel, 650);

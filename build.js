@@ -160,7 +160,7 @@ const BUMPER_EXPORTS = `{
    assemble, export, drawing) are its own files, verbatim apart from block.js (§8.4); they register in self.__ACC like the
    shared CSG kernel. Its app.js became accessory-ui.js inside AccessoryApp; viewer.js is replaced by the shared viewport.
    Build-time only: the accessory kernel's APP_NAME / APP_VERSION become this app's (STL headers, 3MF metadata, drawings). */
-const ACC_FILES = ["kernel.js", "fields.js", "modules/pallet.js", "modules/extinguisher.js", "modules/gascan.js", "modules/block.js", "modules/tools.js", "modules/gate.js", "modules/gearkit.js", "modules/cooler.js", "modules/ammocan.js", "modules/drum.js", "modules/propane.js", "modules/traction.js", "modules/sparetire.js", "modules/tote.js", "modules/crate.js", "modules/bucket.js", "modules/waterjug.js", "modules/lumber.js", "modules/ladder.js", "modules/haybale.js", "modules/firewood.js", "modules/cone.js", "modules/toolbox.js", "modules/roofrack.js", "modules/index.js", "recipe.js", "assemble.js", "export.js", "viewer-shim.js", "drawing.js"];
+const ACC_FILES = ["kernel.js", "fields.js", "modules/pallet.js", "modules/extinguisher.js", "modules/gascan.js", "modules/block.js", "modules/tools.js", "modules/gate.js", "modules/gearkit.js", "modules/cooler.js", "modules/ammocan.js", "modules/drum.js", "modules/propane.js", "modules/traction.js", "modules/sparetire.js", "modules/tote.js", "modules/crate.js", "modules/bucket.js", "modules/waterjug.js", "modules/lumber.js", "modules/ladder.js", "modules/haybale.js", "modules/firewood.js", "modules/cone.js", "modules/toolbox.js", "modules/roofrack.js", "modules/netting.js", "modules/index.js", "recipe.js", "assemble.js", "export.js", "viewer-shim.js", "drawing.js"];
 const accSource = ver => ACC_FILES.map(f => { let t = R("accessory/" + f);
   if (f === "kernel.js") t = t.replace(`const APP_NAME = "HamSammy's Accessory Generator";`, `const APP_NAME = "${APP_NAME_PAGE}";`).replace(`const APP_VERSION = '0.7.0';`, `const APP_VERSION = '${ver}';`);
   return t; }).join("\n");
@@ -234,7 +234,7 @@ const bumperFactory = () => `function makeBumperApp(BP_END, BP_PRE, BP_TAB) {\n"
    (flatbed-app.js); the core's text is also the Web Worker's source. Build-time only, as for the accessory kernel: the
    flatbed kernel's APP_NAME / APP_VERSION become this app's (STL headers, 3MF metadata, the BOM, drawings, the PDF). */
 const FB_CORE = ["earcut.js", "csg.js", "weld.js", "seams.js", "cage.js", "kernel.js", "texture.js", "shapes.js", "modules/deck.js", "modules/clearance.js", "modules/shocks.js",
-  "modules/skirt.js", "modules/service.js", "modules/mounts.js", "modules/headache.js", "modules/toolbox.js", "modules/stakes.js", "modules/stakebody.js", "modules/dump.js",
+  "modules/skirt.js", "modules/service.js", "modules/mounts.js", "modules/headache.js", "modules/toolbox.js", "modules/stakes.js", "modules/stakebody.js", "modules/dump.js", "modules/camper.js",
   "modules/ladder.js", "modules/cage.js", "modules/rear.js", "assemble.js", "export.js"];
 const FB_WORKER = ["worker.js"];
 const FB_UI = ["viewer.js", "drawing.js", "report.js", "pdf.js", "flatbed-ui.js"];

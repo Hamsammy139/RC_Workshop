@@ -17,11 +17,12 @@ import { serviceModule } from './modules/service.js';
 import { ladderModule } from './modules/ladder.js';
 import { stakeBodyModule } from './modules/stakebody.js';
 import { dumpModule } from './modules/dump.js';
+import { camperModule } from './modules/camper.js';
 import { cageModule } from './modules/cage.js';
 const DENSITY = 1.24; // v0.24.0: g/cm³ for the weights (fixed; was the chosen material's)
 
 // Build order matters: later modules read anchors from earlier ones.
-export const MODULES = [deckModule, clearanceModule, shockModule, serviceModule, skirtModule, mountsModule, headacheModule, toolboxModule, stakesModule, stakeBodyModule, dumpModule, ladderModule, cageModule, rearModule, skirtFitModule];
+export const MODULES = [deckModule, clearanceModule, shockModule, serviceModule, skirtModule, mountsModule, headacheModule, toolboxModule, stakesModule, stakeBodyModule, dumpModule, camperModule, ladderModule, cageModule, rearModule, skirtFitModule];
 
 export const GROUPS = {
   deck: { label: 'Deck', color: '#35A7E0' },
@@ -89,6 +90,7 @@ export const ORIENTATIONS = {
   side: (q) => [q[0], -q[2], q[1]], // thin-in-y panel lies flat
   lidDown: (q) => [q[0], -q[1], -q[2]],
   plateFlat: (q) => [q[2], q[1], -q[0]],
+  standBack: (q) => [-q[2], q[1], q[0]], // v0.73.0: back face (-x) onto the plate
   sideR: (q) => [q[0], q[2], -q[1]], // thin-in-y panel, +y face onto the plate
 };
 // v0.36.0 (Headache_Rack_Prints_Flat_Spec.md H2): 'faceDown:12' = un-tilt by the 12° lean, then face down
@@ -274,6 +276,10 @@ export function buildModel(recipe, opt = {}) {
   const big = out.filter((o) => !o.fits);
   if (big.length) checks.push({ id: 'bedFit', step: 'print', level: 'info', msg: `Larger than the ${ctx.bed.join(' × ')} bed: ${big.map((o) => `${o.label} (${o.printSize.map((v) => v.toFixed(0)).join(' × ')})`).join(', ')}. Exported whole; cut in your slicer.` });
   if (mass > 0) cg = cg.map((v) => v / mass);
+  if (ctx.style === 'camper') { // v0.73.0: weight up high is this body's drawback
+    const c = out.filter((o) => o.part.startsWith('camper_')), g = c.reduce((a, o) => a + o.grams, 0);
+    if (g > 0) checks.push({ id: 'camperWeight', step: 'extras', level: 'info', msg: `The camper adds about ${g.toFixed(0)} g, centred ${(c.reduce((a, o) => a + o.props.centroid[2] * o.grams, 0) / g).toFixed(0)} mm above the ground, so the truck tips over sooner. The Weight & tip tab shows by how much.` });
+  }
   const holes = collectHoles(parts, out);
   // sliders count for breakover too (the bottom of their envelope)
   if (ctx.slider) for (let x = ctx.slider.x0; x <= ctx.slider.x1 + 1e-9; x += 0.5) if (x > -ctx.wb && x < 0) boAdd(x, ctx.slider.yOut, ctx.slider.z0, 'slider');
@@ -283,7 +289,7 @@ export function buildModel(recipe, opt = {}) {
   const clr = opt.clearance === false ? null : sampleClearance(out.map((o) => ({ mesh: o.plain })), ctx);
   if (clr) {
     out.forEach((o, i) => { o.vdist = clr.vdist[i]; });
-    if (clr.minD < 0) checks.push({ id: 'tireHit', step: 'clearance', level: 'bad', msg: `Tire sweep hits the bed (${(-clr.minD).toFixed(1)} mm deep at x ${clr.minAt[0].toFixed(0)}, y ${clr.minAt[1].toFixed(0)}, z ${clr.minAt[2].toFixed(0)}). Use tubs/notch, raise the deck or reduce the articulation allowance.` });
+    if (clr.minD < 0) checks.push({ id: 'tireHit', step: 'clearance', level: 'bad', msg: `Tire sweep hits the bed (${(-clr.minD).toFixed(1)} mm deep at x ${clr.minAt[0].toFixed(0)}, y ${clr.minAt[1].toFixed(0)}, z ${clr.minAt[2].toFixed(0)}). Use tubs/notch, raise the deck or reduce the articulation allowance.` , ...(ctx.style === 'camper' && Object.values(ctx.clr.side || {}).some((q) => q.kind === 'none') ? { fix: { label: 'Round wheel tubs', set: { 'clr.mode': 'tubs', 'clr.tubShape': 'round', 'clr.overWheelL': 'auto', 'clr.overWheelLink': true } } } : {}) }); // v0.73.0: the camper's walls need the wheel openings
     else if (clr.minD < ctx.clr.gap * 0.5) checks.push({ id: 'tireNear', step: 'clearance', level: 'warn', msg: `Tire passes within ${clr.minD.toFixed(1)} mm of the bed (target ${ctx.clr.gap} mm).` });
     else checks.push({ id: 'tireOk', step: 'clearance', level: 'ok', msg: `Tire sweep clears everything by ${Number.isFinite(clr.minD) ? clr.minD.toFixed(1) : '> 50'} mm (bump ${ctx.tire.bump}, articulation ${ctx.tire.articUse}°).` });
   }

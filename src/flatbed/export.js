@@ -153,6 +153,7 @@ export function setId(recipe) {
   if (r.stakeBody) for (const k of ['gateT', 'gateW']) if (r.stakeBody[k] == null) delete r.stakeBody[k]; // v0.48.0: only count when typed
   if (r.dump && r.dump.doorT == null) delete r.dump.doorT; // v0.49.0: the same
   for (const [k, st] of [['dump', 'dump'], ['stakeBody', 'stake']]) if (r[k] && (r[k].hinge === 'pin' || !(r.body && r.body.style === st))) delete r[k].hinge; // v0.61.0: only counts on its own body style, and older builds have none
+  if (!(r.body && r.body.style === 'camper')) delete r.camper; // v0.73.0: only counts on its own body style, so older builds keep their set ID
   if (r.ladder && (r.ladder.rearBar === 'fixed' || r.ladder.rearBar == null)) delete r.ladder.rearBar;
   if (r.frm) { if (r.frm.clear && !r.frm.clear.on) delete r.frm.clear; if (Array.isArray(r.frm.off) && !r.frm.off.length) delete r.frm.off; } // v0.6.6: only counts when used
   // v0.24.0 (Remove_Colour_and_Material_Options_Spec.md §9): the material keys and weld.tint were retired. They go back in at

@@ -78,7 +78,7 @@ module.exports = T => {
     if (!size && M[mod].naturalFromOptions) r[mod].size = R.naturalSize(mod, preset, r[mod].mount); return build(A, r); };
   const wt = (m) => m.metrics.watertight && !m.checks.some(c => /open edges/.test(c.msg));
   T.ok(NEW.every(k => M[k] && M[k].optional), "nine new items, each an optional item");
-  T.ok(JSON.stringify(A["modules/index.js"].GROUPS.map(g => [g.label, g.keys])) === JSON.stringify([["Bed gear", ["cooler", "ammocan", "toolbox", "tote", "crate", "bucket", "waterjug", "drum", "propane", "gascan", "extinguisher", "tools", "roofrack"]],
+  T.ok(JSON.stringify(A["modules/index.js"].GROUPS.map(g => [g.label, g.keys])) === JSON.stringify([["Bed gear", ["cooler", "ammocan", "toolbox", "tote", "crate", "bucket", "waterjug", "drum", "propane", "gascan", "extinguisher", "tools", "roofrack", "netting"]],
     ["Loads", ["lumber", "ladder", "haybale", "firewood", "sparetire", "traction", "pallet", "block"]], ["Course", ["gate", "cone"]]]), "the sub-tab rows (C1)");
 
   // 1. older recipes against the v0.22.0 page

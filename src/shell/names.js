@@ -344,7 +344,9 @@ function describeTokens(r) {
     else if (/^spare-tire-/.test(t.stem)) { L.push(["Scale", "none: built at the size typed (model mm), to match the truck's tires"]); // v0.22.0
       const tm = t.stem.match(/^spare-tire-([\d.]+)x([\d.]+)(?:-(tire|wheel))?/); if (tm) L.push(["Tire", `${tm[1]} Ø × ${tm[2]} mm${tm[3] ? ` (the ${tm[3]} only)` : ""}`]); }
     else if (/^roof-(platform|basket|crossbars)-/.test(t.stem)) { L.push(["Scale", "none: built at the size typed, to fit the body's roof"]); // v0.65.0
-      const rm = t.stem.match(/^roof-[a-z]+-([\d.]+)x([\d.]*\d)(?:-x(\d+))?/); if (rm) { L.push(["Roof rack", `${rm[1]} × ${rm[2]} mm`]); if (rm[3]) L.push(["Copies", rm[3]]); } }
+      const rm = t.stem.match(/^roof-[a-z]+-([\d.]+)x(\d+(?:\.\d+)?)(?:-x(\d+))?(?:\.\w+)?$/); if (rm) { L.push(["Roof rack", `${rm[1]} × ${rm[2]} mm`]); if (rm[3]) L.push(["Copies", rm[3]]); } }
+    else if (/^window-net-/.test(t.stem)) { L.push(["Scale", "none: built at the size typed, to fit a window"]); // v0.72.0
+      const wm = t.stem.match(/^window-net-([a-z-]+)-([\d.]+)x(\d+(?:\.\d+)?)(?:-(parallelogram|triangle))?(?:-x(\d+))?(?:\.\w+)?$/); if (wm) { L.push(["Netting", `${wm[1].replace("-", " ")} mesh, ${wm[2]} × ${wm[3]} mm${wm[4] ? `, a ${wm[4]}` : ""}`]); if (wm[5]) L.push(["Copies", wm[5]]); } }
     L.push(["Accessory tag", t.atag]);
   } else if (r.kind === "set") {
     if (t.skidDims) L.push(["Skid", t.skidDims.join(" × ") + " mm"]);

@@ -45,7 +45,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
   ok(await ev(() => +document.getElementById("bp-bfW").value > 120) && await on("#bp-quickCards") === "Frame-width (104)" && !/^Fix/.test(await status()), "front bumper: Frame-width follows a 120 wide frame: " + await status());
   // the label and the search reach the cards through the select they stand in for
   ok(await ev(() => { document.getElementById("bp-quick").focus(); return document.activeElement.classList.contains("scCard"); }), "focus on the list goes to the lit card");
-  ok((await pickAll("flatbed", "#fb-pbody .styleStrip", "Flatbed", () => { const r = JSON.parse(JSON.stringify(FlatbedApp._test.state.recipe)); return { r: JSON.stringify(r), veh: JSON.stringify(r.veh), rail: JSON.stringify(r.rail) }; }, ["veh", "rail"])).length === 9, "flatbed: 9 cards");
+  ok((await pickAll("flatbed", "#fb-pbody .styleStrip", "Flatbed", () => { const r = JSON.parse(JSON.stringify(FlatbedApp._test.state.recipe)); return { r: JSON.stringify(r), veh: JSON.stringify(r.veh), rail: JSON.stringify(r.rail) }; }, ["veh", "rail"])).length === 10, "flatbed: 10 cards");
   ok(!errs.length, "no page errors: " + errs.join(" / "));
   await browser.close(); console.log(`style-cards: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

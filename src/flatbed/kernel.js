@@ -137,12 +137,12 @@ export function estimatedItems(r) {
 // v0.36.1 (Flatbed_Body_Defaults_and_Standoff_Spec.md): service, skirted, dump and stake start from the owner's saved designs
 // (75 mm rear overhang; no ladder rack on the service body; the skirted deck low, with notched edges).
 // v0.47.0: the open deck is low too, so every style's deck sits on the frame rails (its tag changes; saved designs don't).
-export const STYLES = ['flatbed', 'service', 'skirted', 'open', 'dump', 'stake'];
-export const STYLE_LABELS = { flatbed: 'Flatbed', service: 'Service body', skirted: 'Skirted hauler', open: 'Open deck', dump: 'Landscape dump', dumpFull: 'Dump + toolboxes', stake: 'Stake body',
+export const STYLES = ['flatbed', 'service', 'skirted', 'open', 'dump', 'stake', 'camper'];
+export const STYLE_LABELS = { flatbed: 'Flatbed', service: 'Service body', skirted: 'Skirted hauler', open: 'Open deck', dump: 'Landscape dump', dumpFull: 'Dump + toolboxes', stake: 'Stake body', camper: 'Cab-over camper',
   plain: 'Plain deck', plainRack: 'Plain deck + rack' };
 // v0.57.0: the cards on the strip. Landscape dump starts plain; Dump + toolboxes is the same body with a cab shield and underbody boxes (the dump card until v0.56.0), not a body style of its own.
 // v0.63.0: Plain deck and Plain deck + rack are the Flatbed style too: a planked deck with nothing on or under it but the frame.
-export const STYLE_CARDS = ['flatbed', 'plain', 'plainRack', 'service', 'skirted', 'open', 'dump', 'dumpFull', 'stake'];
+export const STYLE_CARDS = ['flatbed', 'plain', 'plainRack', 'service', 'skirted', 'open', 'dump', 'dumpFull', 'stake', 'camper'];
 export const styleCard = (r) => { const s = (r.body && r.body.style) || 'flatbed';
   if (s === 'dump') return r.dump.shield !== false || r.boxes.length ? 'dumpFull' : s;
   if (s !== 'flatbed' || !r.clr || r.clr.mode !== 'none' || r.boxes.length || r.stakes.pockets || r.rear.bumper !== 'none' || r.deck.surface !== 'planks') return s;
@@ -160,6 +160,7 @@ export const STYLE_PRESETS = {
   dump: { 'body.style': 'dump', 'deck.rearOH': 75, 'deck.heightMode': 'low', 'deck.surface': 'smooth', 'clr.mode': 'tubs', 'clr.tubShape': 'round', 'rack.on': false, 'stakes.pockets': false, 'stakes.tiedowns': 'none', 'rear.bumper': 'step', 'rear.lights': 'oval', 'dump.shield': false, boxes: [] },
   stake: { 'body.style': 'stake', 'stakeBody.sides': 'one', 'deck.rearOH': 75, 'deck.heightMode': 'low', 'deck.surface': 'planks', 'clr.mode': 'tubs', 'clr.tubShape': 'round', 'rack.on': true, 'rack.style': 'bands', 'rack.bands': [{ h: 0.25, fill: 'slots' }, { h: 0.75, fill: 'slats' }], 'rack.corner': 'square', 'stakes.pockets': false, 'stakes.tiedowns': 'none', 'rear.bumper': 'step', 'rear.lights': 'oval', boxes: [] },
 };
+STYLE_PRESETS.camper = { ...STYLE_PRESETS.dump, 'body.style': 'camper' }; // v0.73.0
 const PLAIN = { 'deck.surface': 'planks', 'clr.mode': 'none', 'rack.on': false, 'stakes.pockets': false, 'stakes.rubRail': false, 'stakes.tiedowns': 'none', 'rear.bumper': 'none', 'rear.receiver': false, 'rear.lights': 'none', boxes: [], 'deck.w': 150, 'shk.on': true, 'rear.plate': false, 'deck.plateT': 4, 'frm.perimT': 4 };
 STYLE_PRESETS.plain = PLAIN;
 STYLE_PRESETS.plainRack = { ...PLAIN, 'rack.on': true, 'rack.style': 'ladder', 'rack.slats': 2, 'rack.h': 45 };
@@ -221,6 +222,7 @@ export function defaultRecipe() {
     ladder: { on: false, h: null, tube: null, overCab: false, overCabLen: 60, rearBar: 'fixed' }, // v0.20.0: rearBar fixed / removable / none
     stakeBody: { h: null, slats: 4, rear: 'gates', sides: 'sections', front: 'panel', gateT: null, gateW: null, hinge: 'screw' }, // v0.61.0: hinge 'screw' (M2) / 'screw25' (M2.5) / 'pin' (filament); // v0.48.0: the rear gates' thickness and upright width (null = Auto); v0.37.0: sides one / sections (older designs have none = sections); v0.44.0: front panel / none, with no headache rack
     dump: { sideH: null, upper: 'mesh', ribs: true, bulkheadH: null, shield: true, shieldLen: null, rearDoor: 'barn', doorT: null, hinge: 'screw' }, // v0.61.0: hinge as on the stake body; // v0.49.0: the rear doors' thickness (null = Auto)
+    camper: { over: true, bunkL: null, bunkH: null, roofGap: 6, slats: 'louvered', wall: 1.2, rib: 0.8, pitch: null, floorOpen: true }, // v0.73.0: null = Auto
     print: { printer: 'P2S', bedX: 256, bedY: 256, bedZ: 256, nozzle: 0.4, layer: 0.2, holeComp: 0.2, shrink: null, split: 'auto', joint: 'pins', infill: 15 }, // split, joint: unused since v0.45.0 (kept so older designs keep their set ID)
     weld: defaultWeld(),
     tab: defaultTab('inboard'),
@@ -487,7 +489,7 @@ export function derive(rIn) {
   const xF = ctx.cab.backX - ctx.cab.gap;
   let xR = deck.len == null ? -wb - num(deck.rearOH, 40) : xF - num(deck.len, 200);
   if (xR > xF - 40) xR = xF - 40;
-  const skirtOn = !!r.skirt.on && !['service', 'dump', 'stake'].includes(style);
+  const skirtOn = !!r.skirt.on && !['service', 'dump', 'stake', 'camper'].includes(style);
   let w = num(deck.w, 196);
   if (skirtOn && r.skirt.wMode === 'tires') w = Math.round((num(veh.track, 222) + num(veh.tireW, 45) + 2 * num(clr.gap, 4)) * 2) / 2; // skirt covers the tires
   const ds = clamp(num(deck.detailScale, 1), 0.5, 2);
@@ -557,7 +559,7 @@ export function derive(rIn) {
   };
   // edge frame (raised side rail, tapered skirt, framed wheel cut-outs)
   const eg = frm.edge || {};
-  const lipRoom = style !== 'stake'; // v0.44.0: Auto leaves it off a stake body, whose sides, posts and gates stand on that edge
+  const lipRoom = style !== 'stake' && style !== 'camper'; // v0.44.0: Auto leaves it off a stake body, whose sides, posts and gates stand on that edge
   const lipOn = eg.lip === 'on' || ((eg.lip === 'auto' || eg.lip == null) && clr.mode === 'flat' && lipRoom);
   ctx.edge = {
     lip: lipOn, lipH: clamp(num(eg.lipH, 5), 0.5, 30), lipW: clamp(num(eg.lipW, 2.4), 0.8, 12),
@@ -577,7 +579,7 @@ export function derive(rIn) {
     else if (clr.mode === 'fenders') kind = 'fender';
     else if (clr.mode === 'flat' || clr.mode === 'notch') kind = ctx.edge.notchFrame ? 'frame' : 'notch';
     else kind = 'none';
-    const comps = !!clr.tubAsBox && (kind === 'box' || (st === 'none' && clr.mode === 'tubs' && clr.tubShape !== 'round'));
+    const comps = !!clr.tubAsBox && (kind === 'box' || (st === 'none' && clr.mode === 'tubs' && clr.tubShape !== 'round' && style !== 'camper')); // v0.73.0: the camper's walls stand where those boxes would go
     ctx.clr.side[s] = { state: st, kind, comps, toRack: comps && clr.boxFwd === 'toRack' };
     lipSide[s] = eg.lip === 'on' || (lipAuto && (clr.mode === 'flat' || st === 'none'));
   }

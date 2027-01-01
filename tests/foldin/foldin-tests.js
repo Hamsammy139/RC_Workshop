@@ -103,6 +103,7 @@ console.log("5. The Flatbed: every file but its app layer is the frozen v0.6.9 s
     EDITED["modules/stakebody.js"] = 0; // v0.37.0, checked below
     EDITED["csg.js"] = 0; // v0.63.0: meshPieces, checked below
     EDITED["modules/dump.js"] = 0; // v0.49.0, checked below
+    EDITED["modules/camper.js"] = 0; // v0.73.0, new
     // v0.45.0: no part is cut to fit the printer's bed; each edit marked v0.45.0
     const EDITED_4 = { "assemble.js": 3, "export.js": 1, "kernel.js": 1, "pdf.js": 1, "modules/skirt.js": 1 };
     EDITED["pdf.js"] = EDITED["modules/skirt.js"] = 0; EDITED["modules/mounts.js"] = EDITED["modules/toolbox.js"] = 0; // v0.56.0: the between-rail tabs
@@ -138,6 +139,8 @@ console.log("5. The Flatbed: every file but its app layer is the frozen v0.6.9 s
     for (const [f, n] of Object.entries({ "shapes.js": 2, "modules/deck.js": 3, "modules/mounts.js": 1, "modules/skirt.js": 1, "modules/rear.js": 0 })) { const marks = (R("src/flatbed/" + f).match(/v0\.58\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.58.0 where marked (${marks} marks)`); }
     // v0.61.0: screw hinges on the dump doors and stake gates
     for (const f of ["kernel.js", "export.js", "shapes.js", "modules/dump.js", "modules/stakebody.js"]) ok(/v0\.61\.0/.test(R("src/flatbed/" + f)), `flatbed: ${f} is edited for v0.61.0 where marked`);
+    // v0.73.0 (Cabover_Camper_Spec.md): the cab-over camper, a module of its own
+    for (const f of ["kernel.js", "export.js", "assemble.js"]) ok(/v0\.73\.0/.test(R("src/flatbed/" + f)), `flatbed: ${f} is edited for v0.73.0 where marked`);
     // v0.57.0: Landscape dump starts plain, and the Dump + toolboxes card
     { const marks = (R("src/flatbed/kernel.js").match(/v0\.57\.0/g) || []).length; ok(marks >= 1, `flatbed: kernel.js is edited for v0.57.0 where marked (${marks} marks)`); }
     for (const [f, n] of Object.entries({ "csg.js": 1, "assemble.js": 1, "kernel.js": 2 })) { const marks = (R("src/flatbed/" + f).match(/v0\.63\.0/g) || []).length; ok(f in EDITED && marks >= n, `flatbed: ${f} is edited for v0.63.0 where marked (${marks} marks)`); }

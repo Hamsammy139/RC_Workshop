@@ -3,7 +3,7 @@
 "use strict";
 const fs = require("fs"), vm = require("vm"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
-const ORDER = ["earcut.js", "csg.js", "kernel.js", "fields.js", "shapes.js", "modules/pallet.js", "modules/extinguisher.js", "modules/gascan.js", "modules/block.js", "modules/tools.js", "modules/gate.js", "modules/gearkit.js", "modules/cooler.js", "modules/ammocan.js", "modules/drum.js", "modules/propane.js", "modules/traction.js", "modules/sparetire.js", "modules/tote.js", "modules/crate.js", "modules/bucket.js", "modules/waterjug.js", "modules/lumber.js", "modules/ladder.js", "modules/haybale.js", "modules/firewood.js", "modules/cone.js", "modules/toolbox.js", "modules/roofrack.js", "modules/index.js", "recipe.js", "assemble.js", "export.js"];
+const ORDER = ["earcut.js", "csg.js", "kernel.js", "fields.js", "shapes.js", "modules/pallet.js", "modules/extinguisher.js", "modules/gascan.js", "modules/block.js", "modules/tools.js", "modules/gate.js", "modules/gearkit.js", "modules/cooler.js", "modules/ammocan.js", "modules/drum.js", "modules/propane.js", "modules/traction.js", "modules/sparetire.js", "modules/tote.js", "modules/crate.js", "modules/bucket.js", "modules/waterjug.js", "modules/lumber.js", "modules/ladder.js", "modules/haybale.js", "modules/firewood.js", "modules/cone.js", "modules/toolbox.js", "modules/roofrack.js", "modules/netting.js", "modules/index.js", "recipe.js", "assemble.js", "export.js"];
 const SHARED = new Set(["earcut.js", "csg.js", "shapes.js"]);
 const ORACLE = path.join(ROOT, "oracles", "rc_accessory_generator_v0.7.0_frozen-2026-11-11.html");
 function run(sources) {

@@ -280,7 +280,7 @@ export const skirtModule = {
 // notched around anything else another module put in that cavity: framed wheel cut-out walls, rack bolt bosses,
 // hidden-bolt pads, magnet pads, tab blocks, gussets. Each intruder takes a notch over its own extent along the tab
 // plus the fit on both ends. Nothing is added when nothing intrudes, so those builds are byte-identical.
-const WHAT = { deck: 'the deck frame', clearance: 'the wheel cut-out frame', headache: 'a rack bolt boss', mounts: 'a mount', stakes: 'the rub rail', rear: 'the rear bumper', toolbox: 'a toolbox', service: 'a compartment ledge', ladder: 'a ladder foot', dump: 'the dump body', stakebody: 'a stake pocket', cage: 'a cage foot' };
+const WHAT = { deck: 'the deck frame', clearance: 'the wheel cut-out frame', headache: 'a rack bolt boss', mounts: 'a mount', stakes: 'the rub rail', rear: 'the rear bumper', toolbox: 'a toolbox', service: 'a compartment ledge', ladder: 'a ladder foot', dump: 'the dump body', camper: 'a camper screw boss', stakebody: 'a stake pocket', cage: 'a cage foot' };
 export const skirtFitModule = {
   id: 'skirtFit', label: 'Skirt fit',
   enabled: (ctx) => !!ctx.skirt && !ctx.skirt.integral,

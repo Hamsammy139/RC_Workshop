@@ -4,6 +4,39 @@ Every release keeps the parts the same unless it says so: the same settings give
 link and design file still opens. Each release is a git tag (`v0.15.0`, …). The regression suites compare against the
 page at an earlier tag (`tests/run-all.js` fetches it with `git show`).
 
+## v0.73.0: cab-over camper
+
+Every older part gives the same files, names and tags as before.
+
+- **Flatbed, Cab-over camper**: a new body style card. An old corrugated camper with a bunk over the cab, louvered windows, a hatch, a roof vent and a
+  hinged rear door. Four prints: body (standing, open on top), roof (flat), bunk (on its back face, comes off) and door (flat).
+- **Fits the deck like the other bodies**: same wheel tubs, cut-outs and shock openings. Four M3 x 12 screws into new bosses under the deck, four M3 x 10
+  from inside for the bunk, six M2 x 8 for the roof, two M2 x 10 for the door.
+- **Camper settings**: bunk on or off, its reach and height, gap over the cab roof, louvered or open windows, wall, siding depth and repeat, bunk floor.
+- **Messages**: the gap over the cab, tires that hit it with no wheel openings, anything else that stands in its place (headache rack, bed cage, ladder
+  rack, boxes on the deck, stake sides, raised side rail; each with a button that fixes it), deck screws that need to be shorter or have no deck under
+  them, and its weight and height.
+- **Known clash**: on narrow or short beds with the shock openings on, the shocks can stand where the camper's side or rear wall goes (the 130 x 160 mm
+  bed does). The tab says so. A wider or longer bed clears most of them.
+- **Not test-printed.**
+- **Code**: `src/flatbed/modules/camper.js`. Each corrugated wall is built in one go with its openings left out and joined to flat trims that hide its
+  edges, which keeps a rebuild under half a second.
+- **Tests**: `flatbed:camper`.
+
+## v0.72.0: window netting
+
+Every older part gives the same files, names and tags as before.
+
+- **Accessories, Window netting** (Bed gear): thin flat sheets to trim and glue inside a body, in printed mm with no scale. Eight presets: race webbing,
+  fine mesh, cargo net, chain link, expanded metal, triangles, honeycomb, round holes.
+- **Sheet shapes**: rectangle, parallelogram, triangle. Strand width, opening, diamond angle, edge band, layers and layer height can all be changed.
+- **No supports or bridges**: every strand lies in the same layers on the bed. The raised weave on square and diamond meshes is one more layer on top.
+- **Edges**: openings that the edge band would cut down to a slot are left solid, and the pattern is placed where it lets the most through. A test print
+  showed those slots as the untidy part.
+- **Guide**: a Window netting paragraph (filament, slicer, glue) and one photo.
+- **Code**: `src/accessory/modules/netting.js`. The sheet is joined tile by tile, without the general triangulator, which left open edges on some sheets.
+- **Tests**: `accessory` (the netting suite) and `browser:window-netting`.
+
 ## v0.71.1: a photo of printed accessories, and a screw length fix
 
 Every part gives the same files, names and tags as before.
